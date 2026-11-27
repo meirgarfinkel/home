@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Paper buttons: raised at rest; pressed straight in (nothing moves, the face sinks and dims). */
+.ds-button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-5) var(--ds-space-7);
+  border: 0;
+  border-radius: var(--ds-radius-button);
+  font: inherit;
+  color: var(--ds-color-ink);
+  background-color: var(--ds-color-layer-2);
+  background-image: var(--ds-light-face);
+  box-shadow: var(--ds-elevation-control);
+  cursor: pointer;
+  outline: none;
+  transition:
+    box-shadow var(--ds-motion-release) var(--ds-motion-curve),
+    filter var(--ds-motion-release) var(--ds-motion-curve);
+}
+
+.ds-dialog .ds-button {
+  background-color: var(--ds-color-layer-4);
+}
+
+.ds-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: url("../../textures/control.png");
+  opacity: var(--ds-texture-control-opacity);
+  mix-blend-mode: var(--ds-texture-control-blend);
+  pointer-events: none;
+}
+
+.ds-button--primary,
+.ds-dialog .ds-button--primary {
+  color: var(--ds-color-accent-on-fill);
+  background-color: var(--ds-color-accent-fill);
+}
+
+.ds-button svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.ds-button[data-hovered],
+.ds-button.is-hovered {
+  filter: brightness(var(--ds-motion-hover));
+}
+
+.ds-button[data-pressed],
+.ds-button.is-pressed {
+  transform: none;
+  box-shadow: var(--ds-elevation-pressed);
+  filter: brightness(var(--ds-motion-press-dim));
+  transition-duration: var(--ds-motion-press);
+  transition-timing-function: ease-out;
+}
+
+.ds-button[data-focus-visible],
+.ds-button.is-focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: var(--ds-focus-gap);
+}
+
+.ds-button[data-disabled],
+.ds-button.is-disabled {
+  cursor: default;
+  color: var(--ds-color-muted);
+  background-color: var(--ds-color-layer-1);
+  background-image: none;
+  box-shadow: none;
+  filter: none;
+  opacity: 0.6;
+}
+
+@media (pointer: coarse) {
+  .ds-button {
+    min-height: var(--ds-size-target);
+  }
+}

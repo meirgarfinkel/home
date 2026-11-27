@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["node", "vitest/globals", "@testing-library/jest-dom"] },
+  "compilerOptions": { "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"] },
   "include": ["src", "scripts", "test", "style-page", "e2e", "*.ts"]
 }

@@ -1,0 +1,70 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The pebble: a round icon-only button that squishes in when pressed and springs back. */
+.ds-pebble {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--ds-size-pebble);
+  height: var(--ds-size-pebble);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ds-radius-round);
+  color: var(--ds-color-ink);
+  background-color: var(--ds-color-layer-2);
+  background-image: var(--ds-light-face-pebble);
+  box-shadow: var(--ds-elevation-pebble);
+  cursor: pointer;
+  outline: none;
+  transition:
+    transform var(--ds-motion-release) var(--ds-motion-curve),
+    box-shadow var(--ds-motion-release) var(--ds-motion-curve),
+    filter var(--ds-motion-release) var(--ds-motion-curve);
+}
+
+.ds-pebble::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: url("../../textures/control.png");
+  opacity: var(--ds-texture-control-opacity);
+  mix-blend-mode: var(--ds-texture-control-blend);
+  pointer-events: none;
+}
+
+.ds-pebble svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ds-pebble[data-hovered],
+.ds-pebble.is-hovered {
+  filter: brightness(var(--ds-motion-hover));
+}
+
+.ds-pebble[data-pressed],
+.ds-pebble.is-pressed {
+  transform: scale(var(--ds-motion-squish));
+  box-shadow: var(--ds-elevation-pressed);
+  transition-duration: var(--ds-motion-press);
+  transition-timing-function: ease-out;
+}
+
+.ds-pebble[data-focus-visible],
+.ds-pebble.is-focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: var(--ds-focus-gap);
+}
+
+.ds-pebble[data-disabled],
+.ds-pebble.is-disabled {
+  cursor: default;
+  color: var(--ds-color-muted);
+  box-shadow: none;
+  background-image: none;
+  filter: none;
+  opacity: 0.6;
+}
