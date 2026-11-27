@@ -26,6 +26,10 @@
   outline: none;
 }
 
+.ds-field[data-disabled] {
+  opacity: 0.6;
+}
+
 .ds-field__input::placeholder {
   color: var(--ds-color-muted);
 }

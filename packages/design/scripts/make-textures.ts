@@ -12,12 +12,14 @@ export type NoiseOptions = {
   octaves: number;
   seed: number;
   alpha: number;
+  /** The pixels' colour (0–255 grey); the noise only sets their alpha. */
+  grey?: number;
 };
 
 // Values from docs/DESIGN-SYSTEM.md ("Texture").
 export const TEXTURES = {
   grain: { size: 160, frequencyX: 0.85, frequencyY: 0.85, octaves: 3, seed: 1, alpha: 0.55 },
-  fibre: { size: 420, frequencyX: 0.012, frequencyY: 0.045, octaves: 4, seed: 7, alpha: 0.5 },
+  fibre: { size: 420, frequencyX: 0.012, frequencyY: 0.045, octaves: 4, seed: 7, alpha: 0.5, grey: 92 },
   control: { size: 120, frequencyX: 1.1, frequencyY: 1.1, octaves: 2, seed: 3, alpha: 0.5 },
 } satisfies Record<string, NoiseOptions>;
 
@@ -55,13 +57,13 @@ export function noiseAt(x: number, y: number, opts: NoiseOptions): number {
   return total / weight;
 }
 
-// The tile as PNG bytes: black pixels whose alpha is the noise times opts.alpha.
+// The tile as PNG bytes: grey (black by default) pixels whose alpha is the noise times opts.alpha.
 export function makeNoiseTile(opts: NoiseOptions): Buffer {
   const png = new PNG({ width: opts.size, height: opts.size });
   for (let y = 0; y < opts.size; y++) {
     for (let x = 0; x < opts.size; x++) {
       const i = (y * opts.size + x) * 4;
-      png.data[i] = png.data[i + 1] = png.data[i + 2] = 0;
+      png.data[i] = png.data[i + 1] = png.data[i + 2] = opts.grey ?? 0;
       png.data[i + 3] = Math.round(noiseAt(x, y, opts) * opts.alpha * 255);
     }
   }

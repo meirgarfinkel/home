@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 .ds-slider {
+  outline: none;
   display: grid;
   gap: var(--ds-space-4);
   min-width: 200px;
