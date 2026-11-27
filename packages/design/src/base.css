@@ -43,8 +43,7 @@ body::after {
   mix-blend-mode: multiply;
 }
 
-[data-focus-visible],
-.is-focus-visible {
+:where([data-focus-visible], .is-focus-visible) {
   outline: var(--ds-focus-width) solid var(--ds-color-focus);
   outline-offset: var(--ds-focus-gap);
 }

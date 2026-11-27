@@ -71,6 +71,9 @@
     },
     "check": {
       "$value": "5px"
+    },
+    "pill": {
+      "$value": "999px"
     }
   },
   "size": {

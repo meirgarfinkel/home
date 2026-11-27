@@ -36,6 +36,7 @@
 
 .ds-segmented__option[data-pressed],
 .ds-segmented__option.is-pressed {
+  box-shadow: var(--ds-elevation-pressed);
   filter: brightness(var(--ds-motion-press-dim));
   transition-duration: var(--ds-motion-press);
 }
@@ -49,4 +50,10 @@
 .ds-segmented__option[data-disabled] {
   cursor: default;
   opacity: 0.6;
+}
+
+@media (pointer: coarse) {
+  .ds-segmented__option {
+    min-height: var(--ds-size-target);
+  }
 }

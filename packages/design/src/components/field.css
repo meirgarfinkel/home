@@ -97,3 +97,11 @@
   outline: var(--ds-focus-width) solid var(--ds-color-focus);
   outline-offset: var(--ds-focus-gap);
 }
+
+@media (pointer: coarse) {
+  .ds-search__clear {
+    min-width: var(--ds-size-target);
+    min-height: var(--ds-size-target);
+    right: 0;
+  }
+}

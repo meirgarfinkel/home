@@ -25,7 +25,7 @@
   content: "";
   position: absolute;
   inset: 8px 0;
-  border-radius: var(--ds-radius-round);
+  border-radius: var(--ds-radius-pill);
   background-color: var(--ds-color-well);
   box-shadow: var(--ds-elevation-well);
 }
@@ -35,7 +35,7 @@
   top: 8px;
   bottom: 8px;
   left: 0;
-  border-radius: var(--ds-radius-round);
+  border-radius: var(--ds-radius-pill);
   background-color: var(--ds-color-accent-fill);
 }
 
@@ -48,7 +48,7 @@
   background-image: var(--ds-light-face-pebble);
   box-shadow: var(--ds-elevation-pebble);
   transition:
-    transform var(--ds-motion-release) var(--ds-motion-curve),
+    scale var(--ds-motion-release) var(--ds-motion-curve),
     box-shadow var(--ds-motion-release) var(--ds-motion-curve);
 }
 
@@ -59,7 +59,7 @@
 
 .ds-slider__thumb[data-dragging],
 .ds-slider.is-pressed .ds-slider__thumb {
-  transform: scale(var(--ds-motion-squish));
+  scale: var(--ds-motion-squish);
   box-shadow: var(--ds-elevation-pressed);
   transition-duration: var(--ds-motion-press);
 }

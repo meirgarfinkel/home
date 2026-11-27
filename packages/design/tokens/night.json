@@ -68,11 +68,11 @@
     },
     "shadow": {
       "$value": "rgba(0,0,0,0.7)",
-      "$type": "color",
-      "deep": {
-        "$value": "rgba(0,0,0,0.95)",
-        "$type": "color"
-      }
+      "$type": "color"
+    },
+    "shadowDeep": {
+      "$value": "rgba(0,0,0,0.95)",
+      "$type": "color"
     }
   },
   "light": {

@@ -11,7 +11,7 @@
   position: relative;
   height: 3px;
   overflow: hidden;
-  border-radius: var(--ds-radius-round);
+  border-radius: var(--ds-radius-pill);
   background-color: var(--ds-color-well);
   box-shadow: var(--ds-elevation-well);
 }
