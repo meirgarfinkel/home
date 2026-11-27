@@ -1,0 +1,190 @@
+# homepix: requirements
+
+The contract for homepix on the new stack. Ported 2026-11-27 from the old repo's `REQUIREMENTS.md`
+(homepix `133006e`, desktop 1.17.4), keeping what still holds for a server with a web UI. Every requirement
+has a number; a requirement is done when a test shows it.
+
+Removed in the port, because the tailnet replaces it: phone pairing over the home network. Requirements
+decided but not yet written are listed at the end.
+
+## Ground rules
+
+- **PIX-G1 Private.** No photo or anything about one leaves the home machine, except to the owner's own
+  devices over the tailnet. The only other internet access is the one-time model download (each file pinned
+  by SHA-256), Tailscale itself, and the update check once updates are designed. ONNX Runtime's usage reports
+  are off.
+- **PIX-G2 Never changes files on its own.** Indexing, thumbnails and AI analysis only read. Renaming, moving,
+  deleting and editing happen only when the owner starts them, after a preview. Exception: an import automation
+  the owner set up and hasn't paused (section 9); every batch is journaled and undoable.
+- **PIX-G3 A file is never lost.** Delete goes to the system Trash; moves never overwrite; every change is journaled,
+  undoable, and recoverable after a crash.
+- **PIX-G4 The index never drifts from the disk.** Every change made through the app updates the database in
+  the same step. Outside changes are detected safely; an unplugged drive is never treated as deleted photos.
+- **PIX-G5 Scale.** Fast at about 30,000 photos and 3,560 videos; designed for 250,000. Smooth grid scrolling
+  in the browser, search under 200 ms on the server, bounded memory on both sides. The screen-by-screen
+  budgets and the rules that meet them are in ADR 0008, measured on a synthetic 250,000-photo library.
+- **PIX-G6 No hover tips.** Whatever the owner needs to know is visible text; an icon-only control keeps a tip
+  only with the owner's approval.
+
+## 1. Library and formats
+
+- **PIX-1.1** Several library folders, including removable drives; a disconnected drive's photos stay
+  browsable as offline.
+- **PIX-1.2** Photos: JPEG, PNG, HEIC/HEIF, WebP, GIF, TIFF, BMP, DNG (via its embedded preview). Each shows in
+  any supported browser: formats a browser can't show (HEIC, TIFF, DNG) are converted by the server.
+- **PIX-1.3** Videos (MP4, MOV, M4V): in the timeline and folders with a thumbnail, played in the viewer
+  (H.264 and HEVC, turned the way the phone held it; served in a form the browser can play), included in
+  rename/organize and exact duplicates. No AI (no search, no faces).
+- **PIX-1.4** Live Photos (HEIC + MOV) and sidecars (`.aae`, `.xmp`, `.json`) always kept together as one item.
+- **PIX-1.5** A library folder carries what's known about its photos (faces and names, search, duplicate
+  choices, folders left out) in `.homepix/`, kept up to date by itself; copied to another machine (any path),
+  it's brought back in without indexing again. Photos are matched by content.
+
+## 2. Browsing
+
+- **PIX-2.1 Timeline** (main view): everything by date, grouped by month and year, with a scrubber.
+- **PIX-2.2 Folders:** the library's real folder tree.
+- **PIX-2.3 People:** a page per person.
+- **PIX-2.4 Search results.**
+- **PIX-2.5** One Back control wherever there's somewhere to go back to: the viewer to the page it was opened
+  from, someone's faces to their photos, their photos and Who is this? to People. The browser's own back does
+  the same.
+- **PIX-2.6** Face pictures are made while indexing (the photo is decoded then anyway), and after indexing for
+  faces that have none yet ("Making face pictures: 120 of 4,000"), reading each photo once for all its faces;
+  cut from the thumbnail when it's sharp enough, from the photo only when it isn't.
+- **PIX-2.7** Face pictures load as they come: a page of faces never holds up going to another page.
+- **PIX-2.8 Viewer:** full screen, zoom, previous/next. A video plays as soon as it's shown, with controls over
+  its bottom that fade while it plays: play/pause, time, a bar to jump with, sound on/off (kept for the
+  session). Click or Space/K/Enter plays or pauses, J and L jump 10 s, M mutes, double-click is full screen;
+  it stops on leaving it.
+- **PIX-2.9 Info panel:** date and where it came from, camera, size, dimensions, GPS, people, path.
+
+## 3. Organizing (real folders only; no virtual albums)
+
+- **PIX-3.1** Keywords, written into the file.
+- **PIX-3.2 Organizer:** rename to `YYYY_MM_DD_HH_MM_SS.ext` and sort into `<library>/<year>/`; no real date
+  goes to `Unsorted/`. Two modes: organize a folder, and tidy the library. Manual, previewed, undoable.
+- **PIX-3.3** Every date is the time on the clock where it was taken (local time). A video's clock and a Pixel's
+  `PXL_` name are UTC and are turned into local time; a name and the file that say the same moment a time zone
+  apart (a quarter hour to 14 hours, to the quarter hour) are one date, the file's; a name with only a day
+  never beats a time on that day.
+
+## 4. File operations
+
+- **PIX-4.1 Selection:** click, Ctrl/Shift-click, Ctrl+A (on the photos page only), dragging a box, keyboard.
+- **PIX-4.2** Right-click menu, a main menu, keyboard shortcuts.
+- **PIX-4.3** Move into folders (and copy within the library); rename, single and batch.
+- **PIX-4.4** Delete to the computer's system Trash (the Recycle Bin on Windows); undo and redo
+  (Ctrl+Z / Ctrl+Shift+Z) for every operation. Delete on more than
+  20 photos asks first.
+- **PIX-4.5** Export: copy out, optionally resized or converted to JPEG: to a folder on the computer from
+  `localhost`, or as a download on any other device.
+- **PIX-4.6** One change to files at a time. One asked for while another runs starts by itself when that one
+  ends (and says so), and isn't lost; an automatic import check that finds the library busy runs as soon as
+  it's free. Stopping the server waits for the change under way.
+- **PIX-4.7** Every file change is made by the server on its own computer, whichever device asked (ADR 0013);
+  a phone gets the same previews and Undo.
+- **PIX-4.8** Show in folder and open in another app (an external editor): done by the server on its computer,
+  shown only on `localhost`.
+- **PIX-4.9** Everyone who can reach the install shares one library; the journal records who made each change
+  (their Tailscale identity, or the computer's owner on `localhost`), and the Undo history shows it (ADR 0015).
+
+## 5. Metadata (written into the files)
+
+- **PIX-5.1** View all metadata.
+- **PIX-5.2** Edit date taken: one photo, a batch, and "shift by N hours".
+- **PIX-5.3** Edit description, keywords, GPS.
+- **PIX-5.4** Writing goes through ExifTool, keeps the file's modification time, journals old values for undo,
+  and updates the fingerprint in the same step (so faces and names survive).
+- **PIX-5.5** Faces and people stay in the app's database.
+- **PIX-5.6** Naming even a group of a thousand faces takes a second or two (NumPy limited to 4 threads), and
+  its follow-up waits until the naming is done.
+
+## 6. Editing
+
+- **PIX-6.1** Lossless rotate and flip (orientation tag), from the right-click menu.
+- **PIX-6.2** No in-app editing beyond rotate and flip.
+
+## 7. AI (photos only)
+
+- **PIX-7.1** Search by description.
+- **PIX-7.2 Declutter:** photos that may be junk (ads and flyers, screenshots, documents and receipts, memes,
+  accidental shots), found with the search model from what every photo already has, listed by kind; picked
+  ones go to the Trash like any delete, with undo. Nothing goes by itself.
+- **PIX-7.3 Faces:** boxes in the viewer; name, rename, merge, split, fix wrong matches; "Who is this?".
+- **PIX-7.4** A group shows its most different faces first (each the least like those before it, weighed by
+  how clear it is), near-copies last. The follow-up ("Is this Ann?", once per name) shows up to 10 faces that
+  might be them, then, in the same grid, the 5 faces just recognized as them that are least like them. All
+  start unticked: Enter names the ticked ones and leaves the rest; "No pictures of Ann here" also marks the
+  others as not her, unnaming those recognized as her.
+- **PIX-7.5** Who is this? asks about the people in the most photos first. Background faces (smaller than a
+  third of the biggest face in their photo, or under 80 px) are never asked about; they're only recognized,
+  and one under 80 px only at a stricter bar (0.65 alike, 0.15 more than anyone else).
+
+## 8. Duplicates
+
+- **PIX-8.1** Exact duplicates (byte-identical), photos and videos.
+- **PIX-8.2** Near duplicates (resized or recompressed): perceptual hash, cross-checked with search-model
+  similarity; bursts never touched.
+- **PIX-8.3** Keeper: highest resolution, then larger file; manual override.
+- **PIX-8.4** Review screen: side-by-side groups; send extras to the Trash in bulk with a preview, or skip a
+  group for later; never automatic, and never a `Duplicates/` folder.
+- **PIX-8.5** Before its extras go, the keeper takes what only they have: the date taken (when it has none, or
+  a filler at 00:00:00 and an extra has a real time; then renamed if named by its date), the location, the
+  description and their keywords; nothing else is replaced; shown in the preview and undone with the rest.
+
+## 9. Import automations
+
+Photos arrive in an automation's **Import from** folder (from a phone or another app) and homepix brings them
+into the library.
+
+- **PIX-9.1** Import automations in Settings: new, edit, pause, remove; as many as wanted.
+- **PIX-9.2** Each automation: Name; **Rename and organize into year folders** (off by default; same rules as
+  the organizer; Import to becomes a choice of library folder); **Import from** (not a whole library folder,
+  not containing one; no two automations on one folder; one inside the library is added to excluded folders
+  after a confirmation, and its photos never count as already in the library or as duplicates); **Import to**
+  (any folder in the library; files keep their names); **Empty the Import from folder after importing** (on
+  by default); **Ask me before importing** (off by default); **Pause**.
+- **PIX-9.3** Checked when the server starts; then the Import from folders are listed every minute (no file
+  read) and checked when something new has finished arriving, and fully every hour; a Check now button.
+- **PIX-9.4** A file is only taken once it's been unchanged for 2 minutes (a future file time doesn't hold it
+  back). Hidden files and sync apps' part-files (`*.part`, `*.partial`, `*.tmp`, `*.crdownload`, `~$*`) are
+  ignored.
+- **PIX-9.5** Already in the library (same content): not imported again. When emptying the folder, such a file
+  goes to the Trash; otherwise it's left and remembered.
+- **PIX-9.6** A file that comes back changed to the same place in Import from is a new version of the photo it
+  became only when it's the same picture (turned) or has the same date taken (edited); anything else at that
+  place comes in as a new photo and nothing is replaced. A new version takes that photo's place, the old one
+  goes to the Trash; who's in it is kept when only its orientation changed; undo puts the old version back.
+- **PIX-9.7** Live Photo pairs and sidecars travel with their photo. Names never overwrite (`_1`, `_2`). Every
+  batch is one journaled operation.
+- **PIX-9.8** After an automatic batch, a status line ("Imported 37 photos from Dad's phone"); Undo names it.
+- **PIX-9.9** An automation set to ask first shows the count of new files; Review shows them as thumbnails
+  (untick to leave one for next time; a line under each says where it will go); Import or Cancel.
+- **PIX-9.10** A missing or unplugged Import from or Import to folder: nothing happens, nothing is treated as
+  deleted; Settings shows why it's waiting.
+- **PIX-9.11** The automation screen warns that emptying the folder also deletes there when the app filling it
+  copies deletions back (iCloud for Windows does).
+- **PIX-9.12** Settings shows, per automation, when it last checked and last imported.
+
+## v2 and later (not designed now, not ruled out)
+
+- v2: other RAW formats (CR2, NEF, ARW); burst grouping with best-shot suggestions.
+- Later: automatic scene labels and filtering by them; text inside photos (OCR); offline place names from GPS.
+
+## Not planned
+
+Virtual albums and smart albums; per-person private libraries on one install (ADR 0015); map view; crop and image adjustments; drag-and-drop out of the app; video
+search and video faces; star ratings; cloud sync; online sharing.
+
+## Decided, not ported yet
+
+- **Phones:** decided in ADR 0012 (the browser shows the library; a small Android app only sends; iPhones
+  through an Import from folder). The sender requirements are ported from old sections 10–11 when the
+  sender's transport is settled in phase 2; the viewer, on-phone search, library file and LAN pairing are
+  dropped.
+- **Installing, starting and updating** (old ground rule 6, the tray and "Keep running in the background"):
+  back in scope since ADR 0010 (the apps are for anyone); the form is decided (ADR 0013: server plus tray, one
+  download per system); the details are ported when phase 3 packages homepix. The old rules are the starting point: Linux (glibc 2.34 floor, .deb and AppImage), Windows 10 and 11,
+  Apple-chip Macs on macOS 14+, one download per system, nothing else to install, updates checked against
+  SHA-256.

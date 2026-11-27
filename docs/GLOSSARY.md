@@ -1,0 +1,54 @@
+# Glossary
+
+One name per thing, used in the UI, the code and the docs. Words carried over from the old apps keep their
+meaning there unless noted.
+
+## Platform
+
+| Term | Meaning |
+|---|---|
+| **app** | One of homepix, homedocs, homeview: its server, web UI and tray icon, as one download |
+| **home machine** | The computer an app runs on |
+| **install** | One app installed on one computer, with its own library, shared by everyone who can reach it |
+| **household** | The people who can reach an install, through the tailnet or a shared machine |
+| **tailnet** | A Tailscale network; the only way to reach an app from another device (its own computer uses `localhost`) |
+| **design system** | `packages/design`: tokens, textures, components |
+| **token** | One named design value (a colour, a shadow, a press depth, a spring) in the JSON source |
+
+## homepix
+
+| Term | Meaning |
+|---|---|
+| **library** | Everything homepix knows: the library folders and the database about them |
+| **library folder** | A folder the owner added to the library; may be on a removable drive (then **offline** when unplugged) |
+| **photo** | One photo or video in the library, a row in `photos`. "Photo" covers videos unless a sentence says otherwise |
+| **index**, **indexing** | Reading library folders into the database: dates, thumbnails, search vectors, faces. Never changes a file |
+| **fingerprint** | A file's quick content hash (size plus first and last 64 KB; `qhash` in the code). Photos are tracked by it, not by path |
+| **timeline** | Every photo by date, newest first, grouped by month |
+| **face** | One detected face in a photo, with its box and face print |
+| **person** | A named person; faces are assigned to people |
+| **group** | Unnamed look-alike faces shown together in "Who is this?" (homepix's word; use it rather than "face cluster") |
+| **operation** | One journaled change to files or people (a move, a rename, a naming), undoable and recoverable after a crash |
+| **import automation** | A rule that brings new files from its **Import from** folder into the library (`rules` in the old code) |
+| **portable copy** | `.homepix/library.db` inside a library folder, which carries what's known about its photos to another computer |
+
+There are no **collections** or albums: homepix uses real folders only (virtual albums are not planned).
+
+## homedocs
+
+| Term | Meaning |
+|---|---|
+| **folder** | A folder the owner chose to be searched; its subfolders are included |
+| **file** | One document in a folder (PDF, Word, Markdown, text) |
+| **passage** | About 60 words of a file, with its file, pages and headings; the unit of search |
+| **answer** | The short reply to one question, built only from passages |
+| **source** | The passage sentence the app found behind one sentence of an answer |
+| **eval** | The question set and scoring that every change to search or answering is measured with |
+
+## homeview
+
+| Term | Meaning |
+|---|---|
+| **camera** | One camera homeview shows |
+| **live view** | The camera's picture and sound as they happen |
+| **clip** | A recorded stretch of video. Reserved: homeview records nothing yet |
