@@ -134,6 +134,7 @@ Chosen as the most responsive with a mouse. Rejected: "natural" (280 ms, small o
 | `motion.squish` | pebbles scale to 95% when pressed |
 | `motion.hover` | brightness ×1.06 by day, ×1.15 at night |
 | `motion.press.dim` | brightness ×0.93 |
+| `motion.indeterminate` | 1200 ms, linear: one sweep of an indeterminate progress line (none with reduced motion) |
 | `spring.crisp` | stiffness and damping for Motion, tuned in phase 1 to match `motion.release` |
 
 ## Interaction states

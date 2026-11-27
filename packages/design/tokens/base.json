@@ -131,6 +131,9 @@
     },
     "pressDim": {
       "$value": "0.93"
+    },
+    "indeterminate": {
+      "$value": "1200ms"
     }
   },
   "focus": {
