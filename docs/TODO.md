@@ -5,9 +5,7 @@ Updated 2026-11-27.
 ## Now
 
 - Owner to confirm or change the speed budgets in ADR 0008.
-- Owner to say whether to commit the docs on branch `docs/foundation`.
-- Owner to look at the style page (`pnpm --filter @home/design dev`) and say whether to merge
-  `phase1/design-system`.
+- Owner to look at the style page (`pnpm --filter @home/design dev`).
 - Phase 2: brainstorm and plan the shared core and the Tailscale hello-world app.
 
 Settled: Svelte or React → React with Vite ([ADR 0007](adr/0007-react.md)); speed designed in, photo grid

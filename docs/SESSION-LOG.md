@@ -80,8 +80,19 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Budget numbers in ADR 0008 not yet confirmed.
 - The owner approved DESIGN-SYSTEM.md ("done"); I wrote the phase 1 build plan, with final contrast fixes
   (day muted `#5a6067`, night accent text `#efb08c`).
-- Everything is committed: docs on `docs/foundation`, phase 1 on `phase1/design-system` (branched from it);
-  nothing merged or pushed.
+- Everything is committed: docs on `docs/foundation`, phase 1 on `phase1/design-system` (branched from it).
 
 **Next step**
 - Owner looks at the style page and decides on merging `phase1/design-system`; then brainstorm phase 2.
+
+## 2026-11-27 — Git setup
+
+**Done**
+- `main` is now the trunk, created at the docs commit (`7db78cc`). Work goes on branches and reaches `main`
+  through pull requests.
+- Remote: private GitHub repo `meirgarfinkel/home`, default branch `main`.
+- Phase 1 merged through PR #1 with a merge commit, after CI passed (including the screenshot tests on
+  GitHub's Ubuntu runner, so the local baselines hold there). The `phase1/design-system` branch is deleted.
+
+**Next step**
+- Owner looks at the style page and confirms the ADR 0008 budgets; then brainstorm phase 2.
