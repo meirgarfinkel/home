@@ -8,8 +8,8 @@ internet. They share one tactile design language and nothing else the user can s
 - **homedocs**: questions answered from one's own documents (local RAG)
 - **homeview**: home camera viewer
 
-Status: phase 0 (decisions, ADRs 0001–0016) is done and phase 1 (the design system) is current; no app code
-yet. See `docs/ROADMAP.md`.
+Status: phases 0 (decisions) and 1 (the design system, `packages/design`) are built; phase 2 is next. No app
+code yet. See `docs/ROADMAP.md`.
 
 ## Read at the start of every session, in this order
 
@@ -20,7 +20,7 @@ yet. See `docs/ROADMAP.md`.
 5. Whatever the next step touches: `docs/ARCHITECTURE.md`, `docs/DESIGN-SYSTEM.md`,
    `docs/apps/<app>/REQUIREMENTS.md`, `docs/adr/`, `docs/GLOSSARY.md`
 
-## Layout (planned; see ADR 0001 and 0005)
+## Layout (see ADR 0001 and 0005)
 
 ```
 packages/design/   tokens (one JSON source), textures, base components, the style page
@@ -30,11 +30,22 @@ apps/<app>/web/    the app's web UI
 docs/              the project's memory (see the reading order above)
 ```
 
-Nothing under `packages/` or `apps/` exists yet.
+Only `packages/design` exists so far.
 
 ## Running and testing
 
-Nothing to run yet. Each part's commands go here when it exists.
+Node 24 comes from mise (`mise.toml`); pnpm 10.12.1 from the `packageManager` field.
+
+```bash
+pnpm install
+pnpm --filter @home/design dev                      # the style page, http://localhost:4317
+pnpm --filter @home/design test                     # tokens, textures, contrast, components (Vitest)
+pnpm --filter @home/design typecheck
+pnpm --filter @home/design exec playwright test     # screenshots and browser behaviour
+pnpm --filter @home/design exec playwright test --update-snapshots   # after an intended look change; look at every image
+```
+
+`dist/` (generated tokens) and `textures/` (generated PNGs) are rebuilt by `test`, `dev` and `build:page`.
 
 ## Hard rules
 

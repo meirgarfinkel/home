@@ -1,0 +1,173 @@
+{
+  "type": {
+    "family": {
+      "$value": "\"Inter Variable\", system-ui, sans-serif"
+    },
+    "title": {
+      "size": {
+        "$value": "22px"
+      },
+      "weight": {
+        "$value": "650"
+      }
+    },
+    "body": {
+      "size": {
+        "$value": "15px"
+      },
+      "weight": {
+        "$value": "400"
+      },
+      "lineHeight": {
+        "$value": "1.5"
+      }
+    },
+    "ui": {
+      "size": {
+        "$value": "14px"
+      },
+      "weight": {
+        "$value": "500"
+      }
+    },
+    "small": {
+      "size": {
+        "$value": "13px"
+      },
+      "weight": {
+        "$value": "500"
+      }
+    },
+    "tiny": {
+      "size": {
+        "$value": "12px"
+      },
+      "weight": {
+        "$value": "500"
+      }
+    }
+  },
+  "radius": {
+    "button": {
+      "$value": "11px"
+    },
+    "field": {
+      "$value": "12px"
+    },
+    "menu": {
+      "$value": "14px"
+    },
+    "bar": {
+      "$value": "16px"
+    },
+    "dialog": {
+      "$value": "18px"
+    },
+    "row": {
+      "$value": "9px"
+    },
+    "round": {
+      "$value": "50%"
+    },
+    "check": {
+      "$value": "5px"
+    },
+    "pill": {
+      "$value": "999px"
+    }
+  },
+  "size": {
+    "pebble": {
+      "$value": "40px"
+    },
+    "target": {
+      "$value": "40px"
+    }
+  },
+  "space": {
+    "1": {
+      "$value": "2px"
+    },
+    "2": {
+      "$value": "4px"
+    },
+    "3": {
+      "$value": "6px"
+    },
+    "4": {
+      "$value": "8px"
+    },
+    "5": {
+      "$value": "10px"
+    },
+    "6": {
+      "$value": "12px"
+    },
+    "7": {
+      "$value": "16px"
+    },
+    "8": {
+      "$value": "24px"
+    },
+    "9": {
+      "$value": "32px"
+    }
+  },
+  "motion": {
+    "press": {
+      "$value": "40ms"
+    },
+    "release": {
+      "$value": "160ms"
+    },
+    "open": {
+      "$value": "160ms"
+    },
+    "fade": {
+      "$value": "140ms"
+    },
+    "curve": {
+      "$value": "cubic-bezier(.2,1.1,.4,1)"
+    },
+    "squish": {
+      "$value": "0.95"
+    },
+    "pressDim": {
+      "$value": "0.93"
+    },
+    "indeterminate": {
+      "$value": "1200ms"
+    }
+  },
+  "focus": {
+    "width": {
+      "$value": "1.5px"
+    },
+    "gap": {
+      "$value": "2px"
+    }
+  },
+  "elevation": {
+    "control": {
+      "$value": "0 0 0 1px var(--ds-color-edge-dark), inset 0 1px 0 var(--ds-color-edge-control), 0 1px 1px var(--ds-color-shadow), 0 3px 6px -2px var(--ds-color-shadow)"
+    },
+    "bar": {
+      "$value": "0 0 0 1px var(--ds-color-edge-dark), inset 0 1px 0 var(--ds-color-edge-light), 0 1px 2px var(--ds-color-shadow), 0 6px 14px -8px var(--ds-color-shadow-deep)"
+    },
+    "menu": {
+      "$value": "0 0 0 1px var(--ds-color-edge-dark), inset 0 1px 0 var(--ds-color-edge-light), 0 2px 4px var(--ds-color-shadow), 0 14px 28px -10px var(--ds-color-shadow-deep)"
+    },
+    "dialog": {
+      "$value": "0 0 0 1px var(--ds-color-edge-dark), inset 0 1px 0 var(--ds-color-edge-light), 0 3px 6px var(--ds-color-shadow), 0 24px 44px -14px var(--ds-color-shadow-deep)"
+    },
+    "pebble": {
+      "$value": "0 0 0 1px var(--ds-color-edge-dark), -3px -3px 7px var(--ds-color-edge-light), 3px 4px 9px -2px var(--ds-color-shadow-deep), inset 0 1px 0 var(--ds-color-edge-control)"
+    },
+    "well": {
+      "$value": "inset 0 1px 2px var(--ds-color-shadow), 0 1px 0 var(--ds-color-edge-light)"
+    },
+    "pressed": {
+      "$value": "0 0 0 1px var(--ds-color-edge-dark), inset 0 1px 0 rgba(0,0,0,0.28), inset 0 0 0 1px rgba(0,0,0,0.10), inset 2px 2px 3px var(--ds-color-shadow-deep)"
+    }
+  }
+}

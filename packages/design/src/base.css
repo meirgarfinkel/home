@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The page: Inter, the paper colour, the two page textures, the focus ring, reduced motion. */
+@import "@fontsource-variable/inter";
+@import "../dist/tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--ds-type-family);
+  font-size: var(--ds-type-ui-size);
+  font-weight: var(--ds-type-ui-weight);
+  color: var(--ds-color-ink);
+  background-color: var(--ds-color-layer-0);
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::before {
+  background-image: url("../textures/grain.png");
+  opacity: var(--ds-texture-grain-opacity);
+  mix-blend-mode: var(--ds-texture-grain-blend);
+}
+
+body::after {
+  background-image: url("../textures/fibre.png");
+  opacity: var(--ds-texture-fibre-opacity);
+  mix-blend-mode: multiply;
+}
+
+:where([data-focus-visible], .is-focus-visible) {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: var(--ds-focus-gap);
+}
+
+svg.lucide {
+  stroke-width: 1.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ds-motion-press: 0ms;
+    --ds-motion-release: 0ms;
+    --ds-motion-open: 0ms;
+    --ds-motion-fade: 0ms;
+    --ds-motion-squish: 1;
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "color": {
+    "layer": {
+      "0": {
+        "$value": "#0e0f11",
+        "$type": "color"
+      },
+      "1": {
+        "$value": "#2a2c30",
+        "$type": "color"
+      },
+      "2": {
+        "$value": "#3a3d42",
+        "$type": "color"
+      },
+      "3": {
+        "$value": "#464a50",
+        "$type": "color"
+      },
+      "4": {
+        "$value": "#555960",
+        "$type": "color"
+      }
+    },
+    "well": {
+      "$value": "#0b0c0e",
+      "$type": "color"
+    },
+    "ink": {
+      "$value": "#eef0f2",
+      "$type": "color"
+    },
+    "muted": {
+      "$value": "#babfc4",
+      "$type": "color"
+    },
+    "accent": {
+      "fill": {
+        "$value": "#ad552b",
+        "$type": "color"
+      },
+      "onFill": {
+        "$value": "#fff3e8",
+        "$type": "color"
+      },
+      "text": {
+        "$value": "#efb08c",
+        "$type": "color"
+      }
+    },
+    "focus": {
+      "$value": "#8cc2f0",
+      "$type": "color"
+    },
+    "edge": {
+      "light": {
+        "$value": "rgba(255,255,255,0.13)",
+        "$type": "color"
+      },
+      "control": {
+        "$value": "rgba(255,255,255,0.24)",
+        "$type": "color"
+      },
+      "dark": {
+        "$value": "rgba(0,0,0,0.85)",
+        "$type": "color"
+      }
+    },
+    "shadow": {
+      "$value": "rgba(0,0,0,0.7)",
+      "$type": "color"
+    },
+    "shadowDeep": {
+      "$value": "rgba(0,0,0,0.95)",
+      "$type": "color"
+    }
+  },
+  "light": {
+    "face": {
+      "$value": "linear-gradient(rgba(255,255,255,0.07), rgba(255,255,255,0) 60%)"
+    },
+    "facePebble": {
+      "$value": "linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0) 60%)"
+    }
+  },
+  "motion": {
+    "hover": {
+      "$value": "1.15"
+    }
+  },
+  "texture": {
+    "grain": {
+      "opacity": {
+        "$value": "0.16"
+      },
+      "blend": {
+        "$value": "overlay"
+      }
+    },
+    "fibre": {
+      "opacity": {
+        "$value": "0.22"
+      }
+    },
+    "control": {
+      "opacity": {
+        "$value": "0.38"
+      },
+      "blend": {
+        "$value": "overlay"
+      }
+    }
+  }
+}

@@ -1,0 +1,105 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Layout for the style page only; nothing here is part of the design system. */
+.sp-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--ds-space-8) var(--ds-space-7) var(--ds-space-9);
+}
+
+.sp-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-7);
+  margin-bottom: var(--ds-space-8);
+}
+
+.sp-header h1 {
+  margin: 0;
+  font-size: var(--ds-type-title-size);
+  font-weight: var(--ds-type-title-weight);
+}
+
+.sp-section {
+  margin-bottom: var(--ds-space-9);
+}
+
+.sp-section h2 {
+  margin: 0 0 var(--ds-space-6);
+  font-size: var(--ds-type-body-size);
+  font-weight: var(--ds-type-title-weight);
+}
+
+.sp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-8);
+  align-items: flex-start;
+}
+
+.sp-row > * {
+  max-width: 100%;
+}
+
+.sp-specimen .ds-segmented {
+  flex-wrap: wrap;
+}
+
+.sp-specimen {
+  margin: 0;
+  display: grid;
+  gap: var(--ds-space-4);
+  min-width: 0;
+}
+
+.sp-specimen__thing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-5);
+  min-width: 0;
+}
+
+.sp-specimen figcaption {
+  font-size: var(--ds-type-tiny-size);
+  color: var(--ds-color-muted);
+}
+
+.sp-inline {
+  position: static;
+  min-width: 0;
+  width: 240px;
+  max-width: 100%;
+}
+
+.sp-dialog {
+  width: 380px;
+}
+
+.sp-layers {
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-8);
+  align-items: flex-start;
+}
+
+.sp-photos {
+  display: grid;
+  grid-template-columns: repeat(7, 44px);
+  gap: 2px;
+  max-width: 100%;
+}
+
+.sp-photos span {
+  display: block;
+  aspect-ratio: 1;
+}
+
+@media (max-width: 480px) {
+  .sp-photos {
+    grid-template-columns: repeat(7, 1fr);
+    width: 100%;
+  }
+}

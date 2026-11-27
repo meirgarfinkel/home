@@ -1,0 +1,114 @@
+{
+  "color": {
+    "layer": {
+      "0": {
+        "$value": "#e6e8ea",
+        "$type": "color"
+      },
+      "1": {
+        "$value": "#f3f4f5",
+        "$type": "color"
+      },
+      "2": {
+        "$value": "#f5f6f7",
+        "$type": "color"
+      },
+      "3": {
+        "$value": "#f8f9fa",
+        "$type": "color"
+      },
+      "4": {
+        "$value": "#ffffff",
+        "$type": "color"
+      }
+    },
+    "well": {
+      "$value": "#dcdfe2",
+      "$type": "color"
+    },
+    "ink": {
+      "$value": "#1f2226",
+      "$type": "color"
+    },
+    "muted": {
+      "$value": "#5a6067",
+      "$type": "color"
+    },
+    "accent": {
+      "fill": {
+        "$value": "#ad552b",
+        "$type": "color"
+      },
+      "onFill": {
+        "$value": "#fff7ee",
+        "$type": "color"
+      },
+      "text": {
+        "$value": "#9c4824",
+        "$type": "color"
+      }
+    },
+    "focus": {
+      "$value": "#3a7fc2",
+      "$type": "color"
+    },
+    "edge": {
+      "light": {
+        "$value": "rgba(255,255,255,0.95)",
+        "$type": "color"
+      },
+      "control": {
+        "$value": "rgba(255,255,255,0.95)",
+        "$type": "color"
+      },
+      "dark": {
+        "$value": "transparent",
+        "$type": "color"
+      }
+    },
+    "shadow": {
+      "$value": "rgba(20,30,40,0.18)",
+      "$type": "color"
+    },
+    "shadowDeep": {
+      "$value": "rgba(20,30,40,0.28)",
+      "$type": "color"
+    }
+  },
+  "light": {
+    "face": {
+      "$value": "none"
+    },
+    "facePebble": {
+      "$value": "none"
+    }
+  },
+  "motion": {
+    "hover": {
+      "$value": "1.06"
+    }
+  },
+  "texture": {
+    "grain": {
+      "opacity": {
+        "$value": "0.16"
+      },
+      "blend": {
+        "$value": "multiply"
+      }
+    },
+    "fibre": {
+      "opacity": {
+        "$value": "0.22"
+      }
+    },
+    "control": {
+      "opacity": {
+        "$value": "0.24"
+      },
+      "blend": {
+        "$value": "multiply"
+      }
+    }
+  }
+}

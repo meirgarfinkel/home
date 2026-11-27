@@ -2,7 +2,10 @@
 
 The one design language shared by homepix, homedocs and homeview. Worked out with the owner on 2026-11-27
 in browser mockups (kept in `.superpowers/brainstorm/`, not committed). The token source will be one JSON file
-in `packages/design` (ADR 0006); the values below are what it starts from. Nothing is built yet.
+in `packages/design` (ADR 0006). Built in phase 1: `packages/design/tokens/*.json` holds these values and
+generates `dist/tokens.css`; every component below is built and shown in every state on the style page
+(`pnpm --filter @home/design dev`). CSS variables are kebab-case (`color.accent.onFill` →
+`--ds-color-accent-on-fill`).
 
 ## Principles (the owner's words)
 
@@ -64,7 +67,7 @@ outside each control.
 | `edge.light` | white at 95% | white at 13% | the lit top edge of a sheet |
 | `edge.dark` | none | black at 85% | the outline around a sheet at night |
 | `shadow` | `rgba(20,30,40,.18)` | black at 70% | near, small shadows |
-| `shadow.deep` | `rgba(20,30,40,.28)` | black at 95% | far, soft shadows; pressed inner shadow |
+| `shadowDeep` | `rgba(20,30,40,.28)` | black at 95% | far, soft shadows; pressed inner shadow |
 
 One accent for all three apps (terracotta), for the strongest family look; the app's name and icon say which
 app it is. Rejected: an accent per app.
@@ -93,7 +96,7 @@ owner. Rejected: Plus Jakarta Sans, Figtree, a Newsreader serif for titles.
 ### Shape and spacing
 
 - Corners: text button 11 px, field and segmented control 12 px, menu 14 px, bar 16 px, dialog 18 px, menu row
-  9 px, pebble round.
+  9 px, checkbox 5 px, pebble round, tracks (switch, slider, progress) as pills (999 px).
 - Pebble: 40 px across (touch target, see Accessibility).
 - Spacing on a 2 px base: 2, 4, 6, 8, 10, 12, 16, 24, 32.
 
@@ -105,13 +108,13 @@ outline to every raised sheet.
 | Token | Value (day; night uses the night colours) |
 |---|---|
 | `elevation.control` | `inset 0 1px 0 edge.light`, `0 1px 1px shadow`, `0 3px 6px -2px shadow` |
-| `elevation.bar` | `inset 0 1px 0 edge.light`, `0 1px 2px shadow`, `0 6px 14px -8px shadow.deep` |
-| `elevation.menu` | `inset 0 1px 0 edge.light`, `0 2px 4px shadow`, `0 14px 28px -10px shadow.deep` |
-| `elevation.dialog` | `inset 0 1px 0 edge.light`, `0 3px 6px shadow`, `0 24px 44px -14px shadow.deep` |
-| `elevation.pebble` | `-3px -3px 7px edge.light`, `3px 4px 9px -2px shadow.deep` |
+| `elevation.bar` | `inset 0 1px 0 edge.light`, `0 1px 2px shadow`, `0 6px 14px -8px shadowDeep` |
+| `elevation.menu` | `inset 0 1px 0 edge.light`, `0 2px 4px shadow`, `0 14px 28px -10px shadowDeep` |
+| `elevation.dialog` | `inset 0 1px 0 edge.light`, `0 3px 6px shadow`, `0 24px 44px -14px shadowDeep` |
+| `elevation.pebble` | `-3px -3px 7px edge.light`, `3px 4px 9px -2px shadowDeep` |
 | `light.face` (night) | on every control: `inset 0 1px 0` white at 24%, and `linear-gradient(white 7%, transparent 60%)` on the face |
 | `elevation.well` | `inset 0 1px 2px shadow`, `0 1px 0 edge.light` |
-| `elevation.pressed` | `inset 0 1px 0 rgba(0,0,0,.28)`, `inset 0 0 0 1px rgba(0,0,0,.10)`, `inset 2px 2px 3px shadow.deep` |
+| `elevation.pressed` | `inset 0 1px 0 rgba(0,0,0,.28)`, `inset 0 0 0 1px rgba(0,0,0,.10)`, `inset 2px 2px 3px shadowDeep` |
 
 ### Texture
 
@@ -131,10 +134,11 @@ Chosen as the most responsive with a mouse. Rejected: "natural" (280 ms, small o
 | `motion.press` | 40 ms, ease-out: a press always lands at once |
 | `motion.release` | 160 ms, almost no overshoot (`cubic-bezier(.2,1.1,.4,1)` as the reference) |
 | `motion.open` | 160 ms, same curve, opacity over 140 ms: menus and popovers |
-| `motion.squish` | pebbles scale to 95% when pressed |
+| `motion.squish` | pebbles and slider thumbs scale to 95% when pressed (the slider thumb through the `scale` property, since React Aria positions it with `transform`) |
 | `motion.hover` | brightness ×1.06 by day, ×1.15 at night |
 | `motion.press.dim` | brightness ×0.93 |
-| `spring.crisp` | stiffness and damping for Motion, tuned in phase 1 to match `motion.release` |
+| `motion.indeterminate` | 1200 ms, linear: one sweep of an indeterminate progress line (none with reduced motion) |
+| `spring.crisp` | stiffness and damping for Motion, tuned to match `motion.release` when the first Motion use appears; phase 1 uses CSS transitions only |
 
 ## Interaction states
 
@@ -189,7 +193,8 @@ icons drawn to the same rules where it lacks one.
 - Touch targets at least 40 × 40 px (pebbles are 40 px; text buttons pad to it on touch screens).
 - No hover tooltips: information is visible text; only an icon-only control may keep one, with the owner's
   approval. Every pebble has an accessible name.
-- Day and night follow the system setting, with a choice in each app's settings.
+- Day and night follow the system setting, with a choice in each app's settings; each sets the browser's
+  `color-scheme`, so scrollbars and native parts match.
 
 ## Constraints carried over
 

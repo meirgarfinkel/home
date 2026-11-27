@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+# packages/design: types, unit tests and screenshots. A change to a shared package runs everything (ADR 0005);
+# there are no apps yet, so this is everything.
+name: design
+on:
+  push:
+    paths: ["packages/**", "pnpm-lock.yaml", "package.json", ".github/workflows/design.yml"]
+  pull_request:
+    paths: ["packages/**", "pnpm-lock.yaml", "package.json", ".github/workflows/design.yml"]
+jobs:
+  design:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @home/design test
+      - run: pnpm --filter @home/design typecheck
+      - run: pnpm --filter @home/design exec playwright install --with-deps chromium
+      - run: pnpm --filter @home/design exec playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-diffs
+          path: packages/design/test-results/
