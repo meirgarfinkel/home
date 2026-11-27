@@ -60,10 +60,19 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - [ADR 0016](adr/0016-licences.md): AGPL-3.0 for `apps/`, Apache-2.0 for `packages/` (the owner asked about
   AGPL with Apache; a dual licence would in practice be Apache only, so a split by folder). Accepted.
 - Phase 0 done; ROADMAP now at phase 1.
+- Phase 1 design language, in browser mockups: paper (over instrument and clay), with clay's round "pebble"
+  for every icon-only button; cool grey day paper with fibre texture; night "E" (layers separated by contrast,
+  clean cool greys); one terracotta accent; Inter; "crisp" motion; text buttons pressed straight in (label never
+  moves, top edge turns dark); hover brightens; a thin light-blue focus ring (deeper by day for 3:1); fine line
+  icons; a medium fine grain on every button's own face (no dish); night controls raised with light (brighter top edge,
+  face lit from above). All written up in `docs/DESIGN-SYSTEM.md`, with my contrast adjustments to the accent and night muted.
 
 **Unfinished**
 - Budget numbers in ADR 0008 not yet confirmed.
-- Nothing committed; the owner hasn't said to commit yet.
+- The owner approved DESIGN-SYSTEM.md ("done"); I wrote the phase 1 build plan, with final contrast fixes
+  (day muted `#5a6067`, night accent text `#efb08c`).
+- Docs committed as `8ce08f5`; everything since (DESIGN-SYSTEM, TODO, this log, `.gitignore`) is not.
 
 **Next step**
-- Phase 1: work out the design language with the owner (offer mockups in the browser), then the token list.
+- Owner reviews the phase 1 build plan (`docs/superpowers/plans/2026-11-27-design-system.md`) and picks how
+  to run it; then execute it on branch `phase1/design-system`.

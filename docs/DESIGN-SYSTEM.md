@@ -1,7 +1,8 @@
 # Design system
 
-Status: principles only. Tokens, textures, motion values and components are written in phase 1; this page
-lists them as they're decided. The token source is one JSON file in `packages/design` (ADR 0006).
+The one design language shared by homepix, homedocs and homeview. Worked out with the owner on 2026-11-27
+in browser mockups (kept in `.superpowers/brainstorm/`, not committed). The token source will be one JSON file
+in `packages/design` (ADR 0006); the values below are what it starts from. Nothing is built yet.
 
 ## Principles (the owner's words)
 
@@ -12,27 +13,190 @@ lists them as they're decided. The token source is one JSON file in `packages/de
 - A consistent light direction.
 - Nothing flat or generic.
 
-## Carried over as constraints
+## Material: paper
 
-- **No hover tooltips.** Information is visible text; only an icon-only control may keep one, with the owner's
-  approval.
-- **A dim night mode** that stays dim: homeview is used as a baby monitor at night (its old page was "low
-  brightness, warm accent, nothing glaring").
-- **Speed (ADR 0008).** Press feedback shows in the same frame and animates only `transform` and `opacity`.
-  Textures are pre-rendered images or one layer behind the page, never a live filter per element.
-- **Photo grids have no styling.** Tiles are plain images: no shadows, textures, borders, rounded corners,
-  filters or press animation. Only the selection mark and a video's length are drawn over a tile, as simply
-  as possible. The tactile style is for the chrome around the grid.
+The apps are made of **paper**: flat sheets of cool grey card stock laid on top of each other, with a fine
+grain and faint fibres. Chosen over "Instrument" (brushed metal, hard keys) and "Clay" (soft rubber); from
+Clay the owner kept the round back button, which became the pebble (below).
+
+- **Light comes from the top left,** always. Shadows fall down and to the right; lit edges are on top.
+- **Layers are sheets.** Each layer up casts a longer, softer shadow and, at night, is a step lighter.
+- **Texture is pre-rendered, never a live filter.** Two layers sit once behind the page (a fine grain, and
+  long fibres with soft mottling); every control (buttons, pebbles) also carries its own fine grain, a small
+  tiled image on its face. The owner noticed that warmth reads as texture; texture gives that feeling while
+  the colour stays clean. Rejected for controls: a dish in the middle (darker centre), the inverted dish
+  (lighter centre), a dish with grain, and a stringier fibre.
+- **Photo grids have no styling** (ADR 0008): tiles are plain images in plain cells, with no shadow, texture,
+  border, rounded corner, filter or press animation. Only the selection mark and a video's length are drawn
+  over a tile, as simply as possible. The paper is the chrome around the grid.
+
+### Layers
+
+| Layer | What sits on it | Day | Night |
+|---|---|---|---|
+| 0 page | the page itself, the photo grid | `#e6e8ea` | `#0e0f11` |
+| 1 bar | toolbars, sidebars, panels | `#f3f4f5` | `#2a2c30` |
+| 2 control | buttons, menus, pebbles | `#f5f6f7` | `#3a3d42` |
+| 3 dialog | dialogs, the chosen menu row | `#f8f9fa` | `#464a50` |
+| 4 control on a dialog | buttons inside a dialog | `#ffffff` | `#555960` |
+| well | fields, the segmented control's track, a switch's track: cut into the paper | `#dcdfe2` | `#0b0c0e` |
+
+**Night** separates layers by contrast, not by lifting everything: a near-black page, clean neutral cool
+greys, each step clearly lighter, and on every sheet a fine lit top edge, a thin dark outline and a deep
+shadow. Because shadows barely show on a near-black page, night controls are raised with light instead: a
+brighter lit top edge (white at 24% on controls) and each control's face lit softly from above (a gradient
+from white at 7% at the top to nothing at 60% down; pebbles at 160°, 8%). Rejected after four rounds: bigger
+steps up (washed out and faded), warm browns (muddy), cream day; and later, lighter controls and a light rim
+outside each control.
+
+## Tokens (starting values)
+
+### Colour
+
+| Token | Day | Night | Use |
+|---|---|---|---|
+| `ink` | `#1f2226` | `#eef0f2` | text |
+| `muted` | `#5a6067` | `#babfc4` | secondary text, placeholders |
+| `accent.fill` | `#ad552b` | `#ad552b` | primary buttons, switches that are on |
+| `accent.onFill` | `#fff7ee` | `#fff3e8` | text on an accent fill |
+| `accent.text` | `#9c4824` | `#efb08c` | accent as text: links, source numbers |
+| `focus` | `#3a7fc2` | `#8cc2f0` | the focus ring |
+| `edge.light` | white at 95% | white at 13% | the lit top edge of a sheet |
+| `edge.dark` | none | black at 85% | the outline around a sheet at night |
+| `shadow` | `rgba(20,30,40,.18)` | black at 70% | near, small shadows |
+| `shadow.deep` | `rgba(20,30,40,.28)` | black at 95% | far, soft shadows; pressed inner shadow |
+
+One accent for all three apps (terracotta), for the strongest family look; the app's name and icon say which
+app it is. Rejected: an accent per app.
+
+The accent is split in three so every use passes contrast (see Accessibility). These are my adjustments of the
+`#b4592d` shown in the mockups, too small to see: white text on `#b4592d` was 4.4:1, under the 4.5:1 minimum;
+`#b4592d` as small text was 3.9:1 by day and 2.9:1 on the night bar. Night `muted` likewise went from
+`#a3a8ae` (3.7:1 on a dialog) to `#babfc4` (4.8:1), day `muted` from `#5f656c` (4.4:1 in a well, where
+placeholders sit) to `#5a6067` (4.75:1), and night `accent.text` to `#efb08c` (4.8:1 on a dialog).
+`muted` and `accent.text` are never used on layer 4 (controls on a dialog), where they'd fall short.
+
+### Type
+
+Inter for everything, bundled with each app, never loaded from the internet. Legibility comes first for the
+owner. Rejected: Plus Jakarta Sans, Figtree, a Newsreader serif for titles.
+
+| Token | Size / weight | Use |
+|---|---|---|
+| `type.title` | 22 px / 650 | a page or answer title |
+| `type.body` | 15 px / 400, line height 1.5 | reading text (an answer, a description) |
+| `type.ui` | 14 px / 500 | controls, labels, menus |
+| `type.small` | 13 px / 500 | secondary lines |
+| `type.tiny` | 12 px / 500 | status lines, captions |
+| | tabular figures | any number that changes or lines up (counts, dates, times) |
+
+### Shape and spacing
+
+- Corners: text button 11 px, field and segmented control 12 px, menu 14 px, bar 16 px, dialog 18 px, menu row
+  9 px, pebble round.
+- Pebble: 40 px across (touch target, see Accessibility).
+- Spacing on a 2 px base: 2, 4, 6, 8, 10, 12, 16, 24, 32.
+
+### Shadows (elevation)
+
+Each is a stack: a lit top edge, then a near shadow and a far one. At night `edge.dark` is added as a 1 px
+outline to every raised sheet.
+
+| Token | Value (day; night uses the night colours) |
+|---|---|
+| `elevation.control` | `inset 0 1px 0 edge.light`, `0 1px 1px shadow`, `0 3px 6px -2px shadow` |
+| `elevation.bar` | `inset 0 1px 0 edge.light`, `0 1px 2px shadow`, `0 6px 14px -8px shadow.deep` |
+| `elevation.menu` | `inset 0 1px 0 edge.light`, `0 2px 4px shadow`, `0 14px 28px -10px shadow.deep` |
+| `elevation.dialog` | `inset 0 1px 0 edge.light`, `0 3px 6px shadow`, `0 24px 44px -14px shadow.deep` |
+| `elevation.pebble` | `-3px -3px 7px edge.light`, `3px 4px 9px -2px shadow.deep` |
+| `light.face` (night) | on every control: `inset 0 1px 0` white at 24%, and `linear-gradient(white 7%, transparent 60%)` on the face |
+| `elevation.well` | `inset 0 1px 2px shadow`, `0 1px 0 edge.light` |
+| `elevation.pressed` | `inset 0 1px 0 rgba(0,0,0,.28)`, `inset 0 0 0 1px rgba(0,0,0,.10)`, `inset 2px 2px 3px shadow.deep` |
+
+### Texture
+
+- `texture.grain`: fractal noise (frequency 0.85, 3 octaves), opacity 16%; multiplied by day, overlaid at night.
+- `texture.fibre`: stretched fractal noise (frequency 0.012 × 0.045, 4 octaves), opacity 22%, multiplied.
+- `texture.control`: fine fractal noise (frequency 1.1, 2 octaves) on every control's face, opacity 24%
+  multiplied by day, 38% overlaid at night (chosen as "medium" of three strengths).
+- All three are small images made once at build time and tiled; the page layers sit once behind the page.
+
+### Motion: "crisp"
+
+Chosen as the most responsive with a mouse. Rejected: "natural" (280 ms, small overshoot) and "playful"
+(420 ms, large overshoot).
+
+| Token | Value |
+|---|---|
+| `motion.press` | 40 ms, ease-out: a press always lands at once |
+| `motion.release` | 160 ms, almost no overshoot (`cubic-bezier(.2,1.1,.4,1)` as the reference) |
+| `motion.open` | 160 ms, same curve, opacity over 140 ms: menus and popovers |
+| `motion.squish` | pebbles scale to 95% when pressed |
+| `motion.hover` | brightness ×1.06 by day, ×1.15 at night |
+| `motion.press.dim` | brightness ×0.93 |
+| `spring.crisp` | stiffness and damping for Motion, tuned in phase 1 to match `motion.release` |
+
+## Interaction states
+
+Every control has the five states the roadmap requires. React Aria marks them (`data-pressed`,
+`data-hovered`, `data-focus-visible`, `data-disabled`); the design system styles them (ADR 0007).
+
+- **Rest:** raised on its layer, with its elevation.
+- **Hover** (mouse only): the face brightens (`motion.hover`). Rejected: lifting off the paper.
+- **Pressed: pressed straight in.** Nothing moves and the label stays exactly where it is; the button sinks
+  into the paper. Its outer shadow goes, `elevation.pressed` appears (a shadow inside the top and left edges),
+  its lit top line turns dark (never the button's own colour, which looked like it grew upward), its night
+  outline stays, and its face dims by the same amount on every button (a primary keeps its colour). Pebbles
+  squish instead. Rejected: dropping 1 px; changing colour when pressed (plain buttons looked deeper than the
+  primary).
+- **Keyboard focus:** a 1.5 px ring in `focus` with a 2 px gap, only for the keyboard (`:focus-visible`),
+  never on a mouse click. Rejected: a 2 px terracotta ring (too heavy), light orange, light yellow, and the
+  lighter day blue `#6aa8de` (2:1, under the 3:1 minimum).
+- **Disabled** (shown, not objected to): flat, no shadow, on its layer's colour, label in `muted`, 60% opacity.
+- Where a control has them, **on / selected** too: a switch's track fills with `accent.fill`; the chosen
+  segment is a raised control in its well.
+
+## Components (the base set, phase 1)
+
+Each is built once in `packages/design` and shown in every state, day and night, on the style page.
+
+| Component | Notes |
+|---|---|
+| Button | plain and primary; text, or an icon plus text |
+| Pebble (icon button) | round, icon only; every icon-only control is a pebble |
+| Segmented control | raised segments in a well (Timeline / Folders / People) |
+| Switch | a well track and a raised round thumb |
+| Text field and search field | wells |
+| Menu and menu row | layer 2, opens with `motion.open` |
+| Dialog | layer 3; its buttons on layer 4 |
+| Bar | layer 1: toolbars and side panels |
+| Checkbox | for lists and settings (not the grid's selection mark) |
+| Slider | for zoom and the like |
+| Progress line | the one-line status with a thin bar |
+
+## Icons
+
+Fine line: 24 px grid, 1.6 px strokes, round ends and joins, in `ink` (or `accent.onFill` on a primary).
+Rejected: soft solid, engraved. Proposed set: Lucide (ISC licence, line icons on the same grid), with our own
+icons drawn to the same rules where it lacks one.
+
+## Accessibility
+
+- Text contrast at least 4.5:1 (normal text) against the layer it sits on, checked for every token pair in
+  both themes; non-text (focus ring, a switch's state, control edges that carry meaning) at least 3:1.
+- The focus ring shows for every keyboard focus; nothing removes it.
+- `prefers-reduced-motion`: no overshoot and no squish; states change at once.
+- Touch targets at least 40 × 40 px (pebbles are 40 px; text buttons pad to it on touch screens).
+- No hover tooltips: information is visible text; only an icon-only control may keep one, with the owner's
+  approval. Every pebble has an accessible name.
+- Day and night follow the system setting, with a choice in each app's settings.
+
+## Constraints carried over
+
+- **Speed (ADR 0008).** A press lands in the same frame. Shadow and brightness changes are for the few chrome
+  controls, never repeated across a grid. Textures are pre-rendered images: once behind the page, and a small tile on each
+  control.
 - **One family, three separate apps (ADR 0009).** The design language is the only thing that ties the apps
   together; there is no shared shell or app switcher.
-- Behaviour comes from React Aria Components, which mark each control's state (pressed, hovered,
-  focus-visible, disabled); the design system styles those states (ADR 0007).
-- The old looks (homepix and homedocs' flat "Paper", homeview's night palette) are not the starting point.
-
-## To define in phase 1
-
-- Material and texture rules; the light direction.
-- The token list: colour, type, spacing, radius, shadow and elevation, texture, motion.
-- The motion spec as tokens: press depth, durations, spring stiffness and damping.
-- The component list, each with its states: rest, hover, pressed, disabled, focus.
-- Accessibility rules: contrast, focus visibility, reduced motion, touch target size.
+- **Night has to stay dim for homeview,** used as a baby monitor at 3 a.m. Whether night "E" is dim enough
+  there, or homeview needs a dimmer night, is checked in phase 5.

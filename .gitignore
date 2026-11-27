@@ -10,3 +10,4 @@ build/
 .svelte-kit/
 *.db
 *.log
+.superpowers/
