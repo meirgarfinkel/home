@@ -2,7 +2,10 @@
 
 The one design language shared by homepix, homedocs and homeview. Worked out with the owner on 2026-11-27
 in browser mockups (kept in `.superpowers/brainstorm/`, not committed). The token source will be one JSON file
-in `packages/design` (ADR 0006); the values below are what it starts from. Nothing is built yet.
+in `packages/design` (ADR 0006). Built in phase 1: `packages/design/tokens/*.json` holds these values and
+generates `dist/tokens.css`; every component below is built and shown in every state on the style page
+(`pnpm --filter @home/design dev`). CSS variables are kebab-case (`color.accent.onFill` →
+`--ds-color-accent-on-fill`).
 
 ## Principles (the owner's words)
 
@@ -135,7 +138,7 @@ Chosen as the most responsive with a mouse. Rejected: "natural" (280 ms, small o
 | `motion.hover` | brightness ×1.06 by day, ×1.15 at night |
 | `motion.press.dim` | brightness ×0.93 |
 | `motion.indeterminate` | 1200 ms, linear: one sweep of an indeterminate progress line (none with reduced motion) |
-| `spring.crisp` | stiffness and damping for Motion, tuned in phase 1 to match `motion.release` |
+| `spring.crisp` | stiffness and damping for Motion, tuned to match `motion.release` when the first Motion use appears; phase 1 uses CSS transitions only |
 
 ## Interaction states
 

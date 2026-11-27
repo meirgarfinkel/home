@@ -6,8 +6,9 @@ Updated 2026-11-27.
 
 - Owner to confirm or change the speed budgets in ADR 0008.
 - Owner to say whether to commit the docs on branch `docs/foundation`.
-- Owner to review the phase 1 build plan, `docs/superpowers/plans/2026-11-27-design-system.md`, and choose how
-  to run it (subagent-driven or native).
+- Owner to look at the style page (`pnpm --filter @home/design dev`) and say whether to merge
+  `phase1/design-system`.
+- Phase 2: brainstorm and plan the shared core and the Tailscale hello-world app.
 
 Settled: Svelte or React → React with Vite ([ADR 0007](adr/0007-react.md)); speed designed in, photo grid
 unstyled ([ADR 0008](adr/0008-speed-from-the-start.md), budget numbers proposed); portal or separate apps →
@@ -26,8 +27,8 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
 - Port the rest of homepix's requirements, now decided but not written: the Android sender (after phase 2
   settles the transport) and installing, starting and updating (phase 3). Listed under "Decided, not ported
   yet" in `docs/apps/homepix/REQUIREMENTS.md`.
-- Tune `spring.crisp` (stiffness, damping) to match `motion.release` (phase 1).
-- Choose the router, data-fetching and state libraries against ADR 0008 (phase 1).
+- Tune `spring.crisp` when the Motion library is first needed (phase 1 used CSS transitions only).
+- Choose the router, data-fetching and state libraries against ADR 0008 (phase 3, with the first app).
 
 ## Later
 

@@ -67,12 +67,18 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   icons; a medium fine grain on every button's own face (no dish); night controls raised with light (brighter top edge,
   face lit from above). All written up in `docs/DESIGN-SYSTEM.md`, with my contrast adjustments to the accent and night muted.
 
+- Phase 1 built on branch `phase1/design-system` (native execution of the plan): `packages/design` with the
+  token build, contrast tests for every token pair, seeded paper textures, Button, Pebble, Segmented control,
+  Switch, Checkbox, Slider, Text and Search fields, Progress line, Bar, Menu, Dialog, the style page, Playwright
+  screenshots (day, night, system dark, 320 px) and behaviour checks, a CSS literal check, and CI. Rulings are in
+  the plan's ledger and the final message.
+
 **Unfinished**
 - Budget numbers in ADR 0008 not yet confirmed.
 - The owner approved DESIGN-SYSTEM.md ("done"); I wrote the phase 1 build plan, with final contrast fixes
   (day muted `#5a6067`, night accent text `#efb08c`).
-- Docs committed as `8ce08f5`; everything since (DESIGN-SYSTEM, TODO, this log, `.gitignore`) is not.
+- Everything is committed: docs on `docs/foundation`, phase 1 on `phase1/design-system` (branched from it);
+  nothing merged or pushed.
 
 **Next step**
-- Owner reviews the phase 1 build plan (`docs/superpowers/plans/2026-11-27-design-system.md`) and picks how
-  to run it; then execute it on branch `phase1/design-system`.
+- Owner looks at the style page and decides on merging `phase1/design-system`; then brainstorm phase 2.

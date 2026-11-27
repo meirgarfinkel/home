@@ -1,12 +1,12 @@
 # Roadmap
 
-Phases in build order. **Current phase: 1.**
+Phases in build order. **Current phase: 2.**
 
 ## Phase 0: decide before code (done 2026-11-27)
 
 Read the three old repos, set up this repo and its docs, and settled the open questions as ADRs 0001–0016.
 
-## Phase 1: the design system and a style page ← current
+## Phase 1: the design system and a style page (done 2026-11-27)
 
 Tokens (JSON source, generated CSS variables), textures, the light direction, the motion spec, the base
 components in every state, a style page showing them, and screenshot tests.
@@ -14,7 +14,7 @@ components in every state, a style page showing them, and screenshot tests.
 Done when the style page shows every base component in rest, hover, pressed, disabled and focus, in light and
 dark, and the screenshot tests pass.
 
-## Phase 2: shared core and Tailscale, proven with a hello-world app
+## Phase 2: shared core and Tailscale, proven with a hello-world app ← current
 
 `packages/core` (config, jobs, the Tailscale identity check) and a hello-world app served with
 `tailscale serve`.
