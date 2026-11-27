@@ -72,6 +72,9 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   Switch, Checkbox, Slider, Text and Search fields, Progress line, Bar, Menu, Dialog, the style page, Playwright
   screenshots (day, night, system dark, 320 px) and behaviour checks, a CSS literal check, and CI. Rulings are in
   the plan's ledger and the final message.
+- Final review by a fresh reviewer found `--ds-color-shadow-deep` was never defined (most surfaces had no
+  shadow; pressed states didn't sink). Fixed with seven other findings, each with a failing test first;
+  baselines regenerated. Deferred: a disabled pebble keeps its layer-2 background.
 
 **Unfinished**
 - Budget numbers in ADR 0008 not yet confirmed.
