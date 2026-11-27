@@ -10,3 +10,6 @@ export { Slider, type SliderProps } from "./components/Slider.tsx";
 export { TextField, type TextFieldProps } from "./components/TextField.tsx";
 export { SearchField, type SearchFieldProps } from "./components/SearchField.tsx";
 export { ProgressLine, type ProgressLineProps } from "./components/ProgressLine.tsx";
+export { Bar, type BarProps } from "./components/Bar.tsx";
+export { Menu, type MenuProps, type MenuItemSpec } from "./components/Menu.tsx";
+export { Dialog, type DialogProps } from "./components/Dialog.tsx";

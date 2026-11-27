@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ds-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-space-5);
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-bar);
+  background-color: var(--ds-color-layer-1);
+  box-shadow: var(--ds-elevation-bar);
+}

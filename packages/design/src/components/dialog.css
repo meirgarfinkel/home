@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ds-dialog__overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--ds-space-7);
+  transition: opacity var(--ds-motion-fade) ease-out;
+}
+
+.ds-dialog__overlay[data-entering],
+.ds-dialog__overlay[data-exiting] {
+  opacity: 0;
+}
+
+.ds-dialog__modal {
+  width: min(440px, 100%);
+}
+
+.ds-dialog__surface {
+  padding: var(--ds-space-7);
+  border-radius: var(--ds-radius-dialog);
+  color: var(--ds-color-ink);
+  background-color: var(--ds-color-layer-3);
+  box-shadow: var(--ds-elevation-dialog);
+  outline: none;
+}
+
+.ds-dialog__title {
+  margin: 0 0 var(--ds-space-3);
+  font-size: var(--ds-type-title-size);
+  font-weight: var(--ds-type-title-weight);
+}
+
+.ds-dialog__body {
+  margin-bottom: var(--ds-space-7);
+  font-size: var(--ds-type-body-size);
+  line-height: var(--ds-type-body-line-height);
+  color: var(--ds-color-muted);
+}
+
+.ds-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ds-space-4);
+}
