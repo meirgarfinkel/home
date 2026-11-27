@@ -14,3 +14,4 @@ build/
 packages/design/dist/
 packages/design/test-results/
 packages/design/playwright-report/
+packages/design/textures/

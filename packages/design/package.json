@@ -12,9 +12,10 @@
   },
   "scripts": {
     "build:tokens": "node scripts/build-tokens.ts",
-    "pretest": "pnpm build:tokens",
+    "pretest": "pnpm build:tokens && pnpm build:textures",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "build:textures": "node scripts/make-textures.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",
