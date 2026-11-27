@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ds-segmented {
+  display: inline-flex;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2);
+  border-radius: var(--ds-radius-field);
+  background-color: var(--ds-color-well);
+  box-shadow: var(--ds-elevation-well);
+}
+
+.ds-segmented__option {
+  border: 0;
+  padding: var(--ds-space-3) var(--ds-space-5);
+  border-radius: var(--ds-radius-button);
+  font: inherit;
+  color: var(--ds-color-muted);
+  background-color: transparent;
+  cursor: pointer;
+  outline: none;
+  transition:
+    box-shadow var(--ds-motion-release) var(--ds-motion-curve),
+    filter var(--ds-motion-release) var(--ds-motion-curve);
+}
+
+.ds-segmented__option[data-hovered],
+.ds-segmented__option.is-hovered {
+  color: var(--ds-color-ink);
+}
+
+.ds-segmented__option[data-selected] {
+  color: var(--ds-color-ink);
+  background-color: var(--ds-color-layer-2);
+  background-image: var(--ds-light-face);
+  box-shadow: var(--ds-elevation-control);
+}
+
+.ds-segmented__option[data-pressed],
+.ds-segmented__option.is-pressed {
+  filter: brightness(var(--ds-motion-press-dim));
+  transition-duration: var(--ds-motion-press);
+}
+
+.ds-segmented__option[data-focus-visible],
+.ds-segmented__option.is-focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: var(--ds-focus-gap);
+}
+
+.ds-segmented__option[data-disabled] {
+  cursor: default;
+  opacity: 0.6;
+}

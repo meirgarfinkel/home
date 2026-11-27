@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ds-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-6);
+  cursor: pointer;
+  outline: none;
+}
+
+.ds-switch__track {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  flex: none;
+  border-radius: var(--ds-radius-round);
+  background-color: var(--ds-color-well);
+  box-shadow: var(--ds-elevation-well);
+  transition: background-color var(--ds-motion-release) var(--ds-motion-curve);
+}
+
+.ds-switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--ds-radius-round);
+  background-color: var(--ds-color-layer-2);
+  background-image: var(--ds-light-face-pebble);
+  box-shadow: var(--ds-elevation-pebble);
+  transition: transform var(--ds-motion-release) var(--ds-motion-curve);
+}
+
+.ds-switch[data-selected] .ds-switch__track {
+  background-color: var(--ds-color-accent-fill);
+}
+
+.ds-switch[data-selected] .ds-switch__thumb {
+  transform: translateX(20px);
+}
+
+.ds-switch[data-hovered] .ds-switch__thumb,
+.ds-switch.is-hovered .ds-switch__thumb {
+  filter: brightness(var(--ds-motion-hover));
+}
+
+.ds-switch[data-pressed] .ds-switch__thumb,
+.ds-switch.is-pressed .ds-switch__thumb {
+  box-shadow: var(--ds-elevation-pressed);
+}
+
+.ds-switch[data-focus-visible] .ds-switch__track,
+.ds-switch.is-focus-visible .ds-switch__track {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: var(--ds-focus-gap);
+}
+
+.ds-switch[data-disabled],
+.ds-switch.is-disabled {
+  cursor: default;
+  color: var(--ds-color-muted);
+  opacity: 0.6;
+}

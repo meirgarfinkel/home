@@ -93,7 +93,7 @@ owner. Rejected: Plus Jakarta Sans, Figtree, a Newsreader serif for titles.
 ### Shape and spacing
 
 - Corners: text button 11 px, field and segmented control 12 px, menu 14 px, bar 16 px, dialog 18 px, menu row
-  9 px, pebble round.
+  9 px, checkbox 5 px, pebble round.
 - Pebble: 40 px across (touch target, see Accessibility).
 - Spacing on a 2 px base: 2, 4, 6, 8, 10, 12, 16, 24, 32.
 

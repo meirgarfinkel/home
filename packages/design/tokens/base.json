@@ -68,6 +68,9 @@
     },
     "round": {
       "$value": "50%"
+    },
+    "check": {
+      "$value": "5px"
     }
   },
   "size": {
