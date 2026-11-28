@@ -253,5 +253,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner runs `vite build --watch` while editing; the browser tests can skip their own build
   (`E2E_SKIP_BUILD=1`) so the two don't collide.
 
+- The owner approved the slice ("good"): PR and squash-merge.
+
 **Next step**
-- The owner continues the check on the phone; then PR and squash-merge.
+- Brainstorm the viewer (full-size photos, PIX-2.8) with the owner.

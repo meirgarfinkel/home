@@ -4,8 +4,6 @@ Updated 2026-11-28.
 
 ## Now
 
-- Phase 3, first slice (the timeline): the owner's check on the real library, on the computer and the
-  phone (plan Task 9); then PR and squash-merge.
 - Phase 3, next slice: the viewer (full-size photos, PIX-2.8): brainstorm with the owner once the timeline
   is merged. Then folders, people, and the downloads for Linux and Windows.
 - Month headings say "photos" even when they include videos ("23 photos"); the owner may prefer another
