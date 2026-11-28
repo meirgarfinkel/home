@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // How many tiles across: − and + step through STEPS; Ctrl + scroll wheel, Ctrl + / Ctrl − and a two-finger
 // pinch do the same. Each device remembers its own size.
+//
+// The wheel is caught (with a listener that may cancel it, so the browser's own zoom doesn't happen) only
+// while Ctrl is held. Such a listener makes the browser wait for the page before every scroll step, so with
+// it there all the time, plain scrolling lagged.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { defaultCols, STEPS } from "./layout.ts";
 
@@ -43,7 +47,18 @@ export function useCols(width: number): [number, (cols: number) => void] {
       e.preventDefault();
       setCols(step(current.current, e.deltaY < 0));
     };
+    let catching = false;
+    const catchWheel = (on: boolean) => {
+      if (on === catching) return;
+      catching = on;
+      if (on) window.addEventListener("wheel", onWheel, { passive: false });
+      else window.removeEventListener("wheel", onWheel);
+    };
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Control" || e.key === "Meta") {
+        catchWheel(true);
+        return;
+      }
       if (!(e.ctrlKey || e.metaKey)) return;
       if (e.key === "+" || e.key === "=") {
         e.preventDefault();
@@ -53,6 +68,10 @@ export function useCols(width: number): [number, (cols: number) => void] {
         setCols(step(current.current, false));
       }
     };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "Control" || e.key === "Meta") catchWheel(false);
+    };
+    const onBlur = () => catchWheel(false);
     const touches = new Map<number, { x: number; y: number }>();
     let start = 0;
     const spread = () => {
@@ -78,15 +97,18 @@ export function useCols(width: number): [number, (cols: number) => void] {
       touches.delete(e.pointerId);
       if (touches.size < 2) start = 0;
     };
-    window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
     window.addEventListener("pointerdown", onDown);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
     return () => {
-      window.removeEventListener("wheel", onWheel);
+      catchWheel(false);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
