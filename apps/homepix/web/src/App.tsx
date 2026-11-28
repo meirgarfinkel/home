@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // HomePix's page: the timeline (phase 3), and on the computer itself, Use on your phone.
 import { Bar, Button, Dialog } from "@home/design";
-import { useEffect, useState } from "react";
-import { getMe, type Me, pickFolder } from "./api.ts";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getItem, getMe, type Me, pickFolder } from "./api.ts";
 import { Phone } from "./Phone.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
 import { addFolderMessage } from "./timeline/addFolder.ts";
@@ -10,18 +10,20 @@ import { SizeButtons } from "./timeline/SizeButtons.tsx";
 import { TimelineView } from "./timeline/Timeline.tsx";
 import { useCols } from "./timeline/useCols.ts";
 import { useTimeline } from "./timeline/useTimeline.ts";
+import type { Place } from "./viewer/useItems.ts";
+import { Viewer } from "./viewer/Viewer.tsx";
 
-function usePath(): [string, (path: string) => void] {
+function usePath(): [string, (path: string, state?: unknown) => void] {
   const [path, setPath] = useState(window.location.pathname);
   useEffect(() => {
     const onPop = () => setPath(window.location.pathname);
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
-  const go = (next: string) => {
-    window.history.pushState(null, "", next);
+  const go = useCallback((next: string, state: unknown = null) => {
+    window.history.pushState(state, "", next);
     setPath(next);
-  };
+  }, []);
   return [path, go];
 }
 
@@ -49,6 +51,39 @@ export function App() {
       .catch(() => setFailed(true));
   }, []);
 
+  // The viewer: /photo/<id>, over the timeline. The month comes with the click, or from the item itself when
+  // the address is opened directly (a reload, a shared link).
+  const photoId = /^\/photo\/(\d+)$/.exec(path)?.[1];
+  const [viewing, setViewing] = useState<Place | null>(null);
+  const opened = useRef(false); // the viewer was opened from the timeline (so Back is the browser's back)
+  useEffect(() => {
+    if (!photoId) {
+      setViewing(null);
+      return;
+    }
+    const id = Number(photoId);
+    const month = (window.history.state as { month?: string } | null)?.month;
+    if (month) setViewing({ id, month });
+    else
+      getItem(id)
+        .then((it) => it.taken && setViewing({ id, month: it.taken.slice(0, 7) }))
+        .catch(() => go("/"));
+  }, [photoId, go]);
+  const openPhoto = (p: Place) => {
+    opened.current = true;
+    go(`/photo/${p.id}`, { month: p.month });
+  };
+  const moveTo = (p: Place) => {
+    window.history.replaceState({ month: p.month }, "", `/photo/${p.id}`);
+    setViewing(p);
+  };
+  const closePhoto = () => {
+    if (opened.current) {
+      opened.current = false;
+      window.history.back();
+    } else go("/");
+  };
+
   const onPhone = me?.kind === "owner" && path === "/phone";
   return (
     <div className="hp-page">
@@ -68,7 +103,10 @@ export function App() {
         </span>
       </Bar>
       {failed && <p>HomePix isn't answering. Check that it's running on its computer, then reload this page.</p>}
-      {me && (onPhone ? <Phone /> : <TimelineView me={me} cols={cols} timeline={timeline} />)}
+      {me && (onPhone ? <Phone /> : <TimelineView me={me} cols={cols} timeline={timeline} onOpen={openPhoto} />)}
+      {me && viewing && timeline.data && (
+        <Viewer timeline={timeline} at={viewing} thumbs={timeline.data.thumbs} onGo={moveTo} onClose={closePhoto} />
+      )}
       <Dialog
         title="Add folder"
         isOpen={said !== null}

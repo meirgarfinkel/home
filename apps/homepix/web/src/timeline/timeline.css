@@ -63,9 +63,17 @@
 
 /* A light grey box until the thumbnail is there (the owner's choice); the picture covers it once loaded. */
 .hp-tile {
+  all: unset; /* a button only so the keyboard can open it: no look of its own */
   position: relative;
   flex: none;
+  display: block;
+  cursor: pointer;
   background-color: var(--ds-color-well);
+}
+
+.hp-tile:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: calc(-1 * var(--ds-focus-width));
 }
 
 .hp-tile img {

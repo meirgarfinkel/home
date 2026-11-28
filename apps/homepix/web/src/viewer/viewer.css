@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The viewer: one item on black, over the timeline. */
+.hp-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background-color: #000; /* the viewer's black, as the old homepix (a photo, not paper) */
+  color: var(--ds-color-ink);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.hp-viewer__stage {
+  position: absolute;
+  inset: 0;
+}
+
+.hp-viewer__stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hp-viewer__thumb {
+  filter: blur(6px); /* the square thumbnail stands in briefly; the photo covers it */
+  opacity: 0.6;
+}
