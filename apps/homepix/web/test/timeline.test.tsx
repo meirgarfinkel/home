@@ -141,6 +141,9 @@ test("Ctrl + scroll wheel changes the size", async () => {
   render(<Sizes />);
   const out = screen.getByRole("status");
   await act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Control", ctrlKey: true }));
+  });
+  await act(async () => {
     window.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, cancelable: true }));
   });
   expect(out).toHaveTextContent("4");
@@ -175,4 +178,21 @@ test("Add folder's answers are plain words", async () => {
   );
   expect(addFolderMessage({ result: "added", label: "Pictures" })).toBeNull();
   expect(addFolderMessage({ result: "cancelled" })).toBeNull();
+});
+
+test("plain scrolling never waits for the page: the wheel is only caught while Ctrl is held", async () => {
+  const added: [string, AddEventListenerOptions | boolean | undefined][] = [];
+  const real = window.addEventListener.bind(window);
+  const spy = vi.spyOn(window, "addEventListener").mockImplementation((type, fn, opts) => {
+    added.push([type, opts]);
+    real(type, fn, opts);
+  });
+  render(<Sizes />);
+  const blocking = () => added.filter(([t, o]) => t === "wheel" && !(typeof o === "object" && o.passive));
+  expect(blocking()).toHaveLength(0);
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Control", ctrlKey: true }));
+  });
+  expect(blocking()).toHaveLength(1);
+  spy.mockRestore();
 });

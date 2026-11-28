@@ -102,6 +102,7 @@ function Grid({ data, cols, items, want }: GridProps) {
     overscan: Math.ceil((1.5 * height) / (tile + GAP)),
     initialRect: { width, height },
     observeElementRect: observeSize,
+    useFlushSync: false, // don't force a synchronous render inside every scroll event
   });
 
   // New rows (another size, window width, or counts while indexing): keep the same place in the same month.

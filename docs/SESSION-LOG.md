@@ -272,6 +272,12 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   flush with the edge.
 - For the viewer: Space and Enter should both play and pause a video (the owner).
 
+- Merged (PR #7); restarted the owner's HomePix with the new helper.
+- The desktop delay is a lag in the scrolling itself. Cause: the Ctrl + wheel size change kept a wheel listener
+  that may cancel scrolling on the window all the time, which makes the browser wait for the page before every
+  scroll step. It's now added only while Ctrl is held (test), and the grid no longer forces a synchronous
+  render in every scroll event (`useFlushSync: false`).
+- Viewer brainstormed and designed (`docs/superpowers/specs/2026-11-29-phase3-viewer-design.md`), approved.
+
 **Next step**
-- The owner restarts HomePix (for the new helper) and checks scrolling on the phone; describes the desktop
-  delay; then brainstorm the viewer (open question: videos in its first slice or the next).
+- Merge the scroll-lag fix; write the viewer's build plan.
