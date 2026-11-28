@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* The touch-screen scrubber: a handle flush against the screen's right edge (past the page's side padding),
-   shown while scrolling. */
+/* The touch-screen scrubber: a handle flush against the screen's right edge (the library has no side padding
+   on touch screens), shown while scrolling. */
 .hp-fastscroll {
   position: absolute;
   top: 0;
@@ -11,7 +11,7 @@
 
 .hp-fastscroll__handle {
   position: absolute;
-  right: calc(-1 * var(--ds-space-7));
+  right: 0;
   width: 30px;
   display: flex;
   flex-direction: column;

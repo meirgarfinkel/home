@@ -257,3 +257,21 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - Brainstorm the viewer (full-size photos, PIX-2.8) with the owner.
+
+## 2026-11-29 — Faster scrolling over the tailnet; phone library edge to edge
+
+**Done** (branch `perf/scrolling`)
+- The owner felt a slight delay scrolling, on the phone and on the computer. Over the tailnet the helper
+  served HTTP/1.1 only (tsnet's `ListenTLS` offers no HTTP/2), so the phone fetched about six thumbnails at a
+  time, each a tailnet round trip. The helper now serves HTTPS with HTTP/2 (`listen.go`, tested) and keeps up
+  to 64 connections to the server (Go's default is 2).
+- On the computer (localhost, no tailnet) the delay didn't reproduce: wheel scrolling on 250,000 photos ran at
+  a steady 60 fps with no grey tiles, at 1x and 2x density, also after making the fixture's thumbnails as
+  big and detailed as real photos' (fixture version 2). Asked the owner what the delay looks like.
+- On touch screens the library is edge to edge (no side padding); the bar keeps a margin; the handle stays
+  flush with the edge.
+- For the viewer: Space and Enter should both play and pause a video (the owner).
+
+**Next step**
+- The owner restarts HomePix (for the new helper) and checks scrolling on the phone; describes the desktop
+  delay; then brainstorm the viewer (open question: videos in its first slice or the next).

@@ -94,11 +94,12 @@ func run(stateDir, target, hostname, secret string) error {
 		}
 		return err
 	}
-	// Tailnet only: ListenTLS serves HTTPS with the node's own certificate to tailnet peers. Never Funnel.
-	ln, err := srv.ListenTLS("tcp", ":443")
+	// Tailnet only: HTTPS with the node's own certificate, to tailnet peers, with HTTP/2. Never Funnel.
+	raw, err := srv.Listen("tcp", ":443")
 	if err != nil {
 		return fmt.Errorf("listen on the tailnet: %w", err)
 	}
+	ln := tlsListener(raw, lc.GetCertificate)
 	emit(event{Type: "ready", URL: "https://" + dnsName})
 
 	go func() {
