@@ -1,15 +1,13 @@
 # TODO
 
-Updated 2026-11-27.
+Updated 2026-11-28.
 
 ## Now
 
-- Owner to confirm or change the speed budgets in ADR 0008.
-- Owner to look at the style page (`pnpm --filter @home/design dev`).
-- Phase 2: brainstorm and plan the shared core and the Tailscale hello-world app.
+- Phase 2: owner approves the design for homepix's skeleton; then the build plan.
 
 Settled: Svelte or React → React with Vite ([ADR 0007](adr/0007-react.md)); speed designed in, photo grid
-unstyled ([ADR 0008](adr/0008-speed-from-the-start.md), budget numbers proposed); portal or separate apps →
+unstyled, speed judged by feel with the budgets as starting targets ([ADR 0008](adr/0008-speed-from-the-start.md)); portal or separate apps →
 three fully separate apps ([ADR 0009](adr/0009-three-separate-apps.md)); who installs them → anyone, on
 their own machines ([ADR 0010](adr/0010-for-anyone.md)); reaching an app → localhost on its computer, the
 tailnet everywhere else, never Funnel ([ADR 0011](adr/0011-access-localhost-and-tailnet.md)); homepix on
@@ -33,8 +31,8 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
 - Add the AGPL-3.0 and Apache-2.0 licence files and SPDX headers when `apps/` and `packages/` are created
   (ADR 0016).
 
-- Phase 2: measure the grid over the home network with and without Tailscale (system and embedded), and
-  decide embedded Tailscale or `tailscale serve` (ADR 0011).
+- Phase 2: measure the grid over the home network through the app's Tailscale helper and at `localhost`
+  (ADR 0011, 0017).
 - A generator for a synthetic 250,000-photo library and the performance tests (phase 2 or early phase 3,
   before homepix's screens; ADR 0008).
 - Port homedocs' requirements into `docs/apps/homedocs/REQUIREMENTS.md` (phase 4).

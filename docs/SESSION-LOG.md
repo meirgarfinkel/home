@@ -140,3 +140,23 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - Owner looks at the style page; then commit, and brainstorm phase 2.
+
+## 2026-11-28 — Speed judged by feel
+
+**Done** (branch `docs/speed-by-feel`, not committed)
+- The owner has no speed numbers in mind; they want it to feel very quick and to tweak and test until it does.
+  ADR 0008 updated: the budgets are starting targets Claude owns and the tests measure; the owner's feel wins
+  over any number. Removed the "confirm the budgets" TODO.
+
+- Phase 2 brainstorm started. Decided: Tailscale built into each app through a Go `tsnet` helper, based on
+  the old homeview helper, tailnet only ([ADR 0017](adr/0017-embedded-tailscale.md)); ARCHITECTURE, ADR 0011
+  and ROADMAP updated.
+
+- Systems: Linux and Windows (the owner has both); Mac waits for a Mac.
+- The owner rejected a throwaway hello-world app as too much work for a test: phase 2 is now homepix's
+  skeleton (its real server with only the shared base), tested on the phone before anything complex is built.
+  Downloads and the Windows test move to phase 3, after the timeline works. ROADMAP updated; design in
+  `docs/superpowers/specs/2026-11-28-phase2-homepix-skeleton-design.md`.
+
+**Next step**
+- Owner approves the phase 2 design; then write the build plan.

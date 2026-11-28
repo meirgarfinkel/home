@@ -12,7 +12,7 @@ flowchart LR
     laptop[Laptop browser]
   end
   subgraph home[Home machine]
-    ts[tailscale serve<br/>HTTPS, MagicDNS]
+    ts[Go helper per app, tsnet<br/>HTTPS, MagicDNS]
     pix[homepix server<br/>FastAPI + SQLite]
     docs[homedocs server<br/>FastAPI + SQLite]
     view[homeview server<br/>backend open, ADR 0003]
@@ -30,7 +30,7 @@ flowchart LR
 ```
 
 - Each app is one server process that serves its API and its built web UI, listening on localhost only.
-- `tailscale serve` is the only way in (ADR 0004). No Funnel, no port forwarding.
+- The app's Tailscale helper is the only way in from other devices (ADR 0017). No Funnel, no port forwarding.
 - The apps are fully separate (ADR 0009): three addresses, three icons, no shared login, shell or links, and
   each installable without the others. Shared packages are bundled into each app at build time. How each app
   gets its own tailnet address (Tailscale Services, a node per app, or a port each) is proven in phase 2.
@@ -40,9 +40,9 @@ flowchart LR
 - On the app's own computer it's opened at `localhost` with no Tailscale; every other device uses the tailnet
   only (ADR 0011). The server rejects unknown `Host` headers and cross-site requests.
 - HTTPS certificates come from Tailscale for the app's `*.ts.net` name.
-- Proposed: each request's identity comes from the headers `tailscale serve` adds (`Tailscale-User-Login`,
-  `Tailscale-User-Name`); the server trusts them only because it listens on localhost. To be proven in phase 2
-  (ADR 0004).
+- Tailscale is built into each app (ADR 0017): a small Go helper runs `tsnet` under the app's name, listens
+  only on the tailnet, and forwards to the server on localhost with who is asking (from `WhoIs`) and a
+  per-run secret the server checks. To be proven in phase 2.
 
 ## Web UI
 

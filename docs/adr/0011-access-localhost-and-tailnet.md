@@ -40,8 +40,7 @@ The setup flow:
 
 - Phase 2 measures the same grid over the home network without Tailscale and with it (system Tailscale and
   embedded), held to the ADR 0008 budgets.
-- Phase 2 decides whether the app embeds Tailscale (as the old homeview's Go helper did, so the computer
-  needs no Tailscale app) or uses an installed Tailscale with `tailscale serve`.
+- Tailscale is built into each app through a Go helper ([ADR 0017](0017-embedded-tailscale.md)).
 - A phone must have Tailscale switched on to reach the app, and runs one VPN at a time.
 - People outside the account (another household member with their own account, a grandparent) need a
   Tailscale invite or a shared machine; part of the households question (TODO).
