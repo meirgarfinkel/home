@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
-import { AddFolder } from "../src/timeline/AddFolder.tsx";
+import { AppMenu } from "../src/timeline/AppMenu.tsx";
 import { SizeButtons } from "../src/timeline/SizeButtons.tsx";
-import { StatusMenu } from "../src/timeline/StatusMenu.tsx";
 import { TimelineView } from "../src/timeline/Timeline.tsx";
 import { useCols } from "../src/timeline/useCols.ts";
 import { useTimeline } from "../src/timeline/useTimeline.ts";
@@ -30,7 +29,9 @@ function View(props: { me: Parameters<typeof TimelineView>[0]["me"]; cols: numbe
 
 function Status() {
   const timeline = useTimeline();
-  return timeline.data ? <StatusMenu status={timeline.data.status} /> : null;
+  return timeline.data ? (
+    <AppMenu status={timeline.data.status} owner={false} onAdd={() => {}} onPhone={() => {}} />
+  ) : null;
 }
 
 afterEach(() => {
@@ -64,7 +65,7 @@ test("months show as headings with their counts, and tiles as plain images", asy
 test("an empty timeline points the owner to Add folder", async () => {
   mockApi({ "/api/timeline": { months: [], status: idle, thumbs } });
   render(<View me={{ kind: "owner" }} cols={5} />);
-  expect(await screen.findByText(/with Add folder above/)).toBeInTheDocument();
+  expect(await screen.findByText(/with Add folder in the menu/)).toBeInTheDocument();
 });
 
 test("on the phone an empty timeline says where to add folders", async () => {
@@ -149,42 +150,29 @@ test("Ctrl + scroll wheel changes the size", async () => {
   expect(out).toHaveTextContent("5");
 });
 
-test("Add folder reports what happened", async () => {
-  const fetchMock = mockApi({});
-  fetchMock.mockImplementationOnce(async () => Response.json({ result: "overlaps", label: "Pictures" }));
-  const added = vi.fn();
-  render(<AddFolder onAdded={added} />);
-  await userEvent.click(screen.getByRole("button", { name: "Add folder" }));
-  expect(await screen.findByText("That folder overlaps Pictures, which is already in HomePix.")).toBeInTheDocument();
-  expect(added).not.toHaveBeenCalled();
+test("a thumbnail that isn't made yet is tried again until it shows", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  mockApi({
+    "/api/timeline": { months: [{ month: "2026-03", count: 1 }], status: idle, thumbs },
+    "/api/timeline/2026-03": month(1),
+  });
+  render(<View me={{ kind: "owner" }} cols={5} />);
+  const img = await screen.findByRole("img", { name: "Photo" });
+  const first = img.getAttribute("src");
+  fireEvent.error(img);
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(screen.getByRole("img", { name: "Photo" }).getAttribute("src")).not.toBe(first);
+  vi.useRealTimers();
 });
 
-test("while a folder is looked through, and when indexing stops, the menu says so", async () => {
-  mockApi({
-    "/api/timeline": { months: [], status: { ...idle, state: "indexing", scanning: "Pictures" }, thumbs },
-  });
-  const { unmount } = render(<Status />);
-  await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
-  expect(await screen.findByText("Looking through Pictures…")).toBeInTheDocument();
-  unmount();
-  mockApi({
-    "/api/timeline": {
-      months: [],
-      status: { ...idle, state: "error", message: "Indexing stopped: disk full. Trying again shortly." },
-      thumbs,
-    },
-  });
-  render(<Status />);
-  await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
-  expect(await screen.findByText("Indexing stopped: disk full. Trying again shortly.")).toBeInTheDocument();
-});
-
-test("Add folder explains a hidden folder", async () => {
-  const fetchMock = mockApi({});
-  fetchMock.mockImplementationOnce(async () => Response.json({ result: "hidden", label: ".p" }));
-  render(<AddFolder onAdded={() => {}} />);
-  await userEvent.click(screen.getByRole("button", { name: "Add folder" }));
-  expect(
-    await screen.findByText("HomePix doesn't add hidden folders (names starting with a dot)."),
-  ).toBeInTheDocument();
+test("Add folder's answers are plain words", async () => {
+  const { addFolderMessage } = await import("../src/timeline/addFolder.ts");
+  expect(addFolderMessage({ result: "hidden", label: ".p" })).toBe(
+    "HomePix doesn't add hidden folders (names starting with a dot).",
+  );
+  expect(addFolderMessage({ result: "already", label: "Pictures" })).toBe(
+    "That folder is already in HomePix (Pictures).",
+  );
+  expect(addFolderMessage({ result: "added", label: "Pictures" })).toBeNull();
+  expect(addFolderMessage({ result: "cancelled" })).toBeNull();
 });

@@ -245,5 +245,13 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   in the git-ignored `apps/homepix/server/tests/e2e-library/` (not under a hidden folder: HomePix refuses
   those). The owner saw no change on the phone because the page hadn't been rebuilt; rebuilt.
 
+- Owner: Add folder and Use on your phone belong in the menu on desktop too (the bar is HomePix, −, +, ☰);
+  a folder that can't be added is explained in a small dialog. Tiles show a light grey box until their
+  thumbnail is there (the alt text was showing as "Photo"/"Video"); a missing thumbnail is asked for again
+  every 4 s. `loading="lazy"` dropped (a deferred review minor). The viewer (full-size photos) is the next
+  slice, to brainstorm after this one merges.
+- The owner runs `vite build --watch` while editing; the browser tests can skip their own build
+  (`E2E_SKIP_BUILD=1`) so the two don't collide.
+
 **Next step**
 - The owner continues the check on the phone; then PR and squash-merge.

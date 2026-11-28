@@ -75,7 +75,9 @@ uv run pytest -q && uv run ruff check .              # core and homepix's server
 pnpm --filter @home/homepix-web test                 # the page (Vitest)
 pnpm --filter @home/homepix-web exec playwright test # the page in a browser, real server, fake helper:
                                                      # "e2e" on a small synthetic library, "speed" on
-                                                     # 250,000 photos (the fixture is built once, ~35 s)
+                                                     # 250,000 photos (the fixture is built once, ~35 s,
+                                                     # into ~/.cache/homepix-dev). With `vite build --watch`
+                                                     # running, add E2E_SKIP_BUILD=1
 ```
 
 ## Hard rules

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What HomePix is doing, in the menu (the owner's choice: nothing above the library): indexing progress,
-// unplugged drives, files that couldn't be read, or "Up to date". Each line is visible text.
+// The ☰ menu: Add folder and Use on your phone (on the computer itself), and what HomePix is doing (indexing,
+// unplugged drives, files that couldn't be read, or "Up to date"), as visible text. Nothing of this sits above
+// the library (the owner's choice).
 import { Menu, Pebble } from "@home/design";
 import { Menu as MenuIcon } from "lucide-react";
 import type { IndexStatus } from "../api.ts";
@@ -18,9 +19,25 @@ export function statusLines(status: IndexStatus): string[] {
   return lines.length ? lines : ["Up to date"];
 }
 
-export function StatusMenu({ status }: { status: IndexStatus }) {
-  const items = statusLines(status).map((label, i) => ({ id: `status-${i}`, label }));
+type Props = { status: IndexStatus; owner: boolean; onAdd: () => void; onPhone: () => void };
+
+export function AppMenu({ status, owner, onAdd, onPhone }: Props) {
+  const actions = owner
+    ? [
+        { id: "add", label: "Add folder" },
+        { id: "phone", label: "Use on your phone" },
+      ]
+    : [];
+  const lines = statusLines(status).map((label, i) => ({ id: `status-${i}`, label }));
   return (
-    <Menu label="Status" trigger={<Pebble label="Menu" icon={<MenuIcon />} />} items={items} onAction={() => {}} />
+    <Menu
+      label="HomePix menu"
+      trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
+      items={[...actions, ...lines]}
+      onAction={(id) => {
+        if (id === "add") onAdd();
+        else if (id === "phone") onPhone();
+      }}
+    />
   );
 }

@@ -62,8 +62,10 @@ homepix's timeline (`apps/homepix/web/src/timeline/`): `layout.ts` turns months 
 heading, then tile rows) whose places are running totals; TanStack Virtual draws only rows within about 1.5
 screens; `useTimeline` polls `/api/timeline` (every 2 s while indexing) and fetches a month's compact list
 (`/api/timeline/<YYYY-MM>`) as its rows come near. Grid size: − and + pebbles, Ctrl + wheel, Ctrl ±, pinch,
-remembered per device. What HomePix is doing (indexing, unplugged drives, unreadable files, errors) is in the
-☰ menu in the bar, not above the library (the owner's choice). The scrubber is the old homepix's, ported (the owner's choice): every year gets room
+remembered per device. The bar is HomePix, −, + and a ☰ menu holding Add folder and Use on your phone (on the
+computer itself) and what HomePix is doing (indexing, unplugged drives, unreadable files, errors), not above
+the library (the owner's choice). A tile is a light grey box until its thumbnail loads; a missing thumbnail is
+asked for again every few seconds. The scrubber is the old homepix's, ported (the owner's choice): every year gets room
 for its label and the rest is shared by size, short lines between years, the current year in the accent, a
 bar as tall as what's on screen, click a year to go there, drag to follow live; the month shows only while
 pressing (no hover tooltips). On touch screens (`pointer: coarse`) it's a small handle instead (`FastScroll.tsx`),

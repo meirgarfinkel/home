@@ -61,15 +61,22 @@
   gap: 3px;
 }
 
+/* A light grey box until the thumbnail is there (the owner's choice); the picture covers it once loaded. */
 .hp-tile {
   position: relative;
   flex: none;
+  background-color: var(--ds-color-well);
 }
 
 .hp-tile img {
   display: block;
   width: 100%;
   height: 100%;
+  color: transparent; /* the alt text is for screen readers, never drawn in the tile */
+}
+
+.hp-tile img.is-missing {
+  visibility: hidden;
 }
 
 .hp-length {
@@ -84,13 +91,6 @@
 
 .hp-empty {
   margin-top: var(--ds-space-9);
-}
-
-.hp-add {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ds-space-5);
-  flex-wrap: wrap;
 }
 
 .hp-sizes {

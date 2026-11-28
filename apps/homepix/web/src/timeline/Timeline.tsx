@@ -74,7 +74,7 @@ function EmptyState({ me }: { me: Me }) {
       <h1>Your photos will appear here</h1>
       <p className="hp-muted">
         {me.kind === "owner"
-          ? "Add the folders where your photos and videos are, with Add folder above. HomePix only reads them."
+          ? "Add the folders where your photos and videos are, with Add folder in the menu (☰). HomePix only reads them."
           : "Add folders on the computer HomePix runs on."}
       </p>
     </section>
@@ -225,14 +225,7 @@ function RowView({ row, count, items, tile, size, ext }: RowProps) {
     const duration = id !== undefined ? month?.durations[String(id)] : undefined;
     cells.push(
       <div key={i} className="hp-tile" style={{ width: tile, height: tile }}>
-        {fp && (
-          <img
-            src={`/thumbs/${fp}-${size}.${ext}`}
-            alt={KIND_NAME[month?.kinds[i] ?? "p"]}
-            loading="lazy"
-            decoding="async"
-          />
-        )}
+        {fp && <Thumb src={`/thumbs/${fp}-${size}.${ext}`} alt={KIND_NAME[month?.kinds[i] ?? "p"]!} />}
         {duration !== undefined && <span className="hp-length">{length(duration)}</span>}
       </div>,
     );
@@ -246,5 +239,31 @@ function MonthHead({ month, count }: { month: string; count: number }) {
       <h2>{monthName(month)}</h2>
       <span className="hp-muted">{photos(count)}</span>
     </div>
+  );
+}
+
+const RETRY_MS = 4000;
+
+/** A thumbnail; until it's there (being made while indexing), the tile is a light grey box and it's asked
+ * for again every few seconds. The alt text is for screen readers only, never drawn in the tile. */
+function Thumb({ src, alt }: { src: string; alt: string }) {
+  const [attempt, setAttempt] = useState(0);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    if (!missing) return;
+    const timer = setTimeout(() => {
+      setMissing(false);
+      setAttempt((n) => n + 1);
+    }, RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [missing]);
+  return (
+    <img
+      src={attempt ? `${src}?try=${attempt}` : src}
+      alt={alt}
+      decoding="async"
+      className={missing ? "is-missing" : undefined}
+      onError={() => setMissing(true)}
+    />
   );
 }

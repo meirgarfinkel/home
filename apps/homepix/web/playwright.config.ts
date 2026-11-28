@@ -9,6 +9,9 @@ export const SMALL = 47290;
 export const SPEED = 47292;
 export const INFO = join(tmpdir(), "homepix-e2e-info.json");
 const serve = "cd ../../.. && uv run python apps/homepix/server/tests/serve_for_e2e.py";
+// E2E_SKIP_BUILD=1 uses the page as it's built already (say, by a running `vite build --watch`, which a second
+// build would collide with).
+const build = process.env.E2E_SKIP_BUILD ? "" : "pnpm build && ";
 
 export default defineConfig({
   reporter: [["list"]],
@@ -37,7 +40,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `pnpm build && ${serve}`,
+      command: `${build}${serve}`,
       url: `http://localhost:${SMALL}/api/health`,
       reuseExistingServer: false,
       timeout: 180_000,

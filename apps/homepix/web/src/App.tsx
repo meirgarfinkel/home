@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // HomePix's page: the timeline (phase 3), and on the computer itself, Use on your phone.
-import { Bar, Button } from "@home/design";
+import { Bar, Button, Dialog } from "@home/design";
 import { useEffect, useState } from "react";
-import { getMe, type Me } from "./api.ts";
+import { getMe, type Me, pickFolder } from "./api.ts";
 import { Phone } from "./Phone.tsx";
-import { AddFolder } from "./timeline/AddFolder.tsx";
+import { AppMenu } from "./timeline/AppMenu.tsx";
+import { addFolderMessage } from "./timeline/addFolder.ts";
 import { SizeButtons } from "./timeline/SizeButtons.tsx";
-import { StatusMenu } from "./timeline/StatusMenu.tsx";
 import { TimelineView } from "./timeline/Timeline.tsx";
 import { useCols } from "./timeline/useCols.ts";
 import { useTimeline } from "./timeline/useTimeline.ts";
@@ -31,6 +31,17 @@ export function App() {
   const [path, go] = usePath();
   const [cols, setCols] = useCols(window.innerWidth);
   const timeline = useTimeline();
+  const [said, setSaid] = useState<string | null>(null);
+
+  const addFolder = async () => {
+    try {
+      const r = await pickFolder();
+      if (r.result === "added") timeline.refresh();
+      setSaid(addFolderMessage(r));
+    } catch {
+      setSaid("HomePix couldn't open the folder window.");
+    }
+  };
 
   useEffect(() => {
     getMe()
@@ -45,18 +56,31 @@ export function App() {
         <span className="hp-name">HomePix</span>
         <span className="hp-bar-end">
           {me && !onPhone && <SizeButtons cols={cols} onChange={setCols} />}
-          {me?.kind === "owner" && !onPhone && <AddFolder onAdded={timeline.refresh} />}
-          {me?.kind === "owner" &&
-            (onPhone ? (
-              <Button onPress={() => go("/")}>Back</Button>
-            ) : (
-              <Button onPress={() => go("/phone")}>Use on your phone</Button>
-            ))}
-          {me && timeline.data && <StatusMenu status={timeline.data.status} />}
+          {onPhone && <Button onPress={() => go("/")}>Back</Button>}
+          {me && timeline.data && (
+            <AppMenu
+              status={timeline.data.status}
+              owner={me.kind === "owner"}
+              onAdd={addFolder}
+              onPhone={() => go("/phone")}
+            />
+          )}
         </span>
       </Bar>
       {failed && <p>HomePix isn't answering. Check that it's running on its computer, then reload this page.</p>}
       {me && (onPhone ? <Phone /> : <TimelineView me={me} cols={cols} timeline={timeline} />)}
+      <Dialog
+        title="Add folder"
+        isOpen={said !== null}
+        onOpenChange={(open) => !open && setSaid(null)}
+        actions={
+          <Button variant="primary" onPress={() => setSaid(null)}>
+            OK
+          </Button>
+        }
+      >
+        {said}
+      </Dialog>
     </div>
   );
 }

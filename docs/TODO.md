@@ -6,8 +6,8 @@ Updated 2026-11-28.
 
 - Phase 3, first slice (the timeline): the owner's check on the real library, on the computer and the
   phone (plan Task 9); then PR and squash-merge.
-- Phase 3, next slices: brainstorm what comes after the timeline (the viewer, folders, people, the downloads
-  for Linux and Windows).
+- Phase 3, next slice: the viewer (full-size photos, PIX-2.8): brainstorm with the owner once the timeline
+  is merged. Then folders, people, and the downloads for Linux and Windows.
 - Month headings say "photos" even when they include videos ("23 photos"); the owner may prefer another
   word.
 
@@ -27,8 +27,6 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
 
 - Motion pairing checks each short clip with its own query; fine for thousands of clips, slow for very many.
 - A thumbnail that can't be written (data disk full) marks the photo unreadable; tell disk errors apart.
-- `loading="lazy"` on tiles inside the virtualized grid may delay overscan rows; drop it if scrolling on a
-  phone shows blanks.
 - Two quick Add folders could race (caught now, answered "already"); two folder windows can open at once.
 - A library containing a mount point, plus a separate library on that mounted drive, indexes files twice.
 - With two libraries the progress line restarts for each; add the totals up or name the library.
