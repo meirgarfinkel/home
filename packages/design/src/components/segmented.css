@@ -5,7 +5,7 @@
   padding: var(--ds-space-2);
   border-radius: var(--ds-radius-field);
   background-color: var(--ds-color-well);
-  box-shadow: var(--ds-elevation-well);
+  box-shadow: var(--ds-elevation-field), var(--ds-light-sunk-edge);
 }
 
 .ds-segmented__option {

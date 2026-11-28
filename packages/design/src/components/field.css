@@ -22,7 +22,7 @@
   font: inherit;
   color: var(--ds-color-ink);
   background-color: var(--ds-color-well);
-  box-shadow: var(--ds-elevation-well);
+  box-shadow: var(--ds-elevation-field), var(--ds-light-sunk-edge);
   outline: none;
 }
 

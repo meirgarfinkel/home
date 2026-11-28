@@ -32,6 +32,7 @@
   z-index: -1;
   border-radius: inherit;
   background-image: url("../../textures/control.png");
+  background-size: var(--ds-texture-control-tile);
   opacity: var(--ds-texture-control-opacity);
   mix-blend-mode: var(--ds-texture-control-blend);
   pointer-events: none;

@@ -14,7 +14,7 @@
   flex: none;
   border-radius: var(--ds-radius-pill);
   background-color: var(--ds-color-well);
-  box-shadow: var(--ds-elevation-well);
+  box-shadow: var(--ds-elevation-pressed), var(--ds-light-sunk-edge);
   transition: background-color var(--ds-motion-release) var(--ds-motion-curve);
 }
 
@@ -26,8 +26,7 @@
   height: 22px;
   border-radius: var(--ds-radius-round);
   background-color: var(--ds-color-layer-2);
-  background-image: var(--ds-light-face-pebble);
-  box-shadow: var(--ds-elevation-pebble);
+  box-shadow: var(--ds-elevation-thumb);
   transition: transform var(--ds-motion-release) var(--ds-motion-curve);
 }
 
@@ -42,11 +41,6 @@
 .ds-switch[data-hovered] .ds-switch__thumb,
 .ds-switch.is-hovered .ds-switch__thumb {
   filter: brightness(var(--ds-motion-hover));
-}
-
-.ds-switch[data-pressed] .ds-switch__thumb,
-.ds-switch.is-pressed .ds-switch__thumb {
-  box-shadow: var(--ds-elevation-pressed);
 }
 
 .ds-switch[data-focus-visible] .ds-switch__track,

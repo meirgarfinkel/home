@@ -33,12 +33,14 @@ body::after {
 
 body::before {
   background-image: url("../textures/grain.png");
+  background-size: var(--ds-texture-grain-tile);
   opacity: var(--ds-texture-grain-opacity);
   mix-blend-mode: var(--ds-texture-grain-blend);
 }
 
 body::after {
   background-image: url("../textures/fibre.png");
+  background-size: var(--ds-texture-fibre-tile);
   opacity: var(--ds-texture-fibre-opacity);
   mix-blend-mode: multiply;
 }
