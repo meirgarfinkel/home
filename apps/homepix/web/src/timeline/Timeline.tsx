@@ -4,25 +4,13 @@
 import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Me, MonthItems, TimelineData } from "../api.ts";
+import { useTouch } from "../useTouch.ts";
 import { FastScroll } from "./FastScroll.tsx";
 import { length, monthName, photos } from "./format.ts";
 import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, tileSize } from "./layout.ts";
 import { Scrubber } from "./Scrubber.tsx";
 import type { useTimeline } from "./useTimeline.ts";
 import "./timeline.css";
-
-/** A touch screen (a phone or tablet): the scrubber becomes a small handle that shows while scrolling. */
-function useTouch(): boolean {
-  const query = typeof window.matchMedia === "function" ? window.matchMedia("(pointer: coarse)") : null;
-  const [touch, setTouch] = useState(query?.matches ?? false);
-  useEffect(() => {
-    if (!query) return;
-    const change = () => setTouch(query.matches);
-    query.addEventListener("change", change);
-    return () => query.removeEventListener("change", change);
-  }, [query]);
-  return touch;
-}
 
 /** An element's size, or the window's while it has none yet (before layout, and in tests). */
 function sizeOf(el: HTMLElement) {

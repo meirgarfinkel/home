@@ -2,10 +2,13 @@
 // The viewer (PIX-2.8): one item over the timeline, on black. The thumbnail shows at once, then the screen
 // image; the neighbours' screen images are loaded ahead so moving is instant.
 import { useEffect, useState } from "react";
-import { getItem, type ItemInfo } from "../api.ts";
+import { getItem, type ItemInfo, openItem, showItem } from "../api.ts";
 import type { useTimeline } from "../timeline/useTimeline.ts";
+import { useTouch } from "../useTouch.ts";
 import { Stage } from "./Stage.tsx";
+import { useIdle } from "./useIdle.ts";
 import { type Current, type Place, useItems } from "./useItems.ts";
+import { ViewerChrome } from "./ViewerChrome.tsx";
 import "./viewer.css";
 
 type Timeline = ReturnType<typeof useTimeline>;
@@ -69,6 +72,7 @@ function usePreload(items: { prev: Place | null; next: Place | null }, timeline:
 }
 
 type Props = {
+  owner: boolean;
   timeline: Timeline;
   at: Place;
   thumbs: { format: string; sizes: number[] };
@@ -92,19 +96,37 @@ export function useItemInfo(id: number): ItemInfo | null {
   return info;
 }
 
-export function Viewer({ timeline, at, thumbs, onGo, onClose }: Props) {
+export function Viewer({ owner, timeline, at, thumbs, onGo, onClose }: Props) {
   const items = useItems(timeline, at);
   usePreload(items, timeline);
   const info = useItemInfo(at.id);
+  const touch = useTouch();
+  const idle = useIdle(2000);
+  const [infoOpen, setInfoOpen] = useState(false);
   const c = items.current;
   const onSwipe = (dir: "next" | "prev" | "up" | "down") => {
     if (dir === "next" && items.next) onGo(items.next);
     else if (dir === "prev" && items.prev) onGo(items.prev);
-    else if (dir === "down") onClose();
+    else if (dir === "up") setInfoOpen(true);
+    else if (dir === "down") {
+      if (infoOpen) setInfoOpen(false);
+      else onClose();
+    }
   };
   return (
-    <div className="hp-viewer" role="dialog" aria-label="Photo">
+    <div className={infoOpen && !touch ? "hp-viewer has-info" : "hp-viewer"} role="dialog" aria-label="Photo">
       {c && <Picture key={c.id} current={c} thumbs={thumbs} info={info} onSwipe={onSwipe} />}
+      <ViewerChrome
+        touch={touch}
+        idle={idle}
+        infoOpen={infoOpen}
+        owner={owner}
+        info={info}
+        onBack={onClose}
+        onToggleInfo={() => setInfoOpen((o) => !o)}
+        onOpenElsewhere={() => openItem(at.id).catch(() => {})}
+        onShowInFolder={() => showItem(at.id).catch(() => {})}
+      />
       <ViewerKeys
         kind={c?.kind ?? "p"}
         prev={items.prev}

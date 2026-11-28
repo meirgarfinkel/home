@@ -105,7 +105,14 @@ export function App() {
       {failed && <p>HomePix isn't answering. Check that it's running on its computer, then reload this page.</p>}
       {me && (onPhone ? <Phone /> : <TimelineView me={me} cols={cols} timeline={timeline} onOpen={openPhoto} />)}
       {me && viewing && timeline.data && (
-        <Viewer timeline={timeline} at={viewing} thumbs={timeline.data.thumbs} onGo={moveTo} onClose={closePhoto} />
+        <Viewer
+          owner={me.kind === "owner"}
+          timeline={timeline}
+          at={viewing}
+          thumbs={timeline.data.thumbs}
+          onGo={moveTo}
+          onClose={closePhoto}
+        />
       )}
       <Dialog
         title="Add folder"
