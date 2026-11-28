@@ -96,3 +96,47 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - Owner looks at the style page and confirms the ADR 0008 budgets; then brainstorm phase 2.
+
+## 2026-11-28 — Flat switch, finer grain
+
+**Done** (branch `design/flat-switch-fine-grain`, not committed)
+- The owner asked, for both themes: no glare or white shadow on the switch and slider; the switch doesn't
+  press in, it only slides; a much tighter, closer grain, "more like matte sheen". (They first said day only,
+  then changed it to both.)
+- New tokens `elevation.thumb` and `elevation.track`. The switch's pressed style is gone; the slider thumb
+  still squishes when dragged.
+- Textures are now drawn at twice their shown size, one value per pixel, with narrower contrast; the fibre is
+  shorter and softer. I checked 1× and 2× close-ups against the old look.
+- New tests: `e2e/flat-thumbs.spec.ts` and two texture checks. 144 Vitest, 54 Playwright, typecheck clean.
+  Only the day switch screenshot baseline changed; texture changes stay under the 0.2% screenshot tolerance,
+  so the screenshots don't guard the grain (the texture unit tests do).
+
+- Then, same branch: the switch track and the checkbox now always look like a pressed button
+  (`elevation.pressed`), on or off; a checkbox only brightens on hover. Text fields and the segmented
+  control sit a little deeper (new `elevation.field`). The slider and progress tracks are unchanged.
+  New test `e2e/sunk-controls.spec.ts`; 144 Vitest, 60 Playwright. By night the extra depth is faint,
+  because the well is near-black and a black shadow barely shows on it.
+- Fixed flaky browser tests: locally, Playwright was reusing a dev server left running on 4317 (stale
+  textures, extra load), so tests now serve the built page on their own port, 4327. Three runs in a row,
+  60/60 each. The old dev server is still running (stopping it was not allowed); restart it to see the new
+  textures.
+
+- The horizontal fibre streaks still felt too loose. Compared horizontal, woven (both ways) and no fibre;
+  the owner chose woven, with the day paper (layer 0) a tiny bit lighter: `#e6e8ea` → `#e9ebed`. Contrast
+  tests still pass. New texture test: the fibre runs across and down about equally.
+- On the owner's request, made the installed HomePix the default app for picture types (`xdg-mime`; before:
+  GIMP for most, Atril for TIFF). Videos unchanged.
+
+- Night sunk parts looked too dark and hidden. Compared medium and strong lit lower edges; the owner chose
+  strong. New themed token `light.sunkEdge` (night: white 32% inside the lower edge, 16% just below it; day:
+  nothing) added to the switch track, checkbox, fields, segmented well, slider and progress tracks. This
+  overrides the earlier "no white on the switch and slider" for their tracks at night only; thumbs stay
+  without glare. 145 Vitest, 63 Playwright.
+
+- The night page looked too dark. Compared three lighter steps, then three tints of the middle one (it read
+  slightly green); the owner chose `#1b1c21`, a cool blue-grey (was `#0e0f11`). Contrast tests still pass.
+  The night controls (`#2a2c30` and up) share the old slight green lean; not changed, offered if they look
+  green next to the new page.
+
+**Next step**
+- Owner looks at the style page; then commit, and brainstorm phase 2.

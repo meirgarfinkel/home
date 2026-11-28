@@ -13,7 +13,7 @@
   overflow: hidden;
   border-radius: var(--ds-radius-pill);
   background-color: var(--ds-color-well);
-  box-shadow: var(--ds-elevation-well);
+  box-shadow: var(--ds-elevation-well), var(--ds-light-sunk-edge);
 }
 
 .ds-progress__fill {

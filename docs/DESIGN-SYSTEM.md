@@ -37,7 +37,7 @@ Clay the owner kept the round back button, which became the pebble (below).
 
 | Layer | What sits on it | Day | Night |
 |---|---|---|---|
-| 0 page | the page itself, the photo grid | `#e6e8ea` | `#0e0f11` |
+| 0 page | the page itself, the photo grid | `#e9ebed` (was `#e6e8ea`; owner: "a tiny bit lighter") | `#1b1c21` (was `#0e0f11`, too dark; a cool blue-grey chosen over `#1b1d20`, which read slightly green) |
 | 1 bar | toolbars, sidebars, panels | `#f3f4f5` | `#2a2c30` |
 | 2 control | buttons, menus, pebbles | `#f5f6f7` | `#3a3d42` |
 | 3 dialog | dialogs, the chosen menu row | `#f8f9fa` | `#464a50` |
@@ -115,13 +115,29 @@ outline to every raised sheet.
 | `light.face` (night) | on every control: `inset 0 1px 0` white at 24%, and `linear-gradient(white 7%, transparent 60%)` on the face |
 | `elevation.well` | `inset 0 1px 2px shadow`, `0 1px 0 edge.light` |
 | `elevation.pressed` | `inset 0 1px 0 rgba(0,0,0,.28)`, `inset 0 0 0 1px rgba(0,0,0,.10)`, `inset 2px 2px 3px shadowDeep` |
+| `elevation.thumb` | switch and slider thumbs: `0 1px 1px shadow`, `0 2px 5px -1px shadowDeep`; no white light and no lit face, in either theme (owner: remove the glare and white shadow). Their tracks carry the night lit edge (`light.sunkEdge`), chosen later |
+| `elevation.track` | the slider track: `inset 0 1px 2px shadow`, without the well's white lip |
+| `elevation.field` | text and search fields, the segmented control's well: a little deeper than `elevation.well` (`inset 0 1px 1px shadow`, `inset 0 2px 5px -1px shadowDeep`, `0 1px 0 edge.light`) |
+| sunk controls | a switch's track and a checkbox's box always carry `elevation.pressed`, on or off, so they look like a pressed button (owner: "darker shadow and deeper into the page") |
+| `light.sunkEdge` | added to every sunk part (switch track, checkbox, fields, segmented well, slider and progress tracks). Night: the lower edge catches the light, `inset 0 -1px 0` white 32% and `0 1px 0` white 16%; day: nothing. Light comes from above, so a recess's lower inside edge is lit; by night a black shadow vanishes on the near-black paper, so this edge is what shows the depth (owner chose "strong" over "medium"). Pressed buttons don't get it |
 
 ### Texture
 
-- `texture.grain`: fractal noise (frequency 0.85, 3 octaves), opacity 16%; multiplied by day, overlaid at night.
-- `texture.fibre`: stretched fractal noise (frequency 0.012 × 0.045, 4 octaves), opacity 22%, multiplied.
-- `texture.control`: fine fractal noise (frequency 1.1, 2 octaves) on every control's face, opacity 24%
-  multiplied by day, 38% overlaid at night (chosen as "medium" of three strengths).
+The owner asked for a much tighter, closer grain, "more like matte sheen", in both themes. So each tile is
+drawn at twice the size it is shown (`texture.*.tile`): on a high-density screen one grain is one device
+pixel, and on an ordinary screen the browser averages it into a smooth matte. `contrast` narrows how far each
+grain strays from the middle, which makes it even rather than speckled.
+
+- `texture.grain`: one value per pixel (frequency 1, 1 octave, contrast 0.5), a 256 px tile shown at 128 px,
+  opacity 16%; multiplied by day, overlaid at night.
+- `texture.fibre`: woven. Short stretched fractal noise (frequency 0.06 × 0.18, 3 octaves) averaged with
+  the same noise turned 90° (`weaveSeed` 11), so it runs across and down equally and reads as a fine, even
+  mottle, not streaks; contrast 0.84; a 640 px tile shown at 320 px, opacity 22%, multiplied. The owner chose
+  it over horizontal-only streaks ("too loose") and over no fibre (grain alone reads almost solid).
+- `texture.control`: one value per pixel (frequency 1, 1 octave, contrast 0.5) on every control's face, a
+  128 px tile shown at 64 px, opacity 24% multiplied by day, 38% overlaid at night.
+- Replaced: the looser first textures (grain at 0.85 with 3 octaves, fibre at 0.012 × 0.045, control at 1.1),
+  drawn at the size shown.
 - All three are small images made once at build time and tiled; the page layers sit once behind the page.
 
 ### Motion: "crisp"
@@ -151,7 +167,8 @@ Every control has the five states the roadmap requires. React Aria marks them (`
   into the paper. Its outer shadow goes, `elevation.pressed` appears (a shadow inside the top and left edges),
   its lit top line turns dark (never the button's own colour, which looked like it grew upward), its night
   outline stays, and its face dims by the same amount on every button (a primary keeps its colour). Pebbles
-  squish instead. Rejected: dropping 1 px; changing colour when pressed (plain buttons looked deeper than the
+  squish instead. A switch's thumb doesn't press at all: it stays flat and only slides. A checkbox is always pressed in, so
+  pressing it changes nothing; it only brightens on hover. Rejected: dropping 1 px; changing colour when pressed (plain buttons looked deeper than the
   primary).
 - **Keyboard focus:** a 1.5 px ring in `focus` with a 2 px gap, only for the keyboard (`:focus-visible`),
   never on a mouse click. Rejected: a 2 px terracotta ring (too heavy), light orange, light yellow, and the
@@ -169,12 +186,12 @@ Each is built once in `packages/design` and shown in every state, day and night,
 | Button | plain and primary; text, or an icon plus text |
 | Pebble (icon button) | round, icon only; every icon-only control is a pebble |
 | Segmented control | raised segments in a well (Timeline / Folders / People) |
-| Switch | a well track and a raised round thumb |
+| Switch | a track pressed into the page like a pressed button, and a flat round thumb that only slides (no press) |
 | Text field and search field | wells |
 | Menu and menu row | layer 2, opens with `motion.open` |
 | Dialog | layer 3; its buttons on layer 4 |
 | Bar | layer 1: toolbars and side panels |
-| Checkbox | for lists and settings (not the grid's selection mark) |
+| Checkbox | for lists and settings (not the grid's selection mark); always pressed in, filled with `accent.fill` when checked |
 | Slider | for zoom and the like |
 | Progress line | the one-line status with a thin bar |
 

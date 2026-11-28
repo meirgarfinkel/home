@@ -14,13 +14,18 @@ export type NoiseOptions = {
   alpha: number;
   /** The pixels' colour (0–255 grey); the noise only sets their alpha. */
   grey?: number;
+  /** How far the alpha strays from its middle (1 = full range); lower is a more even, matte grain. */
+  contrast?: number;
+  /** Weave: average in a second noise with this seed and the two frequencies swapped, so it runs both ways. */
+  weaveSeed?: number;
 };
 
-// Values from docs/DESIGN-SYSTEM.md ("Texture").
+// Values from docs/DESIGN-SYSTEM.md ("Texture"). Each tile is drawn at twice the size it is shown
+// (texture.*.tile), so on a high-density screen one grain is one device pixel.
 export const TEXTURES = {
-  grain: { size: 160, frequencyX: 0.85, frequencyY: 0.85, octaves: 3, seed: 1, alpha: 0.55 },
-  fibre: { size: 420, frequencyX: 0.012, frequencyY: 0.045, octaves: 4, seed: 7, alpha: 0.5, grey: 92 },
-  control: { size: 120, frequencyX: 1.1, frequencyY: 1.1, octaves: 2, seed: 3, alpha: 0.5 },
+  grain: { size: 256, frequencyX: 1, frequencyY: 1, octaves: 1, seed: 1, alpha: 0.55, contrast: 0.5 },
+  fibre: { size: 640, frequencyX: 0.06, frequencyY: 0.18, octaves: 3, seed: 7, alpha: 0.5, grey: 92, contrast: 0.84, weaveSeed: 11 },
+  control: { size: 128, frequencyX: 1, frequencyY: 1, octaves: 1, seed: 3, alpha: 0.5, contrast: 0.5 },
 } satisfies Record<string, NoiseOptions>;
 
 // A lattice value in [0, 1) for one cell, from an integer hash of its coordinates (mulberry32's mix).
@@ -57,6 +62,13 @@ export function noiseAt(x: number, y: number, opts: NoiseOptions): number {
   return total / weight;
 }
 
+// The noise, or for a woven texture the average of it and its turned copy.
+function woven(x: number, y: number, opts: NoiseOptions): number {
+  if (opts.weaveSeed === undefined) return noiseAt(x, y, opts);
+  const turned = { ...opts, frequencyX: opts.frequencyY, frequencyY: opts.frequencyX, seed: opts.weaveSeed };
+  return (noiseAt(x, y, opts) + noiseAt(x, y, turned)) / 2;
+}
+
 // The tile as PNG bytes: grey (black by default) pixels whose alpha is the noise times opts.alpha.
 export function makeNoiseTile(opts: NoiseOptions): Buffer {
   const png = new PNG({ width: opts.size, height: opts.size });
@@ -64,7 +76,8 @@ export function makeNoiseTile(opts: NoiseOptions): Buffer {
     for (let x = 0; x < opts.size; x++) {
       const i = (y * opts.size + x) * 4;
       png.data[i] = png.data[i + 1] = png.data[i + 2] = opts.grey ?? 0;
-      png.data[i + 3] = Math.round(noiseAt(x, y, opts) * opts.alpha * 255);
+      const n = 0.5 + (woven(x, y, opts) - 0.5) * (opts.contrast ?? 1);
+      png.data[i + 3] = Math.round(n * opts.alpha * 255);
     }
   }
   return PNG.sync.write(png);

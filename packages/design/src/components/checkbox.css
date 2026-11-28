@@ -16,7 +16,7 @@
   border-radius: var(--ds-radius-check);
   color: var(--ds-color-accent-on-fill);
   background-color: var(--ds-color-well);
-  box-shadow: var(--ds-elevation-well);
+  box-shadow: var(--ds-elevation-pressed), var(--ds-light-sunk-edge);
   transition: background-color var(--ds-motion-release) var(--ds-motion-curve);
 }
 
@@ -28,7 +28,6 @@
 
 .ds-checkbox[data-selected] .ds-checkbox__box {
   background-color: var(--ds-color-accent-fill);
-  box-shadow: var(--ds-elevation-control);
 }
 
 .ds-checkbox[data-selected] .ds-checkbox__box svg {
@@ -38,11 +37,6 @@
 .ds-checkbox[data-hovered] .ds-checkbox__box,
 .ds-checkbox.is-hovered .ds-checkbox__box {
   filter: brightness(var(--ds-motion-hover));
-}
-
-.ds-checkbox[data-pressed] .ds-checkbox__box,
-.ds-checkbox.is-pressed .ds-checkbox__box {
-  box-shadow: var(--ds-elevation-pressed);
 }
 
 .ds-checkbox[data-focus-visible] .ds-checkbox__box,

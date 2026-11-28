@@ -2,7 +2,7 @@
   "color": {
     "layer": {
       "0": {
-        "$value": "#0e0f11",
+        "$value": "#1b1c21",
         "$type": "color"
       },
       "1": {
@@ -81,6 +81,9 @@
     },
     "facePebble": {
       "$value": "linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0) 60%)"
+    },
+    "sunkEdge": {
+      "$value": "inset 0 -1px 0 rgba(255,255,255,0.32), 0 1px 0 rgba(255,255,255,0.16)"
     }
   },
   "motion": {
