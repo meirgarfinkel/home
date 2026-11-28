@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The timeline's layout as arithmetic (ADR 0008): every row's place comes from the months and their counts,
+// so the grid never measures anything and the scrubber can reach any month at once.
+
+export type MonthCount = { month: string; count: number };
+
+export type Row =
+  | { kind: "head"; month: string; top: number; height: number }
+  | { kind: "tiles"; month: string; first: number; count: number; top: number; height: number };
+
+/** Tiles across, from small to big. */
+export const STEPS = [9, 7, 5, 4, 3, 2] as const;
+export const GAP = 3;
+export const HEAD = 52;
+
+export function defaultCols(width: number): number {
+  return width >= 900 ? 5 : 3;
+}
+
+export function tileSize(width: number, cols: number, gap: number): number {
+  return (width - gap * (cols - 1)) / cols;
+}
+
+export function rows(months: MonthCount[], cols: number, tile: number, gap: number, head: number): Row[] {
+  const out: Row[] = [];
+  let top = 0;
+  for (const { month, count } of months) {
+    out.push({ kind: "head", month, top, height: head });
+    top += head;
+    for (let first = 0; first < count; first += cols) {
+      const height = tile + gap;
+      out.push({ kind: "tiles", month, first, count: Math.min(cols, count - first), top, height });
+      top += height;
+    }
+  }
+  return out;
+}
+
+/** The index of the row at an offset (binary search over the row tops). */
+export function rowAt(r: Row[], offset: number): number {
+  let lo = 0;
+  let hi = r.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (r[mid]!.top <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+export function monthAt(r: Row[], offset: number): string {
+  return r.length ? r[rowAt(r, Math.max(0, offset))]!.month : "";
+}
+
+export function offsetOf(r: Row[], month: string): number {
+  return r.find((x) => x.kind === "head" && x.month === month)?.top ?? 0;
+}
+
+export function totalHeight(r: Row[]): number {
+  const last = r.at(-1);
+  return last ? last.top + last.height : 0;
+}

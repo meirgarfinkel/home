@@ -5,9 +5,10 @@ import { expect, test } from "@playwright/test";
 
 const PORT = 47290;
 
-test("the computer's owner sees This computer", async ({ page }) => {
+test("the computer's owner starts at the timeline, with Add folder", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "This computer" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your photos will appear here" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add folder" })).toBeVisible();
 });
 
 test("Use on your phone offers to sign in with Tailscale", async ({ page }) => {
@@ -16,7 +17,7 @@ test("Use on your phone offers to sign in with Tailscale", async ({ page }) => {
   await expect(page).toHaveURL(/\/phone$/);
   await expect(page.getByRole("button", { name: "Sign in with Tailscale" })).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.getByRole("heading", { name: "This computer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add folder" })).toBeVisible();
 });
 
 test("opening /phone directly works", async ({ page }) => {

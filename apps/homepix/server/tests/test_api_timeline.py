@@ -68,6 +68,7 @@ def test_the_timeline_is_months_newest_first_with_status(built):
     assert sum(m["count"] for m in body["months"]) == info.items
     assert body["months"][0]["month"][4] == "-"
     assert body["status"] == {"state": "idle", "done": 0, "total": 0, "offline": [], "unreadable": 1}
+    assert body["thumbs"] == {"format": thumbs.FORMAT, "sizes": list(thumbs.SIZES)}
 
 
 def test_a_month_is_compact(built):

@@ -113,6 +113,7 @@ def _timeline(api: FastAPI, index: Index, indexer: Indexer, thumbs_dir: Path) ->
                 "offline": [{"label": o.label, "count": o.count} for o in st.offline],
                 "unreadable": st.unreadable,
             },
+            "thumbs": {"format": thumbs.FORMAT, "sizes": list(thumbs.SIZES)},
         }
 
     @api.get("/api/timeline/{month}")
