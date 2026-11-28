@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import {
+  clampPan,
+  dragOutcome,
+  FITTED,
+  fitScale,
+  maxZoom,
+  oneToOne,
+  wantsFull,
+  wheelFactor,
+  zoomAround,
+} from "../src/viewer/zoom.ts";
+
+const img = { w: 4000, h: 3000 };
+const box = { w: 1000, h: 800 };
+
+test("fitted is the whole photo in the box", () => {
+  expect(fitScale(img, box)).toBeCloseTo(0.25);
+  expect(FITTED).toEqual({ zoom: 1, x: 0, y: 0 });
+});
+
+test("zooming keeps the spot under the pointer still", () => {
+  const point = { x: 700, y: 300 };
+  const before = FITTED;
+  const after = zoomAround(before, 2, point, img, box);
+  // the image point under the pointer, before and after
+  const under = (v: typeof before) => ({
+    x: (point.x - box.w / 2 - v.x) / v.zoom,
+    y: (point.y - box.h / 2 - v.y) / v.zoom,
+  });
+  expect(under(after).x).toBeCloseTo(under(before).x);
+  expect(under(after).y).toBeCloseTo(under(before).y);
+});
+
+test("never smaller than fitted, never beyond 8× the photo's own pixels", () => {
+  expect(zoomAround(FITTED, 0.1, { x: 500, y: 400 }, img, box).zoom).toBe(1);
+  const max = maxZoom(img, box);
+  expect(max).toBeCloseTo(8 / 0.25);
+  expect(zoomAround({ zoom: max, x: 0, y: 0 }, 5, { x: 500, y: 400 }, img, box).zoom).toBeCloseTo(max);
+});
+
+test("a trackpad's small steps zoom a little, a wheel notch 1.2×", () => {
+  expect(wheelFactor(-100)).toBeCloseTo(1.2);
+  expect(wheelFactor(100)).toBeCloseTo(1 / 1.2);
+  const small = wheelFactor(-4);
+  expect(small).toBeGreaterThan(1);
+  expect(small).toBeLessThan(1.02);
+});
+
+test("panning never shows past the photo's edges", () => {
+  const v = clampPan({ zoom: 2, x: 5000, y: -5000 }, img, box);
+  // displayed 2000×1500 in a 1000×800 box: at most 500 and 350 off centre
+  expect(v.x).toBe(500);
+  expect(v.y).toBe(-350);
+  expect(clampPan({ zoom: 1, x: 40, y: 40 }, img, box)).toEqual(FITTED);
+});
+
+test("100% is the photo's own pixels", () => {
+  expect(oneToOne(img, box)).toBeCloseTo(4);
+});
+
+test("full resolution is wanted once the photo is shown bigger than the screen image", () => {
+  expect(wantsFull(FITTED, img, box, 1, 2048)).toBe(false);
+  expect(wantsFull({ zoom: 3, x: 0, y: 0 }, img, box, 1, 2048)).toBe(true); // 3000 px > 2048
+  expect(wantsFull({ zoom: 1.5, x: 0, y: 0 }, img, box, 2, 2048)).toBe(true); // a 2× screen
+});
+
+test("a drag means a swipe only at fitted zoom", () => {
+  expect(dragOutcome([-120, 10], 1)).toBe("next");
+  expect(dragOutcome([120, -10], 1)).toBe("prev");
+  expect(dragOutcome([10, -120], 1)).toBe("up");
+  expect(dragOutcome([-10, 120], 1)).toBe("down");
+  expect(dragOutcome([-20, 5], 1)).toBeNull(); // too short: nothing
+  expect(dragOutcome([-120, 10], 1.01)).toBe("pan"); // zoomed even a little: it pans
+});

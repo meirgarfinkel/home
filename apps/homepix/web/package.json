@@ -15,6 +15,7 @@
   "dependencies": {
     "@home/design": "workspace:*",
     "@tanstack/react-virtual": "3.14.26",
+    "@use-gesture/react": "10.3.1",
     "lucide-react": "1.82.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

@@ -22,6 +22,7 @@ function serve() {
       taken: "2026-03-04 10:00:00",
       dateSource: "x",
       size: "1 KB",
+      dimensions: [400, 300],
       library: "P",
       path: "a.jpg",
       offline: false,
@@ -53,9 +54,7 @@ test("opening /photo/<id> directly shows that item", async () => {
   window.history.replaceState(null, "", "/photo/8");
   render(<App />);
   const dialog = await screen.findByRole("dialog", { name: "Photo" });
-  await waitFor(() =>
-    expect(dialog.querySelector(".hp-viewer__photo")).toHaveAttribute("src", `/media/8/screen/${fp(8)}`),
-  );
+  await waitFor(() => expect(dialog.querySelector(`img[src="/media/8/screen/${fp(8)}"]`)).not.toBeNull());
 });
 
 test("the previous and next photos are loaded ahead", async () => {

@@ -2,7 +2,9 @@
 // The viewer (PIX-2.8): one item over the timeline, on black. The thumbnail shows at once, then the screen
 // image; the neighbours' screen images are loaded ahead so moving is instant.
 import { useEffect, useState } from "react";
+import { getItem, type ItemInfo } from "../api.ts";
 import type { useTimeline } from "../timeline/useTimeline.ts";
+import { Stage } from "./Stage.tsx";
 import { type Current, type Place, useItems } from "./useItems.ts";
 import "./viewer.css";
 
@@ -74,13 +76,35 @@ type Props = {
   onClose: () => void;
 };
 
+/** What's known about the item now (its own pixel size, date, camera…), asked for when it's shown. */
+export function useItemInfo(id: number): ItemInfo | null {
+  const [info, setInfo] = useState<ItemInfo | null>(null);
+  useEffect(() => {
+    let live = true;
+    setInfo(null);
+    getItem(id)
+      .then((i) => live && setInfo(i))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  return info;
+}
+
 export function Viewer({ timeline, at, thumbs, onGo, onClose }: Props) {
   const items = useItems(timeline, at);
   usePreload(items, timeline);
+  const info = useItemInfo(at.id);
   const c = items.current;
+  const onSwipe = (dir: "next" | "prev" | "up" | "down") => {
+    if (dir === "next" && items.next) onGo(items.next);
+    else if (dir === "prev" && items.prev) onGo(items.prev);
+    else if (dir === "down") onClose();
+  };
   return (
     <div className="hp-viewer" role="dialog" aria-label="Photo">
-      {c && <Picture current={c} thumbs={thumbs} />}
+      {c && <Picture key={c.id} current={c} thumbs={thumbs} info={info} onSwipe={onSwipe} />}
       <ViewerKeys
         kind={c?.kind ?? "p"}
         prev={items.prev}
@@ -94,20 +118,32 @@ export function Viewer({ timeline, at, thumbs, onGo, onClose }: Props) {
   );
 }
 
-function Picture({ current, thumbs }: { current: Current; thumbs: { format: string; sizes: number[] } }) {
+type PictureProps = {
+  current: Current;
+  thumbs: { format: string; sizes: number[] };
+  info: ItemInfo | null;
+  onSwipe: (dir: "next" | "prev" | "up" | "down") => void;
+};
+
+function Picture({ current, thumbs, info, onSwipe }: PictureProps) {
   const thumb = `/thumbs/${current.fingerprint}-${thumbs.sizes.at(-1)}.${thumbs.format}`;
-  const src = screenSrc(current);
-  const [shown, setShown] = useState<string | null>(null);
+  const dims = info?.dimensions;
+  if (!dims || info?.id !== current.id) {
+    return (
+      <div className="hp-viewer__waiting">
+        <img src={thumb} alt="" />
+      </div>
+    );
+  }
+  const video = current.kind === "v";
   return (
-    <div className="hp-viewer__stage">
-      {shown !== src && <img className="hp-viewer__thumb" src={thumb} alt="" />}
-      <img
-        key={src}
-        className="hp-viewer__photo"
-        src={src}
-        alt={current.kind === "v" ? "Video" : "Photo"}
-        onLoad={() => setShown(src)}
-      />
-    </div>
+    <Stage
+      size={{ w: dims[0], h: dims[1] }}
+      thumb={thumb}
+      screen={screenSrc(current)}
+      full={video ? undefined : `/media/${current.id}/full/${current.fingerprint}`}
+      alt={video ? "Video" : "Photo"}
+      onSwipe={onSwipe}
+    />
   );
 }
