@@ -158,5 +158,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   Downloads and the Windows test move to phase 3, after the timeline works. ROADMAP updated; design in
   `docs/superpowers/specs/2026-11-28-phase2-homepix-skeleton-design.md`.
 
+- The owner approved the design and chose native execution. Plan:
+  `docs/superpowers/plans/2026-11-28-homepix-skeleton.md`; branch `phase2/homepix-skeleton`.
+
 **Next step**
-- Owner approves the phase 2 design; then write the build plan.
+- Finish the plan (final review), then the owner's phone check (plan Task 8).

@@ -20,8 +20,8 @@ three couples them: a bug or rebuild in one affects the others.
 Option 3. From the user's point of view the apps are absolutely separate; they feel like one family only
 through the design language.
 
-- **Three addresses,** one per app, on the tailnet. How each gets its own name (Tailscale Services, a tailnet
-  node per app, or a port each) is proven in phase 2 (ADR 0004).
+- **Three addresses,** one per app, on the tailnet: each app is its own tailnet machine named after it, through
+  its own Tailscale helper ([ADR 0017](0017-embedded-tailscale.md)).
 - **Three icons:** each app is installable on its own (its own web app manifest, icon and name).
 - **No shared login,** no shared shell, no app switcher, and no links between the apps.
 - **Each app can be downloaded and installed without the others.** Nothing at run time depends on another app

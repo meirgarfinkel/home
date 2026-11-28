@@ -14,7 +14,7 @@ components in every state, a style page showing them, and screenshot tests.
 Done when the style page shows every base component in rest, hover, pressed, disabled and focus, in light and
 dark, and the screenshot tests pass.
 
-## Phase 2: homepix's skeleton, proving the shared core and Tailscale ← current
+## Phase 2: homepix's skeleton, proving the shared core and Tailscale ← current (built; waiting for the owner's phone check)
 
 No throwaway test app: homepix's real server is started with only the base every app needs, and that base is
 tested before anything complex is built on it. `packages/core` (the app's folders, the request check, running

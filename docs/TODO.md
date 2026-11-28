@@ -4,7 +4,8 @@ Updated 2026-11-28.
 
 ## Now
 
-- Phase 2: owner approves the design for homepix's skeleton; then the build plan.
+- Phase 2: the owner's check on the phone (plan Task 8): homepix from source on Linux, signed into Tailscale,
+  opened on the phone away from home; unreachable with Tailscale off or from another computer at home.
 
 Settled: Svelte or React → React with Vite ([ADR 0007](adr/0007-react.md)); speed designed in, photo grid
 unstyled, speed judged by feel with the budgets as starting targets ([ADR 0008](adr/0008-speed-from-the-start.md)); portal or separate apps →

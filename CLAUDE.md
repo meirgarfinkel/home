@@ -8,8 +8,9 @@ internet. They share one tactile design language and nothing else the user can s
 - **homedocs**: questions answered from one's own documents (local RAG)
 - **homeview**: home camera viewer
 
-Status: phases 0 (decisions) and 1 (the design system, `packages/design`) are built; phase 2 is next. No app
-code yet. See `docs/ROADMAP.md`.
+Status: phases 0 (decisions) and 1 (the design system) are done. Phase 2, homepix's skeleton (the shared core,
+the Tailscale helper, and homepix showing who is signed in), is built and waits for the owner's check on the
+phone. See `docs/ROADMAP.md`.
 
 ## Read at the start of every session, in this order
 
@@ -24,20 +25,24 @@ code yet. See `docs/ROADMAP.md`.
 
 ```
 packages/design/   tokens (one JSON source), textures, base components, the style page
-packages/core/     shared Python: config, jobs, thumbnails, the Tailscale identity check
-apps/<app>/server/ the app's backend (FastAPI, SQLite)
+packages/core/     shared Python: folders, the request gatekeeper, the Tailscale helper's supervisor, one copy
+                   only, start with this computer, tray, start-up
+packages/tailnet/  the Tailscale helper (Go, tsnet, tailnet only; ADR 0017)
+apps/<app>/server/ the app's backend (FastAPI)
 apps/<app>/web/    the app's web UI
 docs/              the project's memory (see the reading order above)
 ```
 
-Only `packages/design` exists so far.
+So far: `packages/design`, `packages/core`, `packages/tailnet`, and `apps/homepix`.
 
 ## Running and testing
 
-Node 24 comes from mise (`mise.toml`); pnpm 10.12.1 from the `packageManager` field.
+Node 24 and Go 1.27 come from mise (`mise.toml`); pnpm 10.12.1 from the `packageManager` field; Python 3.13
+and its packages from uv (`pyproject.toml`, a workspace of `packages/core` and `apps/homepix/server`).
 
 ```bash
-pnpm install
+pnpm install && uv sync
+
 pnpm --filter @home/design dev                      # the style page, http://localhost:4317
 pnpm --filter @home/design test                     # tokens, textures, contrast, components (Vitest)
 pnpm --filter @home/design typecheck
@@ -46,6 +51,23 @@ pnpm --filter @home/design exec playwright test --update-snapshots   # after an 
 ```
 
 `dist/` (generated tokens) and `textures/` (generated PNGs) are rebuilt by `test`, `dev` and `build:page`.
+
+homepix, run from source (the helper and the web page are built first; it opens the browser and a tray icon):
+
+```bash
+(cd packages/tailnet && go build -o bin/home-tailnet .)
+pnpm --filter @home/homepix-web build
+uv run python -m homepix_server                      # http://localhost:47250
+```
+
+Tests:
+
+```bash
+(cd packages/tailnet && go test ./... && go vet ./...)
+uv run pytest -q && uv run ruff check .              # core and homepix's server
+pnpm --filter @home/homepix-web test                 # the page (Vitest)
+pnpm --filter @home/homepix-web exec playwright test # the page in a browser, real server, fake helper
+```
 
 ## Hard rules
 

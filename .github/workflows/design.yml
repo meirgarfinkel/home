@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# packages/design: types, unit tests and screenshots. A change to a shared package runs everything (ADR 0005);
-# there are no apps yet, so this is everything.
+# packages/design: types, unit tests and screenshots. A change to a shared package also runs each app's
+# workflow (homepix.yml), per ADR 0005.
 name: design
 on:
   push:
