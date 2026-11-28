@@ -21,8 +21,18 @@ from homepix_server import thumbs  # noqa: E402
 from homepix_server.db import Index, ItemRow  # noqa: E402
 
 COUNT = 250_000
-VERSION = "1"
+VERSION = "2"  # 2: thumbnails as big and detailed as real photos' (16 KB / 90 KB), not flat gradients
 DISTINCT = 400
+
+
+def _detailed(rng: random.Random):
+    """A picture with a real photo's amount of detail, so thumbnails weigh what real ones do."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+
+    noise = np.random.default_rng(rng.randrange(1 << 30)).integers(0, 256, (640, 640, 3), dtype=np.uint8)
+    detail = Image.fromarray(noise).filter(ImageFilter.GaussianBlur(1.0))
+    return Image.blend(_picture(rng, 640, 640), detail, 0.5)
 
 
 def build(data_root: Path, count: int = COUNT) -> Path:
@@ -30,9 +40,11 @@ def build(data_root: Path, count: int = COUNT) -> Path:
     marker = home / f".fixture-{VERSION}-{count}"
     if marker.exists():
         return home
+    if home.exists():
+        import shutil
+
+        shutil.rmtree(home)  # an older fixture: start again
     home.mkdir(parents=True, exist_ok=True)
-    for stale in ("index.db", "index.db-wal", "index.db-shm"):
-        (home / stale).unlink(missing_ok=True)
     rng = random.Random(250)
     index = Index(home / "index.db")
     lib = index.add_library("uuid:homepix-speed-fixture-never-plugged-in", "", "Speed fixture")
@@ -42,7 +54,7 @@ def build(data_root: Path, count: int = COUNT) -> Path:
     for b in range(DISTINCT):
         fp = f"{b:040x}"
         if not thumbs.exists(base_dir, fp):
-            thumbs.make(_picture(rng, 640, 640), fp, base_dir)
+            thumbs.make(_detailed(rng), fp, base_dir)
         bases.append(fp)
 
     start = dt.datetime(2011, 1, 1)

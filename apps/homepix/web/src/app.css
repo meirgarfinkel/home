@@ -68,3 +68,20 @@
   background-color: var(--ds-color-layer-4);
   border-radius: var(--ds-radius-field);
 }
+
+/* On touch screens (phones) the library goes edge to edge (the owner's choice); the bar keeps a margin. */
+@media (pointer: coarse) {
+  .hp-page {
+    padding-inline: 0;
+  }
+
+  .hp-page .ds-bar {
+    margin-inline: var(--ds-space-5);
+  }
+
+  .hp-month,
+  .hp-empty,
+  .hp-card {
+    padding-inline: var(--ds-space-5);
+  }
+}

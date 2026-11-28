@@ -28,6 +28,7 @@ type identityKey struct{}
 // through this helper. Header values are percent-encoded UTF-8, so any name survives.
 func newProxy(target *url.URL, secret string, whois whoisFunc) http.Handler {
 	proxy := &httputil.ReverseProxy{
+		Transport: backendTransport(),
 		Rewrite: func(r *httputil.ProxyRequest) {
 			r.SetURL(target)
 			r.Out.Host = r.In.Host

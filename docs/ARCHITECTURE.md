@@ -47,7 +47,8 @@ flowchart LR
   only (ADR 0011). The server rejects unknown `Host` headers and cross-site requests.
 - HTTPS certificates come from Tailscale for the app's `*.ts.net` name.
 - Tailscale is built into each app (ADR 0017): a small Go helper runs `tsnet` under the app's name, listens
-  only on the tailnet, and forwards to the server on localhost with who is asking (from `WhoIs`) and a
+  only on the tailnet (HTTPS with HTTP/2, so a screen of thumbnails comes down one connection at once; tsnet's
+  own `ListenTLS` offers only HTTP/1.1), and forwards to the server on localhost with who is asking (from `WhoIs`) and a
   per-run secret the server checks. Built in phase 2; proven on the owner's phone in the phase 2 check.
 
 ## Web UI
