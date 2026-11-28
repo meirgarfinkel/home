@@ -8,6 +8,7 @@ import type { IndexStatus, Me, MonthItems, TimelineData } from "../api.ts";
 import { AddFolder } from "./AddFolder.tsx";
 import { length, monthName, number, photos } from "./format.ts";
 import { GAP, HEAD, rows as makeRows, monthAt, offsetOf, type Row, tileSize } from "./layout.ts";
+import { Scrubber } from "./Scrubber.tsx";
 import { useTimeline } from "./useTimeline.ts";
 import "./timeline.css";
 
@@ -141,29 +142,70 @@ function Grid({ data, cols, items, want }: GridProps) {
   const size =
     tile * (window.devicePixelRatio || 1) > data.thumbs.sizes[0]! ? data.thumbs.sizes.at(-1)! : data.thumbs.sizes[0]!;
   return (
-    <div
-      ref={scroller}
-      className="hp-grid"
-      onScroll={(e) => {
-        topMonth.current = monthAt(rows, e.currentTarget.scrollTop);
-      }}
-    >
-      <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
-        {visible.map((v) => (
-          <div key={v.key} className="hp-row" style={{ transform: `translateY(${v.start}px)`, height: v.size }}>
-            <RowView
-              row={rows[v.index]!}
-              count={counts.get(rows[v.index]!.month) ?? 0}
-              items={items}
-              tile={tile}
-              size={size}
-              ext={data.thumbs.format}
-            />
-          </div>
-        ))}
+    <div className="hp-grid-frame">
+      <div
+        ref={scroller}
+        className="hp-grid"
+        onScroll={(e) => {
+          topMonth.current = monthAt(rows, e.currentTarget.scrollTop);
+        }}
+      >
+        <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
+          {visible.map((v) => (
+            <div key={v.key} className="hp-row" style={{ transform: `translateY(${v.start}px)`, height: v.size }}>
+              <RowView
+                row={rows[v.index]!}
+                count={counts.get(rows[v.index]!.month) ?? 0}
+                items={items}
+                tile={tile}
+                size={size}
+                ext={data.thumbs.format}
+              />
+            </div>
+          ))}
+        </div>
       </div>
+      <LiveScrubber
+        scroller={scroller}
+        rows={rows}
+        months={data.months}
+        height={height}
+        scrollTo={(o) => virtualizer.scrollToOffset(o)}
+      />
     </div>
   );
+}
+
+/** The scrubber with its own copy of the scroll position, so scrolling re-renders only the scrubber. */
+function LiveScrubber({
+  scroller,
+  rows,
+  months,
+  height,
+  scrollTo,
+}: {
+  scroller: RefObject<HTMLDivElement | null>;
+  rows: Row[];
+  months: TimelineData["months"];
+  height: number;
+  scrollTo: (offset: number) => void;
+}) {
+  const [offset, setOffset] = useState(0);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setOffset(el.scrollTop));
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [scroller]);
+  return <Scrubber rows={rows} months={months} height={height} offset={offset} scrollTo={scrollTo} />;
 }
 
 const KIND_NAME: Record<string, string> = { p: "Photo", v: "Video", l: "Live Photo" };

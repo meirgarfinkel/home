@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.hp-scrubber {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  touch-action: none;
+  user-select: none;
+  cursor: ns-resize;
+  outline: none;
+}
+
+.hp-scrubber:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: calc(-1 * var(--ds-focus-width));
+  border-radius: var(--ds-radius-field);
+}
+
+.hp-scrubber__year {
+  position: absolute;
+  right: var(--ds-space-3);
+  transform: translateY(-50%);
+  font-size: 0.6875rem;
+  color: var(--ds-color-muted);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.hp-scrubber__now {
+  position: absolute;
+  right: 0;
+  width: 4px;
+  height: 28px;
+  transform: translateY(-50%);
+  border-radius: var(--ds-radius-pill);
+  background-color: var(--ds-color-accent-fill);
+  pointer-events: none;
+}
+
+.hp-scrubber__month {
+  position: absolute;
+  right: 52px;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: var(--ds-space-3) var(--ds-space-5);
+  border-radius: var(--ds-radius-button);
+  background-color: var(--ds-color-layer-2);
+  box-shadow: var(--ds-elevation-menu);
+  font-weight: 600;
+  pointer-events: none;
+}

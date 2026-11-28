@@ -22,11 +22,23 @@
   margin: 0;
 }
 
-.hp-grid {
+.hp-grid-frame {
+  position: relative;
   flex: 1;
   min-height: 0;
+}
+
+/* The scrubber replaces the scrollbar and has its own strip on the right, never over the tiles. */
+.hp-grid {
+  position: absolute;
+  inset: 0 48px 0 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.hp-grid::-webkit-scrollbar {
+  display: none;
 }
 
 .hp-row {
