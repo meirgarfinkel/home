@@ -23,11 +23,13 @@ export const getPhone = () => get<PhoneState>("/api/phone");
 
 export type MonthCount = { month: string; count: number };
 export type IndexStatus = {
-  state: "idle" | "indexing";
+  state: "idle" | "indexing" | "error";
   done: number;
   total: number;
+  scanning: string | null;
   offline: { label: string; count: number }[];
   unreadable: number;
+  message: string | null;
 };
 export type TimelineData = {
   months: MonthCount[];
@@ -41,7 +43,7 @@ export type MonthItems = {
   fingerprints: string[];
 };
 export type PickResult =
-  | { result: "added" | "already" | "overlaps"; label: string }
+  | { result: "added" | "already" | "overlaps" | "hidden"; label: string }
   | { result: "cancelled" }
   | { result: "unavailable"; message: string };
 

@@ -67,7 +67,9 @@ def test_the_timeline_is_months_newest_first_with_status(built):
     assert months == sorted(months, reverse=True)
     assert sum(m["count"] for m in body["months"]) == info.items
     assert body["months"][0]["month"][4] == "-"
-    assert body["status"] == {"state": "idle", "done": 0, "total": 0, "offline": [], "unreadable": 1}
+    assert body["status"] == {
+        "state": "idle", "done": 0, "total": 0, "scanning": None, "offline": [], "unreadable": 1, "message": None,
+    }  # fmt: skip
     assert body["thumbs"] == {"format": thumbs.FORMAT, "sizes": list(thumbs.SIZES)}
 
 
@@ -112,6 +114,7 @@ def test_add_folder_answers(built):
     assert post_pick(built, lambda t: None).json() == {"result": "cancelled"}
     assert post_pick(built, lambda t: lib).json() == {"result": "already", "label": "Pictures"}
     assert post_pick(built, lambda t: lib / "2015").json() == {"result": "overlaps", "label": "Pictures"}
+    assert post_pick(built, lambda t: lib / ".private").json() == {"result": "hidden", "label": ".private"}
     got = post_pick(built, lambda t: PickerUnavailable("This computer couldn't show a folder window.")).json()
     assert got == {"result": "unavailable", "message": "This computer couldn't show a folder window."}
 

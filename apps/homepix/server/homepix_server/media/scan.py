@@ -76,26 +76,49 @@ def scan(root: Path, should_stop: Callable[[], bool] = lambda: False) -> ScanRes
     return result
 
 
+# A Live Photo's photo and movie: which of several same-name files pair up (the rest are items of their own).
+PHOTO_PREFERENCE = (".heic", ".heif", ".jpg", ".jpeg")
+MOVIE_PREFERENCE = (".mov", ".mp4", ".m4v")
+
+
+def _preferred(paths: list[str], order: tuple[str, ...]) -> str:
+    def rank(p: str) -> tuple[int, str]:
+        ext = os.path.splitext(p)[1].lower()
+        return (order.index(ext) if ext in order else len(order), p)
+
+    return min(paths, key=rank)
+
+
 def group(paths: list[str], sidecars: set[str] | frozenset[str] = frozenset()) -> list[Group]:
-    """Photos and videos as the timeline shows them: a photo and a movie with the same name in the same folder
-    are one Live Photo; a sidecar (IMG_1.AAE, IMG_1.xmp, or IMG_1.JPG.json) belongs to its photo."""
-    photos: dict[tuple[str, str], str] = {}
-    videos: dict[tuple[str, str], str] = {}
+    """Photos and videos as the timeline shows them. Every file is an item, except that a photo and a movie
+    with the same name in the same folder are one Live Photo (HEIC preferred, then JPEG; MOV preferred). A
+    sidecar (IMG_1.AAE, IMG_1.xmp, or IMG_1.JPG.json) belongs to its photo. No file is ever dropped."""
+    photos: dict[tuple[str, str], list[str]] = {}
+    videos: dict[tuple[str, str], list[str]] = {}
     for p in paths:
         folder, name = os.path.split(p)
         stem, ext = os.path.splitext(name)
         key = (folder, stem.lower())
-        (videos if ext.lower() in VIDEO_EXTS else photos)[key] = p
+        (videos if ext.lower() in VIDEO_EXTS else photos).setdefault(key, []).append(p)
 
     groups: dict[str, Group] = {}
-    for key, p in photos.items():
-        movie = videos.pop(key, None)
-        groups[p] = Group(main=p, kind="live" if movie else "photo", movie=movie)
-    for p in videos.values():
-        groups[p] = Group(main=p, kind="video")
+    for key, same in photos.items():
+        movies = videos.get(key, [])
+        live_photo = _preferred(same, PHOTO_PREFERENCE) if movies else None
+        movie = _preferred(movies, MOVIE_PREFERENCE) if movies else None
+        for p in same:
+            groups[p] = Group(main=p, kind="live", movie=movie) if p == live_photo else Group(main=p, kind="photo")
+        if movie:
+            movies.remove(movie)
+    for movies in videos.values():
+        for p in movies:
+            groups[p] = Group(main=p, kind="video")
 
-    by_stem = {(os.path.dirname(p), os.path.splitext(os.path.basename(p))[0].lower()): g for p, g in groups.items()}
     by_name = {(os.path.dirname(p), os.path.basename(p).lower()): g for p, g in groups.items()}
+    by_stem: dict[tuple[str, str], Group] = {}
+    for p, g in sorted(groups.items()):
+        if g.kind != "video":
+            by_stem.setdefault((os.path.dirname(p), os.path.splitext(os.path.basename(p))[0].lower()), g)
     for side in sorted(sidecars):
         folder, name = os.path.split(side)
         stem = os.path.splitext(name)[0].lower()

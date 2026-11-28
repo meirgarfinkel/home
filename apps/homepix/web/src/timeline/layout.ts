@@ -60,3 +60,27 @@ export function totalHeight(r: Row[]): number {
   const last = r.at(-1);
   return last ? last.top + last.height : 0;
 }
+
+export type Anchor = { month: string; fraction: number };
+
+/** The top and bottom of a month's rows. */
+function monthSpan(r: Row[], month: string): [number, number] {
+  const start = r.findIndex((x) => x.kind === "head" && x.month === month);
+  if (start < 0) return [0, 0];
+  let end = start + 1;
+  while (end < r.length && r[end]!.month === month) end++;
+  const last = r[end - 1]!;
+  return [r[start]!.top, last.top + last.height];
+}
+
+/** Where an offset is, as a month and how far through it: survives the rows changing size. */
+export function anchorAt(r: Row[], offset: number): Anchor {
+  const month = monthAt(r, offset);
+  const [top, bottom] = monthSpan(r, month);
+  return { month, fraction: bottom > top ? Math.min(1, Math.max(0, (offset - top) / (bottom - top))) : 0 };
+}
+
+export function offsetFor(r: Row[], anchor: Anchor): number {
+  const [top, bottom] = monthSpan(r, anchor.month);
+  return top + anchor.fraction * (bottom - top);
+}

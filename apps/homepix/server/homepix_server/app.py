@@ -110,8 +110,10 @@ def _timeline(api: FastAPI, index: Index, indexer: Indexer, thumbs_dir: Path) ->
                 "state": st.state,
                 "done": st.done,
                 "total": st.total,
+                "scanning": st.scanning,
                 "offline": [{"label": o.label, "count": o.count} for o in st.offline],
                 "unreadable": st.unreadable,
+                "message": st.message,
             },
             "thumbs": {"format": thumbs.FORMAT, "sizes": list(thumbs.SIZES)},
         }

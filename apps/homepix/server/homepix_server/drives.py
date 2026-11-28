@@ -4,7 +4,9 @@ even at another mount point (Linux) or under another letter (Windows).
 
 A library is stored as (drive id, folder inside the drive). The drive id is the filesystem's UUID on Linux
 (`uuid:...`), or the mount point when a filesystem has none (`mount:/...`), and the volume GUID on Windows
-(`volume:...`).
+(`volume:...`). On Linux the folder is relative to the filesystem's own root, not to where it's mounted, so
+parts of one disk mounted in several places (btrfs subvolumes such as Fedora's `/` and `/home`, bind mounts)
+are told apart.
 """
 
 import os
@@ -25,33 +27,39 @@ def identify(path: Path) -> DriveRef:
     path = path.resolve()
     if sys.platform == "win32":
         return _identify_windows(path)
-    mount, source = _linux_mount_of(path)
-    uuid = _linux_uuid_of(source)
-    drive_id = f"uuid:{uuid}" if uuid else f"mount:{mount}"
-    rel = path.relative_to(mount).as_posix() if path != mount else ""
-    label = path.name if rel else (mount.name or str(mount))
-    return DriveRef(drive_id=drive_id, rel_root="" if rel == "." else rel, mount=mount, label=label)
+    mount = _linux_mount_of(path)
+    inside = path.relative_to(mount.point).as_posix() if path != mount.point else ""
+    uuid = _linux_uuid_of(mount.source)
+    label = path.name if inside else (mount.point.name or str(mount.point))
+    if not uuid:
+        return DriveRef(drive_id=f"mount:{mount.point}", rel_root=inside, mount=mount.point, label=label)
+    rel = "/".join(p for p in (mount.fs_root.strip("/"), inside) if p)
+    return DriveRef(drive_id=f"uuid:{uuid}", rel_root=rel, mount=mount.point, label=label)
 
 
 def locate(drive_id: str, rel_root: str) -> Path | None:
     """The library folder's path now, or None when its drive is unplugged or the folder isn't there."""
     if sys.platform == "win32":
         mount = _locate_windows(drive_id)
+        folder = (mount / rel_root if rel_root else mount) if mount else None
     elif drive_id.startswith("mount:"):
         mount = Path(drive_id[len("mount:") :])
-        if not mount.is_dir():
-            mount = None
+        folder = mount / rel_root if rel_root else mount
     elif drive_id.startswith("uuid:"):
-        mount = _linux_mount_of_uuid(drive_id[len("uuid:") :])
+        folder = _linux_locate_uuid(drive_id[len("uuid:") :], rel_root)
     else:
-        mount = None
-    if mount is None:
-        return None
-    folder = mount / rel_root if rel_root else mount
-    return folder if folder.is_dir() else None
+        folder = None
+    return folder if folder is not None and folder.is_dir() else None
 
 
 # --- Linux -------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Mount:
+    point: Path  # where it's mounted
+    fs_root: str  # which folder of the filesystem is mounted there ("/" for all of it)
+    source: str  # the device
 
 
 def _unescape(field: str) -> str:
@@ -67,23 +75,26 @@ def _unescape(field: str) -> str:
     return "".join(out)
 
 
-def _linux_mounts() -> list[tuple[Path, str]]:
-    """(mount point, source device) for every mount, from /proc/self/mountinfo."""
-    mounts = []
+def _read_mountinfo() -> str:
     with open("/proc/self/mountinfo", encoding="utf-8") as f:
-        for line in f:
-            left, _, right = line.partition(" - ")
-            parts, after = left.split(), right.split()
-            if len(parts) >= 5 and len(after) >= 2:
-                mounts.append((Path(_unescape(parts[4])), _unescape(after[1])))
+        return f.read()
+
+
+def _linux_mounts() -> list[_Mount]:
+    mounts = []
+    for line in _read_mountinfo().splitlines():
+        left, _, right = line.partition(" - ")
+        parts, after = left.split(), right.split()
+        if len(parts) >= 5 and len(after) >= 2:
+            mounts.append(_Mount(Path(_unescape(parts[4])), _unescape(parts[3]), _unescape(after[1])))
     return mounts
 
 
-def _linux_mount_of(path: Path) -> tuple[Path, str]:
-    best: tuple[Path, str] = (Path("/"), "")
-    for mount, source in _linux_mounts():
-        if (path == mount or mount in path.parents) and len(mount.parts) >= len(best[0].parts):
-            best = (mount, source)
+def _linux_mount_of(path: Path) -> _Mount:
+    best = _Mount(Path("/"), "/", "")
+    for m in _linux_mounts():
+        if (path == m.point or m.point in path.parents) and len(m.point.parts) >= len(best.point.parts):
+            best = m
     return best
 
 
@@ -98,15 +109,21 @@ def _linux_uuid_of(source: str) -> str | None:
     return None
 
 
-def _linux_mount_of_uuid(uuid: str) -> Path | None:
-    link = Path("/dev/disk/by-uuid") / uuid
-    if not link.exists():
-        return None
-    device = os.path.realpath(link)
-    for mount, source in _linux_mounts():
-        if source.startswith("/dev/") and os.path.realpath(source) == device:
-            return mount
-    return None
+def _linux_locate_uuid(uuid: str, rel_root: str) -> Path | None:
+    """Where (uuid, folder inside the filesystem) is now: through the mount that shows the most specific part
+    of the filesystem containing that folder."""
+    best: tuple[int, Path] | None = None
+    for m in _linux_mounts():
+        if _linux_uuid_of(m.source) != uuid:
+            continue
+        root = m.fs_root.strip("/")
+        if root and rel_root != root and not rel_root.startswith(root + "/"):
+            continue
+        rest = rel_root[len(root) :].strip("/")
+        candidate = m.point / rest if rest else m.point
+        if best is None or len(root) > best[0]:
+            best = (len(root), candidate)
+    return best[1] if best else None
 
 
 # --- Windows -----------------------------------------------------------------------------------------

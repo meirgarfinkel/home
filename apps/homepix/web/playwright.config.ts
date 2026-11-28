@@ -12,6 +12,10 @@ const serve = "cd ../../.. && uv run python apps/homepix/server/tests/serve_for_
 
 export default defineConfig({
   reporter: [["list"]],
+  // The test runner itself crashes now and then on this machine (SIGSEGV in a Node worker, any test): fewer
+  // workers and one retry keep that from failing a run. A retried test is reported as "flaky" in the output.
+  workers: 2,
+  retries: 1,
   projects: [
     {
       name: "e2e",

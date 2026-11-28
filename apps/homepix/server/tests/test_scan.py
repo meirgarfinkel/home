@@ -71,3 +71,13 @@ def test_live_photos_and_sidecars_are_grouped(library):
 def test_a_stop_request_ends_the_scan(library):
     root, _ = library
     assert scan.scan(root, should_stop=lambda: True) is None
+
+
+def test_no_file_is_ever_dropped_by_grouping(tmp_path):
+    names = ["IMG_1.JPG", "IMG_1.HEIC", "IMG_1.DNG", "IMG_1.MOV", "IMG_1.mp4", "V.mp4", "V.MOV", "solo.jpg"]
+    paths = [str(tmp_path / n) for n in names]
+    groups = scan.group(paths)
+    covered = [g.main for g in groups] + [g.movie for g in groups if g.movie]
+    assert sorted(covered) == sorted(paths)
+    live = [g for g in groups if g.kind == "live"]
+    assert [(g.main, g.movie) for g in live] == [(str(tmp_path / "IMG_1.HEIC"), str(tmp_path / "IMG_1.MOV"))]

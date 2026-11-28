@@ -23,6 +23,21 @@ Funnel and the password; Python if clean ([ADR 0014](adr/0014-homeview-carry-ove
 library, Tailscale decides who gets in ([ADR 0015](adr/0015-one-shared-library-per-install.md)); licences → AGPL-3.0 for `apps/`, Apache-2.0
 for `packages/` ([ADR 0016](adr/0016-licences.md)).
 
+## From phase 3 (timeline) final review (minor, deferred)
+
+- Motion pairing checks each short clip with its own query; fine for thousands of clips, slow for very many.
+- A thumbnail that can't be written (data disk full) marks the photo unreadable; tell disk errors apart.
+- `loading="lazy"` on tiles inside the virtualized grid may delay overscan rows; drop it if scrolling on a
+  phone shows blanks.
+- Two quick Add folders could race (caught now, answered "already"); two folder windows can open at once.
+- A library containing a mount point, plus a separate library on that mounted drive, indexes files twice.
+- With two libraries the progress line restarts for each; add the totals up or name the library.
+- The scrubber's year labels look up each month's place one by one (fine at 180 months).
+- Thumbnails of removed photos are never cleaned up.
+- The speed test's "fast scroll" mostly measures blanks just after the scroll stops; describe it so.
+- `/api/libraries` (labels and counts) is open to tailnet visitors; decide if they should see it.
+- The test runner (Node 24 + Playwright 1.65) crashes now and then on this machine; one retry is allowed.
+
 ## From phase 2's final review (minor, deferred)
 
 - Windows (for phase 3's Windows check): from source, autostart runs `python.exe` (a console window); the

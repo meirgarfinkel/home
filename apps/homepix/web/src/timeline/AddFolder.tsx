@@ -12,6 +12,8 @@ function said(r: PickResult): string | null {
       return `That folder is already in homepix (${r.label}).`;
     case "overlaps":
       return `That folder overlaps ${r.label}, which is already in homepix.`;
+    case "hidden":
+      return "homepix doesn't add hidden folders (names starting with a dot).";
     case "unavailable":
       return r.message;
     default:

@@ -206,5 +206,16 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Found by the tests on the way: Add folder only existed in the empty state (moved to the bar); the scrubber
   named the month before at the very end; Biome's hook stopped two commits on lint errors (fixed).
 
+- Final review (fresh reviewer): two Critical, seven Important, all fixed with tests that failed first:
+  same-name Live Photos lost their motion on every rescan; each poll threw the view back to the month's top
+  (polls now keep the same list, and resizing keeps your place within a month); a drive pulled mid-read left
+  photos "unreadable" for good (now: offline, and read errors retried); same-name files (RAW + JPEG) were
+  dropped (every file is now an item); a changed month's tiles stayed blank; motion clips weren't paired after
+  an interrupted index (pairing now runs over the whole library each pass); one unexpected error stopped
+  indexing for good (now shown, and retried); nothing showed for up to 15 s after Add folder ("Looking
+  through …" at once); Fedora-style disks marked a new library offline (paths now relative to the filesystem
+  root). Also: pinch reaches the grid (`touch-action: pan-y`), and homepix refuses to add a hidden folder.
+  Minors in TODO. Tests: Python 137 (+1 skip), page 32, browser 12; speed unchanged (first screen ~0.26 s).
+
 **Next step**
-- Final review of the branch; then the owner's check on the real library (computer and phone); then PR.
+- The owner's check on the real library (computer and phone); then PR and squash-merge.

@@ -9,7 +9,7 @@ import { useCols } from "../src/timeline/useCols.ts";
 import { mockApi } from "./fetch.ts";
 
 const thumbs = { format: "webp", sizes: [256, 640] };
-const idle = { state: "idle", done: 0, total: 0, offline: [], unreadable: 0 };
+const idle = { state: "idle", done: 0, total: 0, scanning: null, offline: [], unreadable: 0, message: null };
 const fp = (i: number) => i.toString(16).padStart(40, "0");
 
 function month(n: number, video = false) {
@@ -132,4 +132,32 @@ test("Add folder reports what happened", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Add folder" }));
   expect(await screen.findByText("That folder overlaps Pictures, which is already in homepix.")).toBeInTheDocument();
   expect(added).not.toHaveBeenCalled();
+});
+
+test("while a folder is looked through, and when indexing stops, it says so", async () => {
+  mockApi({
+    "/api/timeline": { months: [], status: { ...idle, state: "indexing", scanning: "Pictures" }, thumbs },
+  });
+  const { unmount } = render(<TimelineView me={{ kind: "owner" }} cols={5} />);
+  expect(await screen.findByText("Looking through Pictures…")).toBeInTheDocument();
+  unmount();
+  mockApi({
+    "/api/timeline": {
+      months: [],
+      status: { ...idle, state: "error", message: "Indexing stopped: disk full. Trying again shortly." },
+      thumbs,
+    },
+  });
+  render(<TimelineView me={{ kind: "owner" }} cols={5} />);
+  expect(await screen.findByText("Indexing stopped: disk full. Trying again shortly.")).toBeInTheDocument();
+});
+
+test("Add folder explains a hidden folder", async () => {
+  const fetchMock = mockApi({});
+  fetchMock.mockImplementationOnce(async () => Response.json({ result: "hidden", label: ".p" }));
+  render(<AddFolder onAdded={() => {}} />);
+  await userEvent.click(screen.getByRole("button", { name: "Add folder" }));
+  expect(
+    await screen.findByText("homepix doesn't add hidden folders (names starting with a dot)."),
+  ).toBeInTheDocument();
 });

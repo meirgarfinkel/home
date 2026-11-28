@@ -49,3 +49,21 @@ test("the default is 5 across on a wide window and 3 on a narrow one", () => {
   expect(defaultCols(1280)).toBe(5);
   expect(defaultCols(390)).toBe(3);
 });
+
+test("a place inside a month is kept when the size changes", async () => {
+  const { anchorAt, offsetFor } = await import("../src/timeline/layout.ts");
+  const big = [
+    { month: "2026-03", count: 10_000 },
+    { month: "2026-02", count: 50 },
+  ];
+  const five = rows(big, 5, 100, 3, 52);
+  const placeAt = offsetOf(five, "2026-03") + 52 + 1000 * 103; // row 1,000 of 2,000 in March
+  const anchor = anchorAt(five, placeAt);
+  expect(anchor.month).toBe("2026-03");
+  const three = rows(big, 3, 160, 3, 52);
+  const back = offsetFor(three, anchor);
+  expect(anchorAt(three, back).month).toBe("2026-03");
+  const marchRows = Math.ceil(10_000 / 3);
+  const rowNow = Math.round((back - 52) / 163);
+  expect(Math.abs(rowNow - marchRows / 2)).toBeLessThan(3); // about halfway through March, as before
+});

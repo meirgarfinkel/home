@@ -28,3 +28,28 @@ def test_a_missing_folder_on_a_present_drive_is_unplugged_too(tmp_path):
 def test_linux_uses_the_filesystem_uuid_where_there_is_one():
     ref = drives.identify(__import__("pathlib").Path("/"))
     assert ref.drive_id.startswith(("uuid:", "mount:"))
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux mounts")
+def test_parts_of_one_disk_mounted_in_two_places_are_told_apart(tmp_path, monkeypatch):
+    """Fedora's default: one btrfs disk, '/' from its @ part and '/home' from its @home part."""
+    root, home, usb = tmp_path / "root", tmp_path / "home", tmp_path / "My Disk"
+    (home / "z" / "Pictures").mkdir(parents=True)
+    root.mkdir()
+    (usb / "DCIM").mkdir(parents=True)
+    usb_escaped = str(usb).replace(" ", "\\040")
+    mountinfo = (
+        f"36 1 0:30 /@ {root} rw - btrfs /dev/sda2 rw\n"
+        f"37 1 0:30 /@home {home} rw - btrfs /dev/sda2 rw\n"
+        f"38 1 8:17 / {usb_escaped} rw - ext4 /dev/sdb1 rw\n"
+    )
+    monkeypatch.setattr(drives, "_read_mountinfo", lambda: mountinfo)
+    monkeypatch.setattr(drives, "_linux_uuid_of", {"/dev/sda2": "AAA", "/dev/sdb1": "BBB"}.get)
+
+    ref = drives.identify(home / "z" / "Pictures")
+    assert (ref.drive_id, ref.rel_root, ref.label) == ("uuid:AAA", "@home/z/Pictures", "Pictures")
+    assert drives.locate(ref.drive_id, ref.rel_root) == home / "z" / "Pictures"
+
+    usb_ref = drives.identify(usb / "DCIM")
+    assert (usb_ref.drive_id, usb_ref.rel_root) == ("uuid:BBB", "DCIM")
+    assert drives.locate("uuid:BBB", "DCIM") == usb / "DCIM"

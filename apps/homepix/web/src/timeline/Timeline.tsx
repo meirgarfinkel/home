@@ -6,7 +6,7 @@ import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { IndexStatus, Me, MonthItems, TimelineData } from "../api.ts";
 import { length, monthName, number, photos } from "./format.ts";
-import { GAP, HEAD, rows as makeRows, monthAt, offsetOf, type Row, tileSize } from "./layout.ts";
+import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, tileSize } from "./layout.ts";
 import { Scrubber } from "./Scrubber.tsx";
 import { useTimeline } from "./useTimeline.ts";
 import "./timeline.css";
@@ -60,6 +60,8 @@ export function TimelineView({ me, cols, added = 0 }: { me: Me; cols: number; ad
 function StatusLines({ status }: { status: IndexStatus }) {
   return (
     <div className="hp-status">
+      {status.scanning && <ProgressLine label={`Looking through ${status.scanning}…`} />}
+      {status.state === "error" && status.message && <p>{status.message}</p>}
       {status.state === "indexing" && status.total > 0 && (
         <ProgressLine
           label={`Indexing ${number(status.done)} of ${number(status.total)}`}
@@ -116,23 +118,24 @@ function Grid({ data, cols, items, want }: GridProps) {
     observeElementRect: observeSize,
   });
 
-  // New rows (another size or window width): keep the month that was at the top at the top.
-  const topMonth = useRef<string>("");
+  // New rows (another size, window width, or counts while indexing): keep the same place in the same month.
+  const lastOffset = useRef(0);
   const previous = useRef(rows);
   useLayoutEffect(() => {
     if (previous.current === rows) return;
-    const keep = topMonth.current;
+    const anchor = anchorAt(previous.current, lastOffset.current);
     previous.current = rows;
     virtualizer.measure();
-    if (keep) virtualizer.scrollToOffset(offsetOf(rows, keep));
+    if (lastOffset.current > 0) virtualizer.scrollToOffset(offsetFor(rows, anchor));
   }, [rows, virtualizer]);
 
   const visible = virtualizer.getVirtualItems();
   // The months whose rows are on screen or near it, nearest first; fetched when this list changes.
   const nearKey = [...new Set(visible.map((v) => rows[v.index]!.month))].join(",");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: changed counts (a new months list) refetch near months
   useEffect(() => {
     if (nearKey) want(nearKey.split(","));
-  }, [nearKey, want]);
+  }, [nearKey, want, data.months]);
 
   const size =
     tile * (window.devicePixelRatio || 1) > data.thumbs.sizes[0]! ? data.thumbs.sizes.at(-1)! : data.thumbs.sizes[0]!;
@@ -142,7 +145,7 @@ function Grid({ data, cols, items, want }: GridProps) {
         ref={scroller}
         className="hp-grid"
         onScroll={(e) => {
-          topMonth.current = monthAt(rows, e.currentTarget.scrollTop);
+          lastOffset.current = e.currentTarget.scrollTop;
         }}
       >
         <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
