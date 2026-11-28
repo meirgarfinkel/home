@@ -4,7 +4,10 @@ Updated 2026-11-28.
 
 ## Now
 
-- Phase 3: brainstorm and plan homepix's first screen, the timeline, on a synthetic library.
+- Phase 3, next slice: the viewer (full-size photos, PIX-2.8): brainstorm with the owner once the timeline
+  is merged. Then folders, people, and the downloads for Linux and Windows.
+- Month headings say "photos" even when they include videos ("23 photos"); the owner may prefer another
+  word.
 
 Settled: Svelte or React → React with Vite ([ADR 0007](adr/0007-react.md)); speed designed in, photo grid
 unstyled, speed judged by feel with the budgets as starting targets ([ADR 0008](adr/0008-speed-from-the-start.md)); portal or separate apps →
@@ -17,6 +20,20 @@ app, server plus tray, opened in the normal browser, file actions done by the se
 Funnel and the password; Python if clean ([ADR 0014](adr/0014-homeview-carry-over.md)); households → one install, one shared
 library, Tailscale decides who gets in ([ADR 0015](adr/0015-one-shared-library-per-install.md)); licences → AGPL-3.0 for `apps/`, Apache-2.0
 for `packages/` ([ADR 0016](adr/0016-licences.md)).
+
+## From phase 3 (timeline) final review (minor, deferred)
+
+- Motion pairing checks each short clip with its own query; fine for thousands of clips, slow for very many.
+- A thumbnail that can't be written (data disk full) marks the photo unreadable; tell disk errors apart.
+- Two quick Add folders could race (caught now, answered "already"); two folder windows can open at once.
+- A library containing a mount point, plus a separate library on that mounted drive, indexes files twice.
+- With two libraries the progress line restarts for each; add the totals up or name the library.
+- The scrubber's year labels look up each month's place one by one (fine at 180 months).
+- Thumbnails of removed photos are never cleaned up.
+- The speed test's "fast scroll" mostly measures blanks just after the scroll stops; describe it so.
+- `/api/libraries` (labels and counts) is open to tailnet visitors; decide if they should see it.
+- The test runner (Node 24 + Playwright 1.65) crashes now and then on this machine; one retry is allowed.
+- The speed fixture is kept in `~/.cache/homepix-dev` (~106 MB); delete it to free the space.
 
 ## From phase 2's final review (minor, deferred)
 

@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The touch-screen scrubber: a handle flush against the screen's right edge (past the page's side padding),
+   shown while scrolling. */
+.hp-fastscroll {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  pointer-events: none;
+}
+
+.hp-fastscroll__handle {
+  position: absolute;
+  right: calc(-1 * var(--ds-space-7));
+  width: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ds-radius-pill) 0 0 var(--ds-radius-pill);
+  background-color: var(--ds-color-layer-2);
+  box-shadow: var(--ds-elevation-pebble);
+  color: var(--ds-color-ink);
+  opacity: 0;
+  transition: opacity var(--ds-motion-fade) ease;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.hp-fastscroll__handle.is-shown {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.hp-fastscroll__handle svg {
+  width: 14px;
+  height: 14px;
+  margin: -2px 0;
+}
+
+.hp-fastscroll__month {
+  position: absolute;
+  right: 50px; /* a thumb's width left of the handle, so the finger dragging it never covers the month */
+  transform: translateY(-100%); /* and just above the finger */
+  white-space: nowrap;
+  padding: var(--ds-space-3) var(--ds-space-5);
+  border-radius: var(--ds-radius-button);
+  background-color: var(--ds-color-layer-2);
+  box-shadow: var(--ds-elevation-menu);
+  font-weight: 600;
+}

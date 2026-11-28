@@ -10,6 +10,8 @@ from PIL import Image, ImageDraw
 from home_core.launch import AT_LOGIN, run_app
 
 from .app import create_app
+from .db import Index
+from .indexer import Indexer
 
 PORT = 47250
 WEB_DIR = Path(__file__).resolve().parents[2] / "web" / "dist"
@@ -23,9 +25,17 @@ def make_icon() -> Image.Image:
     return icon
 
 
+def make_server(ctx):
+    """The app for this run: the index and its indexer live in homepix's data folder."""
+    index = Index(ctx.places.data_dir / "index.db")
+    thumbs_dir = ctx.places.data_dir / "thumbs"
+    indexer = Indexer(index, thumbs_dir)
+    return create_app(ctx, WEB_DIR, index=index, indexer=indexer, thumbs_dir=thumbs_dir, run_indexer=True)
+
+
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv if argv is None else argv
-    run_app("homepix", PORT, lambda ctx: create_app(ctx, WEB_DIR), make_icon(), at_login=AT_LOGIN in args[1:])
+    run_app("homepix", PORT, make_server, make_icon(), at_login=AT_LOGIN in args[1:], display_name="HomePix")
 
 
 if __name__ == "__main__":

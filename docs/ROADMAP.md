@@ -32,6 +32,12 @@ timeline on a synthetic library (its speed judged by feel, ADR 0008). Once the t
 Linux (AppImage) and Windows (installer), tried by hand on both, so packaging problems show before much is
 built on top.
 
+- First slice, the timeline (done 2026-11-29): add a library with the system folder window, background
+  indexing, the timeline with − / +, the old homepix's scrubber on computers and a small handle on phones,
+  status and actions in the ☰ menu; speed tests on 250,000 photos. The owner's check on the real library:
+  "It's quick".
+- Next slice: the viewer (full-size photos, PIX-2.8).
+
 ## Phase 4: homedocs
 
 homedocs' core behind an API, its web UI, and its eval still at least as good as 0.13's.

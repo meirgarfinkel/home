@@ -44,7 +44,11 @@ def run_app(
     icon: Image,
     module: str | None = None,
     at_login: bool = False,
+    display_name: str | None = None,
 ) -> None:
+    """Start an app. `app_name` names its folders and its tailnet machine (lowercase); `display_name` is what
+    people see (the tray, messages)."""
+    shown = display_name or app_name
     places = Places(app_name)
     claimed = claim(places, app_name, preferred_port)
     if isinstance(claimed, Running):
@@ -53,7 +57,7 @@ def run_app(
 
     port = claimed.port
     secret = secrets.token_urlsafe(32)
-    helper = _make_helper(app_name, places, port, secret)
+    helper = _make_helper(app_name, shown, places, port, secret)
 
     def tailnet_host() -> str | None:
         status = helper.status
@@ -71,10 +75,10 @@ def run_app(
             webbrowser.open(home)
         command = start_command(module or f"{app_name}_server")
         tray.run(
-            app_name,
+            shown,
             icon,
             [
-                tray.TrayItem(f"Open {app_name}", lambda: webbrowser.open(home), default=True),
+                tray.TrayItem(f"Open {shown}", lambda: webbrowser.open(home), default=True),
                 tray.TrayItem("Use on your phone", lambda: webbrowser.open(home + "phone")),
                 tray.TrayItem(
                     "Start with this computer",
@@ -93,7 +97,7 @@ def run_app(
         claimed.release()
 
 
-def _make_helper(app_name: str, places: Places, port: int, secret: str) -> Helper:
+def _make_helper(app_name: str, shown: str, places: Places, port: int, secret: str) -> Helper:
     override = os.environ.get("HOME_HELPER_COMMAND")
     found = find_helper()
     base = json.loads(override) if override else ([str(found)] if found else None)
@@ -106,7 +110,7 @@ def _make_helper(app_name: str, places: Places, port: int, secret: str) -> Helpe
             "--target", f"127.0.0.1:{port}",
         ]  # fmt: skip
     log = open(places.data_dir / "tailscale.log", "ab")  # noqa: SIM115 - lives as long as the helper
-    return Helper(command, {"HOME_HELPER_SECRET": secret}, app_name=app_name, log=log)
+    return Helper(command, {"HOME_HELPER_SECRET": secret}, app_name=shown, log=log)
 
 
 def _wait_until_started(server: uvicorn.Server, timeout: float = 10.0) -> None:

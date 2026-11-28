@@ -1,0 +1,264 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""homepix's index: one SQLite file, designed around the timeline (phase 3 design).
+
+A library is stored by its drive's identity and its folder inside that drive, so a drive back under another
+mount point or letter is still the same library. Items are kept by month; the months and their counts live in
+memory (the timeline's first request), refreshed whenever the index changes.
+"""
+
+import datetime as dt
+import sqlite3
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+
+VERSION = 1
+
+SCHEMA = """
+CREATE TABLE libraries (
+    id INTEGER PRIMARY KEY,
+    drive_id TEXT NOT NULL,
+    rel_root TEXT NOT NULL,
+    label TEXT NOT NULL,
+    added TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (drive_id, rel_root)
+);
+CREATE TABLE items (
+    id INTEGER PRIMARY KEY,
+    library_id INTEGER NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
+    rel_path TEXT NOT NULL,
+    kind TEXT NOT NULL,             -- photo, video or live
+    size INTEGER NOT NULL,
+    mtime REAL NOT NULL,
+    fingerprint TEXT NOT NULL,
+    taken TEXT,                     -- local wall-clock time, 'YYYY-MM-DD HH:MM:SS' (media/dates.py)
+    taken_source TEXT,
+    month INTEGER,                  -- 202603
+    duration REAL,
+    width INTEGER,
+    height INTEGER,
+    movie_rel_path TEXT,            -- a Live Photo's movie
+    error TEXT,                     -- why it couldn't be read; such items stay out of the timeline
+    UNIQUE (library_id, rel_path)
+);
+CREATE INDEX items_timeline ON items (month DESC, taken DESC, id DESC) WHERE error IS NULL;
+"""
+
+
+def open_db(path: Path) -> sqlite3.Connection:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute("PRAGMA foreign_keys=ON")
+    db.execute("PRAGMA synchronous=NORMAL")
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version == 0:
+        db.executescript(f"BEGIN; {SCHEMA} PRAGMA user_version={VERSION}; COMMIT;")
+    elif version != VERSION:
+        raise RuntimeError(f"homepix's index is version {version}; this homepix reads version {VERSION}.")
+    return db
+
+
+@dataclass(frozen=True)
+class Library:
+    id: int
+    drive_id: str
+    rel_root: str
+    label: str
+
+
+@dataclass(frozen=True)
+class ItemRow:
+    rel_path: str
+    kind: str
+    size: int
+    mtime: float
+    fingerprint: str
+    taken: str | None
+    taken_source: str | None
+    month: int | None
+    duration: float | None
+    width: int | None
+    height: int | None
+    movie_rel_path: str | None
+    error: str | None
+
+
+@dataclass
+class MonthItems:
+    ids: list[int] = field(default_factory=list)
+    kinds: str = ""
+    durations: dict[int, float] = field(default_factory=dict)
+    fingerprints: list[str] = field(default_factory=list)
+
+
+KIND_LETTER = {"photo": "p", "video": "v", "live": "l"}
+COLUMNS = (
+    "rel_path, kind, size, mtime, fingerprint, taken, taken_source, month, duration, width, height, "
+    "movie_rel_path, error"
+)
+
+
+MOTION_MAX = 4.0  # seconds: a clip this short, at the same moment as a photo, is that photo's motion
+MOTION_WINDOW = dt.timedelta(seconds=2)
+READ_ERROR = "io:"  # errors that start so (the drive, not the file) are tried again on every pass
+
+
+@dataclass(frozen=True)
+class Known:
+    size: int
+    mtime: float
+    fingerprint: str
+    error: str | None
+
+
+class Index:
+    """The index, safe to use from the indexer thread and the server's request threads."""
+
+    def __init__(self, path: Path):
+        self.db = open_db(path)
+        self.lock = threading.RLock()
+        self._months: list[tuple[int, int]] | None = None
+
+    @contextmanager
+    def _tx(self) -> Iterator[sqlite3.Connection]:
+        """One transaction: committed, or rolled back on any error, so the connection is never left open."""
+        with self.lock:
+            self.db.execute("BEGIN")
+            try:
+                yield self.db
+            except BaseException:
+                self.db.execute("ROLLBACK")
+                raise
+            self.db.execute("COMMIT")
+            self._months = None
+
+    def add_library(self, drive_id: str, rel_root: str, label: str) -> int:
+        with self._tx() as db:
+            cur = db.execute(
+                "INSERT INTO libraries (drive_id, rel_root, label) VALUES (?, ?, ?)", (drive_id, rel_root, label)
+            )
+        return cur.lastrowid
+
+    def libraries(self) -> list[Library]:
+        with self.lock:
+            rows = self.db.execute("SELECT id, drive_id, rel_root, label FROM libraries ORDER BY id").fetchall()
+        return [Library(*r) for r in rows]
+
+    def known(self, library_id: int) -> dict[str, Known]:
+        """What's indexed in a library, by path."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT rel_path, size, mtime, fingerprint, error FROM items WHERE library_id = ?", (library_id,)
+            ).fetchall()
+        return {r[0]: Known(*r[1:]) for r in rows}
+
+    def upsert(self, library_id: int, rows: list[ItemRow]) -> None:
+        if not rows:
+            return
+        values = [(library_id, *(getattr(r, c.strip()) for c in COLUMNS.split(","))) for r in rows]
+        marks = ", ".join("?" * (len(values[0])))
+        updates = ", ".join(f"{c.strip()} = excluded.{c.strip()}" for c in COLUMNS.split(",")[1:])
+        with self._tx() as db:
+            db.executemany(
+                f"INSERT INTO items (library_id, {COLUMNS}) VALUES ({marks}) "
+                f"ON CONFLICT (library_id, rel_path) DO UPDATE SET {updates}",
+                values,
+            )
+
+    def remove(self, library_id: int, rel_paths: list[str]) -> None:
+        if not rel_paths:
+            return
+        with self._tx() as db:
+            db.executemany(
+                "DELETE FROM items WHERE library_id = ? AND rel_path = ?", [(library_id, p) for p in rel_paths]
+            )
+
+    def months(self) -> list[tuple[int, int]]:
+        with self.lock:
+            if self._months is None:
+                self._months = self.db.execute(
+                    "SELECT month, COUNT(*) FROM items WHERE error IS NULL AND month IS NOT NULL "
+                    "GROUP BY month ORDER BY month DESC"
+                ).fetchall()
+            return list(self._months)
+
+    def month_items(self, month: int) -> MonthItems:
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT id, kind, duration, fingerprint FROM items INDEXED BY items_timeline "
+                "WHERE month = ? AND error IS NULL ORDER BY month DESC, taken DESC, id DESC",
+                (month,),
+            ).fetchall()
+        out = MonthItems()
+        out.ids = [r[0] for r in rows]
+        out.kinds = "".join(KIND_LETTER[r[1]] for r in rows)
+        out.durations = {r[0]: r[2] for r in rows if r[1] == "video" and r[2] is not None}
+        out.fingerprints = [r[3] for r in rows]
+        return out
+
+    def movies(self, library_id: int) -> set[str]:
+        """The movies of a library's Live Photos (they aren't items of their own)."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT movie_rel_path FROM items WHERE library_id = ? AND movie_rel_path IS NOT NULL", (library_id,)
+            ).fetchall()
+        return {r[0] for r in rows}
+
+    def link_motion(self, library_id: int) -> int:
+        """Pair short clips with photos taken at the same moment, as the old homepix did: a clip of at most 4 s
+        dated by its own clock, within 2 s of a photo's own (EXIF) time, is that photo's motion. The photo
+        becomes a Live Photo; the clip's own item goes. Done over the whole library on every pass, so an
+        interrupted index or an edited photo still pairs up. Returns how many were paired."""
+        with self.lock:
+            clips = self.db.execute(
+                "SELECT rel_path, taken FROM items WHERE library_id = ? AND kind = 'video' AND error IS NULL "
+                "AND taken_source = 'video' AND duration IS NOT NULL AND duration <= ?",
+                (library_id, MOTION_MAX),
+            ).fetchall()
+        pairs = []
+        for clip, taken in clips:
+            t = dt.datetime.fromisoformat(taken)
+            low, high = (t - MOTION_WINDOW).isoformat(" "), (t + MOTION_WINDOW).isoformat(" ")
+            months = {int(x.strftime("%Y%m")) for x in (t - MOTION_WINDOW, t + MOTION_WINDOW)}
+            in_months = ",".join("?" * len(months))
+            with self.lock:
+                photo = self.db.execute(
+                    "SELECT rel_path FROM items WHERE library_id = ? AND kind = 'photo' AND error IS NULL "
+                    f"AND taken_source = 'exif' AND movie_rel_path IS NULL AND month IN ({in_months}) "
+                    "AND taken BETWEEN ? AND ? ORDER BY abs(julianday(taken) - julianday(?)) LIMIT 1",
+                    (library_id, *months, low, high, taken),
+                ).fetchone()
+            if photo and all(photo[0] != p for p, _ in pairs):
+                pairs.append((photo[0], clip))
+        if pairs:
+            with self._tx() as db:
+                for photo, clip in pairs:
+                    db.execute(
+                        "UPDATE items SET kind = 'live', movie_rel_path = ? WHERE library_id = ? AND rel_path = ?",
+                        (clip, library_id, photo),
+                    )
+                    db.execute("DELETE FROM items WHERE library_id = ? AND rel_path = ?", (library_id, clip))
+        return len(pairs)
+
+    def clear_movies(self, library_id: int, movies: list[str]) -> None:
+        """A Live Photo whose movie is gone is a plain photo again."""
+        if not movies:
+            return
+        with self._tx() as db:
+            db.executemany(
+                "UPDATE items SET kind = 'photo', movie_rel_path = NULL WHERE library_id = ? AND movie_rel_path = ?",
+                [(library_id, m) for m in movies],
+            )
+
+    def count(self, library_id: int) -> int:
+        with self.lock:
+            return self.db.execute(
+                "SELECT COUNT(*) FROM items WHERE library_id = ? AND error IS NULL", (library_id,)
+            ).fetchone()[0]
+
+    def unreadable_count(self) -> int:
+        with self.lock:
+            return self.db.execute("SELECT COUNT(*) FROM items WHERE error IS NOT NULL").fetchone()[0]

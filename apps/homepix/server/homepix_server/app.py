@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""homepix's server, phase 2: who is here, and setting up the phone (ADR 0011, 0017)."""
+"""homepix's server: who is here, setting up the phone (ADR 0011, 0017), and the timeline (phase 3)."""
 
 import io
+import re
+from collections.abc import Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -10,19 +13,56 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from starlette.types import ASGIApp
 
+from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, visitor
 from home_core.launch import LaunchContext
 
+from . import drives, thumbs
+from .db import Index
+from .indexer import Indexer
+
 TAILSCALE_DOWNLOAD = "https://tailscale.com/download"
+MONTH = re.compile(r"^(\d{4})-(\d{2})$")
+THUMB = re.compile(r"^([0-9a-f]{40})-(\d+)\.([a-z]+)$")
+FOREVER = "public, max-age=31536000, immutable"
+
+Picker = Callable[[str], Path | None | PickerUnavailable]
 
 
-def create_app(ctx: LaunchContext, web_dir: Path | None) -> ASGIApp:
-    api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+def owner_only(request: Request) -> None:
+    if visitor(request).kind != "owner":
+        raise HTTPException(403, "Only on the computer HomePix runs on.")
 
-    def owner_only(request: Request) -> None:
-        if visitor(request).kind != "owner":
-            raise HTTPException(403, "Only on the computer homepix runs on.")
 
+def create_app(
+    ctx: LaunchContext,
+    web_dir: Path | None,
+    *,
+    index: Index,
+    indexer: Indexer,
+    thumbs_dir: Path,
+    pick: Picker = pick_folder,
+    run_indexer: bool = False,
+) -> ASGIApp:
+    @asynccontextmanager
+    async def lifespan(_app):
+        if run_indexer:
+            indexer.start()
+        try:
+            yield
+        finally:
+            if run_indexer:
+                indexer.stop()
+
+    api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    _who_and_phone(api, ctx)
+    _timeline(api, index, indexer, thumbs_dir)
+    _libraries(api, index, indexer, pick)
+    _page(api, web_dir)
+    return Gatekeeper(api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)
+
+
+def _who_and_phone(api: FastAPI, ctx: LaunchContext) -> None:
     @api.get("/api/health")
     def health() -> dict:
         return {"app": "homepix"}
@@ -53,20 +93,90 @@ def create_app(ctx: LaunchContext, web_dir: Path | None) -> ASGIApp:
         else:
             s = ctx.helper.status
             if s.state != "ready" or not s.url:
-                raise HTTPException(409, "homepix isn't on Tailscale yet.")
+                raise HTTPException(409, "HomePix isn't on Tailscale yet.")
             target = s.url
         out = io.BytesIO()  # a standalone SVG file (with xmlns), so <img> can show it
         segno.make(target, error="m").save(out, kind="svg", scale=6, border=2)
         return Response(out.getvalue(), media_type="image/svg+xml")
 
+
+def _timeline(api: FastAPI, index: Index, indexer: Indexer, thumbs_dir: Path) -> None:
+    @api.get("/api/timeline")
+    def timeline() -> dict:
+        st = indexer.status
+        return {
+            "months": [{"month": f"{m // 100:04d}-{m % 100:02d}", "count": c} for m, c in index.months()],
+            "status": {
+                "state": st.state,
+                "done": st.done,
+                "total": st.total,
+                "scanning": st.scanning,
+                "offline": [{"label": o.label, "count": o.count} for o in st.offline],
+                "unreadable": st.unreadable,
+                "message": st.message,
+            },
+            "thumbs": {"format": thumbs.FORMAT, "sizes": list(thumbs.SIZES)},
+        }
+
+    @api.get("/api/timeline/{month}")
+    def month_items(month: str) -> dict:
+        m = MONTH.match(month)
+        if not m:
+            raise HTTPException(404, "No such month.")
+        items = index.month_items(int(m[1]) * 100 + int(m[2]))
+        if not items.ids:
+            raise HTTPException(404, "Nothing in that month.")
+        return {
+            "ids": items.ids,
+            "kinds": items.kinds,
+            "durations": {str(k): v for k, v in items.durations.items()},
+            "fingerprints": items.fingerprints,
+        }
+
+    @api.get("/thumbs/{name}")
+    def thumbnail(name: str) -> Response:
+        m = THUMB.match(name)
+        if not m or int(m[2]) not in thumbs.SIZES or m[3] != thumbs.FORMAT:
+            raise HTTPException(404, "No such thumbnail.")
+        path = thumbs.path(thumbs_dir, m[1], int(m[2]))
+        if not path.is_file():
+            raise HTTPException(404, "No such thumbnail.")
+        return FileResponse(path, media_type=f"image/{thumbs.FORMAT}", headers={"Cache-Control": FOREVER})
+
+
+def _libraries(api: FastAPI, index: Index, indexer: Indexer, pick: Picker) -> None:
+    @api.post("/api/libraries/pick")
+    def add_library(request: Request) -> dict:
+        owner_only(request)
+        chosen = pick("Add a folder to HomePix")  # blocks while the window is open (FastAPI runs this in a thread)
+        if isinstance(chosen, PickerUnavailable):
+            return {"result": "unavailable", "message": chosen.reason}
+        if chosen is None:
+            return {"result": "cancelled"}
+        added = indexer.add_folder(chosen)
+        return {"result": added.result, "label": added.label}
+
+    @api.get("/api/libraries")
+    def libraries() -> list[dict]:
+        return [
+            {
+                "label": lib.label,
+                "online": drives.locate(lib.drive_id, lib.rel_root) is not None,
+                "count": index.count(lib.id),
+            }
+            for lib in index.libraries()
+        ]
+
+
+def _page(api: FastAPI, web_dir: Path | None) -> None:
     @api.get("/{path:path}")
     def page(path: str) -> Response:
+        if path.startswith(("api/", "thumbs/")):
+            raise HTTPException(404, "No such address.")
         if web_dir is None or not (web_dir / "index.html").is_file():
-            return PlainTextResponse("homepix's web page isn't built yet.", status_code=503)
+            return PlainTextResponse("HomePix's web page isn't built yet.", status_code=503)
         root = web_dir.resolve()
         wanted = (root / path).resolve()
         if path and wanted.is_file() and wanted.is_relative_to(root):
             return FileResponse(wanted)
         return FileResponse(root / "index.html")
-
-    return Gatekeeper(api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)

@@ -9,6 +9,8 @@ from home_core.helper import HelperStatus
 from home_core.launch import LaunchContext
 from home_core.places import Places
 from homepix_server.app import create_app
+from homepix_server.db import Index
+from homepix_server.indexer import Indexer
 
 PORT = 47250
 TAILNET = "homepix.tail1.ts.net"
@@ -29,7 +31,10 @@ def client(tmp_path, status=STARTING, web_dir=None):
         return TAILNET if helper.status.state == "ready" else None
 
     ctx = LaunchContext(places=Places("homepix"), helper=helper, secret=SECRET, port=PORT, tailnet_host=tailnet_host)
-    return TestClient(create_app(ctx, web_dir), client=("127.0.0.1", 50000))
+    index = Index(tmp_path / "data" / "index.db")
+    indexer = Indexer(index, tmp_path / "data" / "thumbs")
+    app = create_app(ctx, web_dir, index=index, indexer=indexer, thumbs_dir=indexer.thumbs_dir)
+    return TestClient(app, client=("127.0.0.1", 50000))
 
 
 def tailnet(name="Zoë 李雷"):
@@ -139,7 +144,7 @@ def test_files_outside_the_page_folder_are_not_served(tmp_path):
 def test_an_unbuilt_page_says_so(tmp_path):
     r = client(tmp_path, web_dir=tmp_path / "missing").get("/", headers=OWNER)
     assert r.status_code == 503
-    assert "isn't built" in r.text
+    assert "HomePix's web page isn't built" in r.text
 
 
 def test_the_tray_icon_is_a_square_image():

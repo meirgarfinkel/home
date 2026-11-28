@@ -185,5 +185,75 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   after it touched two docs, which were restored), gofmt (Go); a pre-commit hook formats what's committed;
   `pnpm format` / `pnpm lint`; CI `format.yml`. ADR 0018. The existing code was formatted once (cosmetic).
 
+- Deleted the old local branches `docs/foundation` and `docs/speed-by-feel` (both fully in `main`).
+
+## 2026-11-28 — Phase 3, first slice: the timeline
+
+**Done** (branch `phase3/timeline`)
+- Brainstormed with the owner: a fresh database is fine (reindexing is fine); Add folder opens the
+  computer's own folder window (rejected: a folder browser inside homepix, "people are familiar with their own
+  computer's file system"); removable drives must work; the Balanced look; − and + for the grid size (plus
+  pinch and Ctrl + wheel), no tooltips on them; TanStack Virtual (approach A). Design:
+  `docs/superpowers/specs/2026-11-28-phase3-timeline-design.md`; plan:
+  `docs/superpowers/plans/2026-11-28-homepix-timeline.md` (native execution).
+- Built (plan Tasks 1–8): the photo core copied from the old homepix (dates, video, photos, fingerprint,
+  scan with hidden folders never entered); a synthetic library generator; the index and drive identity;
+  thumbnails (WebP, measured against AVIF) and the background indexer (offline, never deleting; the old
+  motion-photo rule); `pick_folder()` in `packages/core` (portal, zenity, kdialog; Windows dialog); the API;
+  the timeline page (grid, − / +, status lines, Add folder in the bar) and the scrubber.
+- Speed on 250,000 synthetic photos (local): first screen 0.2–0.3 s (target 1 s), jump to the oldest year
+  0.07–0.1 s (0.3 s), a fast 21,600 px scroll with no tile ever blank.
+- Found by the tests on the way: Add folder only existed in the empty state (moved to the bar); the scrubber
+  named the month before at the very end; Biome's hook stopped two commits on lint errors (fixed).
+
+- Final review (fresh reviewer): two Critical, seven Important, all fixed with tests that failed first:
+  same-name Live Photos lost their motion on every rescan; each poll threw the view back to the month's top
+  (polls now keep the same list, and resizing keeps your place within a month); a drive pulled mid-read left
+  photos "unreadable" for good (now: offline, and read errors retried); same-name files (RAW + JPEG) were
+  dropped (every file is now an item); a changed month's tiles stayed blank; motion clips weren't paired after
+  an interrupted index (pairing now runs over the whole library each pass); one unexpected error stopped
+  indexing for good (now shown, and retried); nothing showed for up to 15 s after Add folder ("Looking
+  through …" at once); Fedora-style disks marked a new library offline (paths now relative to the filesystem
+  root). Also: pinch reaches the grid (`touch-action: pan-y`), and homepix refuses to add a hidden folder.
+  Minors in TODO. Tests: Python 137 (+1 skip), page 32, browser 12; speed unchanged (first screen ~0.26 s).
+
+- The owner asked why the scrubber wasn't the old homepix's: ported it (year shares with a 30 px minimum,
+  ticks, current year in the accent, visible-range bar, click a year, live drag). The month shows only while
+  pressing or dragging (owner chose A: no hover tooltip).
+
+- Owner's check, first notes (phone, real library, indexing 5,600 of 7,129): the bar should say "HomePix" and
+  not show the user and device; status lines belong in the menu, not above the library (desktop too). Done:
+  "HomePix" everywhere people see the name (bar, tab title, tray, messages; machine names stay lowercase);
+  the signed-in name and device are gone from the bar; a ☰ menu pebble lists the status (indexing, looking
+  through, unplugged drives, unreadable files, errors, or "Up to date").
+
+- Owner on the phone: "It's quick", but the scrubber took too much room. On touch screens it's now a small
+  oval handle with up and down marks that shows while scrolling and fades after 1.5 s; dragging it follows
+  live with the years and the month shown only while dragging. The photos use the full width. Computers keep
+  the full scrubber.
+
+- Owner: the phone handle should touch the screen's right edge; only the month should follow it (no column
+  of years); the month must sit clear of the dragging thumb. Done: the handle is flush with the edge (rounded
+  on the left), the years column is gone, and the month sits a thumb's width to the left and just above.
+- Found: the 250,000-photo speed fixture (hard links, about 500,000 entries per copy, two copies) filled
+  `/tmp`'s inode limit (tmpfs, 1,048,576). Asked the owner before deleting the test leftovers; the fixture
+  is to move to a cache folder on disk and test runs are to clean up after themselves.
+
+- The owner said to clear /tmp: deleted only the test leftovers (two fixture copies, 30 temporary test
+  libraries), not other programs' files; /tmp back to 4%. The speed fixture now lives in
+  `~/.cache/homepix-dev/speed-fixture` (on disk, one reused copy); the small e2e library is remade each run
+  in the git-ignored `apps/homepix/server/tests/e2e-library/` (not under a hidden folder: HomePix refuses
+  those). The owner saw no change on the phone because the page hadn't been rebuilt; rebuilt.
+
+- Owner: Add folder and Use on your phone belong in the menu on desktop too (the bar is HomePix, −, +, ☰);
+  a folder that can't be added is explained in a small dialog. Tiles show a light grey box until their
+  thumbnail is there (the alt text was showing as "Photo"/"Video"); a missing thumbnail is asked for again
+  every 4 s. `loading="lazy"` dropped (a deferred review minor). The viewer (full-size photos) is the next
+  slice, to brainstorm after this one merges.
+- The owner runs `vite build --watch` while editing; the browser tests can skip their own build
+  (`E2E_SKIP_BUILD=1`) so the two don't collide.
+
+- The owner approved the slice ("good"): PR and squash-merge.
+
 **Next step**
-- Brainstorm phase 3: homepix's timeline on a synthetic library.
+- Brainstorm the viewer (full-size photos, PIX-2.8) with the owner.

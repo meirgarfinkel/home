@@ -19,3 +19,4 @@ packages/design/textures/
 packages/tailnet/bin/
 apps/*/web/test-results/
 apps/*/web/playwright-report/
+apps/homepix/server/tests/e2e-library/

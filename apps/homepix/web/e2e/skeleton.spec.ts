@@ -5,18 +5,21 @@ import { expect, test } from "@playwright/test";
 
 const PORT = 47290;
 
-test("the computer's owner sees This computer", async ({ page }) => {
+test("the computer's owner starts at the timeline, with Add folder in the menu", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "This computer" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("menuitem", { name: "Add folder" })).toBeVisible();
 });
 
 test("Use on your phone offers to sign in with Tailscale", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Use on your phone" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("menuitem", { name: "Use on your phone" }).click();
   await expect(page).toHaveURL(/\/phone$/);
   await expect(page.getByRole("button", { name: "Sign in with Tailscale" })).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.getByRole("heading", { name: "This computer" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
 });
 
 test("opening /phone directly works", async ({ page }) => {
