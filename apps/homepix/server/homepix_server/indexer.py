@@ -120,7 +120,7 @@ class Indexer:
                 offline.append(OfflineLibrary(lib.label, self.index.count(lib.id)))
                 continue
             self._index_library(lib.id, root, found)
-        self._set(state="idle", offline=offline, unreadable=self.index.unreadable_count())
+        self._set(state="idle", done=0, total=0, offline=offline, unreadable=self.index.unreadable_count())
 
     def _index_library(self, library_id: int, root: Path, found: scan.ScanResult) -> None:
         groups = scan.group(sorted(found.files), found.sidecars)
