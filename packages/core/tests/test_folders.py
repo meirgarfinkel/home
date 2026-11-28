@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: Apache-2.0
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from home_core import folders
+from home_core.folders import PickerUnavailable, Unavailable, pick_folder
+
+
+def test_the_portal_gives_back_the_chosen_folder_even_with_odd_characters():
+    got = folders.portal("Add folder", call=lambda title: (0, ["file:///home/z/Zo%C3%AB%27s%20pics"]))
+    assert got == Path("/home/z/Zoë's pics")
+
+
+def test_cancelling_the_portal_is_no_folder():
+    assert folders.portal("Add folder", call=lambda title: (1, [])) is None
+
+
+def test_a_portal_that_isnt_there_is_unavailable():
+    def missing(title):
+        raise Unavailable("no portal")
+
+    with pytest.raises(Unavailable):
+        folders.portal("Add folder", call=missing)
+
+
+def fake_run(code, out=""):
+    def run(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, code, stdout=out, stderr="")
+
+    return run
+
+
+def test_zenity_gives_the_folder_and_cancel_is_none():
+    have = lambda name: f"/usr/bin/{name}"  # noqa: E731
+    assert folders.zenity("Add folder", run=fake_run(0, "/home/z/Photos\n"), which=have) == Path("/home/z/Photos")
+    assert folders.zenity("Add folder", run=fake_run(1), which=have) is None
+
+
+def test_zenity_missing_is_unavailable():
+    with pytest.raises(Unavailable):
+        folders.zenity("Add folder", run=fake_run(0, "/x"), which=lambda name: None)
+
+
+def test_the_first_way_that_works_is_used():
+    def nope(title):
+        raise Unavailable("not here")
+
+    assert pick_folder("Add folder", backends=[nope, lambda t: Path("/z")]) == Path("/z")
+    assert pick_folder("Add folder", backends=[nope, lambda t: None]) is None
+
+
+def test_when_nothing_can_show_a_window_it_says_so():
+    def nope(title):
+        raise Unavailable("not here")
+
+    got = pick_folder("Add folder", backends=[nope, nope])
+    assert isinstance(got, PickerUnavailable)
+    assert "folder window" in got.reason
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux backends")
+def test_linux_tries_the_portal_then_zenity_then_kdialog():
+    assert [b.__name__ for b in folders.default_backends()] == ["portal", "zenity", "kdialog"]
