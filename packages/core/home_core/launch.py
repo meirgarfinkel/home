@@ -2,6 +2,9 @@
 """Starting an app (ADR 0013): one copy, the server on 127.0.0.1, the Tailscale helper, the browser, the tray.
 
 `HOME_HELPER_COMMAND` (a JSON list) replaces the helper binary; tests use it to run a fake helper.
+
+Started at login (Start with this computer), an app waits quietly in the tray instead of opening the browser.
+The autostart entry marks that with `--at-login`; it's written only there, never something people type.
 """
 
 import json
@@ -40,6 +43,7 @@ def run_app(
     make_asgi: Callable[[LaunchContext], ASGIApp],
     icon: Image,
     module: str | None = None,
+    at_login: bool = False,
 ) -> None:
     places = Places(app_name)
     claimed = claim(places, app_name, preferred_port)
@@ -63,8 +67,9 @@ def run_app(
         _wait_until_started(server)
         helper.start()
         home = f"http://localhost:{port}/"
-        webbrowser.open(home)
-        command = _start_command(module or f"{app_name}_server")
+        if not at_login:
+            webbrowser.open(home)
+        command = start_command(module or f"{app_name}_server")
         tray.run(
             app_name,
             icon,
@@ -112,8 +117,12 @@ def _wait_until_started(server: uvicorn.Server, timeout: float = 10.0) -> None:
         time.sleep(0.02)
 
 
-def _start_command(module: str) -> list[str]:
-    """How the computer starts this app at sign-in: the app itself when built, or Python when run from source."""
+AT_LOGIN = "--at-login"
+
+
+def start_command(module: str) -> list[str]:
+    """How the computer starts this app at sign-in: the app itself when built, or Python when run from source,
+    marked as a start at login so it stays in the tray."""
     if getattr(sys, "frozen", False):
-        return [sys.executable]
-    return [sys.executable, "-m", module]
+        return [sys.executable, AT_LOGIN]
+    return [sys.executable, "-m", module, AT_LOGIN]

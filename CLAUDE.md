@@ -76,7 +76,9 @@ pnpm --filter @home/homepix-web exec playwright test # the page in a browser, re
 - **No hover tooltips** in the UI. Information is visible text. Only an icon-only control may keep one, with
   the owner's approval.
 - **No command-line tools for the apps** unless the owner asks for one.
-- **Commit or push only when the owner asks.** Work on branches, not main.
+- **Work on branches, never on main.** Commit as the work goes. When the owner approves the work and a pull
+  request makes sense: push, open the PR, and once every check passes, **squash and merge** it (the owner's
+  standing instruction, 2026-11-28). Otherwise push only when asked.
 - **Never delete or rewrite the old repos** (`~/dev/homepix`, `~/dev/homedocs`, `~/dev/homeview`). Code is
   copied in from them; they stay as they are. Never copy homeview's `.env` (it holds camera passwords).
 - **Never exposed to the public internet.** No Tailscale Funnel, no port forwarding, no open home network

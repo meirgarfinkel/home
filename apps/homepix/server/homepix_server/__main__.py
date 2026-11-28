@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Starts homepix: `python -m homepix_server`, no options (CLAUDE.md)."""
+"""Starts homepix: `python -m homepix_server`, no options for people (CLAUDE.md). The autostart entry adds
+`--at-login`, so a start at login stays quietly in the tray."""
 
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from home_core.launch import run_app
+from home_core.launch import AT_LOGIN, run_app
 
 from .app import create_app
 
@@ -21,8 +23,9 @@ def make_icon() -> Image.Image:
     return icon
 
 
-def main() -> None:
-    run_app("homepix", PORT, lambda ctx: create_app(ctx, WEB_DIR), make_icon())
+def main(argv: list[str] | None = None) -> None:
+    args = sys.argv if argv is None else argv
+    run_app("homepix", PORT, lambda ctx: create_app(ctx, WEB_DIR), make_icon(), at_login=AT_LOGIN in args[1:])
 
 
 if __name__ == "__main__":

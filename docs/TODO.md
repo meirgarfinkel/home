@@ -4,8 +4,6 @@ Updated 2026-11-28.
 
 ## Now
 
-- Owner to decide: with Start with this computer on, should homepix open a browser tab at every login, or
-  start quietly in the tray?
 - Phase 3: brainstorm and plan homepix's first screen, the timeline, on a synthetic library.
 
 Settled: Svelte or React → React with Vite ([ADR 0007](adr/0007-react.md)); speed designed in, photo grid

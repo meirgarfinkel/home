@@ -148,3 +148,14 @@ def test_the_tray_icon_is_a_square_image():
     icon = make_icon()
     assert icon.size == (64, 64)
     assert icon.mode == "RGBA"
+
+
+def test_main_knows_a_start_at_login(monkeypatch):
+    from homepix_server import __main__ as entry
+
+    seen = {}
+    monkeypatch.setattr(entry, "run_app", lambda *args, **kw: seen.update(kw))
+    entry.main(["homepix"])
+    assert seen["at_login"] is False
+    entry.main(["homepix", "--at-login"])
+    assert seen["at_login"] is True

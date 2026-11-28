@@ -176,6 +176,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
     load either.
 - Phase 2 done.
 
+- Owner's standing rule: approved work goes to a PR and is squash-merged once every check passes (CLAUDE.md).
+- Start with this computer now waits quietly in the tray (owner's choice): the autostart entry adds
+  `--at-login`, an internal marker, not an option for people; tests added.
+
 **Next step**
-- Owner decides on merging `phase2/homepix-skeleton`, and whether autostart should open a browser tab; then
+- Squash-merge phase 2's PR; add the automatic formatter (owner asked: ruff and the like) in its own PR; then
   brainstorm phase 3 (the timeline on a synthetic library).

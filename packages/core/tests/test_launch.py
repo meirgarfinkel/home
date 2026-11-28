@@ -80,3 +80,26 @@ def test_a_second_start_opens_the_running_copy_instead(tmp_path, monkeypatch):
     launch.run_app("homepix", 47250, lambda ctx: called.append(ctx), Image.new("RGBA", (16, 16)))
     assert opened == ["http://localhost:47250/"]
     assert called == []
+
+
+def test_started_at_login_it_waits_quietly_in_the_tray(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("HOME_HELPER_COMMAND", json.dumps([sys.executable, FAKE, "wait"]))
+    opened, trayed = [], []
+    monkeypatch.setattr(launch.webbrowser, "open", opened.append)
+    monkeypatch.setattr(launch.tray, "run", lambda app_name, icon, items: trayed.append(app_name))
+    launch.run_app(
+        "homepix",
+        0,
+        lambda ctx: Starlette(routes=[Route("/api/health", lambda r: JSONResponse({"app": "homepix"}))]),
+        Image.new("RGBA", (16, 16)),
+        at_login=True,
+    )
+    assert trayed == ["homepix"]
+    assert opened == []
+
+
+def test_the_autostart_command_marks_a_start_at_login(monkeypatch):
+    assert launch.start_command("homepix_server")[-1] == "--at-login"
+    monkeypatch.setattr(launch.sys, "frozen", True, raising=False)
+    assert launch.start_command("homepix_server") == [launch.sys.executable, "--at-login"]

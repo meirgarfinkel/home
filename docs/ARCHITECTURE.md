@@ -37,8 +37,9 @@ flowchart LR
   helper (ADR 0017).
 - Starting an app (`packages/core`, `launch.run_app`): one copy only (a second start opens the browser on the
   running one); the server on 127.0.0.1 at the app's port (homepix 47250, another free port if that's taken);
-  the helper started with a random per-run secret; the browser opened; the tray icon (Open, Use on your
-  phone, Start with this computer, Quit).
+  the helper started with a random per-run secret; the browser opened, except at login (Start with this
+  computer waits quietly in the tray; the autostart entry adds `--at-login`, never typed by people); the tray
+  icon (Open, Use on your phone, Start with this computer, Quit).
 
 ## Network and auth
 
