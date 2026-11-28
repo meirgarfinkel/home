@@ -167,5 +167,15 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   the Origin check). Minors and set-aside items are in TODO. Tests: Go 13, Python 58 (+1 Windows-only skip),
   web 8, browser 4; design 145 + 63 still pass.
 
+- The owner's phone check (Task 8), homepix run from source on Linux:
+  - The QR codes didn't show: the server sent an SVG fragment without `xmlns`, which `<img>` refuses. Fixed
+    with a test (standalone SVG); the old test only checked for `<svg`.
+  - Signed into Tailscale from Use on your phone; homepix joined as `homepix.<tailnet>.ts.net`.
+  - On the phone over mobile data it opened and showed who was signed in. The owner: "it felt quick".
+  - With Tailscale off it didn't load; on the home Wi-Fi without Tailscale, `http://<LAN IP>:47250` didn't
+    load either.
+- Phase 2 done.
+
 **Next step**
-- The owner's phone check (plan Task 8); then merge `phase2/homepix-skeleton`.
+- Owner decides on merging `phase2/homepix-skeleton`, and whether autostart should open a browser tab; then
+  brainstorm phase 3 (the timeline on a synthetic library).

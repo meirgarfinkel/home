@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases in build order. **Current phase: 2.**
+Phases in build order. **Current phase: 3.**
 
 ## Phase 0: decide before code (done 2026-11-27)
 
@@ -14,7 +14,7 @@ components in every state, a style page showing them, and screenshot tests.
 Done when the style page shows every base component in rest, hover, pressed, disabled and focus, in light and
 dark, and the screenshot tests pass.
 
-## Phase 2: homepix's skeleton, proving the shared core and Tailscale ← current (built; waiting for the owner's phone check)
+## Phase 2: homepix's skeleton, proving the shared core and Tailscale (done 2026-11-28)
 
 No throwaway test app: homepix's real server is started with only the base every app needs, and that base is
 tested before anything complex is built on it. `packages/core` (the app's folders, the request check, running
@@ -25,7 +25,7 @@ Done when homepix, run from source on Linux, opens at `localhost` and from the o
 over the tailnet, shows who is signed in and from which device, and can't be reached with Tailscale off on the
 phone or from another computer on the home network.
 
-## Phase 3: homepix on the new stack
+## Phase 3: homepix on the new stack ← current
 
 homepix's screens, built on the skeleton against `docs/apps/homepix/REQUIREMENTS.md`, starting with the
 timeline on a synthetic library (its speed judged by feel, ADR 0008). Once the timeline works: downloads for

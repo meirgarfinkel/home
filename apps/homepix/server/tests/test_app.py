@@ -105,6 +105,7 @@ def test_qr_codes_are_svg(tmp_path):
         assert r.status_code == 200
         assert r.headers["content-type"].startswith("image/svg+xml")
         assert "<svg" in r.text
+        assert 'xmlns="http://www.w3.org/2000/svg"' in r.text  # an <img> won't show an SVG without it
 
 
 def test_the_address_qr_waits_until_ready(tmp_path):

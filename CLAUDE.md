@@ -8,9 +8,9 @@ internet. They share one tactile design language and nothing else the user can s
 - **homedocs**: questions answered from one's own documents (local RAG)
 - **homeview**: home camera viewer
 
-Status: phases 0 (decisions) and 1 (the design system) are done. Phase 2, homepix's skeleton (the shared core,
-the Tailscale helper, and homepix showing who is signed in), is built and waits for the owner's check on the
-phone. See `docs/ROADMAP.md`.
+Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton: the shared core, the Tailscale
+helper, homepix showing who is signed in, proven on the owner's phone) are done. Phase 3, homepix's screens,
+is next. See `docs/ROADMAP.md`.
 
 ## Read at the start of every session, in this order
 

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """homepix's server, phase 2: who is here, and setting up the phone (ADR 0011, 0017)."""
 
+import io
 from pathlib import Path
 from typing import Literal
 
@@ -54,8 +55,9 @@ def create_app(ctx: LaunchContext, web_dir: Path | None) -> ASGIApp:
             if s.state != "ready" or not s.url:
                 raise HTTPException(409, "homepix isn't on Tailscale yet.")
             target = s.url
-        svg = segno.make(target, error="m").svg_inline(scale=6, border=2)
-        return Response(svg, media_type="image/svg+xml")
+        out = io.BytesIO()  # a standalone SVG file (with xmlns), so <img> can show it
+        segno.make(target, error="m").save(out, kind="svg", scale=6, border=2)
+        return Response(out.getvalue(), media_type="image/svg+xml")
 
     @api.get("/{path:path}")
     def page(path: str) -> Response:

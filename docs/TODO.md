@@ -4,8 +4,9 @@ Updated 2026-11-28.
 
 ## Now
 
-- Phase 2: the owner's check on the phone (plan Task 8): homepix from source on Linux, signed into Tailscale,
-  opened on the phone away from home; unreachable with Tailscale off or from another computer at home.
+- Owner to decide: with Start with this computer on, should homepix open a browser tab at every login, or
+  start quietly in the tray?
+- Phase 3: brainstorm and plan homepix's first screen, the timeline, on a synthetic library.
 
 Settled: Svelte or React → React with Vite ([ADR 0007](adr/0007-react.md)); speed designed in, photo grid
 unstyled, speed judged by feel with the budgets as starting targets ([ADR 0008](adr/0008-speed-from-the-start.md)); portal or separate apps →
@@ -21,7 +22,6 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
 
 ## From phase 2's final review (minor, deferred)
 
-- Owner to decide: with Start with this computer on, a browser tab opens at every login.
 - Windows (for phase 3's Windows check): from source, autostart runs `python.exe` (a console window); the
   helper needs `CREATE_NO_WINDOW` so a built app shows no console.
 - The helper says nothing on tailnets that need device approval (`NeedsMachineAuth`); the page keeps showing
