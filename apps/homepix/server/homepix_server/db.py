@@ -176,6 +176,39 @@ class Index:
         out.fingerprints = [r[3] for r in rows]
         return out
 
+    def movies(self, library_id: int) -> set[str]:
+        """The movies of a library's Live Photos (they aren't items of their own)."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT movie_rel_path FROM items WHERE library_id = ? AND movie_rel_path IS NOT NULL", (library_id,)
+            ).fetchall()
+        return {r[0] for r in rows}
+
+    def link_motion(self, library_id: int, pairs: list[tuple[str, str]]) -> None:
+        """Make each (photo, clip) a Live Photo: the photo keeps the clip as its movie; the clip's own item goes."""
+        if not pairs:
+            return
+        with self.lock:
+            self.db.execute("BEGIN")
+            for photo, clip in pairs:
+                self.db.execute(
+                    "UPDATE items SET kind = 'live', movie_rel_path = ? WHERE library_id = ? AND rel_path = ?",
+                    (clip, library_id, photo),
+                )
+                self.db.execute("DELETE FROM items WHERE library_id = ? AND rel_path = ?", (library_id, clip))
+            self.db.execute("COMMIT")
+            self._months = None
+
+    def clear_movies(self, library_id: int, movies: list[str]) -> None:
+        """A Live Photo whose movie is gone is a plain photo again."""
+        if not movies:
+            return
+        with self.lock:
+            self.db.executemany(
+                "UPDATE items SET kind = 'photo', movie_rel_path = NULL WHERE library_id = ? AND movie_rel_path = ?",
+                [(library_id, m) for m in movies],
+            )
+
     def count(self, library_id: int) -> int:
         with self.lock:
             return self.db.execute(

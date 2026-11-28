@@ -8,6 +8,7 @@
 
 import datetime as dt
 import random
+import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -68,6 +69,16 @@ def write_video(path: Path, rng: random.Random, frames: int = 10, size=(64, 48))
         frame[:, : (i * size[0]) // frames] = 255 - np.array(colour, np.uint8)
         w.write(frame)
     w.release()
+
+
+def set_video_clock(path: Path, utc: dt.datetime) -> None:
+    """Write a recording time into a generated MP4's header (OpenCV leaves it unset), as a phone would."""
+    data = bytearray(path.read_bytes())
+    at = data.index(b"mvhd") + 4  # version (1 byte), flags (3), then the creation time
+    assert data[at] == 0, "expected a version 0 header"
+    seconds = int((utc - dt.datetime(1904, 1, 1)).total_seconds())
+    data[at + 4 : at + 8] = struct.pack(">I", seconds)
+    path.write_bytes(bytes(data))
 
 
 def make_library(
