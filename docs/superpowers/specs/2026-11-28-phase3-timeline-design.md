@@ -151,5 +151,11 @@ and replug a drive if one is part of the library. The owner says how it feels.
 
 ## Left to the builder
 
-WebP or AVIF (by measurement); exact thumbnail sizes; the index's batch sizes; the month cache's size; the
+**Thumbnail format, measured (Task 8):** WebP. On 200 synthetic photo-sized images, WebP encoded about 3×
+faster than AVIF at 256 px (3 ms against 11 ms) and slightly faster at 640 px (17 against 20 ms), at about
+the same size (AVIF about a quarter smaller at 640 px). WebP also decodes faster in the browser while
+scrolling. The images are generated gradients, so absolute sizes are much smaller than real photos'; the
+owner's check on the real library can revisit this.
+
+Still left: exact thumbnail sizes; the index's batch sizes; the month cache's size; the
 generator's image content; file layout inside each package; library versions (two weeks or older).

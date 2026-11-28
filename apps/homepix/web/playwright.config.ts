@@ -1,19 +1,50 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// homepix's page in a real browser, served by the real server with a fake Tailscale helper.
+// homepix's page in a real browser, served by the real server with a fake Tailscale helper: a small synthetic
+// library for behaviour ("e2e"), and 250,000 photos for speed ("speed", ADR 0008).
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 47290;
+export const SMALL = 47290;
+export const SPEED = 47292;
+export const INFO = join(tmpdir(), "homepix-e2e-info.json");
+const serve = "cd ../../.. && uv run python apps/homepix/server/tests/serve_for_e2e.py";
 
 export default defineConfig({
-  testDir: "e2e",
   reporter: [["list"]],
-  use: { baseURL: `http://localhost:${PORT}` },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "pnpm build && cd ../../.. && uv run python apps/homepix/server/tests/serve_for_e2e.py",
-    url: `http://localhost:${PORT}/api/health`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    env: { E2E_PORT: String(PORT) },
-  },
+  projects: [
+    {
+      name: "e2e",
+      testDir: "e2e",
+      testIgnore: /speed\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
+    },
+    {
+      name: "speed",
+      testDir: "e2e",
+      testMatch: /speed\.spec\.ts/,
+      fullyParallel: false,
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
+        baseURL: `http://localhost:${SPEED}`,
+      },
+    },
+  ],
+  webServer: [
+    {
+      command: `pnpm build && ${serve}`,
+      url: `http://localhost:${SMALL}/api/health`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: { E2E_PORT: String(SMALL), E2E_MODE: "small", E2E_INFO: INFO },
+    },
+    {
+      command: serve,
+      url: `http://localhost:${SPEED}/api/health`,
+      reuseExistingServer: false,
+      timeout: 300_000,
+      env: { E2E_PORT: String(SPEED), E2E_MODE: "250k" },
+    },
+  ],
 });

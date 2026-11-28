@@ -2,6 +2,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
+import { AddFolder } from "../src/timeline/AddFolder.tsx";
 import { SizeButtons } from "../src/timeline/SizeButtons.tsx";
 import { TimelineView } from "../src/timeline/Timeline.tsx";
 import { useCols } from "../src/timeline/useCols.ts";
@@ -48,10 +49,10 @@ test("months show as headings with their counts, and tiles as plain images", asy
   expect(container.querySelector("[title]")).toBeNull();
 });
 
-test("an empty timeline offers Add folder to the owner", async () => {
+test("an empty timeline points the owner to Add folder", async () => {
   mockApi({ "/api/timeline": { months: [], status: idle, thumbs } });
   render(<TimelineView me={{ kind: "owner" }} cols={5} />);
-  expect(await screen.findByRole("button", { name: "Add folder" })).toBeInTheDocument();
+  expect(await screen.findByText(/with Add folder above/)).toBeInTheDocument();
 });
 
 test("on the phone an empty timeline says where to add folders", async () => {
@@ -80,14 +81,6 @@ test("status lines say what's happening in words", async () => {
   expect(await screen.findByText("Indexing 312 of 1,204")).toBeInTheDocument();
   expect(screen.getByText("Photos backup is unplugged: 1,204 photos offline")).toBeInTheDocument();
   expect(screen.getByText("12 files couldn't be read")).toBeInTheDocument();
-});
-
-test("Add folder reports what happened", async () => {
-  const fetchMock = mockApi({ "/api/timeline": { months: [], status: idle, thumbs } });
-  render(<TimelineView me={{ kind: "owner" }} cols={5} />);
-  fetchMock.mockImplementationOnce(async () => Response.json({ result: "overlaps", label: "Pictures" }));
-  await userEvent.click(await screen.findByRole("button", { name: "Add folder" }));
-  expect(await screen.findByText("That folder overlaps Pictures, which is already in homepix.")).toBeInTheDocument();
 });
 
 function Sizes() {
@@ -129,4 +122,14 @@ test("Ctrl + scroll wheel changes the size", async () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "-", ctrlKey: true, cancelable: true }));
   });
   expect(out).toHaveTextContent("5");
+});
+
+test("Add folder reports what happened", async () => {
+  const fetchMock = mockApi({});
+  fetchMock.mockImplementationOnce(async () => Response.json({ result: "overlaps", label: "Pictures" }));
+  const added = vi.fn();
+  render(<AddFolder onAdded={added} />);
+  await userEvent.click(screen.getByRole("button", { name: "Add folder" }));
+  expect(await screen.findByText("That folder overlaps Pictures, which is already in homepix.")).toBeInTheDocument();
+  expect(added).not.toHaveBeenCalled();
 });

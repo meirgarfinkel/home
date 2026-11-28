@@ -60,3 +60,10 @@ test("no tooltips", () => {
   setup();
   expect(document.querySelector("[title]")).toBeNull();
 });
+
+test("at the very end it says the oldest month, even when that month can't reach the top", () => {
+  setup(300, Number.MAX_SAFE_INTEGER);
+  expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "June 2011");
+  const mark = document.querySelector<HTMLElement>(".hp-scrubber__now")!;
+  expect(Number.parseFloat(mark.style.top)).toBeLessThanOrEqual(300);
+});

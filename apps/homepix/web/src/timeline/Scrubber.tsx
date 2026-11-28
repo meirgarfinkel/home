@@ -130,7 +130,7 @@ export function Scrubber({ rows, months, height, offset, scrollTo }: Props) {
           {y.year}
         </span>
       ))}
-      <span className="hp-scrubber__now" style={{ top: (offset / total) * height }} />
+      <span className="hp-scrubber__now" style={{ top: (Math.min(offset, total) / total) * height }} />
       {drag && (
         <span className="hp-scrubber__month" style={{ top: drag.y }}>
           {monthName(drag.month)}

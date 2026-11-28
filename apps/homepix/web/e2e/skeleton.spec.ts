@@ -7,7 +7,7 @@ const PORT = 47290;
 
 test("the computer's owner starts at the timeline, with Add folder", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Your photos will appear here" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Add folder" })).toBeVisible();
 });
 

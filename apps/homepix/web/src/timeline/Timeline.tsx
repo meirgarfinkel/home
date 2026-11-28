@@ -5,7 +5,6 @@ import { ProgressLine } from "@home/design";
 import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { IndexStatus, Me, MonthItems, TimelineData } from "../api.ts";
-import { AddFolder } from "./AddFolder.tsx";
 import { length, monthName, number, photos } from "./format.ts";
 import { GAP, HEAD, rows as makeRows, monthAt, offsetOf, type Row, tileSize } from "./layout.ts";
 import { Scrubber } from "./Scrubber.tsx";
@@ -44,17 +43,16 @@ function useSize(ref: RefObject<HTMLElement | null>) {
   return size;
 }
 
-export function TimelineView({ me, cols }: { me: Me; cols: number }) {
+export function TimelineView({ me, cols, added = 0 }: { me: Me; cols: number; added?: number }) {
   const { data, items, want, refresh } = useTimeline();
+  useEffect(() => {
+    if (added) refresh();
+  }, [added, refresh]);
   if (!data) return null;
   return (
     <div className="hp-timeline-page">
       <StatusLines status={data.status} />
-      {data.months.length === 0 ? (
-        <EmptyState me={me} onAdded={refresh} />
-      ) : (
-        <Grid data={data} cols={cols} items={items} want={want} />
-      )}
+      {data.months.length === 0 ? <EmptyState me={me} /> : <Grid data={data} cols={cols} items={items} want={want} />}
     </div>
   );
 }
@@ -83,18 +81,15 @@ function StatusLines({ status }: { status: IndexStatus }) {
   );
 }
 
-function EmptyState({ me, onAdded }: { me: Me; onAdded: () => void }) {
+function EmptyState({ me }: { me: Me }) {
   return (
     <section className="hp-card hp-empty">
       <h1>Your photos will appear here</h1>
-      {me.kind === "owner" ? (
-        <>
-          <p className="hp-muted">Add the folders where your photos and videos are. homepix only reads them.</p>
-          <AddFolder variant="primary" onAdded={onAdded} />
-        </>
-      ) : (
-        <p className="hp-muted">Add folders on the computer homepix runs on.</p>
-      )}
+      <p className="hp-muted">
+        {me.kind === "owner"
+          ? "Add the folders where your photos and videos are, with Add folder above. homepix only reads them."
+          : "Add folders on the computer homepix runs on."}
+      </p>
     </section>
   );
 }
@@ -197,7 +192,9 @@ function LiveScrubber({
     let frame = 0;
     const onScroll = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setOffset(el.scrollTop));
+      // At the very bottom, the oldest month is "here" even if it's too short to reach the top of the screen.
+      const atEnd = el.scrollTop >= el.scrollHeight - el.clientHeight - 1;
+      frame = requestAnimationFrame(() => setOffset(atEnd ? Number.MAX_SAFE_INTEGER : el.scrollTop));
     };
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => {

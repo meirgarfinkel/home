@@ -4,6 +4,7 @@ import { Bar, Button } from "@home/design";
 import { useEffect, useState } from "react";
 import { getMe, type Me } from "./api.ts";
 import { Phone } from "./Phone.tsx";
+import { AddFolder } from "./timeline/AddFolder.tsx";
 import { SizeButtons } from "./timeline/SizeButtons.tsx";
 import { TimelineView } from "./timeline/Timeline.tsx";
 import { useCols } from "./timeline/useCols.ts";
@@ -34,6 +35,7 @@ export function App() {
   const [failed, setFailed] = useState(false);
   const [path, go] = usePath();
   const [cols, setCols] = useCols(window.innerWidth);
+  const [added, setAdded] = useState(0); // bumped when a folder is added, so the timeline looks again
 
   useEffect(() => {
     getMe()
@@ -50,6 +52,7 @@ export function App() {
         {who && <span className="hp-muted hp-who">{who}</span>}
         <span className="hp-bar-end">
           {me && !onPhone && <SizeButtons cols={cols} onChange={setCols} />}
+          {me?.kind === "owner" && !onPhone && <AddFolder onAdded={() => setAdded((n) => n + 1)} />}
           {me?.kind === "owner" &&
             (onPhone ? (
               <Button onPress={() => go("/")}>Back</Button>
@@ -59,7 +62,7 @@ export function App() {
         </span>
       </Bar>
       {failed && <p>homepix isn't answering. Check that it's running on its computer, then reload this page.</p>}
-      {me && (onPhone ? <Phone /> : <TimelineView me={me} cols={cols} />)}
+      {me && (onPhone ? <Phone /> : <TimelineView me={me} cols={cols} added={added} />)}
     </div>
   );
 }

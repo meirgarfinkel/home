@@ -20,12 +20,16 @@ test("a tailnet visitor sees their name and device in the bar, and no phone set-
   render(<App />);
   expect(await screen.findByText("Zoë 李雷 · Zoë's Pixel")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Use on your phone" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Add folder" })).toBeNull();
 });
 
-test("the owner sees Use on your phone and the size buttons", async () => {
+test("the owner has Add folder, Use on your phone and the size buttons in the bar", async () => {
   mockApi({ "/api/me": { kind: "owner" }, "/api/timeline": empty });
   render(<App />);
+  const bar = await screen.findByRole("toolbar", { name: "homepix" });
   expect(await screen.findByRole("button", { name: "Use on your phone" })).toBeInTheDocument();
+  expect(bar).toContainElement(screen.getByRole("button", { name: "Add folder" }));
+  expect(screen.getAllByRole("button", { name: "Add folder" })).toHaveLength(1);
   expect(screen.getByRole("button", { name: "Bigger tiles" })).toBeInTheDocument();
 });
 
