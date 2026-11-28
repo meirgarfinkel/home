@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: Apache-2.0
+# homepix and the shared pieces it stands on: the Tailscale helper (Go), the core and server (Python), and the
+# web page (unit and browser tests). A change to a shared package runs this too (ADR 0005).
+name: homepix
+on:
+  push:
+    paths:
+      - "apps/homepix/**"
+      - "packages/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - ".github/workflows/homepix.yml"
+  pull_request:
+    paths:
+      - "apps/homepix/**"
+      - "packages/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - ".github/workflows/homepix.yml"
+
+jobs:
+  tailnet:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: packages/tailnet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: packages/tailnet/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @home/homepix-web test
+      - run: pnpm --filter @home/homepix-web typecheck
+      - run: pnpm --filter @home/homepix-web exec playwright install --with-deps chromium
+      - run: pnpm --filter @home/homepix-web exec playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: homepix-e2e
+          path: apps/homepix/web/test-results/

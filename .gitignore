@@ -15,3 +15,7 @@ packages/design/dist/
 packages/design/test-results/
 packages/design/playwright-report/
 packages/design/textures/
+*.egg-info/
+packages/tailnet/bin/
+apps/*/web/test-results/
+apps/*/web/playwright-report/

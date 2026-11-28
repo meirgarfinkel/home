@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases in build order. **Current phase: 2.**
+Phases in build order. **Current phase: 3.**
 
 ## Phase 0: decide before code (done 2026-11-27)
 
@@ -14,18 +14,23 @@ components in every state, a style page showing them, and screenshot tests.
 Done when the style page shows every base component in rest, hover, pressed, disabled and focus, in light and
 dark, and the screenshot tests pass.
 
-## Phase 2: shared core and Tailscale, proven with a hello-world app ← current
+## Phase 2: homepix's skeleton, proving the shared core and Tailscale (done 2026-11-28)
 
-`packages/core` (config, jobs, the Tailscale identity check) and a hello-world app served with
-`tailscale serve`.
+No throwaway test app: homepix's real server is started with only the base every app needs, and that base is
+tested before anything complex is built on it. `packages/core` (the app's folders, the request check, running
+the Tailscale helper, the tray, one copy only), `packages/tailnet` (the Go helper, ADR 0017), and homepix's
+server and web page showing only who is signed in.
 
-Done when the hello-world app opens on the owner's phone over the tailnet, away from home, shows who is
-signed in from the identity headers, and is unreachable from outside the tailnet.
+Done when homepix, run from source on Linux, opens at `localhost` and from the owner's phone away from home
+over the tailnet, shows who is signed in and from which device, and can't be reached with Tailscale off on the
+phone or from another computer on the home network.
 
-## Phase 3: homepix on the new stack
+## Phase 3: homepix on the new stack ← current
 
-homepix's core behind a FastAPI API, its web UI on the design system, against
-`docs/apps/homepix/REQUIREMENTS.md`.
+homepix's screens, built on the skeleton against `docs/apps/homepix/REQUIREMENTS.md`, starting with the
+timeline on a synthetic library (its speed judged by feel, ADR 0008). Once the timeline works: downloads for
+Linux (AppImage) and Windows (installer), tried by hand on both, so packaging problems show before much is
+built on top.
 
 ## Phase 4: homedocs
 

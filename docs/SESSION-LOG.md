@@ -140,3 +140,46 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - Owner looks at the style page; then commit, and brainstorm phase 2.
+
+## 2026-11-28 — Speed judged by feel
+
+**Done** (branch `docs/speed-by-feel`, not committed)
+- The owner has no speed numbers in mind; they want it to feel very quick and to tweak and test until it does.
+  ADR 0008 updated: the budgets are starting targets Claude owns and the tests measure; the owner's feel wins
+  over any number. Removed the "confirm the budgets" TODO.
+
+- Phase 2 brainstorm started. Decided: Tailscale built into each app through a Go `tsnet` helper, based on
+  the old homeview helper, tailnet only ([ADR 0017](adr/0017-embedded-tailscale.md)); ARCHITECTURE, ADR 0011
+  and ROADMAP updated.
+
+- Systems: Linux and Windows (the owner has both); Mac waits for a Mac.
+- The owner rejected a throwaway hello-world app as too much work for a test: phase 2 is now homepix's
+  skeleton (its real server with only the shared base), tested on the phone before anything complex is built.
+  Downloads and the Windows test move to phase 3, after the timeline works. ROADMAP updated; design in
+  `docs/superpowers/specs/2026-11-28-phase2-homepix-skeleton-design.md`.
+
+- The owner approved the design and chose native execution. Plan:
+  `docs/superpowers/plans/2026-11-28-homepix-skeleton.md`; branch `phase2/homepix-skeleton`.
+
+- Built plan Tasks 1–7 (native): `packages/tailnet`, `packages/core`, `apps/homepix` (server and page), CI
+  (`homepix.yml`), docs. Final review (fresh reviewer): no Critical; three Important fixed with tests (a quick
+  restart moved homepix to a random port; the helper's error was wiped by its restart; WebSockets skipped
+  the Origin check). Minors and set-aside items are in TODO. Tests: Go 13, Python 58 (+1 Windows-only skip),
+  web 8, browser 4; design 145 + 63 still pass.
+
+- The owner's phone check (Task 8), homepix run from source on Linux:
+  - The QR codes didn't show: the server sent an SVG fragment without `xmlns`, which `<img>` refuses. Fixed
+    with a test (standalone SVG); the old test only checked for `<svg`.
+  - Signed into Tailscale from Use on your phone; homepix joined as `homepix.<tailnet>.ts.net`.
+  - On the phone over mobile data it opened and showed who was signed in. The owner: "it felt quick".
+  - With Tailscale off it didn't load; on the home Wi-Fi without Tailscale, `http://<LAN IP>:47250` didn't
+    load either.
+- Phase 2 done.
+
+- Owner's standing rule: approved work goes to a PR and is squash-merged once every check passes (CLAUDE.md).
+- Start with this computer now waits quietly in the tray (owner's choice): the autostart entry adds
+  `--at-login`, an internal marker, not an option for people; tests added.
+
+**Next step**
+- Squash-merge phase 2's PR; add the automatic formatter (owner asked: ruff and the like) in its own PR; then
+  brainstorm phase 3 (the timeline on a synthetic library).

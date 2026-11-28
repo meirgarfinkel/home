@@ -1,6 +1,7 @@
 # 0004. Served on the tailnet with `tailscale serve`; no Funnel
 
-- Status: accepted for `tailscale serve` and no Funnel; **proposed** for Tailscale identity headers as the auth
+- Status: no Funnel still stands; `tailscale serve` and its identity headers are **superseded** by
+  [ADR 0017](0017-embedded-tailscale.md) (Tailscale built into each app, identity from `WhoIs`)
 - Date: 2026-11-27 (agreed in an earlier session)
 
 ## Context
@@ -25,7 +26,7 @@ Option 1. No Funnel anywhere. Each app listens on localhost only and `tailscale 
 Tailscale, decided in phase 2) proxies to it. ADR 0011 adds that the app's own computer opens it directly at
 `localhost`, and gives the setup flow.
 Auth uses the identity headers `tailscale serve` adds (`Tailscale-User-Login` and others) if that holds up;
-to be proven in phase 2 with a hello-world app opened from the phone.
+to be proven in phase 2 with homepix's skeleton opened from the phone.
 
 ## Consequences
 

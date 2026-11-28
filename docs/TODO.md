@@ -1,15 +1,13 @@
 # TODO
 
-Updated 2026-11-27.
+Updated 2026-11-28.
 
 ## Now
 
-- Owner to confirm or change the speed budgets in ADR 0008.
-- Owner to look at the style page (`pnpm --filter @home/design dev`).
-- Phase 2: brainstorm and plan the shared core and the Tailscale hello-world app.
+- Phase 3: brainstorm and plan homepix's first screen, the timeline, on a synthetic library.
 
 Settled: Svelte or React → React with Vite ([ADR 0007](adr/0007-react.md)); speed designed in, photo grid
-unstyled ([ADR 0008](adr/0008-speed-from-the-start.md), budget numbers proposed); portal or separate apps →
+unstyled, speed judged by feel with the budgets as starting targets ([ADR 0008](adr/0008-speed-from-the-start.md)); portal or separate apps →
 three fully separate apps ([ADR 0009](adr/0009-three-separate-apps.md)); who installs them → anyone, on
 their own machines ([ADR 0010](adr/0010-for-anyone.md)); reaching an app → localhost on its computer, the
 tailnet everywhere else, never Funnel ([ADR 0011](adr/0011-access-localhost-and-tailnet.md)); homepix on
@@ -19,6 +17,23 @@ app, server plus tray, opened in the normal browser, file actions done by the se
 Funnel and the password; Python if clean ([ADR 0014](adr/0014-homeview-carry-over.md)); households → one install, one shared
 library, Tailscale decides who gets in ([ADR 0015](adr/0015-one-shared-library-per-install.md)); licences → AGPL-3.0 for `apps/`, Apache-2.0
 for `packages/` ([ADR 0016](adr/0016-licences.md)).
+
+## From phase 2's final review (minor, deferred)
+
+- Windows (for phase 3's Windows check): from source, autostart runs `python.exe` (a console window); the
+  helper needs `CREATE_NO_WINDOW` so a built app shows no console.
+- The helper says nothing on tailnets that need device approval (`NeedsMachineAuth`); the page keeps showing
+  Sign in. Should say "approve homepix in the Tailscale admin console".
+- After "keeps stopping" the only cure is quitting; add a slow retry or a Try again button.
+- `Helper._watch` can start a helper just after `stop()` (race); take the lock around check-and-spawn.
+- The second-start health probe honours `HTTP_PROXY`; use an opener without proxies.
+- `.desktop` Exec quoting doesn't escape `%` or the second backslash layer.
+- `pnpm dev` for homepix's page gets 403 (the Vite proxy needs `changeOrigin`).
+- A blank page if `/api/me` fails; show a plain message.
+- Unknown `/api/*` paths return the page instead of 404; no HEAD on the page route.
+- Check the Tailscale sign-in link is `https:` before opening it.
+- Before release: tsnet sends diagnostic logs to Tailscale by default, as the Tailscale app does; decide
+  whether to turn that off.
 
 ## Next
 
@@ -33,8 +48,8 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
 - Add the AGPL-3.0 and Apache-2.0 licence files and SPDX headers when `apps/` and `packages/` are created
   (ADR 0016).
 
-- Phase 2: measure the grid over the home network with and without Tailscale (system and embedded), and
-  decide embedded Tailscale or `tailscale serve` (ADR 0011).
+- Phase 2: measure the grid over the home network through the app's Tailscale helper and at `localhost`
+  (ADR 0011, 0017).
 - A generator for a synthetic 250,000-photo library and the performance tests (phase 2 or early phase 3,
   before homepix's screens; ADR 0008).
 - Port homedocs' requirements into `docs/apps/homedocs/REQUIREMENTS.md` (phase 4).

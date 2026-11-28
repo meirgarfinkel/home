@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+from dataclasses import dataclass
+from urllib.parse import quote
+
+import pytest
+from starlette.testclient import TestClient
+
+from home_core.helper import HelperStatus
+from home_core.launch import LaunchContext
+from home_core.places import Places
+from homepix_server.app import create_app
+
+PORT = 47250
+TAILNET = "homepix.tail1.ts.net"
+SECRET = "s3cret"
+OWNER = {"Host": f"localhost:{PORT}"}
+STARTING = HelperStatus("starting")
+
+
+@dataclass
+class StubHelper:
+    status: HelperStatus
+
+
+def client(tmp_path, status=STARTING, web_dir=None):
+    helper = StubHelper(status)
+
+    def tailnet_host():
+        return TAILNET if helper.status.state == "ready" else None
+
+    ctx = LaunchContext(places=Places("homepix"), helper=helper, secret=SECRET, port=PORT, tailnet_host=tailnet_host)
+    return TestClient(create_app(ctx, web_dir), client=("127.0.0.1", 50000))
+
+
+def tailnet(name="Zoë 李雷"):
+    return {
+        "Host": TAILNET,
+        "Home-User-Login": quote("zoe@example.com", safe=""),
+        "Home-User-Name": quote(name, safe=""),
+        "Home-Device": quote("Zoë's Pixel", safe=""),
+        "Home-Helper-Secret": SECRET,
+    }
+
+
+@pytest.fixture(autouse=True)
+def data_dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME_DATA_DIR", str(tmp_path))
+
+
+def test_health_names_the_app(tmp_path):
+    assert client(tmp_path).get("/api/health", headers=OWNER).json() == {"app": "homepix"}
+
+
+def test_me_for_the_owner(tmp_path):
+    assert client(tmp_path).get("/api/me", headers=OWNER).json() == {"kind": "owner"}
+
+
+def test_me_for_a_tailnet_visitor_keeps_their_name(tmp_path):
+    c = client(tmp_path, HelperStatus("ready", url=f"https://{TAILNET}"))
+    assert c.get("/api/me", headers=tailnet()).json() == {
+        "kind": "tailnet",
+        "login": "zoe@example.com",
+        "name": "Zoë 李雷",
+        "device": "Zoë's Pixel",
+    }
+
+
+@pytest.mark.parametrize(
+    ("status", "want"),
+    [
+        (HelperStatus("starting"), {"state": "starting", "signInUrl": None, "address": None, "message": None}),
+        (
+            HelperStatus("needs-login", url="https://login.tailscale.com/a/x"),
+            {"state": "needs-login", "signInUrl": "https://login.tailscale.com/a/x", "address": None, "message": None},
+        ),
+        (
+            HelperStatus("ready", url=f"https://{TAILNET}"),
+            {"state": "ready", "signInUrl": None, "address": f"https://{TAILNET}", "message": None},
+        ),
+        (
+            HelperStatus("error", message="The Tailscale part of homepix keeps stopping."),
+            {
+                "state": "error",
+                "signInUrl": None,
+                "address": None,
+                "message": "The Tailscale part of homepix keeps stopping.",
+            },
+        ),
+    ],
+)
+def test_phone_reports_the_helper(tmp_path, status, want):
+    assert client(tmp_path, status).get("/api/phone", headers=OWNER).json() == want
+
+
+def test_phone_is_only_for_the_owner(tmp_path):
+    c = client(tmp_path, HelperStatus("ready", url=f"https://{TAILNET}"))
+    assert c.get("/api/phone", headers=tailnet()).status_code == 403
+    assert c.get("/api/qr?for=address", headers=tailnet()).status_code == 403
+
+
+def test_qr_codes_are_svg(tmp_path):
+    c = client(tmp_path, HelperStatus("ready", url=f"https://{TAILNET}"))
+    for which in ("tailscale", "address"):
+        r = c.get(f"/api/qr?for={which}", headers=OWNER)
+        assert r.status_code == 200
+        assert r.headers["content-type"].startswith("image/svg+xml")
+        assert "<svg" in r.text
+        assert 'xmlns="http://www.w3.org/2000/svg"' in r.text  # an <img> won't show an SVG without it
+
+
+def test_the_address_qr_waits_until_ready(tmp_path):
+    assert client(tmp_path).get("/api/qr?for=address", headers=OWNER).status_code == 409
+
+
+def test_an_unknown_qr_is_refused(tmp_path):
+    assert client(tmp_path).get("/api/qr?for=elsewhere", headers=OWNER).status_code == 422
+
+
+def test_the_page_and_its_files_are_served(tmp_path):
+    web = tmp_path / "web"
+    (web / "assets").mkdir(parents=True)
+    (web / "index.html").write_text("<p>homepix</p>")
+    (web / "assets" / "app.js").write_text("ok()")
+    c = client(tmp_path, web_dir=web)
+    assert c.get("/", headers=OWNER).text == "<p>homepix</p>"
+    assert c.get("/phone", headers=OWNER).text == "<p>homepix</p>"
+    assert c.get("/assets/app.js", headers=OWNER).text == "ok()"
+
+
+def test_files_outside_the_page_folder_are_not_served(tmp_path):
+    web = tmp_path / "web"
+    web.mkdir()
+    (web / "index.html").write_text("<p>homepix</p>")
+    (tmp_path / "secret.txt").write_text("no")
+    r = client(tmp_path, web_dir=web).get("/..%2Fsecret.txt", headers=OWNER)
+    assert "no" not in r.text
+
+
+def test_an_unbuilt_page_says_so(tmp_path):
+    r = client(tmp_path, web_dir=tmp_path / "missing").get("/", headers=OWNER)
+    assert r.status_code == 503
+    assert "isn't built" in r.text
+
+
+def test_the_tray_icon_is_a_square_image():
+    from homepix_server.__main__ import make_icon
+
+    icon = make_icon()
+    assert icon.size == (64, 64)
+    assert icon.mode == "RGBA"
+
+
+def test_main_knows_a_start_at_login(monkeypatch):
+    from homepix_server import __main__ as entry
+
+    seen = {}
+    monkeypatch.setattr(entry, "run_app", lambda *args, **kw: seen.update(kw))
+    entry.main(["homepix"])
+    assert seen["at_login"] is False
+    entry.main(["homepix", "--at-login"])
+    assert seen["at_login"] is True

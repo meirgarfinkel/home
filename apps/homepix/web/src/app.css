@@ -1,0 +1,60 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.hp-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--ds-space-7);
+  display: grid;
+  gap: var(--ds-space-8);
+}
+
+.hp-page .ds-bar {
+  justify-content: space-between;
+}
+
+.hp-name {
+  font-weight: 600;
+  padding-inline: var(--ds-space-4);
+}
+
+.hp-card {
+  display: grid;
+  gap: var(--ds-space-6);
+  justify-items: start;
+}
+
+.hp-card h1,
+.hp-card h2,
+.hp-card p {
+  margin: 0;
+}
+
+.hp-muted {
+  color: var(--ds-color-muted);
+}
+
+.hp-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ds-space-9);
+}
+
+.hp-steps li {
+  display: grid;
+  gap: var(--ds-space-5);
+  justify-items: start;
+}
+
+.hp-address {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* A QR code needs a light ground with a quiet zone to scan, in both themes. */
+.hp-qr {
+  width: 192px;
+  height: 192px;
+  background-color: var(--ds-color-layer-4);
+  border-radius: var(--ds-radius-field);
+}
