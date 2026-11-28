@@ -62,8 +62,10 @@ homepix's timeline (`apps/homepix/web/src/timeline/`): `layout.ts` turns months 
 heading, then tile rows) whose places are running totals; TanStack Virtual draws only rows within about 1.5
 screens; `useTimeline` polls `/api/timeline` (every 2 s while indexing) and fetches a month's compact list
 (`/api/timeline/<YYYY-MM>`) as its rows come near. Grid size: − and + pebbles, Ctrl + wheel, Ctrl ±, pinch,
-remembered per device. The scrubber keeps its own copy of the scroll position, so scrolling re-renders only
-it. Measured on 250,000 synthetic photos (`e2e/speed.spec.ts`): first screen about 0.3 s, a jump to the
+remembered per device. The scrubber is the old homepix's, ported (the owner's choice): every year gets room
+for its label and the rest is shared by size, short lines between years, the current year in the accent, a
+bar as tall as what's on screen, click a year to go there, drag to follow live; the month shows only while
+pressing (no hover tooltips). It keeps its own copy of the scroll position, so scrolling re-renders only it. Measured on 250,000 synthetic photos (`e2e/speed.spec.ts`): first screen about 0.3 s, a jump to the
 oldest year about 0.1 s, no blank tiles in a fast scroll.
 
 ## Shared code

@@ -1,12 +1,14 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The scrubber, as in the old homepix: year labels, short lines between them, the current year in the
+   accent, and an accent bar as tall as what's on screen. */
 .hp-scrubber {
   position: absolute;
   top: 0;
   right: 0;
-  width: 44px;
+  width: 48px;
   touch-action: none;
   user-select: none;
-  cursor: ns-resize;
+  cursor: pointer;
   outline: none;
 }
 
@@ -18,28 +20,52 @@
 
 .hp-scrubber__year {
   position: absolute;
-  right: var(--ds-space-3);
-  transform: translateY(-50%);
+  right: 10px;
+  height: 14px;
+  line-height: 14px;
   font-size: 0.6875rem;
+  font-weight: 600;
   color: var(--ds-color-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.hp-scrubber__year.is-current {
+  color: var(--ds-color-accent-text);
+  font-weight: 700;
+}
+
+.hp-scrubber__tick {
+  position: absolute;
+  right: 10px;
+  width: 12px;
+  height: 1px;
+  background-color: var(--ds-color-muted);
+  opacity: 0.45;
   pointer-events: none;
 }
 
 .hp-scrubber__now {
   position: absolute;
-  right: 0;
-  width: 4px;
-  height: 28px;
-  transform: translateY(-50%);
+  right: 1px;
+  width: 3px;
   border-radius: var(--ds-radius-pill);
+  background-color: var(--ds-color-accent-fill);
+  pointer-events: none;
+}
+
+.hp-scrubber__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin-top: -1px;
   background-color: var(--ds-color-accent-fill);
   pointer-events: none;
 }
 
 .hp-scrubber__month {
   position: absolute;
-  right: 52px;
+  right: 56px;
   transform: translateY(-50%);
   white-space: nowrap;
   padding: var(--ds-space-3) var(--ds-space-5);

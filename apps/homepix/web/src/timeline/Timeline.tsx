@@ -188,24 +188,30 @@ function LiveScrubber({
   height: number;
   scrollTo: (offset: number) => void;
 }) {
-  const [offset, setOffset] = useState(0);
+  const [place, setPlace] = useState({ offset: 0, viewport: height, atEnd: false });
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
     let frame = 0;
-    const onScroll = () => {
+    const read = () => {
       cancelAnimationFrame(frame);
-      // At the very bottom, the oldest month is "here" even if it's too short to reach the top of the screen.
-      const atEnd = el.scrollTop >= el.scrollHeight - el.clientHeight - 1;
-      frame = requestAnimationFrame(() => setOffset(atEnd ? Number.MAX_SAFE_INTEGER : el.scrollTop));
+      frame = requestAnimationFrame(() =>
+        setPlace({
+          offset: el.scrollTop,
+          viewport: el.clientHeight || height,
+          // at the very bottom, the oldest month is "here" even if it's too short to reach the top
+          atEnd: el.scrollTop > 0 && el.scrollTop >= el.scrollHeight - el.clientHeight - 1,
+        }),
+      );
     };
-    el.addEventListener("scroll", onScroll, { passive: true });
+    read();
+    el.addEventListener("scroll", read, { passive: true });
     return () => {
-      el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("scroll", read);
       cancelAnimationFrame(frame);
     };
-  }, [scroller]);
-  return <Scrubber rows={rows} months={months} height={height} offset={offset} scrollTo={scrollTo} />;
+  }, [scroller, height]);
+  return <Scrubber rows={rows} months={months} height={height} {...place} scrollTo={scrollTo} />;
 }
 
 const KIND_NAME: Record<string, string> = { p: "Photo", v: "Video", l: "Live Photo" };

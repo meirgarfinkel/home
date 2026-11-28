@@ -217,5 +217,9 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   root). Also: pinch reaches the grid (`touch-action: pan-y`), and homepix refuses to add a hidden folder.
   Minors in TODO. Tests: Python 137 (+1 skip), page 32, browser 12; speed unchanged (first screen ~0.26 s).
 
+- The owner asked why the scrubber wasn't the old homepix's: ported it (year shares with a 30 px minimum,
+  ticks, current year in the accent, visible-range bar, click a year, live drag). The month shows only while
+  pressing or dragging (owner chose A: no hover tooltip).
+
 **Next step**
 - The owner's check on the real library (computer and phone); then PR and squash-merge.
