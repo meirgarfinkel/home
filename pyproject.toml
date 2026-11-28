@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# The Python workspace: the shared core and each app's server (ADR 0005).
+[tool.uv.workspace]
+members = ["packages/core", "apps/homepix/server"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8", "httpx>=0.28"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "B", "UP", "I", "SIM", "C4", "RET", "C90"]
+ignore = ["RET503"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.pytest.ini_options]
+testpaths = ["packages/core/tests", "apps/homepix/server/tests"]
+addopts = "--import-mode=importlib"
+# Starlette points its test client at a renamed httpx package; the long-established httpx is kept on purpose.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["home_core", "homepix_server"]
