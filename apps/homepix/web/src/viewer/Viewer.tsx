@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The viewer (PIX-2.8): one item over the timeline, on black. The thumbnail shows at once, then the screen
 // image; the neighbours' screen images are loaded ahead so moving is instant.
-import { useEffect, useState } from "react";
+
+import { useGesture } from "@use-gesture/react";
+import { useEffect, useRef, useState } from "react";
 import { getItem, type ItemInfo, openItem, showItem } from "../api.ts";
 import type { useTimeline } from "../timeline/useTimeline.ts";
 import { useTouch } from "../useTouch.ts";
 import { Stage } from "./Stage.tsx";
 import { useIdle } from "./useIdle.ts";
 import { type Current, type Place, useItems } from "./useItems.ts";
+import { VideoPlayer } from "./VideoPlayer.tsx";
 import { ViewerChrome } from "./ViewerChrome.tsx";
+import { dragOutcome } from "./zoom.ts";
 import "./viewer.css";
 
 type Timeline = ReturnType<typeof useTimeline>;
@@ -115,7 +119,19 @@ export function Viewer({ owner, timeline, at, thumbs, onGo, onClose }: Props) {
   };
   return (
     <div className={infoOpen && !touch ? "hp-viewer has-info" : "hp-viewer"} role="dialog" aria-label="Photo">
-      {c && <Picture key={c.id} current={c} thumbs={thumbs} info={info} onSwipe={onSwipe} />}
+      {c && c.kind === "v" ? (
+        <Swipeable key={c.id} onSwipe={onSwipe}>
+          <VideoPlayer
+            src={`/media/${c.id}/video`}
+            poster={screenSrc(c)}
+            owner={owner}
+            idle={idle}
+            onOpenElsewhere={() => openItem(at.id).catch(() => {})}
+          />
+        </Swipeable>
+      ) : (
+        c && <Picture key={c.id} current={c} thumbs={thumbs} info={info} onSwipe={onSwipe} />
+      )}
       <ViewerChrome
         touch={touch}
         idle={idle}
@@ -167,5 +183,31 @@ function Picture({ current, thumbs, info, onSwipe }: PictureProps) {
       alt={video ? "Video" : "Photo"}
       onSwipe={onSwipe}
     />
+  );
+}
+
+/** Swipes over a video (it doesn't zoom): left and right move, up shows the info, down closes. */
+function Swipeable({
+  onSwipe,
+  children,
+}: {
+  onSwipe: (dir: "next" | "prev" | "up" | "down") => void;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useGesture(
+    {
+      onDrag: ({ movement, last, tap }) => {
+        if (!last || tap) return;
+        const outcome = dragOutcome(movement, 1);
+        if (outcome && outcome !== "pan") onSwipe(outcome);
+      },
+    },
+    { target: ref, drag: { filterTaps: true, pointer: { touch: true } } },
+  );
+  return (
+    <div ref={ref} className="hp-swipeable">
+      {children}
+    </div>
   );
 }
