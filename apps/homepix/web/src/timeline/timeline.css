@@ -25,6 +25,11 @@
   touch-action: pan-y; /* a two-finger pinch changes the grid size instead of zooming the page */
 }
 
+/* On touch screens the photos take the full width; a small handle stands in for the scrubber. */
+.hp-grid-frame.is-touch .hp-grid {
+  right: 0;
+}
+
 .hp-grid::-webkit-scrollbar {
   display: none;
 }

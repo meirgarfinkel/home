@@ -4,11 +4,25 @@
 import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Me, MonthItems, TimelineData } from "../api.ts";
+import { FastScroll } from "./FastScroll.tsx";
 import { length, monthName, photos } from "./format.ts";
 import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, tileSize } from "./layout.ts";
 import { Scrubber } from "./Scrubber.tsx";
 import type { useTimeline } from "./useTimeline.ts";
 import "./timeline.css";
+
+/** A touch screen (a phone or tablet): the scrubber becomes a small handle that shows while scrolling. */
+function useTouch(): boolean {
+  const query = typeof window.matchMedia === "function" ? window.matchMedia("(pointer: coarse)") : null;
+  const [touch, setTouch] = useState(query?.matches ?? false);
+  useEffect(() => {
+    if (!query) return;
+    const change = () => setTouch(query.matches);
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, [query]);
+  return touch;
+}
 
 /** An element's size, or the window's while it has none yet (before layout, and in tests). */
 function sizeOf(el: HTMLElement) {
@@ -76,6 +90,7 @@ type GridProps = {
 
 function Grid({ data, cols, items, want }: GridProps) {
   const scroller = useRef<HTMLDivElement>(null);
+  const touch = useTouch();
   const { width, height } = useSize(scroller);
   const tile = tileSize(width, cols, GAP);
   const rows = useMemo(() => makeRows(data.months, cols, tile, GAP, HEAD), [data.months, cols, tile]);
@@ -111,7 +126,7 @@ function Grid({ data, cols, items, want }: GridProps) {
   const size =
     tile * (window.devicePixelRatio || 1) > data.thumbs.sizes[0]! ? data.thumbs.sizes.at(-1)! : data.thumbs.sizes[0]!;
   return (
-    <div className="hp-grid-frame">
+    <div className={touch ? "hp-grid-frame is-touch" : "hp-grid-frame"}>
       <div
         ref={scroller}
         className="hp-grid"
@@ -135,6 +150,7 @@ function Grid({ data, cols, items, want }: GridProps) {
         </div>
       </div>
       <LiveScrubber
+        touch={touch}
         scroller={scroller}
         rows={rows}
         months={data.months}
@@ -147,12 +163,14 @@ function Grid({ data, cols, items, want }: GridProps) {
 
 /** The scrubber with its own copy of the scroll position, so scrolling re-renders only the scrubber. */
 function LiveScrubber({
+  touch,
   scroller,
   rows,
   months,
   height,
   scrollTo,
 }: {
+  touch: boolean;
   scroller: RefObject<HTMLDivElement | null>;
   rows: Row[];
   months: TimelineData["months"];
@@ -182,7 +200,8 @@ function LiveScrubber({
       cancelAnimationFrame(frame);
     };
   }, [scroller, height]);
-  return <Scrubber rows={rows} months={months} height={height} {...place} scrollTo={scrollTo} />;
+  const Shown = touch ? FastScroll : Scrubber;
+  return <Shown rows={rows} months={months} height={height} {...place} scrollTo={scrollTo} />;
 }
 
 const KIND_NAME: Record<string, string> = { p: "Photo", v: "Video", l: "Live Photo" };

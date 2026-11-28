@@ -227,5 +227,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   the signed-in name and device are gone from the bar; a ☰ menu pebble lists the status (indexing, looking
   through, unplugged drives, unreadable files, errors, or "Up to date").
 
+- Owner on the phone: "It's quick", but the scrubber took too much room. On touch screens it's now a small
+  oval handle with up and down marks that shows while scrolling and fades after 1.5 s; dragging it follows
+  live with the years and the month shown only while dragging. The photos use the full width. Computers keep
+  the full scrubber.
+
 **Next step**
 - The owner continues the check (reload the page); then PR and squash-merge.

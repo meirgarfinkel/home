@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The touch-screen scrubber: an oval handle over the photos' right edge, shown while scrolling. */
+.hp-fastscroll {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  pointer-events: none;
+}
+
+.hp-fastscroll__handle {
+  position: absolute;
+  right: 4px;
+  width: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ds-radius-pill);
+  background-color: var(--ds-color-layer-2);
+  box-shadow: var(--ds-elevation-pebble);
+  color: var(--ds-color-ink);
+  opacity: 0;
+  transition: opacity var(--ds-motion-fade) ease;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.hp-fastscroll__handle.is-shown {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.hp-fastscroll__handle svg {
+  width: 14px;
+  height: 14px;
+  margin: -2px 0;
+}
+
+.hp-fastscroll__years {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 40px;
+  width: 52px;
+  border-radius: var(--ds-radius-field);
+  background-color: var(--ds-color-layer-1);
+  box-shadow: var(--ds-elevation-menu);
+}
+
+.hp-fastscroll__years span {
+  position: absolute;
+  right: var(--ds-space-5);
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ds-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-fastscroll__month {
+  position: absolute;
+  right: 104px;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: var(--ds-space-3) var(--ds-space-5);
+  border-radius: var(--ds-radius-button);
+  background-color: var(--ds-color-layer-2);
+  box-shadow: var(--ds-elevation-menu);
+  font-weight: 600;
+}
