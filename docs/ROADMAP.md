@@ -32,6 +32,10 @@ timeline on a synthetic library (its speed judged by feel, ADR 0008). Once the t
 Linux (AppImage) and Windows (installer), tried by hand on both, so packaging problems show before much is
 built on top.
 
+- First slice, the timeline: built (add a library with the system folder window, background indexing,
+  the timeline with − / + and the scrubber, speed tests on 250,000 photos); waiting for the owner's check on
+  their real library.
+
 ## Phase 4: homedocs
 
 homedocs' core behind an API, its web UI, and its eval still at least as good as 0.13's.

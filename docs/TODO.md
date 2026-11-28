@@ -4,7 +4,12 @@ Updated 2026-11-28.
 
 ## Now
 
-- Phase 3: brainstorm and plan homepix's first screen, the timeline, on a synthetic library.
+- Phase 3, first slice (the timeline): the owner's check on the real library, on the computer and the
+  phone (plan Task 9); then PR and squash-merge.
+- Phase 3, next slices: brainstorm what comes after the timeline (the viewer, folders, people, the downloads
+  for Linux and Windows).
+- Month headings say "photos" even when they include videos ("23 photos"); the owner may prefer another
+  word.
 
 Settled: Svelte or React → React with Vite ([ADR 0007](adr/0007-react.md)); speed designed in, photo grid
 unstyled, speed judged by feel with the budgets as starting targets ([ADR 0008](adr/0008-speed-from-the-start.md)); portal or separate apps →

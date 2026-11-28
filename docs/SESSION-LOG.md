@@ -185,5 +185,26 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   after it touched two docs, which were restored), gofmt (Go); a pre-commit hook formats what's committed;
   `pnpm format` / `pnpm lint`; CI `format.yml`. ADR 0018. The existing code was formatted once (cosmetic).
 
+- Deleted the old local branches `docs/foundation` and `docs/speed-by-feel` (both fully in `main`).
+
+## 2026-11-28 — Phase 3, first slice: the timeline
+
+**Done** (branch `phase3/timeline`)
+- Brainstormed with the owner: a fresh database is fine (reindexing is fine); Add folder opens the
+  computer's own folder window (rejected: a folder browser inside homepix, "people are familiar with their own
+  computer's file system"); removable drives must work; the Balanced look; − and + for the grid size (plus
+  pinch and Ctrl + wheel), no tooltips on them; TanStack Virtual (approach A). Design:
+  `docs/superpowers/specs/2026-11-28-phase3-timeline-design.md`; plan:
+  `docs/superpowers/plans/2026-11-28-homepix-timeline.md` (native execution).
+- Built (plan Tasks 1–8): the photo core copied from the old homepix (dates, video, photos, fingerprint,
+  scan with hidden folders never entered); a synthetic library generator; the index and drive identity;
+  thumbnails (WebP, measured against AVIF) and the background indexer (offline, never deleting; the old
+  motion-photo rule); `pick_folder()` in `packages/core` (portal, zenity, kdialog; Windows dialog); the API;
+  the timeline page (grid, − / +, status lines, Add folder in the bar) and the scrubber.
+- Speed on 250,000 synthetic photos (local): first screen 0.2–0.3 s (target 1 s), jump to the oldest year
+  0.07–0.1 s (0.3 s), a fast 21,600 px scroll with no tile ever blank.
+- Found by the tests on the way: Add folder only existed in the empty state (moved to the bar); the scrubber
+  named the month before at the very end; Biome's hook stopped two commits on lint errors (fixed).
+
 **Next step**
-- Brainstorm phase 3: homepix's timeline on a synthetic library.
+- Final review of the branch; then the owner's check on the real library (computer and phone); then PR.

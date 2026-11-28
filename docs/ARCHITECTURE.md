@@ -58,6 +58,14 @@ ADR 0008; in short, homepix's timeline gets a small months-and-counts index firs
 arithmetic, fetches each month's photo list and thumbnails only as they near the screen, and thumbnails are
 immutable, cached files named by fingerprint. The grid's tiles are unstyled plain images.
 
+homepix's timeline (`apps/homepix/web/src/timeline/`): `layout.ts` turns months and counts into rows (a
+heading, then tile rows) whose places are running totals; TanStack Virtual draws only rows within about 1.5
+screens; `useTimeline` polls `/api/timeline` (every 2 s while indexing) and fetches a month's compact list
+(`/api/timeline/<YYYY-MM>`) as its rows come near. Grid size: − and + pebbles, Ctrl + wheel, Ctrl ±, pinch,
+remembered per device. The scrubber keeps its own copy of the scroll position, so scrolling re-renders only
+it. Measured on 250,000 synthetic photos (`e2e/speed.spec.ts`): first screen about 0.3 s, a jump to the
+oldest year about 0.1 s, no blank tiles in a fast scroll.
+
 ## Shared code
 
 - `packages/core` (Python): the app's folders, the request gatekeeper (who is asking, from where), running
@@ -68,6 +76,27 @@ immutable, cached files named by fingerprint. The grid's tiles are unstyled plai
 
 ## Data
 
-Each app keeps its own SQLite database in its own data folder. The starting schemas are the old apps':
-homepix's `core/db.py` (`photos`, `people`, `faces`, `ops`, `op_steps`, `apart`, ...) and homedocs'
-`core/db.py`. They are documented here when ported.
+Each app keeps its own SQLite database in its own data folder (WAL mode; schema version in `user_version`).
+
+**homepix** (`apps/homepix/server/homepix_server/db.py`, a fresh schema designed around the timeline; the old
+app's database isn't carried over, and its `.homepix/` data in each library stays for a later slice):
+- `libraries`: a library is stored by its drive's identity (filesystem UUID on Linux, volume GUID on
+  Windows, else the mount point) and its folder inside that drive, so a drive back under another mount point
+  or letter is the same library (`drives.py`).
+- `items`: one per photo, video or Live Photo (a Live Photo's movie is a column, not an item), with its
+  fingerprint, local `taken` time (`YYYY-MM-DD HH:MM:SS`, PIX-3.3), `month` (202603), size, dimensions,
+  video length, and an error for files that can't be read (kept out of the timeline). Indexed on
+  `(month DESC, taken DESC, id DESC)`.
+- Months and their counts are kept in memory and refreshed when the index changes.
+
+**Indexing** (`indexer.py`, one background thread, read-only on the library): at start-up, after Add folder,
+and every 10 minutes. Hidden folders and files (names starting with `.`) are never entered or read, and links
+aren't followed (`media/scan.py`). A library whose drive or folder is missing, empty or unreadable is
+offline: nothing is removed (PIX-G4). New and changed files get their date, kind and thumbnails in batches of
+100, so the timeline fills in as indexing goes. A short clip within 2 s of a photo's recorded time becomes
+that photo's motion.
+
+**Thumbnails** (`thumbs.py`): two square crops per item, 256 and 640 px, WebP (measured against AVIF), named
+by fingerprint, served at `/thumbs/<fingerprint>-<size>.webp` with immutable caching.
+
+homedocs' schema is documented here when it's ported.

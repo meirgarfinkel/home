@@ -8,9 +8,9 @@ internet. They share one tactile design language and nothing else the user can s
 - **homedocs**: questions answered from one's own documents (local RAG)
 - **homeview**: home camera viewer
 
-Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton: the shared core, the Tailscale
-helper, homepix showing who is signed in, proven on the owner's phone) are done. Phase 3, homepix's screens,
-is next. See `docs/ROADMAP.md`.
+Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton) are done. Phase 3, homepix's
+screens: the first slice, the timeline (add a library, indexing, the grid, the scrubber), is built and waits
+for the owner's check. See `docs/ROADMAP.md`.
 
 ## Read at the start of every session, in this order
 
@@ -73,7 +73,9 @@ Tests:
 (cd packages/tailnet && go test ./... && go vet ./...)
 uv run pytest -q && uv run ruff check .              # core and homepix's server
 pnpm --filter @home/homepix-web test                 # the page (Vitest)
-pnpm --filter @home/homepix-web exec playwright test # the page in a browser, real server, fake helper
+pnpm --filter @home/homepix-web exec playwright test # the page in a browser, real server, fake helper:
+                                                     # "e2e" on a small synthetic library, "speed" on
+                                                     # 250,000 photos (the fixture is built once, ~35 s)
 ```
 
 ## Hard rules
