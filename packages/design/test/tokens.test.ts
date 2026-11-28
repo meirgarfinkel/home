@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { day, night, base } from "../dist/tokens.js";
+import { base, day, night } from "../dist/tokens.js";
 
 const css = readFileSync(resolve(process.cwd(), "dist/tokens.css"), "utf8");
 

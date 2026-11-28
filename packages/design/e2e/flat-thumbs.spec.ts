@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // The switch and slider carry no white light (no glare on the thumb; by day no white lip on the track), a switch
 // thumb stays flat when pressed (it only slides), and the paper grain is drawn at twice the pixel density.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const style = (page: Page, selector: string, prop: string) =>
-  page.locator(selector).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 
 const WHITE = /rgba?\(255, 255, 255/;
 
@@ -18,7 +21,10 @@ for (const theme of ["day", "night"] as const) {
     await open(page, theme);
     // Thumbs never carry white light. Tracks don't by day; by night they catch light on their lower edge
     // like every sunk part (sunk-controls.spec.ts), which the owner chose later.
-    const sels = theme === "day" ? [".ds-switch__thumb", ".ds-slider__thumb", ".ds-switch__track"] : [".ds-switch__thumb", ".ds-slider__thumb"];
+    const sels =
+      theme === "day"
+        ? [".ds-switch__thumb", ".ds-slider__thumb", ".ds-switch__track"]
+        : [".ds-switch__thumb", ".ds-slider__thumb"];
     for (const sel of sels) {
       expect(await style(page, sel, "box-shadow"), sel).not.toMatch(WHITE);
     }

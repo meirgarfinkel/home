@@ -8,7 +8,7 @@ import {
   SearchField as RACSearchField,
   type SearchFieldProps as RACSearchFieldProps,
 } from "react-aria-components";
-import { classes, forceStateClass, type ForcedState } from "./forceState.ts";
+import { classes, type ForcedState, forceStateClass } from "./forceState.ts";
 import "./field.css";
 
 export type SearchFieldProps = Omit<RACSearchFieldProps, "className" | "children"> & {
@@ -27,7 +27,10 @@ export function SearchField({ label, placeholder, forceState, ...props }: Search
       <Label className="ds-field__label">{label}</Label>
       <div className="ds-search__well">
         <Search aria-hidden="true" />
-        <Input className={classes("ds-field__input ds-search__input", forceStateClass(forceState))} placeholder={placeholder} />
+        <Input
+          className={classes("ds-field__input ds-search__input", forceStateClass(forceState))}
+          placeholder={placeholder}
+        />
         <Button className="ds-search__clear" aria-label="Clear search">
           <X aria-hidden="true" />
         </Button>

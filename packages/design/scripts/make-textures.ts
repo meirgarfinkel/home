@@ -24,7 +24,17 @@ export type NoiseOptions = {
 // (texture.*.tile), so on a high-density screen one grain is one device pixel.
 export const TEXTURES = {
   grain: { size: 256, frequencyX: 1, frequencyY: 1, octaves: 1, seed: 1, alpha: 0.55, contrast: 0.5 },
-  fibre: { size: 640, frequencyX: 0.06, frequencyY: 0.18, octaves: 3, seed: 7, alpha: 0.5, grey: 92, contrast: 0.84, weaveSeed: 11 },
+  fibre: {
+    size: 640,
+    frequencyX: 0.06,
+    frequencyY: 0.18,
+    octaves: 3,
+    seed: 7,
+    alpha: 0.5,
+    grey: 92,
+    contrast: 0.84,
+    weaveSeed: 11,
+  },
   control: { size: 128, frequencyX: 1, frequencyY: 1, octaves: 1, seed: 3, alpha: 0.5, contrast: 0.5 },
 } satisfies Record<string, NoiseOptions>;
 

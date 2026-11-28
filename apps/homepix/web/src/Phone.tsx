@@ -37,9 +37,9 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
       return (
         <>
           <p>
-            homepix joins your Tailscale network so your phone can reach it from anywhere, and nobody else can. Sign
-            in with your Tailscale account. If you don't have one, signing in with Google, Apple, Microsoft or GitHub
-            makes one.
+            homepix joins your Tailscale network so your phone can reach it from anywhere, and nobody else can. Sign in
+            with your Tailscale account. If you don't have one, signing in with Google, Apple, Microsoft or GitHub makes
+            one.
           </p>
           <Button variant="primary" onPress={() => window.open(phone.signInUrl ?? "", "_blank", "noopener")}>
             Sign in with Tailscale

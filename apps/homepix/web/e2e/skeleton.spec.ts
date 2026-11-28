@@ -36,9 +36,15 @@ test("another computer on the network can't reach it", async () => {
   test.skip(!ip, "this machine has no network address");
   const reached = await new Promise<boolean>((done) => {
     const socket = connect({ host: ip!, port: PORT, timeout: 2000 });
-    socket.on("connect", () => (socket.destroy(), done(true)));
+    socket.on("connect", () => {
+      socket.destroy();
+      done(true);
+    });
     socket.on("error", () => done(false));
-    socket.on("timeout", () => (socket.destroy(), done(false)));
+    socket.on("timeout", () => {
+      socket.destroy();
+      done(false);
+    });
   });
   expect(reached).toBe(false);
 });

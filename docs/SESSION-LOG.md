@@ -180,6 +180,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Start with this computer now waits quietly in the tray (owner's choice): the autostart entry adds
   `--at-login`, an internal marker, not an option for people; tests added.
 
+- Phase 2 squash-merged (PR #4) after all checks passed.
+- Automatic formatting (owner's ask): ruff (Python), Biome 2.6.7 (TypeScript, CSS, JSON; Markdown excluded
+  after it touched two docs, which were restored), gofmt (Go); a pre-commit hook formats what's committed;
+  `pnpm format` / `pnpm lint`; CI `format.yml`. ADR 0018. The existing code was formatted once (cosmetic).
+
 **Next step**
-- Squash-merge phase 2's PR; add the automatic formatter (owner asked: ruff and the like) in its own PR; then
-  brainstorm phase 3 (the timeline on a synthetic library).
+- Brainstorm phase 3: homepix's timeline on a synthetic library.

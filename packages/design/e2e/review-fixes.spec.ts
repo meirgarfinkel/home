@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Checks from the final review: raised surfaces cast shadows, presses show everywhere, tracks are pills,
 // touch targets are big enough.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 async function open(page: Page) {
   await page.goto("/");
@@ -9,11 +9,21 @@ async function open(page: Page) {
 }
 
 const style = (page: Page, selector: string, prop: string) =>
-  page.locator(selector).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 
 test("raised surfaces cast shadows", async ({ page }) => {
   await open(page);
-  for (const sel of [".ds-pebble", ".ds-bar", ".ds-menu__popover", ".ds-dialog__surface", ".ds-switch__thumb", ".ds-slider__thumb"]) {
+  for (const sel of [
+    ".ds-pebble",
+    ".ds-bar",
+    ".ds-menu__popover",
+    ".ds-dialog__surface",
+    ".ds-switch__thumb",
+    ".ds-slider__thumb",
+  ]) {
     expect(await style(page, sel, "box-shadow"), sel).not.toBe("none");
   }
 });

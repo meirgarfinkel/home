@@ -2,7 +2,7 @@
 // A text button (plain or primary), optionally with an icon before its label. Pressed straight in.
 import type { ReactNode } from "react";
 import { Button as RACButton, type ButtonProps as RACButtonProps } from "react-aria-components";
-import { classes, forceStateClass, type ForcedState } from "./forceState.ts";
+import { classes, type ForcedState, forceStateClass } from "./forceState.ts";
 import "./button.css";
 
 export type ButtonProps = Omit<RACButtonProps, "className" | "children"> & {

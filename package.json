@@ -3,9 +3,17 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.12.1",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "format": "biome check --write . && uv run ruff check --fix . && uv run ruff format . && gofmt -w packages/tailnet",
+    "lint": "biome ci . && uv run ruff check . && uv run ruff format --check . && test -z \"$(gofmt -l packages/tailnet)\""
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.7"
   }
 }

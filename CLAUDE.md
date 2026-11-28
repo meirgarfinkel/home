@@ -60,6 +60,13 @@ pnpm --filter @home/homepix-web build
 uv run python -m homepix_server                      # http://localhost:47250
 ```
 
+Formatting is automatic (ADR 0018): the pre-commit hook formats what you commit (ruff, Biome, gofmt).
+
+```bash
+pnpm format                                          # format and fix the whole repo
+pnpm lint                                            # check it, as CI does
+```
+
 Tests:
 
 ```bash

@@ -3,12 +3,12 @@
 import {
   Label,
   Slider as RACSlider,
+  type SliderProps as RACSliderProps,
   SliderOutput,
   SliderThumb,
   SliderTrack,
-  type SliderProps as RACSliderProps,
 } from "react-aria-components";
-import { classes, forceStateClass, type ForcedState } from "./forceState.ts";
+import { classes, type ForcedState, forceStateClass } from "./forceState.ts";
 import "./slider.css";
 
 export type SliderProps = Omit<RACSliderProps<number>, "className" | "children"> & {

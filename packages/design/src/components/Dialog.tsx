@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // A dialog on layer 3, named by its title; its buttons sit on layer 4. Escape closes it.
 import type { ReactNode } from "react";
-import { Dialog as RACDialog, Heading, Modal, ModalOverlay } from "react-aria-components";
+import { Heading, Modal, ModalOverlay, Dialog as RACDialog } from "react-aria-components";
 import "./dialog.css";
 
 export type DialogProps = {
