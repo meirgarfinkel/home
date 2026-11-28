@@ -19,6 +19,24 @@ Funnel and the password; Python if clean ([ADR 0014](adr/0014-homeview-carry-ove
 library, Tailscale decides who gets in ([ADR 0015](adr/0015-one-shared-library-per-install.md)); licences → AGPL-3.0 for `apps/`, Apache-2.0
 for `packages/` ([ADR 0016](adr/0016-licences.md)).
 
+## From phase 2's final review (minor, deferred)
+
+- Owner to decide: with Start with this computer on, a browser tab opens at every login.
+- Windows (for phase 3's Windows check): from source, autostart runs `python.exe` (a console window); the
+  helper needs `CREATE_NO_WINDOW` so a built app shows no console.
+- The helper says nothing on tailnets that need device approval (`NeedsMachineAuth`); the page keeps showing
+  Sign in. Should say "approve homepix in the Tailscale admin console".
+- After "keeps stopping" the only cure is quitting; add a slow retry or a Try again button.
+- `Helper._watch` can start a helper just after `stop()` (race); take the lock around check-and-spawn.
+- The second-start health probe honours `HTTP_PROXY`; use an opener without proxies.
+- `.desktop` Exec quoting doesn't escape `%` or the second backslash layer.
+- `pnpm dev` for homepix's page gets 403 (the Vite proxy needs `changeOrigin`).
+- A blank page if `/api/me` fails; show a plain message.
+- Unknown `/api/*` paths return the page instead of 404; no HEAD on the page route.
+- Check the Tailscale sign-in link is `https:` before opening it.
+- Before release: tsnet sends diagnostic logs to Tailscale by default, as the Tailscale app does; decide
+  whether to turn that off.
+
 ## Next
 
 - Port the rest of homepix's requirements, now decided but not written: the Android sender (after phase 2

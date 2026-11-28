@@ -161,5 +161,11 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner approved the design and chose native execution. Plan:
   `docs/superpowers/plans/2026-11-28-homepix-skeleton.md`; branch `phase2/homepix-skeleton`.
 
+- Built plan Tasks 1–7 (native): `packages/tailnet`, `packages/core`, `apps/homepix` (server and page), CI
+  (`homepix.yml`), docs. Final review (fresh reviewer): no Critical; three Important fixed with tests (a quick
+  restart moved homepix to a random port; the helper's error was wiped by its restart; WebSockets skipped
+  the Origin check). Minors and set-aside items are in TODO. Tests: Go 13, Python 58 (+1 Windows-only skip),
+  web 8, browser 4; design 145 + 63 still pass.
+
 **Next step**
-- Finish the plan (final review), then the owner's phone check (plan Task 8).
+- The owner's phone check (plan Task 8); then merge `phase2/homepix-skeleton`.
