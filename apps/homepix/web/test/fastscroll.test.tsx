@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // On touch screens: no scrubber strip; a small oval handle shows while scrolling and fades after; dragging it
-// follows live, with the years and the month shown only while dragging.
+// follows live, with only the month shown beside the finger while dragging (no column of years).
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import { FastScroll } from "../src/timeline/FastScroll.tsx";
@@ -35,18 +35,18 @@ test("no years are shown until you drag the handle", () => {
   expect(screen.queryAllByText(/^\d{4}$/)).toHaveLength(0);
 });
 
-test("dragging the handle follows live and shows the years and the month", () => {
+test("dragging the handle follows live and shows only the month", () => {
   const { scrollTo, rerender } = setup(0);
   rerender(10);
   fireEvent.pointerDown(handle(), { clientY: 20, pointerId: 1 });
   fireEvent.pointerMove(handle(), { clientY: 350, pointerId: 1 });
   expect(scrollTo).toHaveBeenCalled();
-  expect(screen.getAllByText(/^\d{4}$/).length).toBeGreaterThan(5);
   expect(
     screen.getByText(/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/),
   ).toBeInTheDocument();
+  expect(screen.queryAllByText(/^\d{4}$/)).toHaveLength(0); // no column of years
   fireEvent.pointerUp(handle(), { clientY: 350, pointerId: 1 });
-  expect(screen.queryAllByText(/^\d{4}$/)).toHaveLength(0);
+  expect(screen.queryByText(/^\w+ \d{4}$/)).toBeNull();
 });
 
 test("it tells screen readers where you are", () => {

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* The touch-screen scrubber: an oval handle over the photos' right edge, shown while scrolling. */
+/* The touch-screen scrubber: a handle flush against the screen's right edge (past the page's side padding),
+   shown while scrolling. */
 .hp-fastscroll {
   position: absolute;
   top: 0;
@@ -10,13 +11,13 @@
 
 .hp-fastscroll__handle {
   position: absolute;
-  right: 4px;
+  right: calc(-1 * var(--ds-space-7));
   width: 30px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: var(--ds-radius-pill);
+  border-radius: var(--ds-radius-pill) 0 0 var(--ds-radius-pill);
   background-color: var(--ds-color-layer-2);
   box-shadow: var(--ds-elevation-pebble);
   color: var(--ds-color-ink);
@@ -37,31 +38,10 @@
   margin: -2px 0;
 }
 
-.hp-fastscroll__years {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 40px;
-  width: 52px;
-  border-radius: var(--ds-radius-field);
-  background-color: var(--ds-color-layer-1);
-  box-shadow: var(--ds-elevation-menu);
-}
-
-.hp-fastscroll__years span {
-  position: absolute;
-  right: var(--ds-space-5);
-  transform: translateY(-50%);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--ds-color-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .hp-fastscroll__month {
   position: absolute;
-  right: 104px;
-  transform: translateY(-50%);
+  right: 88px; /* a thumb's width left of the handle, so the finger dragging it never covers the month */
+  transform: translateY(-100%); /* and just above the finger */
   white-space: nowrap;
   padding: var(--ds-space-3) var(--ds-space-5);
   border-radius: var(--ds-radius-button);

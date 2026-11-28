@@ -232,5 +232,13 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   live with the years and the month shown only while dragging. The photos use the full width. Computers keep
   the full scrubber.
 
+- Owner: the phone handle should touch the screen's right edge; only the month should follow it (no column
+  of years); the month must sit clear of the dragging thumb. Done: the handle is flush with the edge (rounded
+  on the left), the years column is gone, and the month sits a thumb's width to the left and just above.
+- Found: the 250,000-photo speed fixture (hard links, about 500,000 entries per copy, two copies) filled
+  `/tmp`'s inode limit (tmpfs, 1,048,576). Asked the owner before deleting the test leftovers; the fixture
+  is to move to a cache folder on disk and test runs are to clean up after themselves.
+
 **Next step**
-- The owner continues the check (reload the page); then PR and squash-merge.
+- With the owner's go-ahead: delete the test leftovers in /tmp and move the fixture out of /tmp; then the
+  owner continues the check; then PR and squash-merge.

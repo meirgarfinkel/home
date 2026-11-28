@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The scrubber on touch screens (the owner's choice): no strip taking room from the photos, only a small oval
-// handle with up and down marks at the right edge. It shows while scrolling and fades soon after; dragging it
-// moves through the timeline live, with the years down the edge and the month beside the finger only while
-// dragging. Positions go through the same year shares as the full scrubber.
+// handle with up and down marks, flush against the screen's right edge. It shows while scrolling and fades
+// soon after; dragging it moves through the timeline live, with the month beside the finger while dragging.
+// Positions go through the same year shares as the full scrubber.
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { monthName } from "./format.ts";
 import { type MonthCount, monthAt, offsetOf, type Row, totalHeight } from "./layout.ts";
-import { fromBar, marks, toBar, yearBounds } from "./Scrubber.tsx";
+import { fromBar, toBar, yearBounds } from "./Scrubber.tsx";
 import "./fastscroll.css";
 
 const HANDLE = 48; // the handle's height
@@ -74,18 +74,8 @@ export function FastScroll({ rows, months, height, offset, viewport, atEnd, scro
   };
   const end = () => setDrag(null);
 
-  const { labels } = drag ? marks(bounds) : { labels: [] };
   return (
     <div ref={area} className="hp-fastscroll" style={{ height }}>
-      {drag && (
-        <div className="hp-fastscroll__years">
-          {labels.map(({ k, y }) => (
-            <span key={years[k]!.year} style={{ top: y + HANDLE / 2 }}>
-              {years[k]!.year}
-            </span>
-          ))}
-        </div>
-      )}
       {drag && (
         <span className="hp-fastscroll__month" style={{ top: drag.y + HANDLE / 2 }}>
           {monthName(drag.month)}
