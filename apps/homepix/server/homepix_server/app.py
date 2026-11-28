@@ -17,7 +17,7 @@ from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, visitor
 from home_core.launch import LaunchContext
 
-from . import drives, info, thumbs
+from . import drives, info, thumbs, views
 from .db import Index
 from .indexer import Indexer
 
@@ -43,6 +43,8 @@ def create_app(
     thumbs_dir: Path,
     pick: Picker = pick_folder,
     run_indexer: bool = False,
+    views_dir: Path | None = None,
+    launcher: views.Launcher | None = None,
 ) -> ASGIApp:
     @asynccontextmanager
     async def lifespan(_app):
@@ -59,6 +61,7 @@ def create_app(
     _timeline(api, index, indexer, thumbs_dir)
     _libraries(api, index, indexer, pick)
     _items(api, index)
+    _media(api, index, views_dir or thumbs_dir.parent / "views", launcher or views.Launcher())
     _page(api, web_dir)
     return Gatekeeper(api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)
 
@@ -178,10 +181,84 @@ def _items(api: FastAPI, index: Index) -> None:
         return info.item_info(index, ref)
 
 
+UNPLUGGED = "This photo's drive is unplugged."
+
+
+class _Finder:
+    """An item and its file now, or the right 404."""
+
+    def __init__(self, index: Index):
+        self.index = index
+
+    def __call__(self, item_id: int, fingerprint: str | None = None):
+        ref = self.index.item(item_id)
+        if ref is None:
+            raise HTTPException(404, "No such photo.")
+        if fingerprint is not None and fingerprint != ref.fingerprint:
+            raise HTTPException(404, "That version of the photo is gone.")
+        return ref, info.resolve(self.index, ref)
+
+    def file(self, item_id: int) -> Path:
+        _, path = self(item_id)
+        if path is None:
+            raise HTTPException(404, UNPLUGGED)
+        return path
+
+
+def _media(api: FastAPI, index: Index, views_dir: Path, launcher: views.Launcher) -> None:
+    find = _Finder(index)
+
+    @api.get("/media/{item_id}/screen/{fingerprint}")
+    def screen(item_id: int, fingerprint: str) -> Response:
+        ref, path = find(item_id, fingerprint)
+        kept = views.screen_path(views_dir, ref.fingerprint)
+        if not kept.is_file():
+            if path is None:
+                raise HTTPException(404, UNPLUGGED)
+            views.screen(path, ref.fingerprint, views_dir, ref.kind == "video")
+        return FileResponse(kept, media_type="image/webp", headers={"Cache-Control": FOREVER})
+
+    @api.get("/media/{item_id}/full/{fingerprint}")
+    def full(item_id: int, fingerprint: str) -> Response:
+        ref, path = find(item_id, fingerprint)
+        if ref.kind == "video":
+            raise HTTPException(404, "A video has no full photo.")
+        if path is None:
+            raise HTTPException(404, UNPLUGGED)
+        made, media = views.full(path, ref.fingerprint, views_dir)
+        return FileResponse(made, media_type=media, headers={"Cache-Control": FOREVER})
+
+    _files(api, find, launcher)
+
+
+def _files(api: FastAPI, find: _Finder, launcher: views.Launcher) -> None:
+    @api.get("/media/{item_id}/video")
+    def video(item_id: int) -> Response:
+        path = find.file(item_id)
+        return FileResponse(path, media_type=views.video_type(path))
+
+    @api.get("/media/{item_id}/download")
+    def download(item_id: int) -> Response:
+        path = find.file(item_id)
+        return FileResponse(path, filename=path.name)
+
+    @api.post("/api/item/{item_id}/open")
+    def open_item(request: Request, item_id: int) -> dict:
+        owner_only(request)
+        launcher.open(find.file(item_id))
+        return {"ok": True}
+
+    @api.post("/api/item/{item_id}/show")
+    def show_item(request: Request, item_id: int) -> dict:
+        owner_only(request)
+        launcher.show(find.file(item_id))
+        return {"ok": True}
+
+
 def _page(api: FastAPI, web_dir: Path | None) -> None:
     @api.get("/{path:path}")
     def page(path: str) -> Response:
-        if path.startswith(("api/", "thumbs/")):
+        if path.startswith(("api/", "thumbs/", "media/")):
             raise HTTPException(404, "No such address.")
         if web_dir is None or not (web_dir / "index.html").is_file():
             return PlainTextResponse("HomePix's web page isn't built yet.", status_code=503)
