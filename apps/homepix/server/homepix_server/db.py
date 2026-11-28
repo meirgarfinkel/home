@@ -70,6 +70,24 @@ class Library:
 
 
 @dataclass(frozen=True)
+class ItemRef:
+    """One item as the viewer needs it."""
+
+    id: int
+    library_id: int
+    rel_path: str
+    kind: str
+    size: int
+    fingerprint: str
+    taken: str | None
+    taken_source: str | None
+    duration: float | None
+    width: int | None
+    height: int | None
+    movie_rel_path: str | None
+
+
+@dataclass(frozen=True)
 class ItemRow:
     rel_path: str
     kind: str
@@ -252,6 +270,22 @@ class Index:
                 "UPDATE items SET kind = 'photo', movie_rel_path = NULL WHERE library_id = ? AND movie_rel_path = ?",
                 [(library_id, m) for m in movies],
             )
+
+    def item(self, item_id: int) -> ItemRef | None:
+        with self.lock:
+            r = self.db.execute(
+                "SELECT id, library_id, rel_path, kind, size, fingerprint, taken, taken_source, duration, width, "
+                "height, movie_rel_path FROM items WHERE id = ? AND error IS NULL",
+                (item_id,),
+            ).fetchone()
+        return ItemRef(*r) if r else None
+
+    def library(self, library_id: int) -> Library | None:
+        with self.lock:
+            r = self.db.execute(
+                "SELECT id, drive_id, rel_root, label FROM libraries WHERE id = ?", (library_id,)
+            ).fetchone()
+        return Library(*r) if r else None
 
     def count(self, library_id: int) -> int:
         with self.lock:

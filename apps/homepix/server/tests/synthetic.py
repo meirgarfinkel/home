@@ -48,11 +48,37 @@ def _picture(rng: random.Random, w: int, h: int) -> Image.Image:
     return Image.fromarray(img, "RGB")
 
 
-def write_photo(path: Path, when: dt.datetime | None, rng: random.Random, *, size=(96, 72), orientation=None):
+GPS_IFD = 0x8825
+CAMERA_MODEL = 0x0110
+
+
+def _dms(value: float) -> tuple[float, float, float]:
+    value = abs(value)
+    d = int(value)
+    m = int((value - d) * 60)
+    return (float(d), float(m), round(((value - d) * 60 - m) * 60, 4))
+
+
+def write_photo(
+    path: Path,
+    when: dt.datetime | None,
+    rng: random.Random,
+    *,
+    size=(96, 72),
+    orientation=None,
+    gps: tuple[float, float] | None = None,
+    camera: str | None = None,
+):
     img = _picture(rng, *size)
     exif = Image.Exif()
     if when:
         exif.get_ifd(EXIF_IFD)[DATE_ORIGINAL] = when.strftime("%Y:%m:%d %H:%M:%S")
+    if camera:
+        exif[CAMERA_MODEL] = camera
+    if gps:
+        g = exif.get_ifd(GPS_IFD)
+        g[1], g[2] = ("N" if gps[0] >= 0 else "S"), _dms(gps[0])
+        g[3], g[4] = ("E" if gps[1] >= 0 else "W"), _dms(gps[1])
     if orientation:
         exif[ORIENTATION] = orientation
     path.parent.mkdir(parents=True, exist_ok=True)

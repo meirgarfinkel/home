@@ -17,7 +17,7 @@ from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, visitor
 from home_core.launch import LaunchContext
 
-from . import drives, thumbs
+from . import drives, info, thumbs
 from .db import Index
 from .indexer import Indexer
 
@@ -58,6 +58,7 @@ def create_app(
     _who_and_phone(api, ctx)
     _timeline(api, index, indexer, thumbs_dir)
     _libraries(api, index, indexer, pick)
+    _items(api, index)
     _page(api, web_dir)
     return Gatekeeper(api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)
 
@@ -166,6 +167,15 @@ def _libraries(api: FastAPI, index: Index, indexer: Indexer, pick: Picker) -> No
             }
             for lib in index.libraries()
         ]
+
+
+def _items(api: FastAPI, index: Index) -> None:
+    @api.get("/api/item/{item_id}")
+    def item(item_id: int) -> dict:
+        ref = index.item(item_id)
+        if ref is None:
+            raise HTTPException(404, "No such photo.")
+        return info.item_info(index, ref)
 
 
 def _page(api: FastAPI, web_dir: Path | None) -> None:
