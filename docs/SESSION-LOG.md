@@ -239,6 +239,11 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   `/tmp`'s inode limit (tmpfs, 1,048,576). Asked the owner before deleting the test leftovers; the fixture
   is to move to a cache folder on disk and test runs are to clean up after themselves.
 
+- The owner said to clear /tmp: deleted only the test leftovers (two fixture copies, 30 temporary test
+  libraries), not other programs' files; /tmp back to 4%. The speed fixture now lives in
+  `~/.cache/homepix-dev/speed-fixture` (on disk, one reused copy); the small e2e library is remade each run
+  in the git-ignored `apps/homepix/server/tests/e2e-library/` (not under a hidden folder: HomePix refuses
+  those). The owner saw no change on the phone because the page hadn't been rebuilt; rebuilt.
+
 **Next step**
-- With the owner's go-ahead: delete the test leftovers in /tmp and move the fixture out of /tmp; then the
-  owner continues the check; then PR and squash-merge.
+- The owner continues the check on the phone; then PR and squash-merge.

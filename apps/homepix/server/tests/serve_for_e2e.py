@@ -3,18 +3,22 @@
 Tailscale helper and no tray or browser window (CI has no desktop). `run_app` itself is covered by
 packages/core's tests.
 
-E2E_MODE=small (default): a synthetic library (with a hidden folder) is made and indexed before serving;
-what it holds is written to E2E_INFO as JSON. E2E_MODE=250k: the 250,000-photo speed fixture, built once
-into E2E_FIXTURE_DIR.
+E2E_MODE=small (default): a synthetic library (with a hidden folder) is made afresh in tests/e2e-library/
+(git-ignored; the last run's copy is deleted first, since the test runner stops this server without letting it
+clean up; not in a hidden cache folder, since HomePix never adds a folder inside a hidden one), and indexed
+before serving; what it holds is written to E2E_INFO as JSON.
+E2E_MODE=250k: the 250,000-photo speed fixture, built once into E2E_FIXTURE_DIR, by default a cache folder on
+disk: its 500,000 thumbnail links would use up a memory-backed /tmp's entries (that happened once).
 """
 
 import json
 import os
+import shutil
 import sys
-import tempfile
 from pathlib import Path
 
 import uvicorn
+from platformdirs import user_cache_dir
 
 sys.path.insert(0, str(Path(__file__).parent))
 from home_core.helper import Helper  # noqa: E402
@@ -33,11 +37,14 @@ NEEDS_LOGIN = json.dumps({"type": "needs-login", "url": "https://login.tailscale
 if MODE == "250k":
     import fixture_250k
 
-    root = Path(os.environ.get("E2E_FIXTURE_DIR", Path(tempfile.gettempdir()) / "homepix-speed-fixture"))
+    root = Path(os.environ.get("E2E_FIXTURE_DIR") or Path(user_cache_dir("homepix-dev")) / "speed-fixture")
     fixture_250k.build(root)
     os.environ["HOME_DATA_DIR"] = str(root)
 else:
-    os.environ.setdefault("HOME_DATA_DIR", tempfile.mkdtemp(prefix="homepix-e2e-"))
+    small = Path(__file__).parent / "e2e-library"
+    shutil.rmtree(small, ignore_errors=True)
+    small.mkdir(parents=True)
+    os.environ.setdefault("HOME_DATA_DIR", str(small))
 
 helper = Helper([sys.executable, str(FAKE), "emit:" + NEEDS_LOGIN, "wait"], {}, app_name="homepix")
 ctx = LaunchContext(places=Places("homepix"), helper=helper, secret="e2e-secret", port=PORT, tailnet_host=lambda: None)
@@ -59,6 +66,6 @@ if MODE == "small":
 app = create_app(ctx, WEB_DIR, index=index, indexer=indexer, thumbs_dir=indexer.thumbs_dir, run_indexer=True)
 helper.start()
 try:
-    uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
+    uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")  # returns when stopped (SIGTERM, Ctrl+C)
 finally:
     helper.stop()

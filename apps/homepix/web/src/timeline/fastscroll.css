@@ -40,7 +40,7 @@
 
 .hp-fastscroll__month {
   position: absolute;
-  right: 88px; /* a thumb's width left of the handle, so the finger dragging it never covers the month */
+  right: 60px; /* a thumb's width left of the handle, so the finger dragging it never covers the month */
   transform: translateY(-100%); /* and just above the finger */
   white-space: nowrap;
   padding: var(--ds-space-3) var(--ds-space-5);

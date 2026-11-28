@@ -37,6 +37,7 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
 - The speed test's "fast scroll" mostly measures blanks just after the scroll stops; describe it so.
 - `/api/libraries` (labels and counts) is open to tailnet visitors; decide if they should see it.
 - The test runner (Node 24 + Playwright 1.65) crashes now and then on this machine; one retry is allowed.
+- The speed fixture is kept in `~/.cache/homepix-dev` (~106 MB); delete it to free the space.
 
 ## From phase 2's final review (minor, deferred)
 
