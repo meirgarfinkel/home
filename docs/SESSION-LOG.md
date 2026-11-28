@@ -99,7 +99,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 ## 2026-11-28 — Flat switch, finer grain
 
-**Done** (branch `design/flat-switch-fine-grain`, not committed)
+**Done** (branch `design/flat-switch-fine-grain`, merged through PR #3)
 - The owner asked, for both themes: no glare or white shadow on the switch and slider; the switch doesn't
   press in, it only slides; a much tighter, closer grain, "more like matte sheen". (They first said day only,
   then changed it to both.)
