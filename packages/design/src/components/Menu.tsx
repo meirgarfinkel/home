@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // A menu on layer 2, opened from a trigger. Each row can carry a second line of visible text.
 import type { ReactElement } from "react";
-import {
-  Menu as RACMenu,
-  MenuItem,
-  MenuTrigger,
-  Popover,
-  Text,
-} from "react-aria-components";
+import { MenuItem, MenuTrigger, Popover, Menu as RACMenu, Text } from "react-aria-components";
 import "./menu.css";
 
 export type MenuItemSpec = { id: string; label: string; description?: string; isDisabled?: boolean };

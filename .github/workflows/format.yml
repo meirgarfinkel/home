@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# Every file is formatted and lint-clean: Biome (TypeScript, CSS, JSON), ruff (Python), gofmt (Go). The
+# pre-commit hook does the formatting; this makes sure nothing unformatted is merged (ADR 0018).
+name: format
+on: [push, pull_request]
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --frozen
+      - run: pnpm lint

@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Switch tracks and checkboxes sit pressed into the page like a pressed button, always; a checkbox only
 // brightens on hover. Text fields and the segmented control sit a little deeper than a plain well.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const style = (page: Page, selector: string, prop: string) =>
-  page.locator(selector).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 
 const token = (page: Page, name: string) =>
   page.evaluate((n) => {
@@ -57,9 +60,15 @@ const SUNK = [".ds-switch__track", ".ds-checkbox__box", ".ds-field__input", ".ds
 const LIT_EDGE = "rgba(255, 255, 255, 0.32) 0px -1px 0px 0px inset";
 
 const sliderTrack = (page: Page) =>
-  page.locator(".ds-slider__track").first().evaluate((el) => getComputedStyle(el, "::before").boxShadow);
+  page
+    .locator(".ds-slider__track")
+    .first()
+    .evaluate((el) => getComputedStyle(el, "::before").boxShadow);
 
-for (const [theme, lit] of [["night", true], ["day", false]] as const) {
+for (const [theme, lit] of [
+  ["night", true],
+  ["day", false],
+] as const) {
   test(`sunk parts ${lit ? "have" : "don't have"} a lit lower edge by ${theme}`, async ({ page }) => {
     await page.goto("/");
     await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);

@@ -55,7 +55,6 @@ for (const name of ["grain", "control"] as const) {
   });
 }
 
-
 test("the fibre is woven: it runs across and down about equally", () => {
   const { a, width } = alphas(TEXTURES.fibre);
   const height = a.length / width;

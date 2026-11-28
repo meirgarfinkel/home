@@ -3,11 +3,11 @@
 import {
   Input,
   Label,
-  Text,
   TextField as RACTextField,
   type TextFieldProps as RACTextFieldProps,
+  Text,
 } from "react-aria-components";
-import { classes, forceStateClass, type ForcedState } from "./forceState.ts";
+import { classes, type ForcedState, forceStateClass } from "./forceState.ts";
 import "./field.css";
 
 export type TextFieldProps = Omit<RACTextFieldProps, "className" | "children"> & {

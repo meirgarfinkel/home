@@ -32,8 +32,20 @@ export function Specimen({ state, children }: { state: string; children: ReactNo
 
 // Plain colour squares standing in for photos: the grid itself has no styling.
 const SQUARES = [
-  "#c9a27a", "#9fb8c9", "#d8c28f", "#7f9b75", "#e0b4a8", "#b3b0c9", "#a7c4b5",
-  "#d6b9a0", "#9aa9c7", "#cfcf9b", "#c49bb0", "#8fb3c0", "#d9b38c", "#a9b98f",
+  "#c9a27a",
+  "#9fb8c9",
+  "#d8c28f",
+  "#7f9b75",
+  "#e0b4a8",
+  "#b3b0c9",
+  "#a7c4b5",
+  "#d6b9a0",
+  "#9aa9c7",
+  "#cfcf9b",
+  "#c49bb0",
+  "#8fb3c0",
+  "#d9b38c",
+  "#a9b98f",
 ];
 
 export function PhotoStrip() {
