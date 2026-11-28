@@ -64,6 +64,7 @@ class Helper:
         self._proc: subprocess.Popen[bytes] | None = None
         self._stopping = threading.Event()
         self._restarts: deque[float] = deque()
+        self._last_error: str | None = None
 
     @property
     def status(self) -> HelperStatus:
@@ -96,7 +97,11 @@ class Helper:
             self._set(HelperStatus("off"))
 
     def _spawn(self) -> None:
-        self._set(HelperStatus("starting"))
+        with self._lock:
+            # The real helper exits right after reporting an error; keep its words on screen while it's
+            # started again, until it reports something new.
+            if self._status.state != "error":
+                self._status = HelperStatus("starting")
         proc = subprocess.Popen(
             self.command,
             stdin=subprocess.PIPE,
@@ -119,7 +124,10 @@ class Helper:
         while self._restarts and now - self._restarts[0] > self.restart_window:
             self._restarts.popleft()
         if len(self._restarts) > self.max_restarts:
-            self._set(HelperStatus("error", message=f"The Tailscale part of {self.app_name} keeps stopping."))
+            message = f"The Tailscale part of {self.app_name} keeps stopping."
+            if self._last_error:
+                message += f" {self._last_error}"
+            self._set(HelperStatus("error", message=message))
             return
         time.sleep(self.restart_delay)
         if not self._stopping.is_set():
@@ -134,6 +142,8 @@ class Helper:
             return
         kind = event.get("type")
         if kind in ("needs-login", "ready"):
+            self._last_error = None
             self._set(HelperStatus(kind, url=event.get("url")))
         elif kind == "error":
-            self._set(HelperStatus("error", message=event.get("message")))
+            self._last_error = event.get("message")
+            self._set(HelperStatus("error", message=self._last_error))

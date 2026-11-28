@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 import socket
+import sys
 import time
 import urllib.request
 from collections.abc import Callable
@@ -66,7 +67,13 @@ def _find_running(places: Places, app_name: str, wait: float) -> Running:
 
 
 def _free(port: int) -> bool:
+    """Whether the port can be listened on now. Like uvicorn, it ignores connections still closing (TIME_WAIT)
+    from a copy that just quit, so homepix keeps its address; a live listener still counts as taken."""
     with socket.socket() as s:
+        if sys.platform == "win32":
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind(("127.0.0.1", port))
         except OSError:

@@ -99,3 +99,31 @@ def test_a_post_without_origin_is_refused():
 
 def test_a_get_without_origin_is_allowed():
     assert make().get("/", headers={"Host": f"localhost:{PORT}"}).status_code == 200
+
+
+def websocket_app():
+    from starlette.routing import WebSocketRoute
+
+    async def ws(websocket):
+        await websocket.accept()
+        await websocket.send_text(visitor(websocket).kind)
+        await websocket.close()
+
+    inner = Starlette(routes=[WebSocketRoute("/ws", ws)])
+    app = Gatekeeper(inner, secret=SECRET, port=lambda: PORT, tailnet_host=lambda: TAILNET)
+    return TestClient(app, client=("127.0.0.1", 50000))
+
+
+@pytest.mark.parametrize("origin", [None, "https://evil.example"])
+def test_a_cross_site_websocket_is_refused(origin):
+    from starlette.websockets import WebSocketDisconnect
+
+    headers = {"Host": f"localhost:{PORT}"} | ({"Origin": origin} if origin else {})
+    with pytest.raises(WebSocketDisconnect), websocket_app().websocket_connect("/ws", headers=headers) as ws:
+        ws.receive_text()
+
+
+def test_a_websocket_from_the_apps_own_page_is_allowed():
+    headers = {"Host": f"localhost:{PORT}", "Origin": f"http://localhost:{PORT}"}
+    with websocket_app().websocket_connect("/ws", headers=headers) as ws:
+        assert ws.receive_text() == "owner"

@@ -124,3 +124,23 @@ def test_find_helper_looks_in_the_repo_while_running_from_source(tmp_path, monke
     binary.parent.mkdir(parents=True)
     binary.write_text("")
     assert find_helper() == binary
+
+
+def test_an_error_stays_on_screen_while_the_helper_is_restarted(started):
+    """The real helper exits right after an error; its message mustn't flicker back to 'starting'."""
+    message = "Enable HTTPS for your tailnet in the Tailscale admin console."
+    h = started(fake(ev(type="error", message=message), "exit:1"), max_restarts=100)
+    wait_for(lambda: h.status.state == "error")
+    seen = set()
+    end = time.monotonic() + 0.5
+    while time.monotonic() < end:
+        seen.add(h.status)
+        time.sleep(0.005)
+    assert seen == {HelperStatus("error", message=message)}
+
+
+def test_when_it_keeps_stopping_the_last_reason_is_kept(started):
+    message = "Enable HTTPS for your tailnet in the Tailscale admin console."
+    h = started(fake(ev(type="error", message=message), "exit:1"), max_restarts=2)
+    wait_for(lambda: h.status.message and "keeps stopping" in h.status.message)
+    assert h.status == HelperStatus("error", message=f"The Tailscale part of homepix keeps stopping. {message}")

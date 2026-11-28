@@ -79,3 +79,22 @@ def test_after_release_the_next_copy_claims_again(places):
     again = claim(places, "homepix", free_port())
     assert isinstance(again, Claim)
     again.release()
+
+
+def test_restarting_soon_after_quitting_keeps_the_same_port(places):
+    """Quitting leaves the port's closed connections waiting a minute (TIME_WAIT); homepix keeps its port."""
+    port = free_port()
+    listener = socket.socket()
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # as uvicorn does
+    listener.bind(("127.0.0.1", port))
+    listener.listen()
+    client = socket.create_connection(("127.0.0.1", port))
+    served, _ = listener.accept()
+    served.close()  # the server closes first, as uvicorn does on quit
+    client.close()
+    listener.close()
+
+    got = claim(places, "homepix", port)
+    assert isinstance(got, Claim)
+    assert got.port == port
+    got.release()

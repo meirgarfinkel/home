@@ -9,7 +9,7 @@ with the per-run secret. Everything else is refused:
 - a `Host` that isn't `localhost`/`127.0.0.1` on the app's port or, with the secret, the app's tailnet name
   (this stops DNS rebinding);
 - identity headers without the secret, which are ignored, and the secret with a local `Host`;
-- a state-changing request whose `Origin` isn't the app's own page (no cross-site requests).
+- a state-changing request or any WebSocket whose `Origin` isn't the app's own page (no cross-site requests).
 """
 
 import hmac
@@ -62,7 +62,10 @@ class Gatekeeper:
             return
         found = self._check(scope)
         if isinstance(found, str):
-            await PlainTextResponse(found, status_code=403)(scope, receive, send)
+            if scope["type"] == "websocket":
+                await send({"type": "websocket.close", "code": 1008, "reason": found})
+            else:
+                await PlainTextResponse(found, status_code=403)(scope, receive, send)
             return
         scope.setdefault("state", {})["visitor"] = found
         await self.app(scope, receive, send)
@@ -93,6 +96,7 @@ class Gatekeeper:
         else:
             return "Wrong address."
 
-        if scope["type"] == "http" and scope["method"] not in SAFE_METHODS and headers.get("origin") != origin:
+        changes_things = scope["type"] == "websocket" or scope["method"] not in SAFE_METHODS
+        if changes_things and headers.get("origin") != origin:
             return "This request didn't come from the app's own page."
         return found
