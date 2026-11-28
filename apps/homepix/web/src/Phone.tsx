@@ -37,7 +37,7 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
       return (
         <>
           <p>
-            homepix joins your Tailscale network so your phone can reach it from anywhere, and nobody else can. Sign in
+            HomePix joins your Tailscale network so your phone can reach it from anywhere, and nobody else can. Sign in
             with your Tailscale account. If you don't have one, signing in with Google, Apple, Microsoft or GitHub makes
             one.
           </p>
@@ -55,10 +55,10 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
             <img className="hp-qr" src="/api/qr?for=tailscale" alt="QR code: install Tailscale" />
           </li>
           <li>
-            <h2>2. Open homepix on your phone</h2>
+            <h2>2. Open HomePix on your phone</h2>
             <p>With Tailscale on, scan this or type the address:</p>
             <p className="hp-address">{phone.address}</p>
-            <img className="hp-qr" src="/api/qr?for=address" alt="QR code: open homepix" />
+            <img className="hp-qr" src="/api/qr?for=address" alt="QR code: open HomePix" />
             <p className="hp-muted">Then choose Add to Home Screen in your browser's menu.</p>
           </li>
         </ol>
@@ -67,7 +67,7 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
       return (
         <>
           <p>{phone.message}</p>
-          <p className="hp-muted">homepix still works on this computer.</p>
+          <p className="hp-muted">HomePix still works on this computer.</p>
         </>
       );
     default:

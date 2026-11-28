@@ -7,13 +7,13 @@ import { type PickResult, pickFolder } from "../api.ts";
 function said(r: PickResult): string | null {
   switch (r.result) {
     case "added":
-      return `${r.label} added. homepix is indexing it now.`;
+      return `${r.label} added. HomePix is indexing it now.`;
     case "already":
-      return `That folder is already in homepix (${r.label}).`;
+      return `That folder is already in HomePix (${r.label}).`;
     case "overlaps":
-      return `That folder overlaps ${r.label}, which is already in homepix.`;
+      return `That folder overlaps ${r.label}, which is already in HomePix.`;
     case "hidden":
-      return "homepix doesn't add hidden folders (names starting with a dot).";
+      return "HomePix doesn't add hidden folders (names starting with a dot).";
     case "unavailable":
       return r.message;
     default:
@@ -32,7 +32,7 @@ export function AddFolder({ onAdded, variant = "plain" }: { onAdded: () => void;
       setMessage(said(r));
       if (r.result === "added") onAdded();
     } catch {
-      setMessage("homepix couldn't open the folder window.");
+      setMessage("HomePix couldn't open the folder window.");
     } finally {
       setBusy(false);
     }

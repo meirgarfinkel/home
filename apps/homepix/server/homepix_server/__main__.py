@@ -35,7 +35,7 @@ def make_server(ctx):
 
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv if argv is None else argv
-    run_app("homepix", PORT, make_server, make_icon(), at_login=AT_LOGIN in args[1:])
+    run_app("homepix", PORT, make_server, make_icon(), at_login=AT_LOGIN in args[1:], display_name="HomePix")
 
 
 if __name__ == "__main__":

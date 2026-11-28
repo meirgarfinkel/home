@@ -103,3 +103,22 @@ def test_the_autostart_command_marks_a_start_at_login(monkeypatch):
     assert launch.start_command("homepix_server")[-1] == "--at-login"
     monkeypatch.setattr(launch.sys, "frozen", True, raising=False)
     assert launch.start_command("homepix_server") == [launch.sys.executable, "--at-login"]
+
+
+def test_people_see_the_apps_display_name(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("HOME_HELPER_COMMAND", json.dumps([sys.executable, FAKE, "wait"]))
+    monkeypatch.setattr(launch.webbrowser, "open", lambda url: None)
+    seen = {}
+
+    def fake_tray(app_name, icon, items):
+        seen["title"] = app_name
+        seen["first"] = items[0].label
+
+    def make(ctx):
+        seen["helper_name"] = ctx.helper.app_name
+        return Starlette(routes=[Route("/api/health", lambda r: JSONResponse({"app": "homepix"}))])
+
+    monkeypatch.setattr(launch.tray, "run", fake_tray)
+    launch.run_app("homepix", 0, make, Image.new("RGBA", (16, 16)), display_name="HomePix")
+    assert seen == {"title": "HomePix", "first": "Open HomePix", "helper_name": "HomePix"}

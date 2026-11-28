@@ -9,19 +9,6 @@
   flex: 1;
 }
 
-.hp-status {
-  display: grid;
-  gap: var(--ds-space-3);
-}
-
-.hp-status:empty {
-  display: none;
-}
-
-.hp-status p {
-  margin: 0;
-}
-
 .hp-grid-frame {
   position: relative;
   flex: 1;

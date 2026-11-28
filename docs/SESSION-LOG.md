@@ -221,5 +221,11 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   ticks, current year in the accent, visible-range bar, click a year, live drag). The month shows only while
   pressing or dragging (owner chose A: no hover tooltip).
 
+- Owner's check, first notes (phone, real library, indexing 5,600 of 7,129): the bar should say "HomePix" and
+  not show the user and device; status lines belong in the menu, not above the library (desktop too). Done:
+  "HomePix" everywhere people see the name (bar, tab title, tray, messages; machine names stay lowercase);
+  the signed-in name and device are gone from the bar; a ☰ menu pebble lists the status (indexing, looking
+  through, unplugged drives, unreadable files, errors, or "Up to date").
+
 **Next step**
-- The owner's check on the real library (computer and phone); then PR and squash-merge.
+- The owner continues the check (reload the page); then PR and squash-merge.

@@ -4,8 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { AddFolder } from "../src/timeline/AddFolder.tsx";
 import { SizeButtons } from "../src/timeline/SizeButtons.tsx";
+import { StatusMenu } from "../src/timeline/StatusMenu.tsx";
 import { TimelineView } from "../src/timeline/Timeline.tsx";
 import { useCols } from "../src/timeline/useCols.ts";
+import { useTimeline } from "../src/timeline/useTimeline.ts";
 import { mockApi } from "./fetch.ts";
 
 const thumbs = { format: "webp", sizes: [256, 640] };
@@ -19,6 +21,16 @@ function month(n: number, video = false) {
     durations: video ? { "1": 75 } : {},
     fingerprints: Array.from({ length: n }, (_, i) => fp(i + 1)),
   };
+}
+
+function View(props: { me: Parameters<typeof TimelineView>[0]["me"]; cols: number }) {
+  const timeline = useTimeline();
+  return <TimelineView {...props} timeline={timeline} />;
+}
+
+function Status() {
+  const timeline = useTimeline();
+  return timeline.data ? <StatusMenu status={timeline.data.status} /> : null;
 }
 
 afterEach(() => {
@@ -39,7 +51,7 @@ test("months show as headings with their counts, and tiles as plain images", asy
     "/api/timeline/2026-03": month(23, true),
     "/api/timeline/2026-01": month(1),
   });
-  const { container } = render(<TimelineView me={{ kind: "owner" }} cols={5} />);
+  const { container } = render(<View me={{ kind: "owner" }} cols={5} />);
   expect(await screen.findByRole("heading", { name: "March 2026" })).toBeInTheDocument();
   expect(screen.getByText("23 photos")).toBeInTheDocument();
   expect(await screen.findByText("1 photo")).toBeInTheDocument();
@@ -51,18 +63,18 @@ test("months show as headings with their counts, and tiles as plain images", asy
 
 test("an empty timeline points the owner to Add folder", async () => {
   mockApi({ "/api/timeline": { months: [], status: idle, thumbs } });
-  render(<TimelineView me={{ kind: "owner" }} cols={5} />);
+  render(<View me={{ kind: "owner" }} cols={5} />);
   expect(await screen.findByText(/with Add folder above/)).toBeInTheDocument();
 });
 
 test("on the phone an empty timeline says where to add folders", async () => {
   mockApi({ "/api/timeline": { months: [], status: idle, thumbs } });
-  render(<TimelineView me={{ kind: "tailnet", login: "z", name: "Zoë", device: "pixel" }} cols={3} />);
-  expect(await screen.findByText("Add folders on the computer homepix runs on.")).toBeInTheDocument();
+  render(<View me={{ kind: "tailnet", login: "z", name: "Zoë", device: "pixel" }} cols={3} />);
+  expect(await screen.findByText("Add folders on the computer HomePix runs on.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Add folder" })).toBeNull();
 });
 
-test("status lines say what's happening in words", async () => {
+test("the status is in the menu, in words, not above the library", async () => {
   mockApi({
     "/api/timeline": {
       months: [{ month: "2026-03", count: 2 }],
@@ -70,17 +82,30 @@ test("status lines say what's happening in words", async () => {
         state: "indexing",
         done: 312,
         total: 1204,
+        scanning: null,
         offline: [{ label: "Photos backup", count: 1204 }],
         unreadable: 12,
+        message: null,
       },
       thumbs,
     },
     "/api/timeline/2026-03": month(2),
   });
-  render(<TimelineView me={{ kind: "owner" }} cols={5} />);
+  render(<View me={{ kind: "owner" }} cols={5} />);
+  await screen.findByRole("heading", { name: "March 2026" });
+  expect(screen.queryByText("Indexing 312 of 1,204")).toBeNull();
+  render(<Status />);
+  await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
   expect(await screen.findByText("Indexing 312 of 1,204")).toBeInTheDocument();
   expect(screen.getByText("Photos backup is unplugged: 1,204 photos offline")).toBeInTheDocument();
   expect(screen.getByText("12 files couldn't be read")).toBeInTheDocument();
+});
+
+test("the menu says when everything is up to date", async () => {
+  mockApi({ "/api/timeline": { months: [], status: idle, thumbs } });
+  render(<Status />);
+  await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
+  expect(await screen.findByText("Up to date")).toBeInTheDocument();
 });
 
 function Sizes() {
@@ -130,15 +155,16 @@ test("Add folder reports what happened", async () => {
   const added = vi.fn();
   render(<AddFolder onAdded={added} />);
   await userEvent.click(screen.getByRole("button", { name: "Add folder" }));
-  expect(await screen.findByText("That folder overlaps Pictures, which is already in homepix.")).toBeInTheDocument();
+  expect(await screen.findByText("That folder overlaps Pictures, which is already in HomePix.")).toBeInTheDocument();
   expect(added).not.toHaveBeenCalled();
 });
 
-test("while a folder is looked through, and when indexing stops, it says so", async () => {
+test("while a folder is looked through, and when indexing stops, the menu says so", async () => {
   mockApi({
     "/api/timeline": { months: [], status: { ...idle, state: "indexing", scanning: "Pictures" }, thumbs },
   });
-  const { unmount } = render(<TimelineView me={{ kind: "owner" }} cols={5} />);
+  const { unmount } = render(<Status />);
+  await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
   expect(await screen.findByText("Looking through Pictures…")).toBeInTheDocument();
   unmount();
   mockApi({
@@ -148,7 +174,8 @@ test("while a folder is looked through, and when indexing stops, it says so", as
       thumbs,
     },
   });
-  render(<TimelineView me={{ kind: "owner" }} cols={5} />);
+  render(<Status />);
+  await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
   expect(await screen.findByText("Indexing stopped: disk full. Trying again shortly.")).toBeInTheDocument();
 });
 
@@ -158,6 +185,6 @@ test("Add folder explains a hidden folder", async () => {
   render(<AddFolder onAdded={() => {}} />);
   await userEvent.click(screen.getByRole("button", { name: "Add folder" }));
   expect(
-    await screen.findByText("homepix doesn't add hidden folders (names starting with a dot)."),
+    await screen.findByText("HomePix doesn't add hidden folders (names starting with a dot)."),
   ).toBeInTheDocument();
 });

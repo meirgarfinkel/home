@@ -144,7 +144,7 @@ def test_files_outside_the_page_folder_are_not_served(tmp_path):
 def test_an_unbuilt_page_says_so(tmp_path):
     r = client(tmp_path, web_dir=tmp_path / "missing").get("/", headers=OWNER)
     assert r.status_code == 503
-    assert "isn't built" in r.text
+    assert "HomePix's web page isn't built" in r.text
 
 
 def test_the_tray_icon_is_a_square_image():

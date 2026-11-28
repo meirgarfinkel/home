@@ -29,20 +29,20 @@ test("when ready it shows the two steps with their QR codes and the address as t
   mockApi({ "/api/phone": { ...base, state: "ready", address: "https://homepix.tail1.ts.net" } });
   render(<Phone />);
   expect(await screen.findByRole("heading", { name: "1. Install Tailscale on your phone" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "2. Open homepix on your phone" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "2. Open HomePix on your phone" })).toBeInTheDocument();
   expect(screen.getByText("https://homepix.tail1.ts.net")).toBeInTheDocument();
   expect(screen.getByRole("img", { name: "QR code: install Tailscale" })).toHaveAttribute(
     "src",
     "/api/qr?for=tailscale",
   );
-  expect(screen.getByRole("img", { name: "QR code: open homepix" })).toHaveAttribute("src", "/api/qr?for=address");
+  expect(screen.getByRole("img", { name: "QR code: open HomePix" })).toHaveAttribute("src", "/api/qr?for=address");
 });
 
 test("an error is shown in plain words", async () => {
-  mockApi({ "/api/phone": { ...base, state: "error", message: "The Tailscale part of homepix keeps stopping." } });
+  mockApi({ "/api/phone": { ...base, state: "error", message: "The Tailscale part of HomePix keeps stopping." } });
   render(<Phone />);
-  expect(await screen.findByText("The Tailscale part of homepix keeps stopping.")).toBeInTheDocument();
-  expect(screen.getByText("homepix still works on this computer.")).toBeInTheDocument();
+  expect(await screen.findByText("The Tailscale part of HomePix keeps stopping.")).toBeInTheDocument();
+  expect(screen.getByText("HomePix still works on this computer.")).toBeInTheDocument();
 });
 
 test("nothing has a hover tooltip", async () => {

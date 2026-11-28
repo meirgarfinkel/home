@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The timeline (PIX-2.1, the Balanced design): month headings with counts, square unstyled tiles, newest
 // first. Only rows near the screen exist in the page (TanStack Virtual); their places are arithmetic.
-import { ProgressLine } from "@home/design";
 import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { IndexStatus, Me, MonthItems, TimelineData } from "../api.ts";
-import { length, monthName, number, photos } from "./format.ts";
+import type { Me, MonthItems, TimelineData } from "../api.ts";
+import { length, monthName, photos } from "./format.ts";
 import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, tileSize } from "./layout.ts";
 import { Scrubber } from "./Scrubber.tsx";
-import { useTimeline } from "./useTimeline.ts";
+import type { useTimeline } from "./useTimeline.ts";
 import "./timeline.css";
 
 /** An element's size, or the window's while it has none yet (before layout, and in tests). */
@@ -43,42 +42,14 @@ function useSize(ref: RefObject<HTMLElement | null>) {
   return size;
 }
 
-export function TimelineView({ me, cols, added = 0 }: { me: Me; cols: number; added?: number }) {
-  const { data, items, want, refresh } = useTimeline();
-  useEffect(() => {
-    if (added) refresh();
-  }, [added, refresh]);
+type Timeline = ReturnType<typeof useTimeline>;
+
+export function TimelineView({ me, cols, timeline }: { me: Me; cols: number; timeline: Timeline }) {
+  const { data, items, want } = timeline;
   if (!data) return null;
   return (
     <div className="hp-timeline-page">
-      <StatusLines status={data.status} />
       {data.months.length === 0 ? <EmptyState me={me} /> : <Grid data={data} cols={cols} items={items} want={want} />}
-    </div>
-  );
-}
-
-function StatusLines({ status }: { status: IndexStatus }) {
-  return (
-    <div className="hp-status">
-      {status.scanning && <ProgressLine label={`Looking through ${status.scanning}…`} />}
-      {status.state === "error" && status.message && <p>{status.message}</p>}
-      {status.state === "indexing" && status.total > 0 && (
-        <ProgressLine
-          label={`Indexing ${number(status.done)} of ${number(status.total)}`}
-          value={status.done}
-          maxValue={status.total}
-        />
-      )}
-      {status.offline.map((o) => (
-        <p key={o.label} className="hp-muted">
-          {o.label} is unplugged: {photos(o.count)} offline
-        </p>
-      ))}
-      {status.unreadable > 0 && (
-        <p className="hp-muted">
-          {number(status.unreadable)} {status.unreadable === 1 ? "file couldn't" : "files couldn't"} be read
-        </p>
-      )}
     </div>
   );
 }
@@ -89,8 +60,8 @@ function EmptyState({ me }: { me: Me }) {
       <h1>Your photos will appear here</h1>
       <p className="hp-muted">
         {me.kind === "owner"
-          ? "Add the folders where your photos and videos are, with Add folder above. homepix only reads them."
-          : "Add folders on the computer homepix runs on."}
+          ? "Add the folders where your photos and videos are, with Add folder above. HomePix only reads them."
+          : "Add folders on the computer HomePix runs on."}
       </p>
     </section>
   );

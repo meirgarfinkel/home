@@ -31,7 +31,7 @@ Picker = Callable[[str], Path | None | PickerUnavailable]
 
 def owner_only(request: Request) -> None:
     if visitor(request).kind != "owner":
-        raise HTTPException(403, "Only on the computer homepix runs on.")
+        raise HTTPException(403, "Only on the computer HomePix runs on.")
 
 
 def create_app(
@@ -93,7 +93,7 @@ def _who_and_phone(api: FastAPI, ctx: LaunchContext) -> None:
         else:
             s = ctx.helper.status
             if s.state != "ready" or not s.url:
-                raise HTTPException(409, "homepix isn't on Tailscale yet.")
+                raise HTTPException(409, "HomePix isn't on Tailscale yet.")
             target = s.url
         out = io.BytesIO()  # a standalone SVG file (with xmlns), so <img> can show it
         segno.make(target, error="m").save(out, kind="svg", scale=6, border=2)
@@ -148,7 +148,7 @@ def _libraries(api: FastAPI, index: Index, indexer: Indexer, pick: Picker) -> No
     @api.post("/api/libraries/pick")
     def add_library(request: Request) -> dict:
         owner_only(request)
-        chosen = pick("Add a folder to homepix")  # blocks while the window is open (FastAPI runs this in a thread)
+        chosen = pick("Add a folder to HomePix")  # blocks while the window is open (FastAPI runs this in a thread)
         if isinstance(chosen, PickerUnavailable):
             return {"result": "unavailable", "message": chosen.reason}
         if chosen is None:
@@ -174,7 +174,7 @@ def _page(api: FastAPI, web_dir: Path | None) -> None:
         if path.startswith(("api/", "thumbs/")):
             raise HTTPException(404, "No such address.")
         if web_dir is None or not (web_dir / "index.html").is_file():
-            return PlainTextResponse("homepix's web page isn't built yet.", status_code=503)
+            return PlainTextResponse("HomePix's web page isn't built yet.", status_code=503)
         root = web_dir.resolve()
         wanted = (root / path).resolve()
         if path and wanted.is_file() and wanted.is_relative_to(root):
