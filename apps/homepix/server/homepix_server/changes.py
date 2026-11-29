@@ -70,6 +70,10 @@ class Changes:
         if job:
             job["done"].wait(timeout)
 
+    def done(self, ticket: int) -> bool:
+        job = self._jobs.get(ticket)
+        return bool(job) and job["state"] == "done"
+
     # --- what's going on -------------------------------------------------------------------------------
 
     def busy(self) -> bool:

@@ -72,6 +72,7 @@ def create_app(
     _libraries(api, index, indexer, pick)
     _items(api, index)
     _media(api, index, views_dir or thumbs_dir.parent / "views", launcher or views.Launcher())
+    _changes(api, index, changes)
     _page(api, web_dir)
     return Gatekeeper(api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)
 
@@ -193,6 +194,45 @@ def _items(api: FastAPI, index: Index) -> None:
 
 
 UNPLUGGED = "This photo's drive is unplugged."
+WAIT = 10  # seconds a request waits for its change (one ahead of it in the queue: it answers "not done yet")
+
+
+def _changes(api: FastAPI, index: Index, changes: Changes) -> None:
+    """Delete (to the Trash), the last change, undo and redo: for everyone the gatekeeper lets in (ADR 0015),
+    a POST only from the page itself (the Origin check)."""
+
+    @api.post("/api/item/{item_id}/delete")
+    def delete(item_id: int) -> dict:
+        ref = index.item(item_id)
+        if ref is None:
+            raise HTTPException(404, "No such photo.")
+        path = info.resolve(index, ref)
+        if path is None:
+            raise HTTPException(409, UNPLUGGED)
+        plan = lambda: fileops.plan_trash(fileops.with_companions(index, [path]))  # noqa: E731
+        ticket = changes.submit("trash", f"Deleted {path.name}", plan)
+        changes.wait(ticket, WAIT)
+        return {"ok": True, "done": changes.done(ticket)}
+
+    @api.get("/api/changes/last")
+    def last() -> dict | None:
+        return changes.last()
+
+    @api.post("/api/changes/undo")
+    def undo() -> dict:
+        if fileops.can_undo(index) is None:
+            raise HTTPException(409, "Nothing to undo.")
+        ticket = changes.undo()
+        changes.wait(ticket, WAIT)
+        return {"ok": True, "done": changes.done(ticket)}
+
+    @api.post("/api/changes/redo")
+    def redo() -> dict:
+        if fileops.can_redo(index) is None:
+            raise HTTPException(409, "Nothing to redo.")
+        ticket = changes.redo()
+        changes.wait(ticket, WAIT)
+        return {"ok": True, "done": changes.done(ticket)}
 
 
 class _Finder:
