@@ -9,17 +9,14 @@ const place = (id: number) => ({ id, month: "2026-03" });
 function setup(kind: "p" | "v" = "p") {
   const go = vi.fn();
   const close = vi.fn();
-  render(
-    <ViewerKeys
-      kind={kind}
-      prev={place(1)}
-      next={place(3)}
-      first={place(0)}
-      last={place(9)}
-      onGo={go}
-      onClose={close}
-    />,
-  );
+  const places = () => ({
+    current: { ...place(2), kind, fingerprint: "f" },
+    prev: place(1),
+    next: place(3),
+    first: place(0),
+    last: place(9),
+  });
+  render(<ViewerKeys places={places} onGo={go} onClose={close} />);
   return { go, close };
 }
 

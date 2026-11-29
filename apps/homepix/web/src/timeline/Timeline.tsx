@@ -235,6 +235,7 @@ function RowView({ row, count, items, tile, size, ext, onOpen }: RowProps) {
       <button
         type="button"
         key={i}
+        data-id={id}
         className="hp-tile"
         style={{ width: tile, height: tile }}
         onClick={() => id !== undefined && onOpen?.({ id, month: row.month })}

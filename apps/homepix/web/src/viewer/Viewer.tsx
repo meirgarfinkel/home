@@ -9,7 +9,7 @@ import type { useTimeline } from "../timeline/useTimeline.ts";
 import { useTouch } from "../useTouch.ts";
 import { Stage } from "./Stage.tsx";
 import { useIdle } from "./useIdle.ts";
-import { type Current, type Place, useItems } from "./useItems.ts";
+import { type Current, type Neighbours, neighbours, type Place, useItems } from "./useItems.ts";
 import { VideoPlayer } from "./VideoPlayer.tsx";
 import { ViewerChrome } from "./ViewerChrome.tsx";
 import { dragOutcome } from "./zoom.ts";
@@ -20,38 +20,39 @@ type Timeline = ReturnType<typeof useTimeline>;
 export const screenSrc = (c: { id: number; fingerprint: string }) => `/media/${c.id}/screen/${c.fingerprint}`;
 
 type KeyProps = {
-  kind: string;
-  prev: Place | null;
-  next: Place | null;
-  first: Place | null;
-  last: Place | null;
+  /** Where to go from here, worked out when the key is pressed (never from a stale draw). */
+  places: () => Neighbours;
   onGo: (place: Place) => void;
   onClose: () => void;
 };
 
 /** The viewer's keys for moving and closing (zoom, info and video keys live with those parts). */
-export function ViewerKeys({ kind, prev, next, first, last, onGo, onClose }: KeyProps) {
+export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
+  const latest = useRef({ places, onGo, onClose });
+  latest.current = { places, onGo, onClose };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const to = (p: Place | null) => {
+      const { places, onGo, onClose } = latest.current;
+      const to = (pick: (n: Neighbours) => Place | null) => {
         e.preventDefault();
+        const p = pick(places());
         if (p) onGo(p);
       };
       switch (e.key) {
         case "ArrowRight":
         case "PageDown":
-          return to(next);
+          return to((n) => n.next);
         case "ArrowLeft":
         case "PageUp":
-          return to(prev);
+          return to((n) => n.prev);
         case " ":
-          if (kind !== "v") to(next); // on a video, Space plays and pauses
+          if (places().current?.kind !== "v") to((n) => n.next); // on a video, Space plays and pauses
           return;
         case "Home":
-          return to(first);
+          return to((n) => n.first);
         case "End":
-          return to(last);
+          return to((n) => n.last);
         case "Escape":
           e.preventDefault();
           onClose();
@@ -60,7 +61,7 @@ export function ViewerKeys({ kind, prev, next, first, last, onGo, onClose }: Key
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [kind, prev, next, first, last, onGo, onClose]);
+  }, []);
   return null;
 }
 
@@ -100,8 +101,16 @@ export function useItemInfo(id: number): ItemInfo | null {
   return info;
 }
 
-export function Viewer({ owner, timeline, at, thumbs, onGo, onClose }: Props) {
+export function Viewer({ owner, timeline, at, thumbs, onGo: go, onClose }: Props) {
   const items = useItems(timeline, at);
+  // Where the viewer is, updated the moment it moves (before it redraws), so keys pressed quickly in a row
+  // (or a held arrow key) each move from the right place.
+  const here = useRef(at);
+  here.current = at;
+  const onGo = (p: Place) => {
+    here.current = p;
+    go(p);
+  };
   usePreload(items, timeline);
   const info = useItemInfo(at.id);
   const touch = useTouch();
@@ -143,15 +152,7 @@ export function Viewer({ owner, timeline, at, thumbs, onGo, onClose }: Props) {
         onOpenElsewhere={() => openItem(at.id).catch(() => {})}
         onShowInFolder={() => showItem(at.id).catch(() => {})}
       />
-      <ViewerKeys
-        kind={c?.kind ?? "p"}
-        prev={items.prev}
-        next={items.next}
-        first={items.first}
-        last={items.last}
-        onGo={onGo}
-        onClose={onClose}
-      />
+      <ViewerKeys places={() => neighbours(timeline, here.current)} onGo={onGo} onClose={onClose} />
     </div>
   );
 }
