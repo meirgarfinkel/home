@@ -33,6 +33,7 @@ function setup(props: Partial<Parameters<typeof ViewerChrome>[0]> = {}) {
       onToggleInfo={calls.info}
       onOpenElsewhere={calls.open}
       onShowInFolder={calls.show}
+      onDelete={() => {}}
       {...props}
     />,
   );
@@ -63,6 +64,7 @@ test("the bar hides when idle, but stays while Info is open", () => {
       onToggleInfo={() => {}}
       onOpenElsewhere={() => {}}
       onShowInFolder={() => {}}
+      onDelete={() => {}}
     />,
   );
   expect(screen.getByRole("toolbar", { name: "Photo" }).closest(".hp-viewer-bar")).not.toHaveClass("is-hidden");
@@ -100,10 +102,10 @@ test("the menu: Open in another app and Show in folder for the owner, Download f
   expect(screen.getByRole("menuitem", { name: "Download" })).toBeInTheDocument();
 });
 
-test("a visitor's menu has only Download", async () => {
+test("a visitor's menu has Download and Delete (not the computer's own Open and Show)", async () => {
   setup({ owner: false });
   await userEvent.click(screen.getByRole("button", { name: "Menu" }));
-  expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Download"]);
+  expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Download", "Delete"]);
 });
 
 test("on the phone there's only a back arrow, and the sheet when opened", () => {
@@ -121,6 +123,7 @@ test("on the phone there's only a back arrow, and the sheet when opened", () => 
       onToggleInfo={() => {}}
       onOpenElsewhere={() => {}}
       onShowInFolder={() => {}}
+      onDelete={() => {}}
     />,
   );
   expect(screen.getByRole("complementary", { name: "Info" })).toHaveClass("hp-sheet");
@@ -157,6 +160,7 @@ test("on the phone, a swipe down on the info sheet puts it away", () => {
       onToggleInfo={toggled}
       onOpenElsewhere={() => {}}
       onShowInFolder={() => {}}
+      onDelete={() => {}}
     />,
   );
   const sheet = screen.getByRole("complementary", { name: "Info" });

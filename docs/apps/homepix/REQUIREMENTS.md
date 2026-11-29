@@ -8,7 +8,9 @@ Removed in the port, because the tailnet replaces it: phone pairing over the hom
 decided but not yet written are listed at the end.
 
 **Built so far** (phase 3): PIX-2.1 (timeline and scrubber), PIX-2.8 (the viewer; faces on photos and a Live
-Photo's motion still to come), PIX-2.9 (the info panel, without people yet), and the parts of PIX-1.1 to 1.4,
+Photo's motion still to come), PIX-2.9 (the info panel, without people yet), PIX-G3 and PIX-4.6 (every change to files journaled, undoable,
+recovered after a crash, to the system Trash, one at a time), PIX-4.4 (Delete in the computer's viewer, Undo
+and Redo in the ☰ menu; not yet on the phone, nor for many photos at once), and the parts of PIX-1.1 to 1.4,
 PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs. Everything else here is still to build.
 
 ## Ground rules
@@ -47,7 +49,10 @@ PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs. Everything else here i
 ## 2. Browsing
 
 - **PIX-2.1 Timeline** (main view): everything by date, grouped by month and year, with a scrubber.
-- **PIX-2.2 Folders:** the library's real folder tree.
+- **PIX-2.2 Folders:** the library's real folder tree. Low priority (the owner, 2026-11-29: "just to see
+  photos within a specific folder is not so important"). Folders matter as **settings**: which folders make up
+  the library (PIX-1.1), which are left out of it (PIX-1.5), and which is an import automation's Import from
+  folder (PIX-9). Those choices come with the import automations; browsing by folder comes after.
 - **PIX-2.3 People:** a page per person.
 - **PIX-2.4 Search results.**
 - **PIX-2.5** One Back control wherever there's somewhere to go back to: the viewer to the page it was opened

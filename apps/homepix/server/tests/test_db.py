@@ -76,3 +76,24 @@ def test_libraries_are_listed(tmp_path):
         (a, "drive-1", "Pictures", "Pictures"),
         (b, "drive-2", "", "Photos backup"),
     ]
+
+
+def test_an_index_from_before_the_journal_is_brought_up_to_date_keeping_everything(tmp_path):
+    """The owner's real index is version 1: opening it adds the journal and keeps every library and item."""
+    import sqlite3
+
+    from homepix_server import db as dbmod
+
+    path = tmp_path / "index.db"
+    old = sqlite3.connect(path, isolation_level=None)
+    old.executescript(f"BEGIN; {dbmod.SCHEMA.replace(dbmod.JOURNAL, '')} PRAGMA user_version=1; COMMIT;")
+    old.execute("INSERT INTO libraries (id, drive_id, rel_root, label) VALUES (1, 'mount:/x', 'P', 'Pictures')")
+    old.execute(
+        "INSERT INTO items (library_id, rel_path, kind, size, mtime, fingerprint) "
+        "VALUES (1, 'a.jpg', 'photo', 1, 0, 'f')"
+    )
+    old.close()
+    index = dbmod.Index(path)
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == dbmod.VERSION == 2
+    assert index.db.execute("SELECT rel_path FROM items").fetchall() == [("a.jpg",)]
+    assert index.db.execute("SELECT COUNT(*) FROM ops").fetchone()[0] == 0

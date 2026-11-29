@@ -2,7 +2,7 @@
 // HomePix's page: the timeline (phase 3), and on the computer itself, Use on your phone.
 import { Bar, Button, Dialog } from "@home/design";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getItem, getMe, type Me, pickFolder } from "./api.ts";
+import { getItem, getMe, type LastChange, lastChange, type Me, pickFolder, redoChange, undoChange } from "./api.ts";
 import { Phone } from "./Phone.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
 import { addFolderMessage } from "./timeline/addFolder.ts";
@@ -92,6 +92,26 @@ export function App() {
     } else go("/");
   };
 
+  // The last change to files (shown in the menu with Undo): after each one made here, and every 15 s.
+  const [change, setChange] = useState<LastChange | null>(null);
+  const reloadChange = useCallback(() => {
+    lastChange()
+      .then(setChange)
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    reloadChange();
+    const timer = setInterval(reloadChange, 15000);
+    return () => clearInterval(timer);
+  }, [reloadChange]);
+  const afterChange = (done: Promise<void>) =>
+    done
+      .catch(() => {})
+      .finally(() => {
+        timeline.refresh();
+        reloadChange();
+      });
+
   const onPhone = me?.kind === "owner" && path === "/phone";
   return (
     <div className="hp-page">
@@ -104,8 +124,11 @@ export function App() {
             <AppMenu
               status={timeline.data.status}
               owner={me.kind === "owner"}
+              change={change}
               onAdd={addFolder}
               onPhone={() => go("/phone")}
+              onUndo={() => afterChange(undoChange())}
+              onRedo={() => afterChange(redoChange())}
             />
           )}
         </span>
@@ -125,7 +148,14 @@ export function App() {
           />
         ))}
       {me && viewing && timeline.data && (
-        <Viewer owner={me.kind === "owner"} timeline={timeline} at={viewing} onGo={moveTo} onClose={closePhoto} />
+        <Viewer
+          owner={me.kind === "owner"}
+          timeline={timeline}
+          at={viewing}
+          onGo={moveTo}
+          onClose={closePhoto}
+          onChanged={reloadChange}
+        />
       )}
       <Dialog
         title="Add folder"

@@ -2,6 +2,7 @@
 """homepix's server: who is here, setting up the phone (ADR 0011, 0017), and the timeline (phase 3)."""
 
 import io
+import logging
 import re
 from collections.abc import Callable
 from contextlib import asynccontextmanager
@@ -17,10 +18,12 @@ from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, visitor
 from home_core.launch import LaunchContext
 
-from . import drives, info, thumbs, views
+from . import drives, fileops, info, thumbs, views
+from .changes import Changes
 from .db import Index
 from .indexer import Indexer
 
+log = logging.getLogger("homepix.server")
 TAILSCALE_DOWNLOAD = "https://tailscale.com/download"
 MONTH = re.compile(r"^(\d{4})-(\d{2})$")
 THUMB = re.compile(r"^([0-9a-f]{40})-(\d+)\.([a-z]+)$")
@@ -46,15 +49,20 @@ def create_app(
     views_dir: Path | None = None,
     launcher: views.Launcher | None = None,
 ) -> ASGIApp:
+    changes = Changes(index)
+    indexer.held = changes.held  # the indexer waits while a change to files runs
+
     @asynccontextmanager
     async def lifespan(_app):
+        for note in fileops.recover(index):  # finish what a crash interrupted, before anything else runs
+            log.warning("recovered: %s", note)
+        changes.start()
         if run_indexer:
             indexer.start()
         try:
             yield
         finally:
-            if run_indexer:
-                indexer.stop()
+            shut_down(indexer if run_indexer else None, changes)
 
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     _who_and_phone(api, ctx)
@@ -62,8 +70,19 @@ def create_app(
     _libraries(api, index, indexer, pick)
     _items(api, index)
     _media(api, index, views_dir or thumbs_dir.parent / "views", launcher or views.Launcher())
+    _changes(api, index, changes)
     _page(api, web_dir)
     return Gatekeeper(api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)
+
+
+def shut_down(indexer: Indexer | None, changes: Changes) -> None:
+    """Stopping: the indexer is told first (it lets go of the library at once, even mid-way through a first
+    index), so a queued change can run; then the change under way is waited for; then the indexer."""
+    if indexer:
+        indexer.request_stop()
+    changes.stop()
+    if indexer:
+        indexer.stop()
 
 
 def _who_and_phone(api: FastAPI, ctx: LaunchContext) -> None:
@@ -183,6 +202,47 @@ def _items(api: FastAPI, index: Index) -> None:
 
 
 UNPLUGGED = "This photo's drive is unplugged."
+WAIT = 10  # seconds a request waits for its change (one ahead of it in the queue: it answers "not done yet")
+
+
+def _changes(api: FastAPI, index: Index, changes: Changes) -> None:
+    """Delete (to the Trash), the last change, undo and redo: for everyone the gatekeeper lets in (ADR 0015),
+    a POST only from the page itself (the Origin check)."""
+
+    @api.post("/api/item/{item_id}/delete")
+    def delete(item_id: int) -> dict:
+        ref = index.item(item_id)
+        if ref is None:
+            raise HTTPException(404, "No such photo.")
+        path = info.resolve(index, ref)
+        if path is None:
+            raise HTTPException(409, UNPLUGGED)
+        plan = lambda: fileops.plan_trash(fileops.with_companions(index, [path]))  # noqa: E731
+        ticket = changes.submit("trash", f"Deleted {path.name}", plan)
+        changes.wait(ticket, WAIT)
+        if why := changes.failure(ticket):
+            raise HTTPException(409, f"Couldn't delete {path.name}: {why}")
+        return {"ok": True, "done": changes.done(ticket)}
+
+    @api.get("/api/changes/last")
+    def last() -> dict | None:
+        return changes.last()
+
+    @api.post("/api/changes/undo")
+    def undo() -> dict:
+        if fileops.can_undo(index) is None:
+            raise HTTPException(409, "Nothing to undo.")
+        ticket = changes.undo()
+        changes.wait(ticket, WAIT)
+        return {"ok": True, "done": changes.done(ticket)}
+
+    @api.post("/api/changes/redo")
+    def redo() -> dict:
+        if fileops.can_redo(index) is None:
+            raise HTTPException(409, "Nothing to redo.")
+        ticket = changes.redo()
+        changes.wait(ticket, WAIT)
+        return {"ok": True, "done": changes.done(ticket)}
 
 
 class _Finder:

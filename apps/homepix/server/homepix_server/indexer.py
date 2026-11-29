@@ -10,6 +10,7 @@ Hidden folders are never added (a library's own hidden folders are never entered
 """
 
 import logging
+import os
 import threading
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -61,6 +62,9 @@ class Indexer:
         self.index = index
         self.thumbs_dir = thumbs_dir
         self.views_dir = views_dir or thumbs_dir.parent / "views"  # (as the server's)
+        # held while a library is scanned and its index updated; a change to files holds it too (changes.py),
+        # so the two never interleave (a file mid-move would look deleted)
+        self.held = threading.Lock()
         self._status = IndexStatus(unreadable=index.unreadable_count())
         self._lock = threading.Lock()
         self._wake = threading.Event()
@@ -78,6 +82,11 @@ class Indexer:
         self._stop.clear()
         self._thread = threading.Thread(target=self._loop, name="indexer", daemon=True)
         self._thread.start()
+
+    def request_stop(self) -> None:
+        """Ask the thread to stop (at its next check), without waiting: it lets go of the library at once."""
+        self._stop.set()
+        self._wake.set()
 
     def stop(self) -> None:
         self._stop.set()
@@ -127,17 +136,22 @@ class Indexer:
             if self._stop.is_set():
                 return
             self._set(state="indexing", done=0, total=0, scanning=lib.label, message=None)
-            root = drives.locate(lib.drive_id, lib.rel_root)
-            found = scan.scan(root, self._stop.is_set) if root else None
-            if self._stop.is_set():
-                return
-            if root is None or found is None or not _usable(root, found):
-                offline.append(OfflineLibrary(lib.label, self.index.count(lib.id)))
-                continue
+            later = plan = None
+            with self.held:  # the scan and what it removes agree with each other: no change in between
+                root = drives.locate(lib.drive_id, lib.rel_root)
+                found = scan.scan(root, self._stop.is_set) if root else None
+                if self._stop.is_set():
+                    return
+                if root is None or found is None or not _usable(root, found):
+                    offline.append(OfflineLibrary(lib.label, self.index.count(lib.id)))
+                    continue
+                plan = self._plan_library(lib.id, root, found)
             try:
-                self._index_library(lib.id, root, found)
+                later = self._read_library(plan)  # held per batch only: a change waits one batch, not the pass
             except DriveGone:
                 offline.append(OfflineLibrary(lib.label, self.index.count(lib.id)))
+            if later:
+                later()  # the previews: slow the first time, so not while changes wait
             if self._stop.is_set():
                 return
         self._set(
@@ -150,7 +164,8 @@ class Indexer:
             message=None,
         )
 
-    def _index_library(self, library_id: int, root: Path, found: scan.ScanResult) -> None:
+    def _plan_library(self, library_id: int, root: Path, found: scan.ScanResult) -> dict:
+        """What vanished goes from the index (under the held lock, with the scan); returns what's to read."""
         groups = scan.group(sorted(found.files), found.sidecars)
         known = self.index.known(library_id)
         movies = self.index.movies(library_id)
@@ -171,17 +186,30 @@ class Indexer:
         vanished = [r for r in known if r not in present and not any((root / r).is_relative_to(u) for u in unreadable)]
         self.index.remove(library_id, vanished)
         self.index.clear_movies(library_id, [m for m in movies if m not in present])
+        return {"library_id": library_id, "root": root, "found": found, "groups": groups, "known": known,
+                "movies": movies, "rel": rel, "todo": todo}  # fmt: skip
 
+    def _read_library(self, plan: dict):
+        """Read what's new or changed, a batch at a time: reading (decoding, thumbnails) outside the held lock,
+        saving under it, only for files still as the scan found them (one a change moved meanwhile is the next
+        pass's). Returns what's left to do afterwards (the previews)."""
+        library_id, root, found, rel, todo = (plan[k] for k in ("library_id", "root", "found", "rel", "todo"))
+        groups, known, movies = plan["groups"], plan["known"], plan["movies"]
         self._set(state="indexing", done=0, total=len(todo), scanning=None)
         for start in range(0, len(todo), BATCH):
             if self._stop.is_set():
                 break
-            rows = [self._read(g, rel[g.main], found.files[g.main], root) for g in todo[start : start + BATCH]]
-            self.index.upsert(library_id, rows)
+            batch = todo[start : start + BATCH]
+            rows = [self._read(g, rel[g.main], found.files[g.main], root) for g in batch]
+            with self.held:
+                keep = [row for g, row in zip(batch, rows, strict=True) if _unchanged(g.main, found.files[g.main])]
+                self.index.upsert(library_id, keep)
             self._set(state="indexing", done=min(start + BATCH, len(todo)), total=len(todo))
-        self.index.link_motion(library_id)
+        with self.held:
+            self.index.link_motion(library_id)
         just_read = {g.main for g in todo}
-        self._make_missing_previews([g for g in groups if g.main not in just_read], rel, known, movies, root)
+        rest = [g for g in groups if g.main not in just_read]
+        return lambda: self._make_missing_previews(rest, rel, known, movies, root)
 
     def _make_missing_previews(self, groups, rel, known, movies, root: Path) -> None:
         """Previews for photos indexed before previews existed (those read in this pass got theirs then)."""
@@ -246,6 +274,15 @@ class Indexer:
     def _set(self, **changes) -> None:
         with self._lock:
             self._status = replace(self._status, **changes)
+
+
+def _unchanged(path, st) -> bool:
+    """The file is still where the scan found it, as it was then."""
+    try:
+        now = os.stat(path)
+    except OSError:
+        return False
+    return (now.st_size, now.st_mtime) == (st.st_size, st.st_mtime)
 
 
 def _inside(child: str, parent: str) -> bool:

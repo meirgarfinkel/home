@@ -39,6 +39,13 @@ built on top.
 - Second slice, the viewer (done, 2026-11-29): photos fitted and zoomable, videos as they are,
   previous/next across months, a slide with the neighbour beside it on the phone, info on demand, the owner's
   "photo first" design on computer and phone.
+- Third, import automations (the owner's choice; design `docs/superpowers/specs/2026-11-29-phase3-imports-design.md`):
+  part 1 on the computer in four slices (safe file changes; folder settings; imports; receiving from the phone),
+  then part 2, one HomePix app on the phone (built-in Tailscale, HomePix inside, background sending). Slice 1,
+  safe file changes, is built (journal, Undo/Redo, Trash, one change at a time; Delete in the viewer) and
+  waits for the owner's check.
+- After that: people (faces, PIX-2.3) and the downloads above (planned after the timeline, not yet done).
+  Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 
 ## Phase 4: homedocs
 

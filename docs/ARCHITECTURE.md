@@ -144,4 +144,16 @@ else a full-size JPEG kept the same way (a camera JPEG decodes at half size for 
 WebP's quickest setting is used: about 145 ms for a 12 MP photo, against about 450 ms); `/video` the file as it is with byte ranges (never converted);
 `/download` the original. `POST /api/item/<id>/open` and `/show` (owner only) use the computer's own apps.
 
+**Changes to files** (imports, slice 1; ported from the old homepix): `fileops.py` journals every change in the
+index's `ops` and `op_steps` tables before any file is touched, moves in two phases (each file to a hidden name
+beside itself, then to its destination), and updates the index in the same transaction that marks a step
+finished, so a crash at any moment loses nothing (`recover()` at start). Undo and redo replay an operation
+backwards. Nothing is overwritten (`safefs.py`: no-replace renames, copies through a hidden part-file);
+deletions go to the system Trash (`trash.py`: freedesktop on Linux, a drive's own Trash on another drive, the
+Recycle Bin on Windows), and a trashed photo's index row is kept in its step, so undo puts the same item back
+(same id) without reading it again. A photo's Live Photo movie and sidecars go with it. `changes.py` runs one
+change at a time on its own thread, holding a lock the indexer also takes around scanning and indexing a
+library, so the two never interleave. Routes: `POST /api/item/<id>/delete`, `GET /api/changes/last`,
+`POST /api/changes/undo|redo` (for everyone the gatekeeper lets in, ADR 0015).
+
 homedocs' schema is documented here when it's ported.

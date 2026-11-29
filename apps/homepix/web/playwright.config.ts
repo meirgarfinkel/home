@@ -23,7 +23,15 @@ export default defineConfig({
     {
       name: "e2e",
       testDir: "e2e",
-      testIgnore: /speed\.spec\.ts/,
+      testIgnore: /(speed|changes)\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
+    },
+    {
+      // changes the library (Delete, Undo): after the others, which count what's in it
+      name: "changes",
+      testDir: "e2e",
+      testMatch: /changes\.spec\.ts/,
+      dependencies: ["e2e"],
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
     },
     {

@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""One change to files at a time (PIX-4.6). Changes are queued and done in order on their own thread; one asked
+for while another runs waits its turn and isn't lost. While a change runs it holds `held`, which the indexer
+takes around scanning and indexing a library, so the two never interleave. Stopping waits for the change under
+way. Undo and redo go through the same queue.
+
+A change's plan is made when its turn comes, so it sees the files as they are then.
+"""
+
+import json
+import logging
+import queue
+import threading
+from collections.abc import Callable
+
+from . import fileops
+from .db import Index
+
+log = logging.getLogger("homepix.changes")
+
+
+class Changes:
+    def __init__(self, index: Index):
+        self.index = index
+        self.held = threading.Lock()
+        self._queue: queue.Queue = queue.Queue()
+        self._jobs: dict[int, dict] = {}
+        self._last: int | None = None
+        self._n = 0
+        self._lock = threading.Lock()
+        self._thread: threading.Thread | None = None
+
+    # --- control ---------------------------------------------------------------------------------------
+
+    def start(self) -> None:
+        self._thread = threading.Thread(target=self._loop, name="changes", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        """Waits for the change under way (and any already queued)."""
+        if self._thread is None:
+            return
+        self._queue.put(None)
+        self._thread.join()
+        self._thread = None
+
+    # --- asking ----------------------------------------------------------------------------------------
+
+    def submit(self, kind: str, summary: str, plan: Callable[[], list[dict]]) -> int:
+        """Queue a change; returns its ticket."""
+        return self._add(summary, lambda: fileops.run(self.index, kind, summary, plan()))
+
+    def undo(self) -> int:
+        op = fileops.can_undo(self.index)
+        return self._add(f"Undo: {op['summary']}" if op else "Undo", lambda: fileops.undo(self.index))
+
+    def redo(self) -> int:
+        return self._add("Redo", lambda: fileops.redo(self.index))
+
+    def _add(self, summary: str, work) -> int:
+        with self._lock:
+            self._n += 1
+            ticket = self._n
+            self._jobs[ticket] = {"summary": summary, "state": "waiting", "done": threading.Event(), "work": work}
+            self._last = ticket
+        self._queue.put(ticket)
+        return ticket
+
+    def wait(self, ticket: int, timeout: float | None = None) -> None:
+        job = self._jobs.get(ticket)
+        if job:
+            job["done"].wait(timeout)
+
+    def done(self, ticket: int) -> bool:
+        job = self._jobs.get(ticket)
+        return bool(job) and job["state"] == "done"
+
+    def failure(self, ticket: int) -> str | None:
+        """Why a finished change did nothing at all (every file skipped), or None."""
+        result = (self._jobs.get(ticket) or {}).get("result")
+        if result is None or result.finished or not result.skipped:
+            return None
+        return result.skipped[0][1]
+
+    # --- what's going on -------------------------------------------------------------------------------
+
+    def busy(self) -> bool:
+        with self._lock:
+            return any(j["state"] in ("waiting", "running") for j in self._jobs.values())
+
+    def last(self) -> dict | None:
+        """The last change asked for: what it is, whether it's waiting, running or done, and whether Undo and
+        Redo can be offered now."""
+        with self._lock:
+            job = self._jobs.get(self._last) if self._last else None
+            if job and job["state"] in ("waiting", "running"):
+                return {"summary": job["summary"], "state": job["state"], "canUndo": False, "canRedo": False}
+        with self.index.lock:
+            r = self.index.db.execute("SELECT id, summary, state FROM ops ORDER BY id DESC LIMIT 1").fetchone()
+            if r is None:
+                return None
+            did = self.index.db.execute(
+                "SELECT COUNT(*) FROM op_steps WHERE op_id = ? AND done = 2", (r[0],)
+            ).fetchone()[0]
+            why = self.index.db.execute(
+                "SELECT after FROM op_steps WHERE op_id = ? AND done = 3 ORDER BY seq LIMIT 1", (r[0],)
+            ).fetchone()
+        summary = r[1]
+        if not did and why:  # nothing was done: say so, and why ("Deleted x.jpg" → "Couldn't delete x.jpg: …")
+            reason = json.loads(why[0] or "{}").get("why", "")
+            verb, _, rest = summary.partition(" ")
+            summary = f"Couldn't {verb[:-1].lower() if verb.endswith('d') else verb.lower()} {rest}: {reason}"
+        return {
+            "summary": summary,
+            "state": r[2],
+            "canUndo": fileops.can_undo(self.index) is not None,
+            "canRedo": fileops.can_redo(self.index) is not None,
+        }
+
+    # --- the worker ------------------------------------------------------------------------------------
+
+    def _loop(self) -> None:
+        while True:
+            ticket = self._queue.get()
+            if ticket is None:
+                return
+            job = self._jobs[ticket]
+            with self.held:
+                job["state"] = "running"
+                try:
+                    job["result"] = job["work"]()
+                except Exception:  # never stop doing changes for good
+                    log.exception("a change to files failed")
+                finally:
+                    job["state"] = "done"
+                    job["done"].set()
