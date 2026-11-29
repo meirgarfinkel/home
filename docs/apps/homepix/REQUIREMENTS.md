@@ -8,7 +8,9 @@ Removed in the port, because the tailnet replaces it: phone pairing over the hom
 decided but not yet written are listed at the end.
 
 **Built so far** (phase 3): PIX-2.1 (timeline and scrubber), PIX-2.8 (the viewer; faces on photos and a Live
-Photo's motion still to come), PIX-2.9 (the info panel, without people yet), and the parts of PIX-1.1 to 1.4,
+Photo's motion still to come), PIX-2.9 (the info panel, without people yet), PIX-G3 and PIX-4.6 (every change to files journaled, undoable,
+recovered after a crash, to the system Trash, one at a time), PIX-4.4 (Delete in the computer's viewer, Undo
+and Redo in the ☰ menu; not yet on the phone, nor for many photos at once), and the parts of PIX-1.1 to 1.4,
 PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs. Everything else here is still to build.
 
 ## Ground rules

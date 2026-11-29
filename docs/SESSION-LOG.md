@@ -340,3 +340,22 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner: on the computer a click on the photo should keep the info panel (only the phone's tap closes
   it); and with Info pressed, the arrow keys moved the focus along the top bar (a toolbar) instead of changing
   photo. Now the viewer takes its movement keys first (capturing), except in a slider, menu or text field.
+
+## 2026-11-29 — Phase 3: import automations, designed; slice 1 (safe file changes) built
+
+**Done**
+- Merged the viewer's follow-ups (PRs #10, #11). The owner: folders matter as settings, not for browsing; chose
+  import automations next. Brainstormed and designed (`docs/superpowers/specs/2026-11-29-phase3-imports-design.md`,
+  approved): one HomePix app on the phone later (part 2); part 1 on the computer in four slices. The owner
+  switched over from the old homepix (its auto import stopped; its rules and what it imported to be carried
+  over in slice 3).
+- Slice 1, safe file changes (branch `phase3/safe-file-changes`, plan
+  `docs/superpowers/plans/2026-11-29-homepix-safe-file-changes.md`, native): `safefs`, `trash` and `fileops`
+  ported from the old homepix and adapted to the new index (index version 2: the journal); `changes.py` (one
+  at a time, the indexer held off); routes for delete, the last change, undo and redo; Delete in the viewer's
+  ☰ menu, the last change with Undo/Redo in the app's ☰ menu. Tests never touch the real Trash (their own
+  `XDG_DATA_HOME`).
+- Found while testing: undo gave a restored photo a new id (links to it broke); now it keeps its own.
+
+**Next step**
+- Final review of the branch; then the owner's check; then PR and squash-merge; then slice 2 (folder settings).

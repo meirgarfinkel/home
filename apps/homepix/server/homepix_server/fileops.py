@@ -108,19 +108,22 @@ def _clear(db, b):
 def _snapshot(db, a) -> dict | None:
     if a is None:
         return None
-    r = db.execute(f"SELECT {COLUMNS} FROM items WHERE library_id = ? AND rel_path = ?", a).fetchone()
-    return dict(zip(ROW, r, strict=True)) if r else None
+    r = db.execute(f"SELECT id, {COLUMNS} FROM items WHERE library_id = ? AND rel_path = ?", a).fetchone()
+    return dict(zip(["id", *ROW], r, strict=True)) if r else None
 
 
 def _put(db, b, snap: dict):
     if b is None or snap is None:
         return
     row = snap | {"rel_path": b[1]}
-    cols = ", ".join(ROW)
+    # put back under its own id when that's free (a restored photo is the same item: links to it still work);
+    # a copy, whose original still has it, gets a new one
+    keep = row.get("id") is not None and db.execute("SELECT 1 FROM items WHERE id = ?", (row["id"],)).fetchone() is None
+    cols = ["id", *ROW] if keep else ROW
     db.execute(
-        f"INSERT INTO items (library_id, {cols}) VALUES (?, {', '.join('?' * len(ROW))}) "
+        f"INSERT INTO items (library_id, {', '.join(cols)}) VALUES (?, {', '.join('?' * len(cols))}) "
         f"ON CONFLICT (library_id, rel_path) DO UPDATE SET {', '.join(f'{c} = excluded.{c}' for c in ROW[1:])}",
-        (b[0], *(row[c] for c in ROW)),
+        (b[0], *(row[c] for c in cols)),
     )
 
 

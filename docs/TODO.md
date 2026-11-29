@@ -4,6 +4,11 @@ Updated 2026-11-28.
 
 ## Now
 
+- Imports, slice 1 (safe file changes): the owner's check (Delete in the viewer, Undo in the ☰ menu); then PR
+  and squash-merge; then slice 2, folder settings.
+- Delete on the phone (the phone's viewer has only its back arrow, by the owner's design: where should Delete
+  go there?), and Delete for many photos at once.
+
 - The viewer's deferred minors (final review, 2026-11-29): a photo that can't be decoded answers 500; double-tap may toggle
   twice on phones (check on the device); a paused video's controls stay while the bar fades; a tap that
   brings back a video's controls also pauses it; Download waits for the item's info; the bar can fade with

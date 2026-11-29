@@ -181,9 +181,10 @@ def test_trash_goes_to_the_desktop_trash_and_restores(home, tmp_path):
 
 def test_trash_then_undo_puts_the_item_back_without_reading_it(home, monkeypatch):
     index, _, lib = home
-    make(home, ["2024/IMG_1.jpg"])
+    make(home, ["2024/IMG_1.jpg", "2024/IMG_2.jpg"])  # (not the newest row: its id isn't simply the next one)
     lib_id = index.libraries()[0].id
     item = index.item_at(lib_id, "2024/IMG_1.jpg")
+    assert item.id < index.item_at(lib_id, "2024/IMG_2.jpg").id
     fo.run(index, "trash", "Deleted IMG_1.jpg", fo.plan_trash([str(lib / "2024/IMG_1.jpg")]))
     assert index.item_at(lib_id, "2024/IMG_1.jpg") is None and not (lib / "2024/IMG_1.jpg").exists()
 
@@ -194,6 +195,7 @@ def test_trash_then_undo_puts_the_item_back_without_reading_it(home, monkeypatch
     fo.undo(index)
     back = index.item_at(lib_id, "2024/IMG_1.jpg")
     assert back is not None and back.fingerprint == item.fingerprint and back.taken == item.taken
+    assert back.id == item.id  # the same item: links to it (/photo/<id>) still work
     assert (lib / "2024/IMG_1.jpg").is_file()
 
 

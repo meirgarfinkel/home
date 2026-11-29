@@ -60,6 +60,9 @@ else:
     small.mkdir(parents=True)
     os.environ.setdefault("HOME_DATA_DIR", str(small))
 
+# its own Trash, in its data folder: a test's Delete never reaches the owner's Trash
+os.environ["XDG_DATA_HOME"] = str(Path(os.environ["HOME_DATA_DIR"]) / "share")
+
 helper = Helper([sys.executable, str(FAKE), "emit:" + NEEDS_LOGIN, "wait"], {}, app_name="homepix")
 ctx = LaunchContext(places=Places("homepix"), helper=helper, secret="e2e-secret", port=PORT, tailnet_host=lambda: None)
 index = Index(ctx.places.data_dir / "index.db")
@@ -74,9 +77,11 @@ if MODE == "small":
     library = Path(os.environ["HOME_DATA_DIR"]) / "Pictures"
     info = make_library(library, 150, seed=21)
     big_rng = random.Random(99)
+    # an hour ahead: newest of all (videos are dated by file time), together, on the first screen; the clock
+    # read once, so they're always a second apart and in order (BIG_0 first)
+    start = dt.datetime.now().replace(microsecond=0) + dt.timedelta(hours=1)
     for i in range(6):  # camera-sized photos, for the viewer's speed
-        # an hour ahead: newest of all (videos are dated by file time), together, on the first screen
-        when = dt.datetime.now().replace(microsecond=0) + dt.timedelta(hours=1, seconds=-i)
+        when = start - dt.timedelta(seconds=i)
         write_photo(library / "Big" / f"BIG_{i}.jpg", when, big_rng, size=(4032, 3024))
         if os.environ.get("E2E_PHOTOLIKE"):  # weigh like a camera's JPEG (fine detail), for speed on a slow link
             _photolike(library / "Big" / f"BIG_{i}.jpg", i)
@@ -92,6 +97,8 @@ if MODE == "small":
                     "months": index.months(),
                     "big": [ids[f"Big/BIG_{i}.jpg"][0] for i in range(6)],
                     "videos": [i for i, k in ids.values() if k == "video"],
+                    "library": str(library),
+                    "trash": str(Path(os.environ["XDG_DATA_HOME"]) / "Trash" / "files"),
                 }
             )
         )
