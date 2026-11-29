@@ -142,3 +142,24 @@ test("no tooltips in the menus", async () => {
   await openMenu("Photo menu");
   expect(document.querySelectorAll("[title]")).toHaveLength(0);
 });
+
+test("a Delete the computer couldn't do says why, and stays on the photo", async () => {
+  serve();
+  const answered = vi.mocked(fetch);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((u: RequestInfo | URL, init?: RequestInit) =>
+      String(u) === "/api/item/8/delete"
+        ? Promise.resolve(
+            Response.json({ detail: "Couldn't delete IMG_8.jpg: There's no Trash on that drive" }, { status: 409 }),
+          )
+        : answered(u, init),
+    ),
+  );
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  await screen.findByRole("dialog", { name: "Photo" });
+  await userEvent.click(within(await openMenu("Photo menu")).getByRole("menuitem", { name: "Delete" }));
+  expect(await screen.findByText("Couldn't delete IMG_8.jpg: There's no Trash on that drive")).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/photo/8");
+});

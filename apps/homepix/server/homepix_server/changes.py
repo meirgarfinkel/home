@@ -7,6 +7,7 @@ way. Undo and redo go through the same queue.
 A change's plan is made when its turn comes, so it sees the files as they are then.
 """
 
+import json
 import logging
 import queue
 import threading
@@ -74,6 +75,13 @@ class Changes:
         job = self._jobs.get(ticket)
         return bool(job) and job["state"] == "done"
 
+    def failure(self, ticket: int) -> str | None:
+        """Why a finished change did nothing at all (every file skipped), or None."""
+        result = (self._jobs.get(ticket) or {}).get("result")
+        if result is None or result.finished or not result.skipped:
+            return None
+        return result.skipped[0][1]
+
     # --- what's going on -------------------------------------------------------------------------------
 
     def busy(self) -> bool:
@@ -88,12 +96,23 @@ class Changes:
             if job and job["state"] in ("waiting", "running"):
                 return {"summary": job["summary"], "state": job["state"], "canUndo": False, "canRedo": False}
         with self.index.lock:
-            r = self.index.db.execute("SELECT summary, state FROM ops ORDER BY id DESC LIMIT 1").fetchone()
-        if r is None:
-            return None
+            r = self.index.db.execute("SELECT id, summary, state FROM ops ORDER BY id DESC LIMIT 1").fetchone()
+            if r is None:
+                return None
+            did = self.index.db.execute(
+                "SELECT COUNT(*) FROM op_steps WHERE op_id = ? AND done = 2", (r[0],)
+            ).fetchone()[0]
+            why = self.index.db.execute(
+                "SELECT after FROM op_steps WHERE op_id = ? AND done = 3 ORDER BY seq LIMIT 1", (r[0],)
+            ).fetchone()
+        summary = r[1]
+        if not did and why:  # nothing was done: say so, and why ("Deleted x.jpg" → "Couldn't delete x.jpg: …")
+            reason = json.loads(why[0] or "{}").get("why", "")
+            verb, _, rest = summary.partition(" ")
+            summary = f"Couldn't {verb[:-1].lower() if verb.endswith('d') else verb.lower()} {rest}: {reason}"
         return {
-            "summary": r[0],
-            "state": r[1],
+            "summary": summary,
+            "state": r[2],
             "canUndo": fileops.can_undo(self.index) is not None,
             "canRedo": fileops.can_redo(self.index) is not None,
         }
@@ -109,7 +128,7 @@ class Changes:
             with self.held:
                 job["state"] = "running"
                 try:
-                    job["work"]()
+                    job["result"] = job["work"]()
                 except Exception:  # never stop doing changes for good
                     log.exception("a change to files failed")
                 finally:

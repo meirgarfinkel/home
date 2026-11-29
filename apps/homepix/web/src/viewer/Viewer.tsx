@@ -208,6 +208,10 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose, onChanged }: Pr
   const touch = useTouch();
   const idle = useIdle(2000);
   const [infoOpen, setInfoOpen] = useState(false);
+  // why a change asked for here didn't happen ("Couldn't delete …"), until it moves on
+  const [problem, setProblem] = useState<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cleared on moving to another item
+  useEffect(() => setProblem(null), [at.id]);
   // The viewer takes the focus (so keys never reach the timeline under it) and gives it back on closing.
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -279,8 +283,9 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose, onChanged }: Pr
           const to = items.next ?? items.prev;
           try {
             await deleteItem(at.id);
-          } catch {
-            return; // (unplugged, say: it stays, and the photo's note says why)
+          } catch (e) {
+            setProblem(e instanceof Error ? e.message : "The photo couldn't be deleted.");
+            return; // it stays, and says why
           }
           if (to) onGo(to);
           else onClose();
@@ -288,6 +293,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose, onChanged }: Pr
           onChanged?.();
         }}
       />
+      {problem && <p className="hp-viewer__note">{problem}</p>}
       <ViewerKeys places={() => neighbours(timeline, here.current)} onGo={onGo} onClose={onClose} />
     </div>
   );

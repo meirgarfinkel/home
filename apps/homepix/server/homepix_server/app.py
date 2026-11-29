@@ -62,9 +62,7 @@ def create_app(
         try:
             yield
         finally:
-            changes.stop()  # waits for the change under way
-            if run_indexer:
-                indexer.stop()
+            shut_down(indexer if run_indexer else None, changes)
 
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     _who_and_phone(api, ctx)
@@ -75,6 +73,16 @@ def create_app(
     _changes(api, index, changes)
     _page(api, web_dir)
     return Gatekeeper(api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)
+
+
+def shut_down(indexer: Indexer | None, changes: Changes) -> None:
+    """Stopping: the indexer is told first (it lets go of the library at once, even mid-way through a first
+    index), so a queued change can run; then the change under way is waited for; then the indexer."""
+    if indexer:
+        indexer.request_stop()
+    changes.stop()
+    if indexer:
+        indexer.stop()
 
 
 def _who_and_phone(api: FastAPI, ctx: LaunchContext) -> None:
@@ -212,6 +220,8 @@ def _changes(api: FastAPI, index: Index, changes: Changes) -> None:
         plan = lambda: fileops.plan_trash(fileops.with_companions(index, [path]))  # noqa: E731
         ticket = changes.submit("trash", f"Deleted {path.name}", plan)
         changes.wait(ticket, WAIT)
+        if why := changes.failure(ticket):
+            raise HTTPException(409, f"Couldn't delete {path.name}: {why}")
         return {"ok": True, "done": changes.done(ticket)}
 
     @api.get("/api/changes/last")

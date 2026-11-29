@@ -587,9 +587,16 @@ def recover(index: Index) -> list[str]:
     for op_id in ops:
         with index.lock:
             op = _op(index.db, op_id)
-        fixed, started = 0, _second_phase_started(index, places, op_id)
-        with index.lock:
             rows = _steps(index.db, "op_id = ? AND done IN (?, ?) ORDER BY seq", (op_id, PLANNED, UNDER_WAY))
+        away = [r for r in rows if _absent(r)]
+        if away:  # its drive isn't there (HomePix starts before it's mounted): left to finish when it is
+            notes.append(f"{op['summary']}: waiting for {os.path.dirname(away[0]['src'])} to be there")
+            continue
+        try:
+            fixed, started = 0, _second_phase_started(index, places, op_id)
+        except Exception as e:  # one damaged change never stops the server from starting
+            notes.append(f"{op['summary']}: couldn't be recovered: {e}")
+            continue
         for r in rows:
             try:
                 with index.tx() as db:
@@ -601,6 +608,12 @@ def recover(index: Index) -> list[str]:
             db.execute("UPDATE ops SET state = 'interrupted', finished = ? WHERE id = ?", (_now(), op_id))
         notes.append(f"{op['summary']}: interrupted; {fixed} file(s) finished on recovery")
     return notes
+
+
+def _absent(r) -> bool:
+    """The step's file is somewhere that isn't there now (an unplugged drive): its folder is missing."""
+    src_folder = os.path.dirname(r["src"] or "")
+    return bool(src_folder) and not os.path.isdir(src_folder)
 
 
 def _recover_step(db, places, op_id, r, started: bool) -> int:

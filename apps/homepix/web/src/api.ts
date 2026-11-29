@@ -79,7 +79,14 @@ export const getItem = (id: number) => get<ItemInfo>(`/api/item/${id}`);
 
 async function post(path: string): Promise<void> {
   const response = await fetch(path, { method: "POST" });
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  if (!response.ok) {
+    // the server's own words when it says why ("Couldn't delete IMG_1.jpg: …"), shown as they are
+    const detail = await response
+      .json()
+      .then((b: { detail?: unknown }) => (typeof b?.detail === "string" ? b.detail : ""))
+      .catch(() => "");
+    throw new Error(detail || `${path}: ${response.status}`);
+  }
 }
 
 export const openItem = (id: number) => post(`/api/item/${id}/open`);
