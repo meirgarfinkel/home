@@ -45,3 +45,37 @@ def test_the_fingerprint_is_stable_and_follows_the_content(tmp_path):
     assert quick_hash(p, p.stat().st_size) == first
     write_photo(p, None, random.Random(6))
     assert quick_hash(p, p.stat().st_size) != first
+
+
+def test_a_camera_jpeg_for_the_screen_decodes_at_half_size(tmp_path):
+    # 4,032 px halves to 2,016: just under the screen image's 2,048, so it decodes at a quarter of the pixels
+    from PIL import Image
+
+    path = tmp_path / "IMG.jpg"
+    write_photo(path, dt.datetime(2024, 5, 1), random.Random(1), size=(4032, 3024))
+    opened = []
+    real_open = Image.open
+
+    def spy(p, *a, **k):
+        img = real_open(p, *a, **k)
+        opened.append(img)
+        return img
+
+    Image.open = spy
+    try:
+        out = load_photo(path, 2048)
+    finally:
+        Image.open = real_open
+    assert out.size == (2016, 1512)
+    assert opened[0].size == (2016, 1512)  # the decoder itself worked at half size
+
+
+def test_the_screen_image_is_quick_to_encode(tmp_path, monkeypatch):
+    from homepix_server import views
+
+    saved = {}
+    monkeypatch.setattr(views, "_atomic_save", lambda img, target, fmt, **kw: saved.update(kw) or target)
+    path = tmp_path / "IMG.jpg"
+    write_photo(path, dt.datetime(2024, 5, 1), random.Random(1), size=(800, 600))
+    views.screen(path, "ab" * 20, tmp_path / "views")
+    assert saved["method"] == 0  # WebP's fastest: ~50 ms instead of ~250 ms, about 5% bigger

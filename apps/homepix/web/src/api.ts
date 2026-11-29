@@ -55,3 +55,31 @@ export async function pickFolder(): Promise<PickResult> {
   if (!response.ok) throw new Error(`pick: ${response.status}`);
   return (await response.json()) as PickResult;
 }
+
+export type ItemInfo = {
+  id: number;
+  kind: "photo" | "video" | "live";
+  taken: string | null;
+  dateSource: string;
+  size: string;
+  dimensions?: [number, number]; // the photo's pixels, read from the file
+  shape?: [number, number]; // its proportions only (from the index), when the file can't be read
+  camera?: string;
+  lens?: string;
+  exposure?: string;
+  gps?: [number, number];
+  duration?: number;
+  library: string;
+  path: string;
+  offline: boolean;
+};
+
+export const getItem = (id: number) => get<ItemInfo>(`/api/item/${id}`);
+
+async function post(path: string): Promise<void> {
+  const response = await fetch(path, { method: "POST" });
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+}
+
+export const openItem = (id: number) => post(`/api/item/${id}/open`);
+export const showItem = (id: number) => post(`/api/item/${id}/show`);

@@ -279,5 +279,33 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   render in every scroll event (`useFlushSync: false`).
 - Viewer brainstormed and designed (`docs/superpowers/specs/2026-11-29-phase3-viewer-design.md`), approved.
 
+- Merged the scroll-lag fix (PR #8).
+
+## 2026-11-29 — Phase 3, second slice: the viewer
+
+**Done** (branch `phase3/viewer`; plan `docs/superpowers/plans/2026-11-29-homepix-viewer.md`, native)
+- Server: item info (`info.py`, with a resolver that never leaves the library or follows a link); screen
+  images (2,048 px WebP) and full photos (JPEG for HEIC/DNG) made on first ask and kept by fingerprint;
+  videos as they are with byte ranges; download; open and show on the computer (owner only).
+- Page: `/photo/<id>` over the timeline; previous/next across months with the neighbours loaded ahead; zoom
+  and pan (`zoom.ts`, `@use-gesture/react`); the computer's fading bar and info panel; the phone's back
+  arrow and info sheet; videos with our own controls (Space/Enter, J/L, M).
+- Found by the browser tests: keys pressed faster than the viewer redraws (a held arrow key) moved from a
+  stale photo; fixed. Speed: opening a camera-sized photo ~85 ms, the next ~30 ms (targets 300 and 100).
+- Playback itself can't be tested in Playwright's Chromium (no H.264): the browser test covers the "can't
+  play" message; the page tests cover the controls and keys.
+
+- Final review (opus): 7 important findings fixed with tests (pinch ending in a swipe, trackpad double zoom,
+  focus left on the tile, column keys under the viewer, video scrub swiping, unplugged items silent, the
+  thumbnail's size shown as the photo's); 11 minors deferred to TODO.
+- The owner's checks: photos opened blurry then sharpened (now black until the sharp image, as the old
+  homepix); a drag after zoom didn't pan (the browser's own image drag); Space was lost when the video's
+  controls had faded (a listener re-added mid-key; also I and +); ~3 s to open on the phone (phones preloaded
+  the neighbours' full originals; the screen image now takes ~145 ms to make, not ~450); zooming flashed
+  white (the full photo now decodes out of sight). A temporary timing log on the phone then showed opens of
+  0.12–0.47 s and moves of 0.06–0.16 s ("felt very fast"); removed.
+- The owner asked for Google Photos' slide on the phone: built (the neighbour beside it, past a quarter or a
+  flick moves on), with the neighbours' info loaded ahead.
+
 **Next step**
-- Merge the scroll-lag fix; write the viewer's build plan.
+- Merge the viewer (PR); then brainstorm the next slice of phase 3 (folders, people, or the downloads).

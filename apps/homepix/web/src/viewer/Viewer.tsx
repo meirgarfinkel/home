@@ -1,0 +1,365 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The viewer (PIX-2.8): one item over the timeline, on black. A photo shows once its sharp image has loaded
+// (never a blurry stand-in); the neighbours' images and info are loaded ahead so moving is instant. A sideways
+// drag slides the photo with its neighbour beside it, as Google Photos on a phone; the keys move at once.
+
+import { useGesture } from "@use-gesture/react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { getItem, type ItemInfo, openItem, showItem } from "../api.ts";
+import type { useTimeline } from "../timeline/useTimeline.ts";
+import { useTouch } from "../useTouch.ts";
+import { type Slide, Stage } from "./Stage.tsx";
+import { useIdle } from "./useIdle.ts";
+import { type Current, type Neighbours, neighbours, type Place, useItems } from "./useItems.ts";
+import { VideoPlayer } from "./VideoPlayer.tsx";
+import { ViewerChrome } from "./ViewerChrome.tsx";
+import { dragOutcome, preloadsFull, slideOutcome } from "./zoom.ts";
+import "./viewer.css";
+
+type Timeline = ReturnType<typeof useTimeline>;
+
+export const screenSrc = (c: { id: number; fingerprint: string }) => `/media/${c.id}/screen/${c.fingerprint}`;
+
+type KeyProps = {
+  /** Where to go from here, worked out when the key is pressed (never from a stale draw). */
+  places: () => Neighbours;
+  onGo: (place: Place) => void;
+  onClose: () => void;
+};
+
+/** The viewer's keys for moving and closing (zoom, info and video keys live with those parts). */
+export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
+  const latest = useRef({ places, onGo, onClose });
+  latest.current = { places, onGo, onClose };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const { places, onGo, onClose } = latest.current;
+      const to = (pick: (n: Neighbours) => Place | null) => {
+        e.preventDefault();
+        const p = pick(places());
+        if (p) onGo(p);
+      };
+      switch (e.key) {
+        case "ArrowRight":
+        case "PageDown":
+          return to((n) => n.next);
+        case "ArrowLeft":
+        case "PageUp":
+          return to((n) => n.prev);
+        case " ":
+          if (places().current?.kind !== "v") to((n) => n.next); // on a video, Space plays and pauses
+          return;
+        case "Home":
+          return to((n) => n.first);
+        case "End":
+          return to((n) => n.last);
+        case "Enter":
+          if (places().current?.kind !== "v") e.preventDefault(); // never presses something under the viewer
+          return;
+        case "Escape":
+          e.preventDefault();
+          onClose();
+          return;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return null;
+}
+
+const SCREEN = 2048; // the screen image's longest side
+
+const fullSrc = (it: { id: number; fingerprint: string }) => `/media/${it.id}/full/${it.fingerprint}`;
+
+/** Item info, asked for once per item while the viewer is open (the neighbours' ahead of time). */
+type InfoCache = Map<number, Promise<ItemInfo>>;
+const known = new WeakMap<InfoCache, Map<number, ItemInfo>>();
+
+function askInfo(cache: InfoCache, id: number): Promise<ItemInfo> {
+  let p = cache.get(id);
+  if (!p) {
+    p = getItem(id);
+    cache.set(id, p);
+    p.then(
+      (i) => {
+        const m = known.get(cache) ?? new Map<number, ItemInfo>();
+        known.set(cache, m);
+        m.set(id, i);
+      },
+      () => cache.delete(id), // asked again next time
+    );
+  }
+  return p;
+}
+
+/** The item's image is asked for at once (not after its info), and the neighbours' images and info ahead. */
+function usePreload(
+  items: { current: Place | null; prev: Place | null; next: Place | null },
+  timeline: Timeline,
+  cache: InfoCache,
+) {
+  useEffect(() => {
+    for (const p of [items.next, items.prev]) if (p) askInfo(cache, p.id).catch(() => {});
+    const full = preloadsFull({ w: window.innerWidth, h: window.innerHeight }, window.devicePixelRatio || 1, SCREEN);
+    for (const p of [items.current, items.next, items.prev]) {
+      if (!p) continue;
+      const list = timeline.items(p.month);
+      const i = list?.ids.indexOf(p.id) ?? -1;
+      if (!list || i < 0) continue;
+      const it = { id: p.id, fingerprint: list.fingerprints[i]! };
+      // On a screen bigger than the screen image, the stage shows the full photo: load that ahead instead.
+      new Image().src = full && list.kinds[i] !== "v" ? fullSrc(it) : screenSrc(it);
+    }
+  }, [items.current, items.next, items.prev, timeline, cache]);
+}
+
+type Props = {
+  owner: boolean;
+  timeline: Timeline;
+  at: Place;
+  onGo: (place: Place) => void;
+  onClose: () => void;
+};
+
+/** What's known about the item now (its own pixel size, date, camera…): at once if it was loaded ahead. */
+function useItemInfo(id: number, cache: InfoCache): ItemInfo | null {
+  const ready = known.get(cache)?.get(id) ?? null;
+  const [info, setInfo] = useState<ItemInfo | null>(ready);
+  useEffect(() => {
+    let live = true;
+    if (!known.get(cache)?.has(id)) setInfo(null);
+    askInfo(cache, id)
+      .then((i) => live && setInfo(i))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [id, cache]);
+  return info?.id === id ? info : ready;
+}
+
+const GAP = 16; // px of black between photos as they slide
+const SLIDE_MS = 220;
+
+/** The strip that holds the photo and its neighbours: follows a sideways drag, then slides on or back. */
+function useSlide(onGo: (p: Place) => void, items: { prev: Place | null; next: Place | null }, at: Place) {
+  const strip = useRef<HTMLDivElement>(null);
+  const latest = useRef({ onGo, items });
+  latest.current = { onGo, items };
+  const moving = useRef(false);
+  const put = (x: number, ms = 0) => {
+    const el = strip.current;
+    if (!el) return;
+    el.style.transition = ms ? `transform ${ms}ms ease-out` : "none";
+    el.style.transform = x ? `translateX(${x}px)` : "";
+  };
+  // once the next photo is the current one, the strip is back in the middle (before it's drawn)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on every move to another item
+  useLayoutEffect(() => {
+    moving.current = false;
+    put(0);
+  }, [at.id]);
+  const slide: Slide = (mx, done, vx) => {
+    if (moving.current) return;
+    const { items, onGo } = latest.current;
+    const width = strip.current?.clientWidth || window.innerWidth;
+    const edge = (mx < 0 && !items.next) || (mx > 0 && !items.prev);
+    if (!done) {
+      put(edge ? mx / 4 : mx); // at the first or last photo it gives a little, no more
+      return;
+    }
+    const way = slideOutcome(mx, vx, width);
+    const to = way === "next" ? items.next : way === "prev" ? items.prev : null;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!to) return put(0, still ? 0 : SLIDE_MS);
+    if (still) return onGo(to);
+    moving.current = true;
+    put(way === "next" ? -(width + GAP) : width + GAP, SLIDE_MS);
+    setTimeout(() => onGo(to), SLIDE_MS);
+  };
+  return { strip, slide };
+}
+
+export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
+  const items = useItems(timeline, at);
+  // Where the viewer is, updated the moment it moves (before it redraws), so keys pressed quickly in a row
+  // (or a held arrow key) each move from the right place.
+  const here = useRef(at);
+  here.current = at;
+  const onGo = (p: Place) => {
+    here.current = p;
+    go(p);
+  };
+  const [cache] = useState<InfoCache>(() => new Map());
+  usePreload(items, timeline, cache);
+  const info = useItemInfo(at.id, cache);
+  const { strip, slide } = useSlide(onGo, items, at);
+  const full = preloadsFull({ w: window.innerWidth, h: window.innerHeight }, window.devicePixelRatio || 1, SCREEN);
+  const touch = useTouch();
+  const idle = useIdle(2000);
+  const [infoOpen, setInfoOpen] = useState(false);
+  // The viewer takes the focus (so keys never reach the timeline under it) and gives it back on closing.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    root.current?.focus();
+    return () => before?.focus?.();
+  }, []);
+  const c = items.current;
+  const mine = info?.id === c?.id ? info : null;
+  const onSwipe = (dir: "next" | "prev" | "up" | "down") => {
+    if (dir === "next" && items.next) onGo(items.next);
+    else if (dir === "prev" && items.prev) onGo(items.prev);
+    else if (dir === "up") setInfoOpen(true);
+    else if (dir === "down") {
+      if (infoOpen) setInfoOpen(false);
+      else onClose();
+    }
+  };
+  return (
+    <div
+      ref={root}
+      tabIndex={-1}
+      className={infoOpen && !touch ? "hp-viewer has-info" : "hp-viewer"}
+      role="dialog"
+      aria-label="Photo"
+    >
+      <div className="hp-strip" ref={strip}>
+        <Side place={items.prev} timeline={timeline} full={full} which="prev" />
+        {c && c.kind === "v" ? (
+          <Swipeable key={c.id} onSwipe={onSwipe} onSlide={slide}>
+            <VideoPlayer
+              src={`/media/${c.id}/video`}
+              poster={screenSrc(c)}
+              owner={owner}
+              idle={idle}
+              offline={mine?.offline}
+              onOpenElsewhere={() => openItem(at.id).catch(() => {})}
+            />
+          </Swipeable>
+        ) : (
+          c && <Picture key={c.id} current={c} info={mine} onSwipe={onSwipe} onSlide={slide} />
+        )}
+        <Side place={items.next} timeline={timeline} full={full} which="next" />
+      </div>
+      <ViewerChrome
+        touch={touch}
+        idle={idle}
+        infoOpen={infoOpen}
+        owner={owner}
+        info={info}
+        onBack={onClose}
+        onToggleInfo={() => setInfoOpen((o) => !o)}
+        onOpenElsewhere={() => openItem(at.id).catch(() => {})}
+        onShowInFolder={() => showItem(at.id).catch(() => {})}
+      />
+      <ViewerKeys places={() => neighbours(timeline, here.current)} onGo={onGo} onClose={onClose} />
+    </div>
+  );
+}
+
+type PictureProps = {
+  current: Current;
+  info: ItemInfo | null;
+  onSwipe: (dir: "next" | "prev" | "up" | "down") => void;
+  onSlide: Slide;
+};
+
+/** A neighbour beside the photo, off screen until a slide brings it in: as the stage will show it, fitted. */
+function Side({
+  place,
+  timeline,
+  full,
+  which,
+}: {
+  place: Place | null;
+  timeline: Timeline;
+  full: boolean;
+  which: "prev" | "next";
+}) {
+  const list = place ? timeline.items(place.month) : undefined;
+  const i = place && list ? list.ids.indexOf(place.id) : -1;
+  if (!place || !list || i < 0) return null;
+  const it = { id: place.id, fingerprint: list.fingerprints[i]! };
+  return (
+    <div className={`hp-strip__side is-${which}`} aria-hidden="true">
+      <img src={full && list.kinds[i] !== "v" ? fullSrc(it) : screenSrc(it)} alt="" draggable={false} />
+    </div>
+  );
+}
+
+/** The photo's pixels: from the file, or (unplugged, unreadable) its shape at the screen image's size. */
+function pixels(info: ItemInfo | null): { w: number; h: number } | null {
+  if (info?.dimensions) return { w: info.dimensions[0], h: info.dimensions[1] };
+  if (!info?.shape) return null;
+  const [w, h] = info.shape;
+  const k = SCREEN / Math.max(w, h);
+  return { w: Math.round(w * k), h: Math.round(h * k) };
+}
+
+function Picture({ current, info, onSwipe, onSlide }: PictureProps) {
+  const [broken, setBroken] = useState(false);
+  const size = pixels(info);
+  const video = current.kind === "v";
+  const note = info?.offline
+    ? `This ${video ? "video" : "photo"}'s drive is unplugged.`
+    : broken
+      ? "This photo can't be shown."
+      : null;
+  return (
+    <>
+      {size ? (
+        <Stage
+          size={size}
+          screen={screenSrc(current)}
+          full={video || info?.offline ? undefined : fullSrc(current)}
+          alt={video ? "Video" : "Photo"}
+          onSwipe={onSwipe}
+          onSlide={onSlide}
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        <Swipeable onSwipe={onSwipe} onSlide={onSlide}>
+          <div className="hp-viewer__waiting" />
+        </Swipeable>
+      )}
+      {note && <p className="hp-viewer__note">{note}</p>}
+    </>
+  );
+}
+
+/** Swipes over a video (it doesn't zoom): sideways slides, up shows the info, down closes. */
+function Swipeable({
+  onSwipe,
+  onSlide,
+  children,
+}: {
+  onSwipe: (dir: "next" | "prev" | "up" | "down") => void;
+  onSlide: Slide;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const axis = useRef<"x" | "y" | null>(null);
+  useGesture(
+    {
+      onDrag: ({ movement: [mx, my], velocity: [vx], direction: [wx], first, last, tap, event }) => {
+        if (first) axis.current = null;
+        if (tap) return;
+        if ((event.target as Element | null)?.closest?.(".hp-video__controls")) return; // a scrub, not a swipe
+        if (!axis.current && Math.hypot(mx, my) > 8) axis.current = Math.abs(mx) > Math.abs(my) ? "x" : "y";
+        if (axis.current === "x") return onSlide(mx, !!last, vx * wx);
+        if (!last) return;
+        const outcome = dragOutcome([mx, my], 1);
+        if (outcome && outcome !== "pan") onSwipe(outcome);
+      },
+    },
+    { target: ref, drag: { filterTaps: true, pointer: { touch: true } } },
+  );
+  return (
+    <div ref={ref} className="hp-swipeable">
+      {children}
+    </div>
+  );
+}

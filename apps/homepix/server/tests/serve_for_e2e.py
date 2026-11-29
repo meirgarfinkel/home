@@ -52,15 +52,32 @@ index = Index(ctx.places.data_dir / "index.db")
 indexer = Indexer(index, ctx.places.data_dir / "thumbs")
 
 if MODE == "small":
-    from synthetic import make_library
+    import datetime as dt
+    import random
+
+    from synthetic import make_library, write_photo
 
     library = Path(os.environ["HOME_DATA_DIR"]) / "Pictures"
     info = make_library(library, 150, seed=21)
+    big_rng = random.Random(99)
+    for i in range(6):  # camera-sized photos, for the viewer's speed
+        # an hour ahead: newest of all (videos are dated by file time), together, on the first screen
+        when = dt.datetime.now().replace(microsecond=0) + dt.timedelta(hours=1, seconds=-i)
+        write_photo(library / "Big" / f"BIG_{i}.jpg", when, big_rng, size=(4032, 3024))
     indexer.add_folder(library)
     indexer.run_pass()
+    ids = {index.item(i).rel_path: (i, index.item(i).kind) for m, _ in index.months() for i in index.month_items(m).ids}
     if out := os.environ.get("E2E_INFO"):
         Path(out).write_text(
-            json.dumps({"items": info.items, "hidden": [p.name for p in info.hidden], "months": index.months()})
+            json.dumps(
+                {
+                    "items": info.items + 6,
+                    "hidden": [p.name for p in info.hidden],
+                    "months": index.months(),
+                    "big": [ids[f"Big/BIG_{i}.jpg"][0] for i in range(6)],
+                    "videos": [i for i, k in ids.values() if k == "video"],
+                }
+            )
         )
 
 app = create_app(ctx, WEB_DIR, index=index, indexer=indexer, thumbs_dir=indexer.thumbs_dir, run_indexer=True)

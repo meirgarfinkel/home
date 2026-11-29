@@ -26,7 +26,13 @@ WORK_SIZE = 1024  # photos are decoded at most this big (faster, less memory)
 
 def load_photo(path: Path, max_side: int = WORK_SIZE) -> Image.Image:
     img = Image.open(path)
-    img.draft("RGB", (max_side, max_side))  # JPEGs decode straight to a smaller size: much faster
+    # JPEGs decode straight to a smaller size: much faster. A little under max_side is allowed, so a camera's
+    # 4,032 px halves to 2,016 for a 2,048 screen image (a quarter of the pixels) instead of decoding it whole.
+    # (The draft box follows the photo's shape: Pillow halves only while both sides still fill it.)
+    w, h = img.size
+    k = max_side * 0.95 / max(w, h, 1)
+    if k < 1:
+        img.draft("RGB", (max(1, int(w * k)), max(1, int(h * k))))
     img = ImageOps.exif_transpose(img)
     img = img.convert("RGB")
     if max(img.size) > max_side:

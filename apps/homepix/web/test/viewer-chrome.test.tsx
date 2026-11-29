@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { act, render, renderHook, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
+import type { ItemInfo } from "../src/api.ts";
+import { useIdle } from "../src/viewer/useIdle.ts";
+import { ViewerChrome } from "../src/viewer/ViewerChrome.tsx";
+
+const info: ItemInfo = {
+  id: 8,
+  kind: "photo",
+  taken: "2026-03-04 14:05:00",
+  dateSource: "written in the photo (EXIF)",
+  size: "3.2 MB",
+  dimensions: [4032, 3024],
+  camera: "Pixel 7",
+  gps: [31.778, 35.2354],
+  library: "Pictures",
+  path: "2026/IMG_1204.jpg",
+  offline: false,
+};
+
+function setup(props: Partial<Parameters<typeof ViewerChrome>[0]> = {}) {
+  const calls = { back: vi.fn(), info: vi.fn(), open: vi.fn(), show: vi.fn() };
+  const view = render(
+    <ViewerChrome
+      touch={false}
+      idle={false}
+      infoOpen={false}
+      owner
+      info={info}
+      onBack={calls.back}
+      onToggleInfo={calls.info}
+      onOpenElsewhere={calls.open}
+      onShowInFolder={calls.show}
+      {...props}
+    />,
+  );
+  return { ...calls, view };
+}
+
+test("on the computer the bar has exactly Back, Info and the menu", () => {
+  setup();
+  const bar = screen.getByRole("toolbar", { name: "Photo" });
+  expect(
+    within(bar)
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label")),
+  ).toEqual(["Back", "Info", "Menu"]);
+});
+
+test("the bar hides when idle, but stays while Info is open", () => {
+  const { view } = setup({ idle: true });
+  expect(screen.getByRole("toolbar", { name: "Photo" }).closest(".hp-viewer-bar")).toHaveClass("is-hidden");
+  view.rerender(
+    <ViewerChrome
+      touch={false}
+      idle
+      infoOpen
+      owner
+      info={info}
+      onBack={() => {}}
+      onToggleInfo={() => {}}
+      onOpenElsewhere={() => {}}
+      onShowInFolder={() => {}}
+    />,
+  );
+  expect(screen.getByRole("toolbar", { name: "Photo" }).closest(".hp-viewer-bar")).not.toHaveClass("is-hidden");
+});
+
+test("the info panel shows what's known, under the bar", () => {
+  setup({ infoOpen: true });
+  const panel = screen.getByRole("complementary", { name: "Info" });
+  for (const text of [
+    "4 March 2026 · 14:05",
+    "written in the photo (EXIF)",
+    "Pixel 7",
+    "4,032 × 3,024 · 3.2 MB",
+    "31.778, 35.2354",
+    "Pictures · 2026/IMG_1204.jpg",
+  ])
+    expect(within(panel).getByText(text)).toBeInTheDocument();
+  expect(screen.getByRole("toolbar", { name: "Photo" })).toBeInTheDocument();
+});
+
+test("Info and I toggle the panel; Back goes back", async () => {
+  const calls = setup();
+  await userEvent.click(screen.getByRole("button", { name: "Info" }));
+  await userEvent.keyboard("i");
+  expect(calls.info).toHaveBeenCalledTimes(2);
+  await userEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(calls.back).toHaveBeenCalled();
+});
+
+test("the menu: Open in another app and Show in folder for the owner, Download for everyone", async () => {
+  setup();
+  await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+  expect(screen.getByRole("menuitem", { name: "Open in another app" })).toBeInTheDocument();
+  expect(screen.getByRole("menuitem", { name: "Show in folder" })).toBeInTheDocument();
+  expect(screen.getByRole("menuitem", { name: "Download" })).toBeInTheDocument();
+});
+
+test("a visitor's menu has only Download", async () => {
+  setup({ owner: false });
+  await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+  expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Download"]);
+});
+
+test("on the phone there's only a back arrow, and the sheet when opened", () => {
+  const { view } = setup({ touch: true });
+  expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Back"]);
+  expect(screen.queryByRole("toolbar")).toBeNull();
+  view.rerender(
+    <ViewerChrome
+      touch
+      idle={false}
+      infoOpen
+      owner
+      info={info}
+      onBack={() => {}}
+      onToggleInfo={() => {}}
+      onOpenElsewhere={() => {}}
+      onShowInFolder={() => {}}
+    />,
+  );
+  expect(screen.getByRole("complementary", { name: "Info" })).toHaveClass("hp-sheet");
+});
+
+test("no tooltips", () => {
+  setup({ infoOpen: true });
+  expect(document.querySelector("[title]")).toBeNull();
+});
+
+test("idle after two seconds without the mouse moving, and back on a move", () => {
+  vi.useFakeTimers();
+  const { result } = renderHook(() => useIdle(2000));
+  expect(result.current).toBe(false);
+  act(() => vi.advanceTimersByTime(2100));
+  expect(result.current).toBe(true);
+  act(() => {
+    window.dispatchEvent(new MouseEvent("pointermove"));
+  });
+  expect(result.current).toBe(false);
+  vi.useRealTimers();
+});

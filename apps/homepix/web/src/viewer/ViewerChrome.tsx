@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What's around the photo (the owner's design). On the computer: a small rounded bar at the top right with
+// Back, Info and ☰; it fades when the mouse is still, and Info opens a panel on the right beneath it (the bar
+// stays as it is). On a phone: only a white back arrow; the info comes up from the bottom on a swipe up.
+import { Bar, Menu, Pebble } from "@home/design";
+import { ArrowLeft, Info, Menu as MenuIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
+import type { ItemInfo } from "../api.ts";
+import { length } from "../timeline/format.ts";
+
+type Props = {
+  touch: boolean;
+  idle: boolean;
+  infoOpen: boolean;
+  owner: boolean;
+  info: ItemInfo | null;
+  onBack: () => void;
+  onToggleInfo: () => void;
+  onOpenElsewhere: () => void;
+  onShowInFolder: () => void;
+};
+
+export function ViewerChrome(props: Props) {
+  const { touch, idle, infoOpen, info, onBack, onToggleInfo } = props;
+  // Listened to once (see VideoPlayer): a listener swapped on every redraw misses the key that wakes the bar.
+  const toggleInfo = useRef(onToggleInfo);
+  toggleInfo.current = onToggleInfo;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "i" || e.key === "I")) toggleInfo.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  if (touch) {
+    return (
+      <>
+        <button type="button" className="hp-viewer-back" aria-label="Back" onClick={onBack}>
+          <ArrowLeft />
+        </button>
+        {infoOpen && info && (
+          <aside className="hp-sheet" aria-label="Info">
+            <InfoList info={info} />
+          </aside>
+        )}
+      </>
+    );
+  }
+  return (
+    <>
+      {infoOpen && info && (
+        <aside className="hp-info" aria-label="Info">
+          <InfoList info={info} />
+        </aside>
+      )}
+      <div className={idle && !infoOpen ? "hp-viewer-bar is-hidden" : "hp-viewer-bar"}>
+        <Bar label="Photo">
+          <Pebble label="Back" icon={<ArrowLeft />} onPress={onBack} />
+          <Pebble label="Info" icon={<Info />} onPress={onToggleInfo} />
+          <ViewerMenu {...props} />
+        </Bar>
+      </div>
+    </>
+  );
+}
+
+function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder }: Props) {
+  const items = [
+    ...(owner
+      ? [
+          { id: "open", label: "Open in another app" },
+          { id: "show", label: "Show in folder" },
+        ]
+      : []),
+    { id: "download", label: "Download" },
+  ];
+  return (
+    <Menu
+      label="Photo menu"
+      trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
+      items={items}
+      onAction={(id) => {
+        if (id === "open") onOpenElsewhere();
+        else if (id === "show") onShowInFolder();
+        else if (id === "download" && info) {
+          const a = document.createElement("a");
+          a.href = `/media/${info.id}/download`;
+          a.download = "";
+          a.click();
+        }
+      }}
+    />
+  );
+}
+
+function when(taken: string | null): string {
+  if (!taken) return "No date";
+  const d = new Date(taken.replace(" ", "T"));
+  const day = d.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const time = d.toLocaleString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return `${day} · ${time}`;
+}
+
+/** Each fact as a line of visible text with its meaning below (PIX-2.9; no hover tips). */
+function InfoList({ info }: { info: ItemInfo }) {
+  const rows: [string, string][] = [[when(info.taken), info.dateSource]];
+  if (info.camera) rows.push([info.camera, "Camera"]);
+  if (info.lens) rows.push([info.lens, "Lens"]);
+  if (info.exposure) rows.push([info.exposure, "Exposure"]);
+  const dims = info.dimensions
+    ? `${info.dimensions[0].toLocaleString("en-US")} × ${info.dimensions[1].toLocaleString("en-US")} · `
+    : "";
+  rows.push([`${dims}${info.size}`, "Size"]);
+  if (info.duration) rows.push([length(info.duration), "Length"]);
+  if (info.gps) rows.push([`${info.gps[0]}, ${info.gps[1]}`, "Where it was taken"]);
+  rows.push([`${info.library} · ${info.path}`, "Where the file is"]);
+  return (
+    <dl className="hp-info__list">
+      {info.offline && <p className="hp-muted">This photo's drive is unplugged.</p>}
+      {rows.map(([value, label]) => (
+        <div key={label}>
+          <dt>{value}</dt>
+          <dd>{label}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

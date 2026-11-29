@@ -4,25 +4,13 @@
 import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Me, MonthItems, TimelineData } from "../api.ts";
+import { useTouch } from "../useTouch.ts";
 import { FastScroll } from "./FastScroll.tsx";
 import { length, monthName, photos } from "./format.ts";
 import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, tileSize } from "./layout.ts";
 import { Scrubber } from "./Scrubber.tsx";
 import type { useTimeline } from "./useTimeline.ts";
 import "./timeline.css";
-
-/** A touch screen (a phone or tablet): the scrubber becomes a small handle that shows while scrolling. */
-function useTouch(): boolean {
-  const query = typeof window.matchMedia === "function" ? window.matchMedia("(pointer: coarse)") : null;
-  const [touch, setTouch] = useState(query?.matches ?? false);
-  useEffect(() => {
-    if (!query) return;
-    const change = () => setTouch(query.matches);
-    query.addEventListener("change", change);
-    return () => query.removeEventListener("change", change);
-  }, [query]);
-  return touch;
-}
 
 /** An element's size, or the window's while it has none yet (before layout, and in tests). */
 function sizeOf(el: HTMLElement) {
@@ -58,12 +46,30 @@ function useSize(ref: RefObject<HTMLElement | null>) {
 
 type Timeline = ReturnType<typeof useTimeline>;
 
-export function TimelineView({ me, cols, timeline }: { me: Me; cols: number; timeline: Timeline }) {
+type Opener = (place: { id: number; month: string }) => void;
+
+export function TimelineView({
+  me,
+  cols,
+  timeline,
+  onOpen,
+  covered = false,
+}: {
+  me: Me;
+  cols: number;
+  timeline: Timeline;
+  onOpen?: Opener;
+  covered?: boolean; // the viewer is over it: out of reach of keys, focus and screen readers
+}) {
   const { data, items, want } = timeline;
   if (!data) return null;
   return (
-    <div className="hp-timeline-page">
-      {data.months.length === 0 ? <EmptyState me={me} /> : <Grid data={data} cols={cols} items={items} want={want} />}
+    <div className="hp-timeline-page" inert={covered}>
+      {data.months.length === 0 ? (
+        <EmptyState me={me} />
+      ) : (
+        <Grid data={data} cols={cols} items={items} want={want} onOpen={onOpen} />
+      )}
     </div>
   );
 }
@@ -82,13 +88,14 @@ function EmptyState({ me }: { me: Me }) {
 }
 
 type GridProps = {
+  onOpen?: Opener;
   data: TimelineData;
   cols: number;
   items: (month: string) => MonthItems | undefined;
   want: (months: string[]) => void;
 };
 
-function Grid({ data, cols, items, want }: GridProps) {
+function Grid({ data, cols, items, want, onOpen }: GridProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const touch = useTouch();
   const { width, height } = useSize(scroller);
@@ -145,6 +152,7 @@ function Grid({ data, cols, items, want }: GridProps) {
                 tile={tile}
                 size={size}
                 ext={data.thumbs.format}
+                onOpen={onOpen}
               />
             </div>
           ))}
@@ -208,6 +216,7 @@ function LiveScrubber({
 const KIND_NAME: Record<string, string> = { p: "Photo", v: "Video", l: "Live Photo" };
 
 type RowProps = {
+  onOpen?: Opener;
   row: Row;
   count: number;
   items: (month: string) => MonthItems | undefined;
@@ -216,7 +225,7 @@ type RowProps = {
   ext: string;
 };
 
-function RowView({ row, count, items, tile, size, ext }: RowProps) {
+function RowView({ row, count, items, tile, size, ext, onOpen }: RowProps) {
   if (row.kind === "head") return <MonthHead month={row.month} count={count} />;
   const month = items(row.month);
   const cells = [];
@@ -225,10 +234,17 @@ function RowView({ row, count, items, tile, size, ext }: RowProps) {
     const id = month?.ids[i];
     const duration = id !== undefined ? month?.durations[String(id)] : undefined;
     cells.push(
-      <div key={i} className="hp-tile" style={{ width: tile, height: tile }}>
+      <button
+        type="button"
+        key={i}
+        data-id={id}
+        className="hp-tile"
+        style={{ width: tile, height: tile }}
+        onClick={() => id !== undefined && onOpen?.({ id, month: row.month })}
+      >
         {fp && <Thumb src={`/thumbs/${fp}-${size}.${ext}`} alt={KIND_NAME[month?.kinds[i] ?? "p"]!} />}
         {duration !== undefined && <span className="hp-length">{length(duration)}</span>}
-      </div>,
+      </button>,
     );
   }
   return <div className="hp-tiles">{cells}</div>;

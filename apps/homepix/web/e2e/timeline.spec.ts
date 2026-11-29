@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { INFO } from "../playwright.config.ts";
 
-type Info = { items: number; hidden: string[]; months: [number, number][] };
+type Info = { items: number; hidden: string[]; months: [number, number][]; big: number[]; videos: number[] };
 const info = (): Info => JSON.parse(readFileSync(INFO, "utf8"));
 const name = (m: number) =>
   `${new Date(Math.floor(m / 100), (m % 100) - 1, 1).toLocaleString("en-US", { month: "long" })} ${Math.floor(m / 100)}`;

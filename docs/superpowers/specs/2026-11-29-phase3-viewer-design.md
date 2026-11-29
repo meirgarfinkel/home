@@ -49,6 +49,7 @@ its behaviour, in the photo-first look chosen in the mockups, on the computer an
 - Space and Enter both play and pause.
 - Videos are never converted; what the browser can't play says so.
 - Approach A: our own viewer with `@use-gesture/react` for gestures.
+- No blurry stand-in: a photo appears sharp, the first time (after the first build).
 
 ## Approaches
 
@@ -74,8 +75,7 @@ its behaviour, in the photo-first look chosen in the mockups, on the computer an
 - `GET /api/item/{id}` → the info (fields above), read from the index and the file (from the old
   `core/info.py`'s EXIF reading).
 - `GET /media/{id}/screen` → the photo fitted within 2,048 px (or a video's frame), WebP, made on first ask
-  and kept by fingerprint in the data folder, served immutable. The viewer shows the thumbnail at once, then
-  this.
+  and kept by fingerprint in the data folder, served immutable.
 - `GET /media/{id}/full` → the original file when a browser can show its format, else a full-size JPEG made
   on first ask and kept the same way.
 - `GET /media/{id}/video` → the video file as it is, with byte ranges (so seeking works).
@@ -87,7 +87,9 @@ its behaviour, in the photo-first look chosen in the mockups, on the computer an
 - `Viewer` over the timeline at `/photo/<id>`; the timeline stays mounted underneath (its place kept).
 - The order of items comes from the timeline's month lists (`useTimeline`), fetching the next or previous
   month when reaching its edge.
-- Each photo: the thumbnail first (already cached), then `screen`, then `full` once zoomed past screen size.
+- Each photo shows only once a sharp image has loaded, on black until then: never a blurry thumbnail first
+  (the owner, 2026-11-29: "every photo opens blurry and then sharpens? not ok"; the old homepix didn't). That's
+  `screen`, or straight away `full` on a screen bigger than the screen image; `full` also once zoomed past it.
   The previous and next `screen` images are loaded ahead.
 - Gestures with `@use-gesture/react`; the photo is moved and scaled with a CSS transform (fast, no layout).
   On the phone, a horizontal swipe at fitted zoom changes photo; when zoomed, dragging pans.

@@ -7,7 +7,8 @@ has a number; a requirement is done when a test shows it.
 Removed in the port, because the tailnet replaces it: phone pairing over the home network. Requirements
 decided but not yet written are listed at the end.
 
-**Built so far** (phase 3, first slice): PIX-2.1 (timeline and scrubber), and the parts of PIX-1.1 to 1.4,
+**Built so far** (phase 3): PIX-2.1 (timeline and scrubber), PIX-2.8 (the viewer; faces on photos and a Live
+Photo's motion still to come), PIX-2.9 (the info panel, without people yet), and the parts of PIX-1.1 to 1.4,
 PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs. Everything else here is still to build.
 
 ## Ground rules
