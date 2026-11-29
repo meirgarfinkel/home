@@ -218,7 +218,7 @@ function Picture({ current, info, onSwipe }: PictureProps) {
           alt={video ? "Video" : "Photo"}
           onSwipe={onSwipe}
           onError={() => setBroken(true)}
-          onShown={(src) => reportShown(current.id, src)}
+          onShown={(src, decoded) => reportShown(current.id, src, decoded)}
         />
       ) : (
         <Swipeable onSwipe={onSwipe}>

@@ -4,11 +4,18 @@
 
 let tapped = 0;
 let how = "open";
+let touched = 0; // when the finger (or mouse) last went down
+let fingerToTap = 0;
+
+// keep every download's timing (the timeline's thumbnails fill the browser's default 250 at once)
+performance.setResourceTimingBufferSize?.(100_000);
+window.addEventListener("pointerdown", (e) => (touched = e.timeStamp), { capture: true, passive: true });
 
 /** A photo was asked for: opened from the timeline, or moved to. */
 export function markOpen(kind: "open" | "move") {
   tapped = performance.now();
   how = kind;
+  fingerToTap = kind === "open" && touched ? Math.round(tapped - touched) : 0;
 }
 
 function entry(url: string) {
@@ -28,10 +35,12 @@ function steps(prefix: string, e: PerformanceResourceTiming | undefined, out: Re
 }
 
 /** The photo is on screen, sharp: report the steps (once per open). */
-export function reportShown(id: number, src: string) {
+export function reportShown(id: number, src: string, decoded?: number) {
   if (!tapped) return;
   const out: Record<string, number | string> = {
     how,
+    fingerToTap, // the finger went down this long before HomePix got the tap
+    decoded: decoded ? Math.round(decoded - tapped) : -1, // the image decoded, ready to draw
     shown: Math.round(performance.now() - tapped),
     dpr: window.devicePixelRatio,
     w: window.innerWidth,
@@ -41,6 +50,7 @@ export function reportShown(id: number, src: string) {
   steps("info", entry(`/api/item/${id}`), out);
   steps("image", entry(src), out);
   tapped = 0;
+  performance.clearResourceTimings();
   // the image's decode on the phone is what's left between imageDone and shown
   fetch("/api/timing", { method: "POST", body: JSON.stringify(out), keepalive: true }).catch(() => {});
 }

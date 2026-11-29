@@ -31,7 +31,7 @@ type Props = {
   box?: Size; // the stage's size (measured when not given)
   onSwipe: (dir: Exclude<DragOutcome, "pan" | null>) => void;
   onError?: () => void; // the screen image won't load
-  onShown?: (src: string) => void; // the first sharp image is on screen (TEMPORARY: for timing)
+  onShown?: (src: string, decoded?: number) => void; // the first sharp image is on screen (TEMPORARY: for timing)
 };
 
 function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size {
@@ -160,7 +160,7 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
             draggable={false}
             onLoad={() => {
               setShown("full");
-              requestAnimationFrame(() => onShown?.(full));
+              requestAnimationFrame(() => onShown?.(full, performance.now()));
             }}
             onError={onError}
           />
@@ -170,9 +170,15 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
               src={screen}
               alt={alt}
               draggable={false}
-              onLoad={() => {
+              onLoad={(e) => {
+                const img = e.currentTarget;
                 setShown((s) => (s === "none" ? "screen" : s));
-                requestAnimationFrame(() => onShown?.(screen));
+                (img.decode ? img.decode() : Promise.resolve())
+                  .catch(() => {})
+                  .then(() => {
+                    const decoded = performance.now();
+                    requestAnimationFrame(() => onShown?.(screen, decoded));
+                  });
               }}
               onError={onError}
             />
