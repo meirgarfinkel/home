@@ -4,8 +4,10 @@ Updated 2026-11-28.
 
 ## Now
 
-- Phase 3, next slice: the viewer (full-size photos, PIX-2.8): brainstorm with the owner once the timeline
-  is merged. Then folders, people, and the downloads for Linux and Windows.
+- Phase 3, the viewer: the owner's check on the real library (computer and phone); then PR and squash-merge.
+- Phase 3, after the viewer: folders, people (faces), a Live Photo's motion, the downloads for Linux and
+  Windows.
+- The owner's `vite build --watch` stalled on 2026-11-29 (rebuilt nothing after 01:37); restart it.
 - Month headings say "photos" even when they include videos ("23 photos"); the owner may prefer another
   word.
 

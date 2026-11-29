@@ -279,5 +279,21 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   render in every scroll event (`useFlushSync: false`).
 - Viewer brainstormed and designed (`docs/superpowers/specs/2026-11-29-phase3-viewer-design.md`), approved.
 
+- Merged the scroll-lag fix (PR #8).
+
+## 2026-11-29 — Phase 3, second slice: the viewer
+
+**Done** (branch `phase3/viewer`; plan `docs/superpowers/plans/2026-11-29-homepix-viewer.md`, native)
+- Server: item info (`info.py`, with a resolver that never leaves the library or follows a link); screen
+  images (2,048 px WebP) and full photos (JPEG for HEIC/DNG) made on first ask and kept by fingerprint;
+  videos as they are with byte ranges; download; open and show on the computer (owner only).
+- Page: `/photo/<id>` over the timeline; previous/next across months with the neighbours loaded ahead; zoom
+  and pan (`zoom.ts`, `@use-gesture/react`); the computer's fading bar and info panel; the phone's back
+  arrow and info sheet; videos with our own controls (Space/Enter, J/L, M).
+- Found by the browser tests: keys pressed faster than the viewer redraws (a held arrow key) moved from a
+  stale photo; fixed. Speed: opening a camera-sized photo ~85 ms, the next ~30 ms (targets 300 and 100).
+- Playback itself can't be tested in Playwright's Chromium (no H.264): the browser test covers the "can't
+  play" message; the page tests cover the controls and keys.
+
 **Next step**
-- Merge the scroll-lag fix; write the viewer's build plan.
+- Final review of the branch; then the owner's check; then PR and squash-merge.

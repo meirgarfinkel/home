@@ -71,7 +71,15 @@ for its label and the rest is shared by size, short lines between years, the cur
 bar as tall as what's on screen, click a year to go there, drag to follow live; the month shows only while
 pressing (no hover tooltips). On touch screens (`pointer: coarse`) it's a small handle instead (`FastScroll.tsx`),
 flush with the screen's right edge: shown while scrolling, the month (clear of the thumb) only while dragging,
-photos at full width. It keeps its own copy of the scroll position, so scrolling re-renders only it. Measured on 250,000 synthetic photos (`e2e/speed.spec.ts`): first screen about 0.3 s, a jump to the
+photos at full width. It keeps its own copy of the scroll position, so scrolling re-renders only it.
+
+The viewer (`apps/homepix/web/src/viewer/`) opens at `/photo/<id>` over the still-mounted timeline. It walks
+items in timeline order through the month lists (`useItems`), loading the neighbours ahead; keys work out
+where to go when pressed, from a place updated the instant the viewer moves. `Stage` zooms and pans with one
+CSS transform (`zoom.ts` holds the arithmetic; `@use-gesture/react` the wheel, pinch and drag; a drag at fitted
+zoom is a swipe). On computers a small top-right bar (Back, Info, ☰) fades after 2 s; Info opens a panel
+beneath it. On touch screens only a white back arrow; a swipe up brings the info sheet. Videos play in
+`<video>` with our own controls. Measured on 250,000 synthetic photos (`e2e/speed.spec.ts`): first screen about 0.3 s, a jump to the
 oldest year about 0.1 s, no blank tiles in a fast scroll.
 
 ## Shared code
@@ -106,5 +114,13 @@ that photo's motion.
 
 **Thumbnails** (`thumbs.py`): two square crops per item, 256 and 640 px, WebP (measured against AVIF), named
 by fingerprint, served at `/thumbs/<fingerprint>-<size>.webp` with immutable caching.
+
+**The viewer** (phase 3, second slice): `GET /api/item/<id>` gives what the info panel shows (`info.py`, from
+the index and the file's EXIF). A file is only reached through its index row: the library's current folder
+plus the row's path, never leaving it and never through a link (`info.resolve`). `GET
+/media/<id>/screen/<fingerprint>` is the photo (or a video's frame) within 2,048 px, WebP, made on first ask
+and kept by fingerprint in the data folder; `/full/<fingerprint>` the original when a browser can show it,
+else a full-size JPEG kept the same way; `/video` the file as it is with byte ranges (never converted);
+`/download` the original. `POST /api/item/<id>/open` and `/show` (owner only) use the computer's own apps.
 
 homedocs' schema is documented here when it's ported.

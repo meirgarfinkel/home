@@ -9,7 +9,8 @@ internet. They share one tactile design language and nothing else the user can s
 - **homeview**: home camera viewer
 
 Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton) are done. Phase 3, homepix's
-screens: the first slice, the timeline, is done; the viewer is next. See `docs/ROADMAP.md`.
+screens: the first slice, the timeline, is done; the second, the viewer, is built and waits for the owner's
+check. See `docs/ROADMAP.md`.
 
 ## Read at the start of every session, in this order
 
