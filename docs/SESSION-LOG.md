@@ -334,3 +334,6 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   tile (the focus given back on closing no longer scrolls to the opened one). Also fixed: Home/End pressed
   before their month has loaded now wait for it (up to 2 s). One unexplained failure of the Home/End browser
   test (Home not reaching the first photo) in ~25 runs; not reproduced in 20 more under load.
+- The owner: the info doesn't go away once opened, and the computer's panel is too wide. Now a swipe down on the
+  phone's sheet, or a tap/click anywhere on the photo (or video), puts the info away; the panel is 260 px
+  (was 340).

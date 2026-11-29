@@ -352,3 +352,18 @@ test("closing after moving on gives the focus to the last photo's tile, not the 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await waitFor(() => expect(document.activeElement).toHaveAttribute("data-id", "9"));
 });
+
+test("a tap on the photo puts the info away", async () => {
+  serve();
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  await screen.findByRole("dialog", { name: "Photo" });
+  await userEvent.keyboard("i");
+  expect(await screen.findByRole("complementary", { name: "Info" })).toBeInTheDocument();
+  const stage = document.querySelector(".hp-stage")!;
+  const at = { pointerId: 1, pointerType: "mouse", buttons: 1, button: 0, clientX: 300, clientY: 300 };
+  fireEvent.pointerDown(stage, at);
+  fireEvent.pointerUp(stage, at);
+  fireEvent.click(stage, at);
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Info" })).toBeNull());
+});

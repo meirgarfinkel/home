@@ -227,7 +227,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
       <div className="hp-strip" ref={strip}>
         <Side place={items.prev} timeline={timeline} box={box} sharpOk={sharpOk} which="prev" />
         {c && c.kind === "v" ? (
-          <Swipeable key={c.id} onSwipe={onSwipe} onSlide={slide}>
+          <Swipeable key={c.id} onSwipe={onSwipe} onSlide={slide} onTap={() => setInfoOpen(false)}>
             <VideoPlayer
               src={`/media/${c.id}/video`}
               poster={levelSrc(c, firstLevel(shapeSize(c.shape), screenBox(), false))}
@@ -247,6 +247,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
               onSlide={slide}
               delay={c.id === opened.current ? 120 : 0}
               onSharp={() => setReady(c.id)}
+              onTap={() => setInfoOpen(false)}
             />
           )
         )}
@@ -275,6 +276,7 @@ type PictureProps = {
   onSlide: Slide;
   delay: number;
   onSharp: () => void;
+  onTap: () => void;
 };
 
 /** A neighbour beside the photo, off screen until a slide brings it in: drawn exactly as the stage will draw
@@ -317,7 +319,7 @@ function Side({
   );
 }
 
-function Picture({ current, info, onSwipe, onSlide, delay, onSharp }: PictureProps) {
+function Picture({ current, info, onSwipe, onSlide, delay, onSharp, onTap }: PictureProps) {
   const [broken, setBroken] = useState(false);
   const video = current.kind === "v";
   const offline = !!info?.offline;
@@ -342,6 +344,7 @@ function Picture({ current, info, onSwipe, onSlide, delay, onSharp }: PicturePro
         onSlide={onSlide}
         onError={() => setBroken(true)}
         onSharp={onSharp}
+        onTap={onTap}
       />
       {note && <p className="hp-viewer__note">{note}</p>}
     </>
@@ -352,10 +355,12 @@ function Picture({ current, info, onSwipe, onSlide, delay, onSharp }: PicturePro
 function Swipeable({
   onSwipe,
   onSlide,
+  onTap,
   children,
 }: {
   onSwipe: (dir: "next" | "prev" | "up" | "down") => void;
   onSlide: Slide;
+  onTap?: () => void; // (it also plays or pauses: the video's own click)
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -364,7 +369,7 @@ function Swipeable({
     {
       onDrag: ({ movement: [mx, my], velocity: [vx], direction: [wx], first, last, tap, event }) => {
         if (first) axis.current = null;
-        if (tap) return;
+        if (tap) return onTap?.();
         if ((event.target as Element | null)?.closest?.(".hp-video__controls")) return; // a scrub, not a swipe
         if (!axis.current && Math.hypot(mx, my) > 8) axis.current = Math.abs(mx) > Math.abs(my) ? "x" : "y";
         if (axis.current === "x") return onSlide(mx, !!last, vx * wx);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { act, render, renderHook, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import type { ItemInfo } from "../src/api.ts";
@@ -142,4 +142,27 @@ test("idle after two seconds without the mouse moving, and back on a move", () =
   });
   expect(result.current).toBe(false);
   vi.useRealTimers();
+});
+
+test("on the phone, a swipe down on the info sheet puts it away", () => {
+  const toggled = vi.fn();
+  render(
+    <ViewerChrome
+      touch
+      idle={false}
+      infoOpen
+      owner
+      info={info}
+      onBack={() => {}}
+      onToggleInfo={toggled}
+      onOpenElsewhere={() => {}}
+      onShowInFolder={() => {}}
+    />,
+  );
+  const sheet = screen.getByRole("complementary", { name: "Info" });
+  const at = { pointerId: 1, pointerType: "touch", buttons: 1, button: 0, clientX: 200 };
+  fireEvent.pointerDown(sheet, { ...at, clientY: 700 });
+  for (const y of [720, 760, 800, 840]) fireEvent.pointerMove(sheet, { ...at, clientY: y });
+  fireEvent.pointerUp(sheet, { ...at, clientY: 840 });
+  expect(toggled).toHaveBeenCalledTimes(1);
 });

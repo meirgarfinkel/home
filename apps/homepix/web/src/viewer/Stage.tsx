@@ -37,6 +37,7 @@ type Props = {
   onSwipe: (dir: Exclude<DragOutcome, "pan" | null>) => void;
   onError?: () => void; // the sharp image won't load
   onSharp?: () => void; // its first sharp image is on screen
+  onTap?: () => void; // a tap or click on the photo (it puts the info away)
   /** A sideways drag at fitted zoom: follows the finger (`done` on release, with its speed in px/ms). */
   onSlide?: Slide;
 };
@@ -59,7 +60,20 @@ export function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size
 }
 
 export function Stage(props: Props) {
-  const { size, src, preview, canFull, delay = 0, alt, box: givenBox, onSwipe, onError, onSharp, onSlide } = props;
+  const {
+    size,
+    src,
+    preview,
+    canFull,
+    delay = 0,
+    alt,
+    box: givenBox,
+    onSwipe,
+    onError,
+    onSharp,
+    onSlide,
+    onTap,
+  } = props;
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref, givenBox);
   const [view, setView] = useState<View>(FITTED);
@@ -144,6 +158,7 @@ export function Stage(props: Props) {
           return;
         }
         if (tap) {
+          onTap?.();
           const now = Date.now();
           if (now - lastTap.current < DOUBLE_TAP_MS && (event as PointerEvent).pointerType === "touch") {
             const e = event as PointerEvent;
