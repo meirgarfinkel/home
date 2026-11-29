@@ -1,6 +1,6 @@
 # Phase 3: homepix import automations (the computer side)
 
-Date: 2026-11-29. Status: proposed, waiting for the owner's approval.
+Date: 2026-11-29. Status: approved by the owner (2026-11-29).
 
 ## Why
 
