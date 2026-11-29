@@ -61,6 +61,9 @@ class Indexer:
         self.index = index
         self.thumbs_dir = thumbs_dir
         self.views_dir = views_dir or thumbs_dir.parent / "views"  # (as the server's)
+        # held while a library is scanned and its index updated; a change to files holds it too (changes.py),
+        # so the two never interleave (a file mid-move would look deleted)
+        self.held = threading.Lock()
         self._status = IndexStatus(unreadable=index.unreadable_count())
         self._lock = threading.Lock()
         self._wake = threading.Event()
@@ -127,17 +130,21 @@ class Indexer:
             if self._stop.is_set():
                 return
             self._set(state="indexing", done=0, total=0, scanning=lib.label, message=None)
-            root = drives.locate(lib.drive_id, lib.rel_root)
-            found = scan.scan(root, self._stop.is_set) if root else None
-            if self._stop.is_set():
-                return
-            if root is None or found is None or not _usable(root, found):
-                offline.append(OfflineLibrary(lib.label, self.index.count(lib.id)))
-                continue
-            try:
-                self._index_library(lib.id, root, found)
-            except DriveGone:
-                offline.append(OfflineLibrary(lib.label, self.index.count(lib.id)))
+            later = None
+            with self.held:
+                root = drives.locate(lib.drive_id, lib.rel_root)
+                found = scan.scan(root, self._stop.is_set) if root else None
+                if self._stop.is_set():
+                    return
+                if root is None or found is None or not _usable(root, found):
+                    offline.append(OfflineLibrary(lib.label, self.index.count(lib.id)))
+                    continue
+                try:
+                    later = self._index_library(lib.id, root, found)
+                except DriveGone:
+                    offline.append(OfflineLibrary(lib.label, self.index.count(lib.id)))
+            if later:
+                later()  # the previews: slow the first time, so not while changes wait
             if self._stop.is_set():
                 return
         self._set(
@@ -150,7 +157,8 @@ class Indexer:
             message=None,
         )
 
-    def _index_library(self, library_id: int, root: Path, found: scan.ScanResult) -> None:
+    def _index_library(self, library_id: int, root: Path, found: scan.ScanResult):
+        """Index a library's changes; returns what's left to do outside the held lock (the previews)."""
         groups = scan.group(sorted(found.files), found.sidecars)
         known = self.index.known(library_id)
         movies = self.index.movies(library_id)
@@ -181,7 +189,8 @@ class Indexer:
             self._set(state="indexing", done=min(start + BATCH, len(todo)), total=len(todo))
         self.index.link_motion(library_id)
         just_read = {g.main for g in todo}
-        self._make_missing_previews([g for g in groups if g.main not in just_read], rel, known, movies, root)
+        rest = [g for g in groups if g.main not in just_read]
+        return lambda: self._make_missing_previews(rest, rel, known, movies, root)
 
     def _make_missing_previews(self, groups, rel, known, movies, root: Path) -> None:
         """Previews for photos indexed before previews existed (those read in this pass got theirs then)."""

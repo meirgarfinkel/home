@@ -2,6 +2,7 @@
 """homepix's server: who is here, setting up the phone (ADR 0011, 0017), and the timeline (phase 3)."""
 
 import io
+import logging
 import re
 from collections.abc import Callable
 from contextlib import asynccontextmanager
@@ -17,10 +18,12 @@ from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, visitor
 from home_core.launch import LaunchContext
 
-from . import drives, info, thumbs, views
+from . import drives, fileops, info, thumbs, views
+from .changes import Changes
 from .db import Index
 from .indexer import Indexer
 
+log = logging.getLogger("homepix.server")
 TAILSCALE_DOWNLOAD = "https://tailscale.com/download"
 MONTH = re.compile(r"^(\d{4})-(\d{2})$")
 THUMB = re.compile(r"^([0-9a-f]{40})-(\d+)\.([a-z]+)$")
@@ -46,13 +49,20 @@ def create_app(
     views_dir: Path | None = None,
     launcher: views.Launcher | None = None,
 ) -> ASGIApp:
+    changes = Changes(index)
+    indexer.held = changes.held  # the indexer waits while a change to files runs
+
     @asynccontextmanager
     async def lifespan(_app):
+        for note in fileops.recover(index):  # finish what a crash interrupted, before anything else runs
+            log.warning("recovered: %s", note)
+        changes.start()
         if run_indexer:
             indexer.start()
         try:
             yield
         finally:
+            changes.stop()  # waits for the change under way
             if run_indexer:
                 indexer.stop()
 
