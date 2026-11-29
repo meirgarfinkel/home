@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { defaultCols, monthAt, offsetOf, rows, STEPS, tileSize } from "../src/timeline/layout.ts";
+import { defaultCols, monthAt, offsetOf, revealOffset, rows, STEPS, tileSize } from "../src/timeline/layout.ts";
 
 const months = [
   { month: "2026-03", count: 23 },
@@ -66,4 +66,24 @@ test("a place inside a month is kept when the size changes", async () => {
   const marchRows = Math.ceil(10_000 / 3);
   const rowNow = Math.round((back - 52) / 163);
   expect(Math.abs(rowNow - marchRows / 2)).toBeLessThan(3); // about halfway through March, as before
+});
+
+test("closing the viewer shows the last photo seen, moving the timeline as little as possible", () => {
+  const months = [
+    { month: "2026-03", count: 30 },
+    { month: "2026-02", count: 30 },
+  ];
+  const r = rows(months, 3, 100, 3, 52); // rows of 3 tiles, 103 px each; a 52 px heading per month
+  const rowOf = (month: string, i: number) =>
+    r.find((x) => x.kind === "tiles" && x.month === month && x.first <= i && i < x.first + x.count)!;
+  // already on screen: stays where it is
+  expect(revealOffset(r, "2026-03", 4, 0, 600)).toBeNull();
+  // below the screen: scrolled just enough for its row to show at the bottom
+  const below = rowOf("2026-02", 25);
+  expect(revealOffset(r, "2026-02", 25, 0, 600)).toBe(below.top + below.height - 600);
+  // above the screen: its row at the top
+  const above = rowOf("2026-03", 0);
+  expect(revealOffset(r, "2026-03", 0, 2000, 600)).toBe(above.top);
+  // an unknown place: nothing to do
+  expect(revealOffset(r, "2025-01", 0, 0, 600)).toBeNull();
 });

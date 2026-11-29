@@ -43,6 +43,19 @@ test("a tile opens its photo, the arrows move, Escape returns to the same place"
   expect(await grid.evaluate((g) => g.scrollTop)).toBe(scrolled);
 });
 
+test("closing after moving on leaves the timeline at the last photo seen", async ({ page }) => {
+  const first = info().big[0]!;
+  await openTile(page, first);
+  await page.waitForFunction(photoShown, first);
+  await page.keyboard.press("End"); // the library's last photo: far down the timeline
+  await expect(page).not.toHaveURL(new RegExp(`/photo/${first}$`));
+  const last = Number(/\/photo\/(\d+)/.exec(page.url())![1]);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/$/);
+  const tile = page.locator(`.hp-tile[data-id="${last}"]`);
+  await expect(tile).toBeInViewport();
+});
+
 test("Home and End go to the library's first and last item, across months", async ({ page }) => {
   const first = info().big[0]!;
   await openTile(page, first);

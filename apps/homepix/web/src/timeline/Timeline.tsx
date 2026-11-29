@@ -8,7 +8,7 @@ import { useTouch } from "../useTouch.ts";
 import { primeOpen } from "../viewer/sources.ts";
 import { FastScroll } from "./FastScroll.tsx";
 import { length, monthName, photos } from "./format.ts";
-import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, tileSize } from "./layout.ts";
+import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, revealOffset, tileSize } from "./layout.ts";
 import { Scrubber } from "./Scrubber.tsx";
 import type { useTimeline } from "./useTimeline.ts";
 import "./timeline.css";
@@ -55,12 +55,14 @@ export function TimelineView({
   timeline,
   onOpen,
   covered = false,
+  reveal = null,
 }: {
   me: Me;
   cols: number;
   timeline: Timeline;
   onOpen?: Opener;
   covered?: boolean; // the viewer is over it: out of reach of keys, focus and screen readers
+  reveal?: { id: number; month: string } | null; // the viewer closed on this photo: show it, and focus it
 }) {
   const { data, items, want } = timeline;
   if (!data) return null;
@@ -69,7 +71,7 @@ export function TimelineView({
       {data.months.length === 0 ? (
         <EmptyState me={me} />
       ) : (
-        <Grid data={data} cols={cols} items={items} want={want} onOpen={onOpen} />
+        <Grid data={data} cols={cols} items={items} want={want} onOpen={onOpen} reveal={reveal} />
       )}
     </div>
   );
@@ -90,13 +92,14 @@ function EmptyState({ me }: { me: Me }) {
 
 type GridProps = {
   onOpen?: Opener;
+  reveal: { id: number; month: string } | null;
   data: TimelineData;
   cols: number;
   items: (month: string) => MonthItems | undefined;
   want: (months: string[]) => void;
 };
 
-function Grid({ data, cols, items, want, onOpen }: GridProps) {
+function Grid({ data, cols, items, want, onOpen, reveal }: GridProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const touch = useTouch();
   const { width, height } = useSize(scroller);
@@ -123,6 +126,21 @@ function Grid({ data, cols, items, want, onOpen }: GridProps) {
     virtualizer.measure();
     if (lastOffset.current > 0) virtualizer.scrollToOffset(offsetFor(rows, anchor));
   }, [rows, virtualizer]);
+
+  // The viewer closed on this photo (maybe far from the one it opened on): scroll just enough to show it, and
+  // give its tile the focus (without the browser scrolling again).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when a new place to show comes
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!reveal || !el) return;
+    const index = items(reveal.month)?.ids.indexOf(reveal.id) ?? -1;
+    if (index < 0) return;
+    const to = revealOffset(rows, reveal.month, index, el.scrollTop, el.clientHeight || height);
+    if (to !== null) virtualizer.scrollToOffset(to);
+    requestAnimationFrame(() =>
+      el.querySelector<HTMLElement>(`.hp-tile[data-id="${reveal.id}"]`)?.focus({ preventScroll: true }),
+    );
+  }, [reveal]);
 
   const visible = virtualizer.getVirtualItems();
   // The months whose rows are on screen or near it, nearest first; fetched when this list changes.

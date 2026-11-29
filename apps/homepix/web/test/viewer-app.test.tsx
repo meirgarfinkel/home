@@ -339,3 +339,16 @@ test("touching a tile and then scrolling stops that photo loading", async () => 
   fireEvent.pointerCancel(window, { pointerType: "touch", pointerId: 1 }); // the browser took it for a scroll
   expect(srcs.filter((s) => s === "")).toHaveLength(2); // both emptied: their downloads cancelled
 });
+
+test("closing after moving on gives the focus to the last photo's tile, not the one opened", async () => {
+  serve();
+  render(<App />);
+  const tile = (await screen.findAllByRole("img", { name: "Photo" }))[1]!.closest("button")!;
+  await userEvent.click(tile); // photo 8
+  await screen.findByRole("dialog", { name: "Photo" });
+  await userEvent.keyboard("{ArrowRight}"); // photo 9
+  await waitFor(() => expect(window.location.pathname).toBe("/photo/9"));
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toHaveAttribute("data-id", "9"));
+});

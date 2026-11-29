@@ -35,10 +35,19 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const { places, onGo, onClose } = latest.current;
-      const to = (pick: (n: Neighbours) => Place | null) => {
+      const to = (pick: (n: Neighbours) => Place | null, wait = false) => {
         e.preventDefault();
         const p = pick(places());
-        if (p) onGo(p);
+        if (p) return onGo(p);
+        // Home and End go to the library's first and last month, which may not have loaded yet: wait for it
+        if (!wait) return;
+        let tries = 20; // up to 2 s
+        const retry = () => {
+          const q = pick(latest.current.places());
+          if (q) latest.current.onGo(q);
+          else if (--tries > 0) setTimeout(retry, 100);
+        };
+        setTimeout(retry, 100);
       };
       switch (e.key) {
         case "ArrowRight":
@@ -51,9 +60,9 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
           if (places().current?.kind !== "v") to((n) => n.next); // on a video, Space plays and pauses
           return;
         case "Home":
-          return to((n) => n.first);
+          return to((n) => n.first, true);
         case "End":
-          return to((n) => n.last);
+          return to((n) => n.last, true);
         case "Enter":
           if (places().current?.kind !== "v") e.preventDefault(); // never presses something under the viewer
           return;
@@ -193,7 +202,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     root.current?.focus();
-    return () => before?.focus?.();
+    return () => before?.focus?.({ preventScroll: true }); // (the timeline then shows the last photo seen)
   }, []);
   const c = items.current;
   const sharpOk = !!c && (ready === c.id || c.kind === "v");
