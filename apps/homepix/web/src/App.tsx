@@ -10,7 +10,6 @@ import { SizeButtons } from "./timeline/SizeButtons.tsx";
 import { TimelineView } from "./timeline/Timeline.tsx";
 import { useCols } from "./timeline/useCols.ts";
 import { useTimeline } from "./timeline/useTimeline.ts";
-import { markOpen } from "./viewer/timing.ts";
 import type { Place } from "./viewer/useItems.ts";
 import { Viewer } from "./viewer/Viewer.tsx";
 
@@ -71,12 +70,10 @@ export function App() {
         .catch(() => go("/"));
   }, [photoId, go]);
   const openPhoto = (p: Place) => {
-    markOpen("open");
     opened.current = true;
     go(`/photo/${p.id}`, { month: p.month });
   };
   const moveTo = (p: Place) => {
-    markOpen("move");
     window.history.replaceState({ month: p.month }, "", `/photo/${p.id}`);
     setViewing(p);
   };

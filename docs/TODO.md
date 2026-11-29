@@ -4,7 +4,6 @@ Updated 2026-11-28.
 
 ## Now
 
-- Phase 3, the viewer: the owner's check on the real library (computer and phone); then PR and squash-merge.
 - The viewer's deferred minors (final review, 2026-11-29): a fixed temp name races when two requests make the
   same screen image (`views._atomic_save`); a photo that can't be decoded answers 500; double-tap may toggle
   twice on phones (check on the device); a paused video's controls stay while the bar fades; a tap that

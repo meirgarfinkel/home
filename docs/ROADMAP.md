@@ -36,8 +36,9 @@ built on top.
   indexing, the timeline with − / +, the old homepix's scrubber on computers and a small handle on phones,
   status and actions in the ☰ menu; speed tests on 250,000 photos. The owner's check on the real library:
   "It's quick".
-- Second slice, the viewer (built; waiting for the owner's check): photos fitted and zoomable, videos as they
-  are, previous/next across months, info on demand, the owner's "photo first" design on computer and phone.
+- Second slice, the viewer (done, 2026-11-29): photos fitted and zoomable, videos as they are,
+  previous/next across months, a slide with the neighbour beside it on the phone, info on demand, the owner's
+  "photo first" design on computer and phone.
 
 ## Phase 4: homedocs
 

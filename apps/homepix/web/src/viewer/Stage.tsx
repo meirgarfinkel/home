@@ -31,7 +31,6 @@ type Props = {
   box?: Size; // the stage's size (measured when not given)
   onSwipe: (dir: Exclude<DragOutcome, "pan" | null>) => void;
   onError?: () => void; // the screen image won't load
-  onShown?: (src: string, decoded?: number) => void; // the first sharp image is on screen (TEMPORARY: for timing)
   /** A sideways drag at fitted zoom: follows the finger (`done` on release, with its speed in px/ms). */
   onSlide?: Slide;
 };
@@ -53,7 +52,7 @@ function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size
   return given ?? box;
 }
 
-export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError, onShown, onSlide }: Props) {
+export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError, onSlide }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref, givenBox);
   const [view, setView] = useState<View>(FITTED);
@@ -192,10 +191,7 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
             src={full}
             alt={alt}
             draggable={false}
-            onLoad={() => {
-              setShown("full");
-              requestAnimationFrame(() => onShown?.(full, performance.now()));
-            }}
+            onLoad={() => setShown("full")}
             onError={onError}
           />
         ) : (
@@ -205,16 +201,7 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
               src={screen}
               alt={alt}
               draggable={false}
-              onLoad={(e) => {
-                const img = e.currentTarget;
-                setShown((s) => (s === "none" ? "screen" : s));
-                (img.decode ? img.decode() : Promise.resolve())
-                  .catch(() => {})
-                  .then(() => {
-                    const decoded = performance.now();
-                    requestAnimationFrame(() => onShown?.(screen, decoded));
-                  });
-              }}
+              onLoad={() => setShown((s) => (s === "none" ? "screen" : s))}
               onError={onError}
             />
             {needFull && full && (

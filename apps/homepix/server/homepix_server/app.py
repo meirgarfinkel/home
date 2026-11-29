@@ -2,9 +2,7 @@
 """homepix's server: who is here, setting up the phone (ADR 0011, 0017), and the timeline (phase 3)."""
 
 import io
-import json
 import re
-import time
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -176,14 +174,11 @@ def _libraries(api: FastAPI, index: Index, indexer: Indexer, pick: Picker) -> No
 
 def _items(api: FastAPI, index: Index) -> None:
     @api.get("/api/item/{item_id}")
-    def item(item_id: int, response: Response) -> dict:
-        start = time.perf_counter()
+    def item(item_id: int) -> dict:
         ref = index.item(item_id)
         if ref is None:
             raise HTTPException(404, "No such photo.")
-        out = info.item_info(index, ref)
-        response.headers["Server-Timing"] = f"info;dur={(time.perf_counter() - start) * 1000:.0f}"
-        return out
+        return info.item_info(index, ref)
 
 
 UNPLUGGED = "This photo's drive is unplugged."
@@ -215,34 +210,13 @@ def _media(api: FastAPI, index: Index, views_dir: Path, launcher: views.Launcher
 
     @api.get("/media/{item_id}/screen/{fingerprint}")
     def screen(item_id: int, fingerprint: str) -> Response:
-        start = time.perf_counter()
         ref, path = find(item_id, fingerprint)
         kept = views.screen_path(views_dir, ref.fingerprint)
         if not kept.is_file():
             if path is None:
                 raise HTTPException(404, UNPLUGGED)
             views.screen(path, ref.fingerprint, views_dir, ref.kind == "video")
-        made = f"make;dur={(time.perf_counter() - start) * 1000:.0f}"  # 0 when it was kept from before
-        return FileResponse(kept, media_type="image/webp", headers={"Cache-Control": FOREVER, "Server-Timing": made})
-
-    # TEMPORARY (the viewer's speed on the owner's phone, 2026-11-29): the page reports how long opening a photo
-    # took, step by step; one line of numbers per photo in the data folder. No names, no photo content.
-    timing_log = views_dir.parent / "viewer-timing.log"
-
-    @api.post("/api/timing")
-    async def timing(request: Request) -> dict:
-        body = await request.body()
-        if len(body) > 4000:
-            raise HTTPException(413, "Too long.")
-        try:
-            data = json.loads(body)
-        except ValueError:
-            raise HTTPException(400, "Not JSON.") from None
-        line = {k: v for k, v in data.items() if isinstance(v, int | float) or (isinstance(v, str) and len(v) < 40)}
-        line["at"] = time.strftime("%H:%M:%S")
-        with timing_log.open("a") as f:
-            f.write(json.dumps(line) + "\n")
-        return {"ok": True}
+        return FileResponse(kept, media_type="image/webp", headers={"Cache-Control": FOREVER})
 
     @api.get("/media/{item_id}/full/{fingerprint}")
     def full(item_id: int, fingerprint: str) -> Response:

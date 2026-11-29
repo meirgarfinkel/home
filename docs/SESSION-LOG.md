@@ -295,5 +295,17 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Playback itself can't be tested in Playwright's Chromium (no H.264): the browser test covers the "can't
   play" message; the page tests cover the controls and keys.
 
+- Final review (opus): 7 important findings fixed with tests (pinch ending in a swipe, trackpad double zoom,
+  focus left on the tile, column keys under the viewer, video scrub swiping, unplugged items silent, the
+  thumbnail's size shown as the photo's); 11 minors deferred to TODO.
+- The owner's checks: photos opened blurry then sharpened (now black until the sharp image, as the old
+  homepix); a drag after zoom didn't pan (the browser's own image drag); Space was lost when the video's
+  controls had faded (a listener re-added mid-key; also I and +); ~3 s to open on the phone (phones preloaded
+  the neighbours' full originals; the screen image now takes ~145 ms to make, not ~450); zooming flashed
+  white (the full photo now decodes out of sight). A temporary timing log on the phone then showed opens of
+  0.12–0.47 s and moves of 0.06–0.16 s ("felt very fast"); removed.
+- The owner asked for Google Photos' slide on the phone: built (the neighbour beside it, past a quarter or a
+  flick moves on), with the neighbours' info loaded ahead.
+
 **Next step**
-- Final review of the branch; then the owner's check; then PR and squash-merge.
+- Merge the viewer (PR); then brainstorm the next slice of phase 3 (folders, people, or the downloads).
