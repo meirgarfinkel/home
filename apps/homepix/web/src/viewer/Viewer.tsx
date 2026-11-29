@@ -8,6 +8,7 @@ import { getItem, type ItemInfo, openItem, showItem } from "../api.ts";
 import type { useTimeline } from "../timeline/useTimeline.ts";
 import { useTouch } from "../useTouch.ts";
 import { Stage } from "./Stage.tsx";
+import { reportShown } from "./timing.ts";
 import { useIdle } from "./useIdle.ts";
 import { type Current, type Neighbours, neighbours, type Place, useItems } from "./useItems.ts";
 import { VideoPlayer } from "./VideoPlayer.tsx";
@@ -217,6 +218,7 @@ function Picture({ current, info, onSwipe }: PictureProps) {
           alt={video ? "Video" : "Photo"}
           onSwipe={onSwipe}
           onError={() => setBroken(true)}
+          onShown={(src) => reportShown(current.id, src)}
         />
       ) : (
         <Swipeable onSwipe={onSwipe}>

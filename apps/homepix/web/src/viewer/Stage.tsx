@@ -31,6 +31,7 @@ type Props = {
   box?: Size; // the stage's size (measured when not given)
   onSwipe: (dir: Exclude<DragOutcome, "pan" | null>) => void;
   onError?: () => void; // the screen image won't load
+  onShown?: (src: string) => void; // the first sharp image is on screen (TEMPORARY: for timing)
 };
 
 function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size {
@@ -48,7 +49,7 @@ function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size
   return given ?? box;
 }
 
-export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError }: Props) {
+export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError, onShown }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref, givenBox);
   const [view, setView] = useState<View>(FITTED);
@@ -153,14 +154,26 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
         }}
       >
         {fullFirst ? (
-          <img src={full} alt={alt} draggable={false} onLoad={() => setShown("full")} onError={onError} />
+          <img
+            src={full}
+            alt={alt}
+            draggable={false}
+            onLoad={() => {
+              setShown("full");
+              requestAnimationFrame(() => onShown?.(full));
+            }}
+            onError={onError}
+          />
         ) : (
           <>
             <img
               src={screen}
               alt={alt}
               draggable={false}
-              onLoad={() => setShown((s) => (s === "none" ? "screen" : s))}
+              onLoad={() => {
+                setShown((s) => (s === "none" ? "screen" : s));
+                requestAnimationFrame(() => onShown?.(screen));
+              }}
               onError={onError}
             />
             {needFull && full && (
