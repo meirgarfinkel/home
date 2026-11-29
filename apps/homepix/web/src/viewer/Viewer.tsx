@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The viewer (PIX-2.8): one item over the timeline, on black. The thumbnail shows at once, then the screen
-// image; the neighbours' screen images are loaded ahead so moving is instant.
+// The viewer (PIX-2.8): one item over the timeline, on black. A photo shows once its sharp image has loaded
+// (never a blurry stand-in); the neighbours' images are loaded ahead so moving is instant.
 
 import { useGesture } from "@use-gesture/react";
 import { useEffect, useRef, useState } from "react";
@@ -68,13 +68,23 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
   return null;
 }
 
+const SCREEN = 2048; // the screen image's longest side
+
+const fullSrc = (it: { id: number; fingerprint: string }) => `/media/${it.id}/full/${it.fingerprint}`;
+
+/** Whether the screen is bigger than the screen image, so photos show from their full file. */
+const bigScreen = () => Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1) > SCREEN;
+
 function usePreload(items: { prev: Place | null; next: Place | null }, timeline: Timeline) {
   useEffect(() => {
     for (const p of [items.next, items.prev]) {
       if (!p) continue;
       const list = timeline.items(p.month);
       const i = list?.ids.indexOf(p.id) ?? -1;
-      if (list && i >= 0) new Image().src = screenSrc({ id: p.id, fingerprint: list.fingerprints[i]! });
+      if (!list || i < 0) continue;
+      const it = { id: p.id, fingerprint: list.fingerprints[i]! };
+      // On a screen bigger than the screen image, the stage shows the full photo: load that ahead instead.
+      new Image().src = bigScreen() && list.kinds[i] !== "v" ? fullSrc(it) : screenSrc(it);
     }
   }, [items.next, items.prev, timeline]);
 }
@@ -83,7 +93,6 @@ type Props = {
   owner: boolean;
   timeline: Timeline;
   at: Place;
-  thumbs: { format: string; sizes: number[] };
   onGo: (place: Place) => void;
   onClose: () => void;
 };
@@ -104,7 +113,7 @@ export function useItemInfo(id: number): ItemInfo | null {
   return info;
 }
 
-export function Viewer({ owner, timeline, at, thumbs, onGo: go, onClose }: Props) {
+export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
   const items = useItems(timeline, at);
   // Where the viewer is, updated the moment it moves (before it redraws), so keys pressed quickly in a row
   // (or a held arrow key) each move from the right place.
@@ -157,7 +166,7 @@ export function Viewer({ owner, timeline, at, thumbs, onGo: go, onClose }: Props
           />
         </Swipeable>
       ) : (
-        c && <Picture key={c.id} current={c} thumbs={thumbs} info={mine} onSwipe={onSwipe} />
+        c && <Picture key={c.id} current={c} info={mine} onSwipe={onSwipe} />
       )}
       <ViewerChrome
         touch={touch}
@@ -177,12 +186,9 @@ export function Viewer({ owner, timeline, at, thumbs, onGo: go, onClose }: Props
 
 type PictureProps = {
   current: Current;
-  thumbs: { format: string; sizes: number[] };
   info: ItemInfo | null;
   onSwipe: (dir: "next" | "prev" | "up" | "down") => void;
 };
-
-const SCREEN = 2048; // the screen image's longest side
 
 /** The photo's pixels: from the file, or (unplugged, unreadable) its shape at the screen image's size. */
 function pixels(info: ItemInfo | null): { w: number; h: number } | null {
@@ -193,9 +199,8 @@ function pixels(info: ItemInfo | null): { w: number; h: number } | null {
   return { w: Math.round(w * k), h: Math.round(h * k) };
 }
 
-function Picture({ current, thumbs, info, onSwipe }: PictureProps) {
+function Picture({ current, info, onSwipe }: PictureProps) {
   const [broken, setBroken] = useState(false);
-  const thumb = `/thumbs/${current.fingerprint}-${thumbs.sizes.at(-1)}.${thumbs.format}`;
   const size = pixels(info);
   const video = current.kind === "v";
   const note = info?.offline
@@ -208,18 +213,15 @@ function Picture({ current, thumbs, info, onSwipe }: PictureProps) {
       {size ? (
         <Stage
           size={size}
-          thumb={thumb}
           screen={screenSrc(current)}
-          full={video || info?.offline ? undefined : `/media/${current.id}/full/${current.fingerprint}`}
+          full={video || info?.offline ? undefined : fullSrc(current)}
           alt={video ? "Video" : "Photo"}
           onSwipe={onSwipe}
           onError={() => setBroken(true)}
         />
       ) : (
         <Swipeable onSwipe={onSwipe}>
-          <div className="hp-viewer__waiting">
-            <img src={thumb} alt="" />
-          </div>
+          <div className="hp-viewer__waiting" />
         </Swipeable>
       )}
       {note && <p className="hp-viewer__note">{note}</p>}

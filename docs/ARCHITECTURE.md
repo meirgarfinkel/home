@@ -81,7 +81,9 @@ where to go when pressed, from a place updated the instant the viewer moves. `St
 CSS transform (`zoom.ts` holds the arithmetic; `@use-gesture/react` the wheel, pinch and drag; a drag at fitted
 zoom is a swipe). On computers a small top-right bar (Back, Info, ☰) fades after 2 s; Info opens a panel
 beneath it. On touch screens only a white back arrow; a swipe up brings the info sheet. Videos play in
-`<video>` with our own controls. The viewer takes the focus, and the timeline under it is inert. Measured on
+`<video>` with our own controls. A photo shows only once its sharp image has loaded (the screen image, or the
+full photo on a screen bigger than it), never a blurry thumbnail first. Key listeners are added once and read
+the latest state, since a key that wakes the faded bar redraws mid-key and a swapped listener misses it. The viewer takes the focus, and the timeline under it is inert. Measured on
 synthetic camera-sized photos (`e2e/viewer.spec.ts`): opening one about 85 ms, the next about 30 ms.
 
 ## Shared code

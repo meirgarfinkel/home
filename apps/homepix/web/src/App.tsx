@@ -110,14 +110,7 @@ export function App() {
           <TimelineView me={me} cols={cols} timeline={timeline} onOpen={openPhoto} covered={!!viewing} />
         ))}
       {me && viewing && timeline.data && (
-        <Viewer
-          owner={me.kind === "owner"}
-          timeline={timeline}
-          at={viewing}
-          thumbs={timeline.data.thumbs}
-          onGo={moveTo}
-          onClose={closePhoto}
-        />
+        <Viewer owner={me.kind === "owner"} timeline={timeline} at={viewing} onGo={moveTo} onClose={closePhoto} />
       )}
       <Dialog
         title="Add folder"

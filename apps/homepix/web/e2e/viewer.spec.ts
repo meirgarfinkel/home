@@ -103,6 +103,86 @@ test("opening a camera-sized photo and moving to the next is quick", async ({ pa
   expect(move).toBeLessThanOrEqual(100 * SLOWER);
 });
 
+/** A short WebM made by the browser itself (Playwright's Chromium plays WebM, not the H.264 phones make). */
+async function playableVideo(page: Page): Promise<Buffer> {
+  const b64 = await page.evaluate(async () => {
+    const c = document.createElement("canvas");
+    c.width = 320;
+    c.height = 240;
+    const g = c.getContext("2d")!;
+    const rec = new MediaRecorder(c.captureStream(30), { mimeType: "video/webm" });
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => chunks.push(e.data);
+    rec.start();
+    for (let f = 0; f < 150; f++) {
+      g.fillStyle = `hsl(${f * 4},60%,50%)`;
+      g.fillRect(0, 0, 320, 240);
+      await new Promise((r) => setTimeout(r, 33));
+    }
+    rec.stop();
+    await new Promise((r) => {
+      rec.onstop = r;
+    });
+    const bytes = new Uint8Array(await new Blob(chunks).arrayBuffer());
+    let s = "";
+    for (const x of bytes) s += String.fromCharCode(x);
+    return btoa(s);
+  });
+  return Buffer.from(b64, "base64");
+}
+
+test("a video plays; with its controls faded, one Space pauses it", async ({ page }) => {
+  await page.goto("/");
+  const webm = await playableVideo(page);
+  await page.route(/\/media\/\d+\/video$/, (r) => r.fulfill({ body: webm, contentType: "video/webm" }));
+  await page.goto(`/photo/${info().videos[0]}`);
+  const video = page.locator("video");
+  await page.keyboard.press(" "); // (the test browser blocks autoplay with sound: start it by hand)
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused)).toBe(true);
+  await expect(page.locator(".hp-video__controls.is-hidden")).toHaveCount(1, { timeout: 5_000 });
+  await page.keyboard.press(" ");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused), { timeout: 1_000 }).toBe(true);
+});
+
+test("with the bar faded, one I opens the info", async ({ page }) => {
+  const id = info().big[0]!;
+  await openTile(page, id);
+  await page.waitForFunction(photoShown, id);
+  await expect(page.locator(".hp-viewer-bar.is-hidden")).toHaveCount(1, { timeout: 5_000 });
+  await page.keyboard.press("i");
+  await expect(page.getByRole("complementary", { name: "Info" })).toBeVisible({ timeout: 1_000 });
+});
+
+test("with the bar faded, one + zooms", async ({ page }) => {
+  const id = info().big[0]!;
+  await openTile(page, id);
+  await page.waitForFunction(photoShown, id);
+  const layer = page.locator(".hp-stage__layer");
+  const scale = async () => Number(/scale\(([\d.]+)\)/.exec((await layer.getAttribute("style")) ?? "")?.[1]);
+  const fitted = await scale();
+  await expect(page.locator(".hp-viewer-bar.is-hidden")).toHaveCount(1, { timeout: 5_000 });
+  await page.keyboard.press("+");
+  await expect.poll(scale, { timeout: 1_000 }).toBeGreaterThan(fitted * 1.2);
+});
+
+test("zoomed in, a mouse drag moves the photo", async ({ page }) => {
+  const id = info().big[0]!;
+  await openTile(page, id);
+  await page.waitForFunction(photoShown, id);
+  const layer = page.locator(".hp-stage__layer");
+  const offset = async () => /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec((await layer.getAttribute("style")) ?? "");
+  await page.mouse.move(640, 360);
+  await page.mouse.wheel(0, -500);
+  await page.waitForTimeout(100);
+  const before = await offset();
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(640 + i * 15, 360 + i * 6);
+  await page.mouse.up();
+  const after = await offset();
+  expect(Number(after![1]) - Number(before![1])).toBeGreaterThan(80);
+  await expect(page).toHaveURL(new RegExp(`/photo/${id}$`)); // a pan, not a swipe
+});
+
 test.describe("on a phone", () => {
   const { defaultBrowserType: _, ...pixel } = devices["Pixel 7"];
   test.use(pixel);

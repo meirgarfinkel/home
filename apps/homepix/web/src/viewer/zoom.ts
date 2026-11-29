@@ -45,10 +45,11 @@ export function wheelFactor(deltaY: number): number {
   return 1.2 ** (-deltaY / NOTCH);
 }
 
-/** Whether the photo is shown bigger than the screen image, so its full resolution is worth loading. */
+/** Whether the photo is shown bigger than the screen image, so its full resolution is worth loading (never for
+ * a photo no bigger than the screen image: that already has every pixel). */
 export function wantsFull(v: View, img: Size, box: Size, dpr: number, screenMax: number): boolean {
   const longest = Math.max(img.w, img.h);
-  return longest * fitScale(img, box) * v.zoom * dpr > Math.min(screenMax, longest);
+  return longest > screenMax && longest * fitScale(img, box) * v.zoom * dpr > screenMax;
 }
 
 /** What a finished drag means: a swipe only at fitted zoom; zoomed in, even a little, it pans. A drag that had

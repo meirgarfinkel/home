@@ -178,3 +178,12 @@ test("scrubbing a video's seek bar on a phone doesn't change item; swiping the v
   touchDrag(document.querySelector("video")!, -150);
   await waitFor(() => expect(window.location.pathname).toBe("/photo/9"));
 });
+
+test("while an item's info loads, the stage stays black (no blurred thumbnail)", async () => {
+  serve({ "/api/item/8": undefined });
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  const dialog = await screen.findByRole("dialog", { name: "Photo" });
+  await waitFor(() => expect(dialog.querySelector(".hp-viewer__waiting")).not.toBeNull());
+  expect(dialog.querySelector(".hp-viewer__waiting img")).toBeNull();
+});

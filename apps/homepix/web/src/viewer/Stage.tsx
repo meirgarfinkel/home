@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One photo on the stage: fitted at first; the mouse wheel and a pinch zoom around the pointer, double-click
 // or double-tap switch between fitted and 100%, dragging pans when zoomed; at fitted zoom a drag is a swipe
-// (left/right: next/previous, up: info, down: close). The thumbnail shows at once, then the screen image, then
-// the full photo once it's shown bigger than the screen image. Moved and scaled by one CSS transform.
+// (left/right: next/previous, up: info, down: close). Nothing shows until a sharp image has loaded (as the old
+// homepix: never a blurry stand-in first): the screen image, or straight away the full photo on a screen bigger
+// than the screen image; zooming in past the screen image loads the full photo. One CSS transform.
 import { useGesture } from "@use-gesture/react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -24,7 +25,6 @@ const DOUBLE_TAP_MS = 300;
 
 type Props = {
   size: Size; // the photo's own pixels
-  thumb: string;
   screen: string;
   full?: string; // none for a video's frame
   alt: string;
@@ -48,11 +48,14 @@ function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size
   return given ?? box;
 }
 
-export function Stage({ size, thumb, screen, full, alt, box: givenBox, onSwipe, onError }: Props) {
+export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref, givenBox);
   const [view, setView] = useState<View>(FITTED);
-  const [shown, setShown] = useState<"thumb" | "screen" | "full">("thumb");
+  const dpr = window.devicePixelRatio || 1;
+  // A screen bigger than the screen image: the full photo from the start (no sharpening after).
+  const fullFirst = !!full && wantsFull(FITTED, size, box, dpr, SCREEN_MAX);
+  const [shown, setShown] = useState<"none" | "screen" | "full">("none");
   const [needFull, setNeedFull] = useState(false);
   const lastTap = useRef(0);
   const live = useRef(view); // the view now, for gestures (never one captured when a drag began)
@@ -67,12 +70,16 @@ export function Stage({ size, thumb, screen, full, alt, box: givenBox, onSwipe, 
     setView((v) => (v.zoom > 1.001 ? FITTED : zoomAround(FITTED, oneToOne(size, box), point, size, box)));
 
   useEffect(() => {
-    if (!needFull && full && wantsFull(view, size, box, window.devicePixelRatio || 1, SCREEN_MAX)) setNeedFull(true);
-  }, [view, size, box, full, needFull]);
+    if (!needFull && full && wantsFull(view, size, box, dpr, SCREEN_MAX)) setNeedFull(true);
+  }, [view, size, box, full, needFull, dpr]);
 
+  // Listened to once (see VideoPlayer): a listener swapped on a redraw misses the key that wakes the bar.
+  const dims = useRef({ size, box });
+  dims.current = { size, box };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const { size, box } = dims.current;
       const middle = { x: box.w / 2, y: box.h / 2 };
       if (e.key === "+" || e.key === "=") setView((v) => zoomAround(v, 1.25, middle, size, box));
       else if (e.key === "-") setView((v) => zoomAround(v, 1 / 1.25, middle, size, box));
@@ -81,7 +88,7 @@ export function Stage({ size, thumb, screen, full, alt, box: givenBox, onSwipe, 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [size, box]);
+  }, []);
 
   useGesture(
     {
@@ -130,18 +137,35 @@ export function Stage({ size, thumb, screen, full, alt, box: givenBox, onSwipe, 
   const scale = fitScale(size, box) * view.zoom;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: double-click is the mouse's shortcut; the keys 1 and 0 do the same
-    <div ref={ref} className="hp-stage" onDoubleClick={(e) => toggle(at(e.clientX, e.clientY))}>
+    <div
+      ref={ref}
+      className="hp-stage"
+      onDoubleClick={(e) => toggle(at(e.clientX, e.clientY))}
+      onDragStart={(e) => e.preventDefault()} // the browser's own image drag would take the pointer from panning
+    >
       <div
         className="hp-stage__layer"
         style={{
           width: size.w,
           height: size.h,
           transform: `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) scale(${scale})`,
+          visibility: shown === "none" ? "hidden" : "visible",
         }}
       >
-        {shown === "thumb" && <img className="hp-stage__thumb" src={thumb} alt="" />}
-        <img src={screen} alt={alt} onLoad={() => setShown((s) => (s === "thumb" ? "screen" : s))} onError={onError} />
-        {needFull && full && <img src={full} alt="" onLoad={() => setShown("full")} />}
+        {fullFirst ? (
+          <img src={full} alt={alt} draggable={false} onLoad={() => setShown("full")} onError={onError} />
+        ) : (
+          <>
+            <img
+              src={screen}
+              alt={alt}
+              draggable={false}
+              onLoad={() => setShown((s) => (s === "none" ? "screen" : s))}
+              onError={onError}
+            />
+            {needFull && full && <img src={full} alt="" draggable={false} onLoad={() => setShown("full")} />}
+          </>
+        )}
       </div>
     </div>
   );

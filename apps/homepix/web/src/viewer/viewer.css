@@ -18,13 +18,6 @@
   place-items: center;
 }
 
-.hp-viewer__waiting img {
-  max-width: 100%;
-  max-height: 100%;
-  filter: blur(6px);
-  opacity: 0.6;
-}
-
 .hp-stage {
   position: absolute;
   inset: 0;
@@ -53,10 +46,6 @@
   height: 100%;
   user-select: none;
   -webkit-user-drag: none;
-}
-
-.hp-stage__thumb {
-  filter: blur(6px);
 }
 
 /* The computer's small bar, top right; it fades when the mouse is still. */

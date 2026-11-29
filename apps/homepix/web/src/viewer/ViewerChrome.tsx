@@ -4,7 +4,7 @@
 // stays as it is). On a phone: only a white back arrow; the info comes up from the bottom on a swipe up.
 import { Bar, Menu, Pebble } from "@home/design";
 import { ArrowLeft, Info, Menu as MenuIcon } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { ItemInfo } from "../api.ts";
 import { length } from "../timeline/format.ts";
 
@@ -22,13 +22,16 @@ type Props = {
 
 export function ViewerChrome(props: Props) {
   const { touch, idle, infoOpen, info, onBack, onToggleInfo } = props;
+  // Listened to once (see VideoPlayer): a listener swapped on every redraw misses the key that wakes the bar.
+  const toggleInfo = useRef(onToggleInfo);
+  toggleInfo.current = onToggleInfo;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "i" || e.key === "I")) onToggleInfo();
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "i" || e.key === "I")) toggleInfo.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onToggleInfo]);
+  }, []);
 
   if (touch) {
     return (

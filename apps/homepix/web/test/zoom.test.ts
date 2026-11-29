@@ -78,3 +78,9 @@ test("a drag that had a pinch in it is never a swipe", () => {
   expect(dragOutcome([120, 0], 1, true)).toBeNull();
   expect(dragOutcome([0, 120], 1, true)).toBeNull();
 });
+
+test("a photo no bigger than the screen image never wants its full file (the screen image has every pixel)", () => {
+  const small = { w: 400, h: 300 };
+  expect(wantsFull(FITTED, small, { w: 1024, h: 768 }, 1, 2048)).toBe(false);
+  expect(wantsFull({ zoom: 8, x: 0, y: 0 }, small, { w: 1024, h: 768 }, 2, 2048)).toBe(false);
+});

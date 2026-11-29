@@ -50,10 +50,15 @@ export function VideoPlayer({ src, poster, owner, idle, offline, onOpenElsewhere
     ref.current?.play().catch(() => {});
   }, []);
 
+  // Listened to once, for good: a listener swapped on every redraw misses the key that wakes the faded
+  // controls (that key redraws the page while it's being handled, and the browser skips the swapped listener).
+  const keys = useRef({ toggle, jump, mute });
+  keys.current = { toggle, jump, mute };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
+      const { toggle, jump, mute } = keys.current;
       if (k === " " || k === "enter") {
         e.preventDefault();
         toggle();
@@ -63,7 +68,7 @@ export function VideoPlayer({ src, poster, owner, idle, offline, onOpenElsewhere
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   return (
     <div className="hp-video">

@@ -4,18 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { Stage } from "../src/viewer/Stage.tsx";
 
-function setup() {
+function setup(box = { w: 1000, h: 800 }) {
   const onSwipe = vi.fn();
   const view = render(
-    <Stage
-      size={{ w: 4000, h: 3000 }}
-      thumb="/t.webp"
-      screen="/s.webp"
-      full="/f.jpg"
-      alt="Photo"
-      box={{ w: 1000, h: 800 }}
-      onSwipe={onSwipe}
-    />,
+    <Stage size={{ w: 4000, h: 3000 }} screen="/s.webp" full="/f.jpg" alt="Photo" box={box} onSwipe={onSwipe} />,
   );
   const layer = view.container.querySelector<HTMLElement>(".hp-stage__layer")!;
   const scale = () => Number(/scale\(([\d.]+)\)/.exec(layer.style.transform)?.[1] ?? "1");
@@ -81,4 +73,24 @@ test("panning keeps a zoom made during the drag", async () => {
   fireEvent.pointerMove(layer, { ...opts, clientX: 560, clientY: 400 });
   fireEvent.pointerUp(layer, { ...opts, clientX: 560, clientY: 400 });
   expect(scale()).toBeGreaterThan(zoomed * 1.2);
+});
+
+test("a photo shows only once its sharp image has loaded: never a blurry stand-in first", () => {
+  const { layer, view } = setup();
+  expect(view.container.querySelectorAll("img")).toHaveLength(1);
+  expect(layer).toHaveStyle({ visibility: "hidden" });
+  fireEvent.load(view.container.querySelector('img[src="/s.webp"]')!);
+  expect(layer).toHaveStyle({ visibility: "visible" });
+});
+
+test("on a screen bigger than the screen image, the full photo is the first and only one", () => {
+  const { view } = setup({ w: 2560, h: 1600 });
+  expect(view.container.querySelector('img[src="/s.webp"]')).toBeNull();
+  expect(view.container.querySelector('img[src="/f.jpg"]')).not.toBeNull();
+});
+
+test("the photo can't be picked up by the browser's own image drag (so a mouse drag pans)", () => {
+  const { view } = setup();
+  for (const img of view.container.querySelectorAll("img")) expect(img.draggable).toBe(false);
+  expect(fireEvent.dragStart(view.container.querySelector(".hp-stage")!)).toBe(false); // default prevented
 });
