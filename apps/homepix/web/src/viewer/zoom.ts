@@ -68,3 +68,15 @@ export function preloadsFull(win: Size, dpr: number, screenMax: number): boolean
   const longest = Math.max(Math.min(win.w, (win.h * 4) / 3), Math.min(win.h, (win.w * 4) / 3));
   return longest * dpr > screenMax;
 }
+
+const FLICK = 0.4; // px/ms: a release this fast is a flick
+const TWITCH = 20; // px: less than this is never a slide
+
+/** Where a sideways slide ends on release: on to the next or previous photo past a quarter of the screen, or
+ * with a flick that way; otherwise (short and slow, or flicked back) it springs back. */
+export function slideOutcome(mx: number, vx: number, width: number): "next" | "prev" | null {
+  if (Math.abs(mx) < TWITCH) return null;
+  const way = mx < 0 ? "next" : "prev";
+  if (Math.abs(vx) > FLICK) return Math.sign(vx) === Math.sign(mx) ? way : null;
+  return Math.abs(mx) > width / 4 ? way : null;
+}

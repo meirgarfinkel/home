@@ -198,6 +198,38 @@ test.describe("on a phone", () => {
     expect(fulls).toEqual([]);
   });
 
+  test("a drag slides the photo with the next one beside it; past a quarter it moves on, short it springs back", async ({
+    page,
+  }) => {
+    const id = info().big[0]!;
+    await openTile(page, id);
+    await page.waitForFunction(photoShown, id);
+    const box = (await page.locator(".hp-viewer").boundingBox())!;
+    const y = box.y + box.height / 2;
+    const x0 = box.x + box.width * 0.8;
+    const strip = page.locator(".hp-strip");
+    const shift = async () =>
+      Number(/translateX\((-?[\d.]+)px\)/.exec((await strip.getAttribute("style")) ?? "")?.[1] ?? 0);
+    // short: follows the finger, then springs back
+    await page.mouse.move(x0, y);
+    await page.mouse.down();
+    await page.mouse.move(x0 - 40, y, { steps: 4 });
+    expect(await shift()).toBeLessThan(-20);
+    const next = page.locator(".hp-strip__side.is-next img");
+    expect((await next.boundingBox())!.x).toBeLessThan(box.x + box.width); // the next photo is coming in
+    await page.waitForTimeout(300); // slowly: no flick
+    await page.mouse.up();
+    await expect.poll(shift).toBe(0);
+    await expect(page).toHaveURL(new RegExp(`/photo/${id}$`));
+    // far: slides on to the next photo
+    await page.mouse.move(x0, y);
+    await page.mouse.down();
+    await page.mouse.move(x0 - box.width * 0.5, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(page).not.toHaveURL(new RegExp(`/photo/${id}$`));
+    await expect.poll(shift).toBe(0);
+  });
+
   test("only a back arrow; a swipe up brings the info", async ({ page }) => {
     const id = info().big[0]!;
     await openTile(page, id);

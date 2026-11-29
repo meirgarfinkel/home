@@ -26,9 +26,37 @@
 }
 
 /* With the info panel open (computer), the photo refits into the space beside it. */
-.hp-viewer.has-info .hp-stage,
-.hp-viewer.has-info .hp-viewer__waiting {
+/* The photo and its neighbours side by side (they're off screen until a slide brings one in). */
+.hp-strip {
+  position: absolute;
+  inset: 0;
+}
+
+.hp-viewer.has-info .hp-strip {
   right: min(340px, 90vw);
+}
+
+.hp-strip__side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+}
+
+.hp-strip__side.is-prev {
+  left: calc(-100% - 16px);
+}
+
+.hp-strip__side.is-next {
+  left: calc(100% + 16px);
+}
+
+.hp-strip__side img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* fitted, as the stage shows it */
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .hp-stage__layer {
@@ -210,10 +238,6 @@
   position: absolute;
   inset: 0;
   touch-action: none;
-}
-
-.hp-viewer.has-info .hp-swipeable {
-  right: min(340px, 90vw);
 }
 
 .hp-viewer:focus {

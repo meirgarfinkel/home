@@ -105,3 +105,12 @@ test("zoomed in, the full photo stays out of sight until it's ready; the screen 
   fireEvent.load(fullImg);
   await waitFor(() => expect(fullImg).toHaveStyle({ visibility: "visible" }));
 });
+
+test("an image already loaded (slid in, or loaded ahead) shows at once: no black frame", () => {
+  const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+  const width = vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(2048);
+  const { layer } = setup();
+  expect(layer).toHaveStyle({ visibility: "visible" });
+  complete.mockRestore();
+  width.mockRestore();
+});

@@ -209,3 +209,39 @@ test("the tapped photo's image is asked for at once, without waiting for its inf
   render(<App />);
   await waitFor(() => expect(loaded).toContain(`/media/8/screen/${fp(8)}`));
 });
+
+test("the previous and next photos sit beside the photo, ready to slide in", async () => {
+  serve();
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  const dialog = await screen.findByRole("dialog", { name: "Photo" });
+  await waitFor(() =>
+    expect(dialog.querySelector(`.hp-strip__side.is-next img[src="/media/9/screen/${fp(9)}"]`)).not.toBeNull(),
+  );
+  expect(dialog.querySelector(`.hp-strip__side.is-prev img[src="/media/7/screen/${fp(7)}"]`)).not.toBeNull();
+});
+
+test("the neighbours' info is loaded ahead too, and moving there doesn't ask again", async () => {
+  serve({
+    "/api/item/9": {
+      id: 9,
+      kind: "photo",
+      taken: "2026-03-05 10:00:00",
+      dateSource: "x",
+      size: "1 KB",
+      dimensions: [400, 300],
+      library: "P",
+      path: "b.jpg",
+      offline: false,
+    },
+  });
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  await screen.findByRole("dialog", { name: "Photo" });
+  const asked = () => vi.mocked(fetch).mock.calls.filter(([u]) => String(u) === "/api/item/9").length;
+  await waitFor(() => expect(asked()).toBe(1));
+  await userEvent.keyboard("{ArrowRight}");
+  await waitFor(() => expect(window.location.pathname).toBe("/photo/9"));
+  await waitFor(() => expect(document.querySelector(".hp-stage")).not.toBeNull());
+  expect(asked()).toBe(1);
+});

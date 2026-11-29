@@ -5,7 +5,7 @@
 // homepix: never a blurry stand-in first): the screen image, or straight away the full photo on a screen bigger
 // than the screen image; zooming in past the screen image loads the full photo. One CSS transform.
 import { useGesture } from "@use-gesture/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   clampPan,
   type DragOutcome,
@@ -32,7 +32,11 @@ type Props = {
   onSwipe: (dir: Exclude<DragOutcome, "pan" | null>) => void;
   onError?: () => void; // the screen image won't load
   onShown?: (src: string, decoded?: number) => void; // the first sharp image is on screen (TEMPORARY: for timing)
+  /** A sideways drag at fitted zoom: follows the finger (`done` on release, with its speed in px/ms). */
+  onSlide?: Slide;
 };
+
+export type Slide = (mx: number, done: boolean, vx: number) => void;
 
 function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size {
   const [box, setBox] = useState<Size>(given ?? { w: window.innerWidth, h: window.innerHeight });
@@ -49,7 +53,7 @@ function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size
   return given ?? box;
 }
 
-export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError, onShown }: Props) {
+export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError, onShown, onSlide }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref, givenBox);
   const [view, setView] = useState<View>(FITTED);
@@ -58,10 +62,21 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
   const fullFirst = !!full && wantsFull(FITTED, size, box, dpr, SCREEN_MAX);
   const [shown, setShown] = useState<"none" | "screen" | "full">("none");
   const [needFull, setNeedFull] = useState(false);
+  // An image already loaded (it slid in, or was loaded ahead) shows at once, before the first paint.
+  const firstImg = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    const img = firstImg.current;
+    if (img?.complete && img.naturalWidth > 0) setShown((s) => (s === "none" ? (fullFirst ? "full" : "screen") : s));
+  }, [fullFirst]);
   const lastTap = useRef(0);
   const live = useRef(view); // the view now, for gestures (never one captured when a drag began)
   live.current = view;
-  const drag = useRef({ zoom: 1, pinched: false }); // the zoom a drag began at, and whether it had a pinch
+  // the zoom a drag began at, whether it had a pinch, and which way it goes (decided after a few pixels)
+  const drag = useRef<{ zoom: number; pinched: boolean; axis: "x" | "y" | null }>({
+    zoom: 1,
+    pinched: false,
+    axis: null,
+  });
 
   const at = (clientX: number, clientY: number) => {
     const r = ref.current?.getBoundingClientRect();
@@ -104,10 +119,22 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
         setView(zoomAround(start, ratio, at(ox, oy), size, box));
         return start;
       },
-      onDrag: ({ movement: [mx, my], delta: [dx, dy], last, tap, pinching, first, event }) => {
-        if (first) drag.current = { zoom: live.current.zoom, pinched: !!pinching };
+      onDrag: ({
+        movement: [mx, my],
+        delta: [dx, dy],
+        velocity: [vx],
+        direction: [wx],
+        last,
+        tap,
+        pinching,
+        first,
+        event,
+      }) => {
+        if (first) drag.current = { zoom: live.current.zoom, pinched: !!pinching, axis: null };
+        const d = drag.current;
         if (pinching) {
-          drag.current.pinched = true;
+          if (!d.pinched && d.axis === "x") onSlide?.(0, true, 0); // a slide turned pinch: spring back
+          d.pinched = true;
           return;
         }
         if (tap) {
@@ -121,8 +148,14 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
         }
         // Pans by each step from the view as it is now, so a zoom made meanwhile (a pinch, a key) stays.
         setView((v) => (v.zoom > 1.001 ? clampPan({ zoom: v.zoom, x: v.x + dx, y: v.y + dy }, size, box) : v));
+        const fitted = d.zoom <= 1.001 && !d.pinched;
+        if (fitted && !d.axis && Math.hypot(mx, my) > 8) d.axis = Math.abs(mx) > Math.abs(my) ? "x" : "y";
+        if (fitted && d.axis === "x" && onSlide) {
+          onSlide(mx, !!last, vx * wx);
+          return;
+        }
         if (last) {
-          const outcome = dragOutcome([mx, my], drag.current.zoom, drag.current.pinched);
+          const outcome = dragOutcome([mx, my], d.zoom, d.pinched);
           if (outcome && outcome !== "pan") onSwipe(outcome);
         }
       },
@@ -155,6 +188,7 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
       >
         {fullFirst ? (
           <img
+            ref={firstImg}
             src={full}
             alt={alt}
             draggable={false}
@@ -167,6 +201,7 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
         ) : (
           <>
             <img
+              ref={firstImg}
               src={screen}
               alt={alt}
               draggable={false}

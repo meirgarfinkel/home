@@ -7,6 +7,7 @@ import {
   maxZoom,
   oneToOne,
   preloadsFull,
+  slideOutcome,
   wantsFull,
   wheelFactor,
   zoomAround,
@@ -91,4 +92,13 @@ test("neighbours are loaded ahead as full photos only where the stage will show 
   expect(preloadsFull({ w: 915, h: 412 }, 2.625, 2048)).toBe(false); // the phone turned
   expect(preloadsFull({ w: 2560, h: 1440 }, 1, 2048)).toBe(false); // a 1440p monitor
   expect(preloadsFull({ w: 1920, h: 1080 }, 2, 2048)).toBe(true); // a 4K monitor
+});
+
+test("a slide goes on past a quarter of the screen, or with a flick; otherwise it springs back", () => {
+  expect(slideOutcome(-120, 0, 400)).toBe("next"); // past a quarter, to the left
+  expect(slideOutcome(120, 0, 400)).toBe("prev");
+  expect(slideOutcome(-60, 0, 400)).toBeNull(); // short and slow: back
+  expect(slideOutcome(-60, -0.8, 400)).toBe("next"); // short but flicked
+  expect(slideOutcome(-120, 0.8, 400)).toBeNull(); // flicked back the other way
+  expect(slideOutcome(-10, -2, 400)).toBeNull(); // a twitch is no flick
 });
