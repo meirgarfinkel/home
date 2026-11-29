@@ -45,3 +45,34 @@ test("Escape closes", async () => {
   await userEvent.keyboard("{Escape}");
   expect(close).toHaveBeenCalled();
 });
+
+test("End pressed before the last month has loaded still goes there, once it has", async () => {
+  vi.useFakeTimers();
+  const go = vi.fn();
+  let last: { id: number; month: string } | null = null; // not loaded yet
+  const places = () => ({
+    current: { ...place(2), kind: "p", fingerprint: "f", shape: [4, 3] as [number, number] },
+    prev: place(1),
+    next: place(3),
+    first: place(0),
+    last,
+  });
+  render(<ViewerKeys places={places} onGo={go} onClose={() => {}} />);
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "End" }));
+  expect(go).not.toHaveBeenCalled();
+  last = { id: 99, month: "2011-04" }; // the month arrives
+  vi.advanceTimersByTime(300);
+  expect(go).toHaveBeenCalledWith({ id: 99, month: "2011-04" });
+  vi.useRealTimers();
+});
+
+test("a focused slider (a video's seek bar) keeps its arrow keys", async () => {
+  const { go } = setup("v");
+  const slider = document.createElement("input");
+  slider.setAttribute("role", "slider");
+  document.body.append(slider);
+  slider.focus();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(go).not.toHaveBeenCalled();
+  slider.remove();
+});

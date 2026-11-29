@@ -33,7 +33,7 @@
 }
 
 .hp-viewer.has-info .hp-strip {
-  right: min(340px, 90vw);
+  right: min(260px, 90vw);
 }
 
 .hp-strip__side {
@@ -118,7 +118,7 @@
   right: 0;
   bottom: 0;
   z-index: 1;
-  width: min(340px, 90vw);
+  width: min(260px, 90vw);
   padding: calc(var(--ds-space-6) + 64px) var(--ds-space-7) var(--ds-space-7);
   box-sizing: border-box;
   overflow-y: auto;

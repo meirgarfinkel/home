@@ -34,11 +34,23 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // a video's seek bar, the ☰ menu or a text field keeps its own keys
+      if ((e.target as Element | null)?.closest?.(KEEP_THEIR_KEYS)) return;
       const { places, onGo, onClose } = latest.current;
-      const to = (pick: (n: Neighbours) => Place | null) => {
+      const to = (pick: (n: Neighbours) => Place | null, wait = false) => {
         e.preventDefault();
+        e.stopPropagation(); // the top bar is a toolbar: its arrow keys would move the focus along it instead
         const p = pick(places());
-        if (p) onGo(p);
+        if (p) return onGo(p);
+        // Home and End go to the library's first and last month, which may not have loaded yet: wait for it
+        if (!wait) return;
+        let tries = 20; // up to 2 s
+        const retry = () => {
+          const q = pick(latest.current.places());
+          if (q) latest.current.onGo(q);
+          else if (--tries > 0) setTimeout(retry, 100);
+        };
+        setTimeout(retry, 100);
       };
       switch (e.key) {
         case "ArrowRight":
@@ -48,12 +60,16 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
         case "PageUp":
           return to((n) => n.prev);
         case " ":
-          if (places().current?.kind !== "v") to((n) => n.next); // on a video, Space plays and pauses
+          if (places().current?.kind !== "v") {
+            e.preventDefault();
+            const n = places().next;
+            if (n) onGo(n);
+          } // on a video, Space plays and pauses
           return;
         case "Home":
-          return to((n) => n.first);
+          return to((n) => n.first, true);
         case "End":
-          return to((n) => n.last);
+          return to((n) => n.last, true);
         case "Enter":
           if (places().current?.kind !== "v") e.preventDefault(); // never presses something under the viewer
           return;
@@ -63,11 +79,14 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
           return;
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // first (capturing): before a focused button in the top bar takes the arrow keys
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
   return null;
 }
+
+const KEEP_THEIR_KEYS = '[role="slider"], [role="menu"], [role="menuitem"], [role="listbox"], input, textarea, select';
 
 /** Item info, asked for once per item while the viewer is open (the neighbours' ahead of time). */
 type InfoCache = Map<number, Promise<ItemInfo>>;
@@ -193,7 +212,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     root.current?.focus();
-    return () => before?.focus?.();
+    return () => before?.focus?.({ preventScroll: true }); // (the timeline then shows the last photo seen)
   }, []);
   const c = items.current;
   const sharpOk = !!c && (ready === c.id || c.kind === "v");
@@ -218,7 +237,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
       <div className="hp-strip" ref={strip}>
         <Side place={items.prev} timeline={timeline} box={box} sharpOk={sharpOk} which="prev" />
         {c && c.kind === "v" ? (
-          <Swipeable key={c.id} onSwipe={onSwipe} onSlide={slide}>
+          <Swipeable key={c.id} onSwipe={onSwipe} onSlide={slide} onTap={() => touch && setInfoOpen(false)}>
             <VideoPlayer
               src={`/media/${c.id}/video`}
               poster={levelSrc(c, firstLevel(shapeSize(c.shape), screenBox(), false))}
@@ -238,6 +257,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
               onSlide={slide}
               delay={c.id === opened.current ? 120 : 0}
               onSharp={() => setReady(c.id)}
+              onTap={() => touch && setInfoOpen(false)}
             />
           )
         )}
@@ -266,6 +286,7 @@ type PictureProps = {
   onSlide: Slide;
   delay: number;
   onSharp: () => void;
+  onTap: () => void;
 };
 
 /** A neighbour beside the photo, off screen until a slide brings it in: drawn exactly as the stage will draw
@@ -308,7 +329,7 @@ function Side({
   );
 }
 
-function Picture({ current, info, onSwipe, onSlide, delay, onSharp }: PictureProps) {
+function Picture({ current, info, onSwipe, onSlide, delay, onSharp, onTap }: PictureProps) {
   const [broken, setBroken] = useState(false);
   const video = current.kind === "v";
   const offline = !!info?.offline;
@@ -333,6 +354,7 @@ function Picture({ current, info, onSwipe, onSlide, delay, onSharp }: PicturePro
         onSlide={onSlide}
         onError={() => setBroken(true)}
         onSharp={onSharp}
+        onTap={onTap}
       />
       {note && <p className="hp-viewer__note">{note}</p>}
     </>
@@ -343,10 +365,12 @@ function Picture({ current, info, onSwipe, onSlide, delay, onSharp }: PicturePro
 function Swipeable({
   onSwipe,
   onSlide,
+  onTap,
   children,
 }: {
   onSwipe: (dir: "next" | "prev" | "up" | "down") => void;
   onSlide: Slide;
+  onTap?: () => void; // (it also plays or pauses: the video's own click)
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -355,7 +379,7 @@ function Swipeable({
     {
       onDrag: ({ movement: [mx, my], velocity: [vx], direction: [wx], first, last, tap, event }) => {
         if (first) axis.current = null;
-        if (tap) return;
+        if (tap) return onTap?.();
         if ((event.target as Element | null)?.closest?.(".hp-video__controls")) return; // a scrub, not a swipe
         if (!axis.current && Math.hypot(mx, my) > 8) axis.current = Math.abs(mx) > Math.abs(my) ? "x" : "y";
         if (axis.current === "x") return onSlide(mx, !!last, vx * wx);

@@ -43,6 +43,19 @@ test("a tile opens its photo, the arrows move, Escape returns to the same place"
   expect(await grid.evaluate((g) => g.scrollTop)).toBe(scrolled);
 });
 
+test("closing after moving on leaves the timeline at the last photo seen", async ({ page }) => {
+  const first = info().big[0]!;
+  await openTile(page, first);
+  await page.waitForFunction(photoShown, first);
+  await page.keyboard.press("End"); // the library's last photo: far down the timeline
+  await expect(page).not.toHaveURL(new RegExp(`/photo/${first}$`));
+  const last = Number(/\/photo\/(\d+)/.exec(page.url())![1]);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/$/);
+  const tile = page.locator(`.hp-tile[data-id="${last}"]`);
+  await expect(tile).toBeInViewport();
+});
+
 test("Home and End go to the library's first and last item, across months", async ({ page }) => {
   const first = info().big[0]!;
   await openTile(page, first);
@@ -80,6 +93,9 @@ test("I opens the info beside the photo, with the bar still there", async ({ pag
   await expect(panel).toBeVisible();
   await expect(panel.getByText("written in the photo (EXIF)")).toBeVisible();
   await expect(page.getByRole("toolbar", { name: "Photo" })).toBeVisible();
+  expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(260); // narrow: the photo keeps the room
+  await page.mouse.click(300, 360); // on the computer a click on the photo keeps it
+  await expect(panel).toBeVisible();
 });
 
 test("a video the browser can't play says so", async ({ page }) => {
@@ -235,6 +251,30 @@ test.describe("on a phone", () => {
     await page.mouse.up();
     await expect(page).not.toHaveURL(new RegExp(`/photo/${id}$`));
     await expect.poll(shift).toBe(0);
+  });
+
+  test("the info sheet goes away with a swipe down on it, or a tap on the photo", async ({ page }) => {
+    const id = info().big[0]!;
+    await openTile(page, id);
+    await page.waitForFunction(photoShown, id);
+    const vp = page.viewportSize()!;
+    const swipe = async (y0: number, y1: number) => {
+      await page.mouse.move(vp.width / 2, y0);
+      await page.mouse.down();
+      await page.mouse.move(vp.width / 2, y1, { steps: 6 });
+      await page.mouse.up();
+    };
+    const sheet = page.getByRole("complementary", { name: "Info" });
+    await swipe(vp.height * 0.7, vp.height * 0.3);
+    await expect(sheet).toBeVisible();
+    const top = (await sheet.boundingBox())!.y;
+    await swipe(top + 30, top + 200); // down, on the sheet itself
+    await expect(sheet).toHaveCount(0);
+    await swipe(vp.height * 0.7, vp.height * 0.3);
+    await expect(sheet).toBeVisible();
+    await page.mouse.click(vp.width / 2, 150); // a tap on the photo
+    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/photo/${id}$`)); // still on the photo
   });
 
   test("only a back arrow; a swipe up brings the info", async ({ page }) => {

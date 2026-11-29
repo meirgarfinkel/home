@@ -54,10 +54,18 @@ export function App() {
   // the address is opened directly (a reload, a shared link).
   const photoId = /^\/photo\/(\d+)$/.exec(path)?.[1];
   const [viewing, setViewing] = useState<Place | null>(null);
+  // the last photo seen in the viewer: on closing, the timeline shows it (not the one it was opened on)
+  const lastSeen = useRef<Place | null>(null);
+  const [reveal, setReveal] = useState<Place | null>(null);
+  useEffect(() => {
+    if (viewing) lastSeen.current = viewing;
+  }, [viewing]);
   const opened = useRef(false); // the viewer was opened from the timeline (so Back is the browser's back)
   const [cols, setCols] = useCols(window.innerWidth, !viewing);
   useEffect(() => {
     if (!photoId) {
+      if (lastSeen.current) setReveal(lastSeen.current);
+      lastSeen.current = null;
       setViewing(null);
       return;
     }
@@ -107,7 +115,14 @@ export function App() {
         (onPhone ? (
           <Phone />
         ) : (
-          <TimelineView me={me} cols={cols} timeline={timeline} onOpen={openPhoto} covered={!!viewing} />
+          <TimelineView
+            me={me}
+            cols={cols}
+            timeline={timeline}
+            onOpen={openPhoto}
+            covered={!!viewing}
+            reveal={reveal}
+          />
         ))}
       {me && viewing && timeline.data && (
         <Viewer owner={me.kind === "owner"} timeline={timeline} at={viewing} onGo={moveTo} onClose={closePhoto} />

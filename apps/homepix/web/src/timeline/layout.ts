@@ -84,3 +84,12 @@ export function offsetFor(r: Row[], anchor: Anchor): number {
   const [top, bottom] = monthSpan(r, anchor.month);
   return top + anchor.fraction * (bottom - top);
 }
+
+/** Where to scroll so the item at `index` in `month` is on screen, moving as little as possible: null when it's
+ * already there (or isn't in the timeline). Used when the viewer closes, to show the last photo seen. */
+export function revealOffset(r: Row[], month: string, index: number, scrollTop: number, height: number): number | null {
+  const row = r.find((x) => x.kind === "tiles" && x.month === month && x.first <= index && index < x.first + x.count);
+  if (!row) return null;
+  if (row.top >= scrollTop && row.top + row.height <= scrollTop + height) return null;
+  return row.top < scrollTop ? row.top : row.top + row.height - height;
+}

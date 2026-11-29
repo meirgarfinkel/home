@@ -339,3 +339,44 @@ test("touching a tile and then scrolling stops that photo loading", async () => 
   fireEvent.pointerCancel(window, { pointerType: "touch", pointerId: 1 }); // the browser took it for a scroll
   expect(srcs.filter((s) => s === "")).toHaveLength(2); // both emptied: their downloads cancelled
 });
+
+test("closing after moving on gives the focus to the last photo's tile, not the one opened", async () => {
+  serve();
+  render(<App />);
+  const tile = (await screen.findAllByRole("img", { name: "Photo" }))[1]!.closest("button")!;
+  await userEvent.click(tile); // photo 8
+  await screen.findByRole("dialog", { name: "Photo" });
+  await userEvent.keyboard("{ArrowRight}"); // photo 9
+  await waitFor(() => expect(window.location.pathname).toBe("/photo/9"));
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toHaveAttribute("data-id", "9"));
+});
+
+test("on the computer a click on the photo keeps the info panel (only a phone's tap puts it away)", async () => {
+  serve();
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  await screen.findByRole("dialog", { name: "Photo" });
+  await userEvent.keyboard("i");
+  expect(await screen.findByRole("complementary", { name: "Info" })).toBeInTheDocument();
+  const stage = document.querySelector(".hp-stage")!;
+  const at = { pointerId: 1, pointerType: "mouse", buttons: 1, button: 0, clientX: 300, clientY: 300 };
+  fireEvent.pointerDown(stage, at);
+  fireEvent.pointerUp(stage, at);
+  fireEvent.click(stage, at);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.getByRole("complementary", { name: "Info" })).toBeInTheDocument();
+});
+
+test("with Info pressed (its button focused), the arrow keys still change photo, not the focus", async () => {
+  serve();
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  await screen.findByRole("dialog", { name: "Photo" });
+  await userEvent.click(screen.getByRole("button", { name: "Info" }));
+  expect(screen.getByRole("button", { name: "Info" })).toHaveFocus();
+  await userEvent.keyboard("{ArrowRight}");
+  await waitFor(() => expect(window.location.pathname).toBe("/photo/9"));
+  expect(screen.getByRole("button", { name: "Info" })).toHaveFocus(); // the focus didn't move along the bar
+});

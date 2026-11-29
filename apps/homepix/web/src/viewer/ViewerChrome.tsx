@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What's around the photo (the owner's design). On the computer: a small rounded bar at the top right with
 // Back, Info and ☰; it fades when the mouse is still, and Info opens a panel on the right beneath it (the bar
-// stays as it is). On a phone: only a white back arrow; the info comes up from the bottom on a swipe up.
+// stays as it is). On a phone: only a white back arrow; the info comes up from the bottom on a swipe up and
+// goes away with a swipe down on it (or a tap on the photo).
 import { Bar, Menu, Pebble } from "@home/design";
+import { useGesture } from "@use-gesture/react";
 import { ArrowLeft, Info, Menu as MenuIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { ItemInfo } from "../api.ts";
 import { length } from "../timeline/format.ts";
+import { dragOutcome } from "./zoom.ts";
 
 type Props = {
   touch: boolean;
@@ -40,9 +43,9 @@ export function ViewerChrome(props: Props) {
           <ArrowLeft />
         </button>
         {infoOpen && info && (
-          <aside className="hp-sheet" aria-label="Info">
+          <Sheet onDown={onToggleInfo}>
             <InfoList info={info} />
-          </aside>
+          </Sheet>
         )}
       </>
     );
@@ -125,5 +128,23 @@ function InfoList({ info }: { info: ItemInfo }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** The phone's info sheet: a swipe down on it puts it away. */
+function Sheet({ onDown, children }: { onDown: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  useGesture(
+    {
+      onDrag: ({ movement, last, tap }) => {
+        if (last && !tap && dragOutcome(movement, 1) === "down") onDown();
+      },
+    },
+    { target: ref, drag: { filterTaps: true } },
+  );
+  return (
+    <aside ref={ref} className="hp-sheet" aria-label="Info">
+      {children}
+    </aside>
   );
 }

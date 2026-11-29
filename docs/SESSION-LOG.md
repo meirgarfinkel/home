@@ -329,3 +329,14 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner: "much much better"; asked for no black blink between the blurry and the sharp image. Cause: the
   sharp image was shown as soon as it had downloaded, before it was decoded, with the preview already hidden.
   Now it shows once decoded, and the preview stays under it.
+- Merged the phone speed work (PR #10). The owner: closing the viewer after swiping should leave the timeline
+  at the last photo seen, not the one opened. Done: the timeline scrolls just enough to show it and focuses its
+  tile (the focus given back on closing no longer scrolls to the opened one). Also fixed: Home/End pressed
+  before their month has loaded now wait for it (up to 2 s). One unexplained failure of the Home/End browser
+  test (Home not reaching the first photo) in ~25 runs; not reproduced in 20 more under load.
+- The owner: the info doesn't go away once opened, and the computer's panel is too wide. Now a swipe down on the
+  phone's sheet, or a tap/click anywhere on the photo (or video), puts the info away; the panel is 260 px
+  (was 340).
+- The owner: on the computer a click on the photo should keep the info panel (only the phone's tap closes
+  it); and with Info pressed, the arrow keys moved the focus along the top bar (a toolbar) instead of changing
+  photo. Now the viewer takes its movement keys first (capturing), except in a slider, menu or text field.
