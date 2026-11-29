@@ -39,6 +39,10 @@ built on top.
 - Second slice, the viewer (done, 2026-11-29): photos fitted and zoomable, videos as they are,
   previous/next across months, a slide with the neighbour beside it on the phone, info on demand, the owner's
   "photo first" design on computer and phone.
+- Next, to choose with the owner: people (faces found and named, PIX-2.3), import automations with the folder
+  settings they need (PIX-9: library folders, folders left out, an Import from folder; imported photos merge
+  into the library and get faces and the rest), and the downloads above (planned after the timeline, not yet
+  done). Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 
 ## Phase 4: homedocs
 
