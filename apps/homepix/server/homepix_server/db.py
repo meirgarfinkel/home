@@ -110,6 +110,7 @@ class MonthItems:
     kinds: str = ""
     durations: dict[int, float] = field(default_factory=dict)
     fingerprints: list[str] = field(default_factory=list)
+    shapes: list[int] = field(default_factory=list)  # width, height, width, height… (proportions only)
 
 
 KIND_LETTER = {"photo": "p", "video": "v", "live": "l"}
@@ -206,7 +207,7 @@ class Index:
     def month_items(self, month: int) -> MonthItems:
         with self.lock:
             rows = self.db.execute(
-                "SELECT id, kind, duration, fingerprint FROM items INDEXED BY items_timeline "
+                "SELECT id, kind, duration, fingerprint, width, height FROM items INDEXED BY items_timeline "
                 "WHERE month = ? AND error IS NULL ORDER BY month DESC, taken DESC, id DESC",
                 (month,),
             ).fetchall()
@@ -215,6 +216,7 @@ class Index:
         out.kinds = "".join(KIND_LETTER[r[1]] for r in rows)
         out.durations = {r[0]: r[2] for r in rows if r[1] == "video" and r[2] is not None}
         out.fingerprints = [r[3] for r in rows]
+        out.shapes = [n for r in rows for n in (r[4] or 1, r[5] or 1)]
         return out
 
     def movies(self, library_id: int) -> set[str]:

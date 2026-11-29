@@ -76,20 +76,30 @@ The timeline, measured on 250,000 synthetic photos (`e2e/speed.spec.ts`): first 
 oldest year about 0.1 s, no blank tiles in a fast scroll.
 
 The viewer (`apps/homepix/web/src/viewer/`) opens at `/photo/<id>` over the still-mounted timeline. It walks
-items in timeline order through the month lists (`useItems`), loading the neighbours ahead; keys work out
-where to go when pressed, from a place updated the instant the viewer moves. `Stage` zooms and pans with one
-CSS transform (`zoom.ts` holds the arithmetic; `@use-gesture/react` the wheel, pinch and drag; a drag at fitted
-zoom is a swipe). On computers a small top-right bar (Back, Info, ☰) fades after 2 s; Info opens a panel
-beneath it. On touch screens only a white back arrow; a swipe up brings the info sheet. Videos play in
-`<video>` with our own controls. A photo shows only once its sharp image has loaded (the screen image, or the
-full photo on a screen bigger than it), never a blurry thumbnail first. Its image is asked for at once (with its info, not after); the
-neighbours load ahead as screen images (full photos only where the stage would show them full, as on a 4K
-monitor, never on a phone). Zoomed past the screen image, the full photo loads and decodes out of sight and
-is swapped in when ready. A sideways drag at fitted zoom slides a strip that holds the photo and its neighbours (`useSlide`,
-`slideOutcome`): past a quarter of the screen or a flick it moves on, else it springs back; the neighbours' info
-is loaded ahead so the one that slides in shows at once. Key listeners are added once and read
-the latest state, since a key that wakes the faded bar redraws mid-key and a swapped listener misses it. The viewer takes the focus, and the timeline under it is inert. Measured on
-synthetic camera-sized photos (`e2e/viewer.spec.ts`): opening one about 85 ms, the next about 30 ms.
+items in timeline order through the month lists (`useItems`); keys work out where to go when pressed, from a
+place updated the instant the viewer moves, and are listened to once (a key that wakes the faded bar redraws
+mid-key, and a swapped listener would miss it). `Stage` zooms and pans with one CSS transform (`zoom.ts` holds
+the arithmetic; `@use-gesture/react` the wheel, pinch and drag). On computers a small top-right bar (Back,
+Info, ☰) fades after 2 s; Info opens a panel beneath it. On touch screens only a white back arrow; a swipe up
+brings the info sheet. Videos play in `<video>` with our own controls. The viewer takes the focus, and the
+timeline under it is inert.
+
+Loading (ADR 0019): a photo is one rectangle of its shape, known from the month list (`Photo.tsx`): dark
+grey, then its 480 px preview, then the smallest sharp size that covers the screen (`sharpLevel`: 1,440 on a
+phone, 2,048 on most computers, the full file on a 4K screen), sharpening in place (shown once decoded, over
+the preview, which stays: no black frame between); zooming steps up, each
+bigger size out of sight until downloaded and decoded. Never a thumbnail (they're square crops). The photo
+you're on loads first, at high priority; its neighbours' previews at once and their sharp images once its own
+has arrived; a touch on a tile starts loading before the finger lifts (cancelled if it's a scroll), as images
+the viewer's share, so nothing downloads twice. The opened photo shows its preview only after 120 ms, so on a
+fast connection the sharp image shows directly.
+
+A sideways drag at fitted zoom slides a strip that holds the photo and its neighbours (`useSlide`,
+`slideOutcome`): past a quarter of the screen or a flick it moves on, else it springs back. Each neighbour is a
+new image element, keyed by item (a reused one would show the photo before it), drawn exactly as the stage
+will draw it; their info is loaded ahead. Measured on synthetic camera-sized photos (`e2e/viewer.spec.ts`):
+opening one about 70 ms, the next about 15–45 ms; on an emulated phone at 1.5 Mbit/s and 150 ms, the preview
+about 0.18 s after the tap and the sharp image about 0.1 s later.
 
 ## Shared code
 
@@ -127,8 +137,9 @@ by fingerprint, served at `/thumbs/<fingerprint>-<size>.webp` with immutable cac
 **The viewer** (phase 3, second slice): `GET /api/item/<id>` gives what the info panel shows (`info.py`, from
 the index and the file's EXIF). A file is only reached through its index row: the library's current folder
 plus the row's path, never leaving it and never through a link (`info.resolve`). `GET
-/media/<id>/screen/<fingerprint>` is the photo (or a video's frame) within 2,048 px, WebP, made on first ask
-and kept by fingerprint in the data folder; `/full/<fingerprint>` the original when a browser can show it,
+/media/<id>/screen/<fingerprint>?size=480|1440|2048` is the photo (or a video's frame) within that many
+pixels, WebP, made once on first ask (the 480 preview while indexing) and kept by fingerprint in the data
+folder (ADR 0019); the month list carries each item's shape; `/full/<fingerprint>` the original when a browser can show it,
 else a full-size JPEG kept the same way (a camera JPEG decodes at half size for the screen image, and
 WebP's quickest setting is used: about 145 ms for a 12 MP photo, against about 450 ms); `/video` the file as it is with byte ranges (never converted);
 `/download` the original. `POST /api/item/<id>/open` and `/show` (owner only) use the computer's own apps.

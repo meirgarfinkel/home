@@ -29,6 +29,20 @@ from homepix_server.app import create_app  # noqa: E402
 from homepix_server.db import Index  # noqa: E402
 from homepix_server.indexer import Indexer  # noqa: E402
 
+
+def _photolike(path, seed):
+    """E2E_PHOTOLIKE=1: the big photos weigh like a camera's JPEG (fine detail), to measure a slow link."""
+    import numpy as np
+    from PIL import Image
+
+    keep = Image.open(path).getexif()
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:3024, 0:4032]
+    base = np.stack([(x / 16 + seed * 40) % 255, (y / 12) % 255, ((x + y) / 20) % 255], -1)
+    img = (base * 0.7 + rng.normal(0, 10, (3024, 4032, 3)) + 40).clip(0, 255).astype(np.uint8)
+    Image.fromarray(img).save(path, quality=90, exif=keep)
+
+
 PORT = int(os.environ.get("E2E_PORT", "47290"))
 MODE = os.environ.get("E2E_MODE", "small")
 FAKE = Path(__file__).resolve().parents[4] / "packages" / "core" / "tests" / "fake_helper.py"
@@ -64,6 +78,8 @@ if MODE == "small":
         # an hour ahead: newest of all (videos are dated by file time), together, on the first screen
         when = dt.datetime.now().replace(microsecond=0) + dt.timedelta(hours=1, seconds=-i)
         write_photo(library / "Big" / f"BIG_{i}.jpg", when, big_rng, size=(4032, 3024))
+        if os.environ.get("E2E_PHOTOLIKE"):  # weigh like a camera's JPEG (fine detail), for speed on a slow link
+            _photolike(library / "Big" / f"BIG_{i}.jpg", i)
     indexer.add_folder(library)
     indexer.run_pass()
     ids = {index.item(i).rel_path: (i, index.item(i).kind) for m, _ in index.months() for i in index.month_items(m).ids}

@@ -8,17 +8,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getItem, type ItemInfo, openItem, showItem } from "../api.ts";
 import type { useTimeline } from "../timeline/useTimeline.ts";
 import { useTouch } from "../useTouch.ts";
-import { type Slide, Stage } from "./Stage.tsx";
+import { Photo } from "./Photo.tsx";
+import { type Slide, Stage, useBox } from "./Stage.tsx";
+import { firstLevel, levelSrc, previewSrc, screenBox, shapeSize } from "./sources.ts";
 import { useIdle } from "./useIdle.ts";
 import { type Current, type Neighbours, neighbours, type Place, useItems } from "./useItems.ts";
 import { VideoPlayer } from "./VideoPlayer.tsx";
 import { ViewerChrome } from "./ViewerChrome.tsx";
-import { dragOutcome, preloadsFull, slideOutcome } from "./zoom.ts";
+import { dragOutcome, fitScale, type Size, slideOutcome } from "./zoom.ts";
 import "./viewer.css";
 
 type Timeline = ReturnType<typeof useTimeline>;
-
-export const screenSrc = (c: { id: number; fingerprint: string }) => `/media/${c.id}/screen/${c.fingerprint}`;
 
 type KeyProps = {
   /** Where to go from here, worked out when the key is pressed (never from a stale draw). */
@@ -69,10 +69,6 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
   return null;
 }
 
-const SCREEN = 2048; // the screen image's longest side
-
-const fullSrc = (it: { id: number; fingerprint: string }) => `/media/${it.id}/full/${it.fingerprint}`;
-
 /** Item info, asked for once per item while the viewer is open (the neighbours' ahead of time). */
 type InfoCache = Map<number, Promise<ItemInfo>>;
 const known = new WeakMap<InfoCache, Map<number, ItemInfo>>();
@@ -94,25 +90,12 @@ function askInfo(cache: InfoCache, id: number): Promise<ItemInfo> {
   return p;
 }
 
-/** The item's image is asked for at once (not after its info), and the neighbours' images and info ahead. */
-function usePreload(
-  items: { current: Place | null; prev: Place | null; next: Place | null },
-  timeline: Timeline,
-  cache: InfoCache,
-) {
+/** The neighbours' info is loaded ahead (their images load in the strip beside the photo, where the browser
+ * can cancel them when they're swiped past: nothing is loaded through `new Image()`, which can't be). */
+function useNeighbourInfo(items: { prev: Place | null; next: Place | null }, cache: InfoCache) {
   useEffect(() => {
     for (const p of [items.next, items.prev]) if (p) askInfo(cache, p.id).catch(() => {});
-    const full = preloadsFull({ w: window.innerWidth, h: window.innerHeight }, window.devicePixelRatio || 1, SCREEN);
-    for (const p of [items.current, items.next, items.prev]) {
-      if (!p) continue;
-      const list = timeline.items(p.month);
-      const i = list?.ids.indexOf(p.id) ?? -1;
-      if (!list || i < 0) continue;
-      const it = { id: p.id, fingerprint: list.fingerprints[i]! };
-      // On a screen bigger than the screen image, the stage shows the full photo: load that ahead instead.
-      new Image().src = full && list.kinds[i] !== "v" ? fullSrc(it) : screenSrc(it);
-    }
-  }, [items.current, items.next, items.prev, timeline, cache]);
+  }, [items.next, items.prev, cache]);
 }
 
 type Props = {
@@ -193,10 +176,15 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
     go(p);
   };
   const [cache] = useState<InfoCache>(() => new Map());
-  usePreload(items, timeline, cache);
+  useNeighbourInfo(items, cache);
   const info = useItemInfo(at.id, cache);
   const { strip, slide } = useSlide(onGo, items, at);
-  const full = preloadsFull({ w: window.innerWidth, h: window.innerHeight }, window.devicePixelRatio || 1, SCREEN);
+  const box = useBox(strip);
+  // The photo you're on loads first: its neighbours' sharp images only once its own has arrived (their tiny
+  // previews at once). The photo opened from the timeline waits a moment before showing its preview, so on a
+  // fast connection the sharp image shows directly; one that slid in is already there.
+  const [ready, setReady] = useState<number | null>(null);
+  const opened = useRef(at.id);
   const touch = useTouch();
   const idle = useIdle(2000);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -208,6 +196,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
     return () => before?.focus?.();
   }, []);
   const c = items.current;
+  const sharpOk = !!c && (ready === c.id || c.kind === "v");
   const mine = info?.id === c?.id ? info : null;
   const onSwipe = (dir: "next" | "prev" | "up" | "down") => {
     if (dir === "next" && items.next) onGo(items.next);
@@ -227,12 +216,12 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
       aria-label="Photo"
     >
       <div className="hp-strip" ref={strip}>
-        <Side place={items.prev} timeline={timeline} full={full} which="prev" />
+        <Side place={items.prev} timeline={timeline} box={box} sharpOk={sharpOk} which="prev" />
         {c && c.kind === "v" ? (
           <Swipeable key={c.id} onSwipe={onSwipe} onSlide={slide}>
             <VideoPlayer
               src={`/media/${c.id}/video`}
-              poster={screenSrc(c)}
+              poster={levelSrc(c, firstLevel(shapeSize(c.shape), screenBox(), false))}
               owner={owner}
               idle={idle}
               offline={mine?.offline}
@@ -240,9 +229,19 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
             />
           </Swipeable>
         ) : (
-          c && <Picture key={c.id} current={c} info={mine} onSwipe={onSwipe} onSlide={slide} />
+          c && (
+            <Picture
+              key={c.id}
+              current={c}
+              info={mine}
+              onSwipe={onSwipe}
+              onSlide={slide}
+              delay={c.id === opened.current ? 120 : 0}
+              onSharp={() => setReady(c.id)}
+            />
+          )
         )}
-        <Side place={items.next} timeline={timeline} full={full} which="next" />
+        <Side place={items.next} timeline={timeline} box={box} sharpOk={sharpOk} which="next" />
       </div>
       <ViewerChrome
         touch={touch}
@@ -265,66 +264,76 @@ type PictureProps = {
   info: ItemInfo | null;
   onSwipe: (dir: "next" | "prev" | "up" | "down") => void;
   onSlide: Slide;
+  delay: number;
+  onSharp: () => void;
 };
 
-/** A neighbour beside the photo, off screen until a slide brings it in: as the stage will show it, fitted. */
+/** A neighbour beside the photo, off screen until a slide brings it in: drawn exactly as the stage will draw
+ * it (its shape fitted in the same box), its preview at once, its sharp image once the photo's own is in. */
 function Side({
   place,
   timeline,
-  full,
+  box,
+  sharpOk,
   which,
 }: {
   place: Place | null;
   timeline: Timeline;
-  full: boolean;
+  box: Size;
+  sharpOk: boolean;
   which: "prev" | "next";
 }) {
   const list = place ? timeline.items(place.month) : undefined;
   const i = place && list ? list.ids.indexOf(place.id) : -1;
   if (!place || !list || i < 0) return null;
   const it = { id: place.id, fingerprint: list.fingerprints[i]! };
+  const video = list.kinds[i] === "v";
+  const size = shapeSize([list.shapes?.[2 * i] ?? 4, list.shapes?.[2 * i + 1] ?? 3]);
+  const k = fitScale(size, box);
+  const [w, h] = [size.w * k, size.h * k];
   return (
     <div className={`hp-strip__side is-${which}`} aria-hidden="true">
-      <img src={full && list.kinds[i] !== "v" ? fullSrc(it) : screenSrc(it)} alt="" draggable={false} />
+      <div className="hp-strip__frame" style={{ left: (box.w - w) / 2, top: (box.h - h) / 2, width: w, height: h }}>
+        {/* keyed: a new neighbour is a new image, never the one before it showing until it arrives */}
+        <Photo
+          key={it.id}
+          preview={previewSrc(it)}
+          sharp={sharpOk ? levelSrc(it, firstLevel(size, box, !video)) : undefined}
+          priority="low"
+          delay={0}
+          alt=""
+        />
+      </div>
     </div>
   );
 }
 
-/** The photo's pixels: from the file, or (unplugged, unreadable) its shape at the screen image's size. */
-function pixels(info: ItemInfo | null): { w: number; h: number } | null {
-  if (info?.dimensions) return { w: info.dimensions[0], h: info.dimensions[1] };
-  if (!info?.shape) return null;
-  const [w, h] = info.shape;
-  const k = SCREEN / Math.max(w, h);
-  return { w: Math.round(w * k), h: Math.round(h * k) };
-}
-
-function Picture({ current, info, onSwipe, onSlide }: PictureProps) {
+function Picture({ current, info, onSwipe, onSlide, delay, onSharp }: PictureProps) {
   const [broken, setBroken] = useState(false);
-  const size = pixels(info);
   const video = current.kind === "v";
-  const note = info?.offline
+  const offline = !!info?.offline;
+  // its own pixels once its info says; until then (or unplugged) its shape at a camera's size
+  const size = info?.dimensions ? { w: info.dimensions[0], h: info.dimensions[1] } : shapeSize(current.shape);
+  const note = offline
     ? `This ${video ? "video" : "photo"}'s drive is unplugged.`
     : broken
       ? "This photo can't be shown."
       : null;
   return (
     <>
-      {size ? (
-        <Stage
-          size={size}
-          screen={screenSrc(current)}
-          full={video || info?.offline ? undefined : fullSrc(current)}
-          alt={video ? "Video" : "Photo"}
-          onSwipe={onSwipe}
-          onSlide={onSlide}
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        <Swipeable onSwipe={onSwipe} onSlide={onSlide}>
-          <div className="hp-viewer__waiting" />
-        </Swipeable>
-      )}
+      <Stage
+        size={size}
+        // unplugged: only what was made before can come (the 2,048 size, kept from earlier visits)
+        src={(level) => levelSrc(current, offline ? 2048 : level)}
+        preview={previewSrc(current)}
+        canFull={!video && !offline}
+        delay={delay}
+        alt={video ? "Video" : "Photo"}
+        onSwipe={onSwipe}
+        onSlide={onSlide}
+        onError={() => setBroken(true)}
+        onSharp={onSharp}
+      />
       {note && <p className="hp-viewer__note">{note}</p>}
     </>
   );

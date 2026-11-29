@@ -309,3 +309,23 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - Merge the viewer (PR); then brainstorm the next slice of phase 3 (folders, people, or the downloads).
+
+- After the merge the owner saw, on the phone, the first photo stay black, a slid-in photo go dark for ~5 s,
+  and videos glitch. Cause found: the same screen image is now asked for from several places at once (the
+  photo beside it, loaded ahead, the stage), and two requests making one image raced on a shared temporary
+  name: 2 of 3 answered 500. Now one request makes it and the others wait for it (`views._made_once`), each
+  temporary file has its own name. Branch `fix/viewer-same-image-at-once`; waiting for the owner's check.
+- On mobile data the owner saw the same photo slide in again and again while swiping quickly. Cause: the
+  neighbour's image element was reused, and a browser shows its old picture until the new one arrives. Now
+  each neighbour is a new image, out of sight until it has arrived; the photo's own image loads first
+  (fetchpriority high, neighbours low); nothing is loaded through `new Image()` (it can't be cancelled when
+  swiped past); the photo's own sharp image is asked for at once, before its info. Checked on an emulated
+  phone at 160 kbit/s: no stale photo, ends on the photo swiped to.
+- The owner: "speed is critical". Reworked loading (ADR 0019): a 480 px preview made while indexing (and
+  backfilled), 1,440 px for phones, the photo's shape in the month list, one rectangle that sharpens in place,
+  the photo you're on first, loading on touch, nothing downloaded twice. Emulated phone at 1.5 Mbit/s and
+  150 ms: preview ~0.18 s after the tap, sharp ~0.1 s later; quick swipes land sharp. Waiting for the owner's
+  check on mobile data; then PR and squash-merge.
+- The owner: "much much better"; asked for no black blink between the blurry and the sharp image. Cause: the
+  sharp image was shown as soon as it had downloaded, before it was decoded, with the preview already hidden.
+  Now it shows once decoded, and the preview stays under it.

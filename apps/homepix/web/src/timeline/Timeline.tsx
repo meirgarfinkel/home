@@ -5,6 +5,7 @@ import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Me, MonthItems, TimelineData } from "../api.ts";
 import { useTouch } from "../useTouch.ts";
+import { primeOpen } from "../viewer/sources.ts";
 import { FastScroll } from "./FastScroll.tsx";
 import { length, monthName, photos } from "./format.ts";
 import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, tileSize } from "./layout.ts";
@@ -241,6 +242,17 @@ function RowView({ row, count, items, tile, size, ext, onOpen }: RowProps) {
         className="hp-tile"
         style={{ width: tile, height: tile }}
         onClick={() => id !== undefined && onOpen?.({ id, month: row.month })}
+        onPointerDown={() =>
+          onOpen &&
+          id !== undefined &&
+          fp &&
+          primeOpen({
+            id,
+            fingerprint: fp,
+            kind: month?.kinds[i] ?? "p",
+            shape: [month?.shapes?.[2 * i] ?? 4, month?.shapes?.[2 * i + 1] ?? 3],
+          })
+        }
       >
         {fp && <Thumb src={`/thumbs/${fp}-${size}.${ext}`} alt={KIND_NAME[month?.kinds[i] ?? "p"]!} />}
         {duration !== undefined && <span className="hp-length">{length(duration)}</span>}

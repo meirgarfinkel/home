@@ -5,10 +5,10 @@ import {
   FITTED,
   fitScale,
   maxZoom,
+  needPx,
   oneToOne,
-  preloadsFull,
+  sharpLevel,
   slideOutcome,
-  wantsFull,
   wheelFactor,
   zoomAround,
 } from "../src/viewer/zoom.ts";
@@ -61,12 +61,6 @@ test("100% is the photo's own pixels", () => {
   expect(oneToOne(img, box)).toBeCloseTo(4);
 });
 
-test("full resolution is wanted once the photo is shown bigger than the screen image", () => {
-  expect(wantsFull(FITTED, img, box, 1, 2048)).toBe(false);
-  expect(wantsFull({ zoom: 3, x: 0, y: 0 }, img, box, 1, 2048)).toBe(true); // 3000 px > 2048
-  expect(wantsFull({ zoom: 1.5, x: 0, y: 0 }, img, box, 2, 2048)).toBe(true); // a 2× screen
-});
-
 test("a drag means a swipe only at fitted zoom", () => {
   expect(dragOutcome([-120, 10], 1)).toBe("next");
   expect(dragOutcome([120, -10], 1)).toBe("prev");
@@ -81,19 +75,6 @@ test("a drag that had a pinch in it is never a swipe", () => {
   expect(dragOutcome([0, 120], 1, true)).toBeNull();
 });
 
-test("a photo no bigger than the screen image never wants its full file (the screen image has every pixel)", () => {
-  const small = { w: 400, h: 300 };
-  expect(wantsFull(FITTED, small, { w: 1024, h: 768 }, 1, 2048)).toBe(false);
-  expect(wantsFull({ zoom: 8, x: 0, y: 0 }, small, { w: 1024, h: 768 }, 2, 2048)).toBe(false);
-});
-
-test("neighbours are loaded ahead as full photos only where the stage will show them full", () => {
-  expect(preloadsFull({ w: 412, h: 915 }, 2.625, 2048)).toBe(false); // a phone: the screen image
-  expect(preloadsFull({ w: 915, h: 412 }, 2.625, 2048)).toBe(false); // the phone turned
-  expect(preloadsFull({ w: 2560, h: 1440 }, 1, 2048)).toBe(false); // a 1440p monitor
-  expect(preloadsFull({ w: 1920, h: 1080 }, 2, 2048)).toBe(true); // a 4K monitor
-});
-
 test("a slide goes on past a quarter of the screen, or with a flick; otherwise it springs back", () => {
   expect(slideOutcome(-120, 0, 400)).toBe("next"); // past a quarter, to the left
   expect(slideOutcome(120, 0, 400)).toBe("prev");
@@ -101,4 +82,20 @@ test("a slide goes on past a quarter of the screen, or with a flick; otherwise i
   expect(slideOutcome(-60, -0.8, 400)).toBe("next"); // short but flicked
   expect(slideOutcome(-120, 0.8, 400)).toBeNull(); // flicked back the other way
   expect(slideOutcome(-10, -2, 400)).toBeNull(); // a twitch is no flick
+});
+
+test("the sharp image is the smallest size that covers what the screen shows", () => {
+  const camera = { w: 4032, h: 3024 };
+  expect(sharpLevel(needPx(FITTED, camera, { w: 360, h: 678 }, 3), camera)).toBe(1440); // a phone: ~1,080 px
+  expect(sharpLevel(needPx(FITTED, camera, { w: 1280, h: 800 }, 1), camera)).toBe(1440); // a laptop: ~1,067
+  expect(sharpLevel(needPx(FITTED, camera, { w: 2560, h: 1440 }, 1), camera)).toBe(2048); // 1,920
+  expect(sharpLevel(needPx(FITTED, camera, { w: 1920, h: 1080 }, 2), camera)).toBe("full"); // a 4K screen
+  expect(sharpLevel(3000, { w: 1600, h: 1200 })).toBe(2048); // 2,048 already holds every pixel of it
+});
+
+test("zooming steps up through the sizes, the full photo last", () => {
+  const camera = { w: 4032, h: 3024 };
+  const phone = { w: 360, h: 678 };
+  expect(sharpLevel(needPx({ zoom: 1.5, x: 0, y: 0 }, camera, phone, 3), camera)).toBe(2048); // ~1,620 px
+  expect(sharpLevel(needPx({ zoom: 2, x: 0, y: 0 }, camera, phone, 3), camera)).toBe("full"); // ~2,160 px
 });

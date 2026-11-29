@@ -4,12 +4,13 @@ Updated 2026-11-28.
 
 ## Now
 
-- The viewer's deferred minors (final review, 2026-11-29): a fixed temp name races when two requests make the
-  same screen image (`views._atomic_save`); a photo that can't be decoded answers 500; double-tap may toggle
+- The viewer's deferred minors (final review, 2026-11-29): a photo that can't be decoded answers 500; double-tap may toggle
   twice on phones (check on the device); a paused video's controls stay while the bar fades; a tap that
   brings back a video's controls also pauses it; Download waits for the item's info; the bar can fade with
   ☰ open; a direct link to an undated item does nothing; Windows "Show in folder" with spaces in the path;
   `useTouch` re-subscribes each render; the phone's info sheet can't be swiped down on the sheet itself.
+- The viewer's End (and Home) does nothing if pressed before the last (first) month's list has loaded; seen
+  once in a browser test under load. Fix: fetch it, then go.
 - Phase 3, after the viewer: folders, people (faces), a Live Photo's motion, the downloads for Linux and
   Windows.
 - The owner's `vite build --watch` stalled on 2026-11-29 (rebuilt nothing after 01:37); restart it.

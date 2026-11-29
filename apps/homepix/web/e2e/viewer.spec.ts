@@ -8,11 +8,15 @@ type Info = { big: number[]; videos: number[] };
 const info = (): Info => JSON.parse(readFileSync(INFO, "utf8"));
 const SLOWER = process.env.CI ? 2 : 1;
 
-/** The viewer's photo is on screen (its screen image loaded). */
-const photoShown = (wanted: number) => {
-  const img = document.querySelector<HTMLImageElement>(`.hp-stage img[src^="/media/${wanted}/screen/"]`);
-  return !!img && img.complete && img.naturalWidth > 0;
-};
+/** The viewer's photo is on screen, sharp (its sharp image arrived and shown; not just the preview). */
+const photoShown = (wanted: number) =>
+  [...document.querySelectorAll<HTMLImageElement>(`.hp-stage img[src^="/media/${wanted}/"]`)].some(
+    (img) =>
+      !img.src.includes("size=480") &&
+      img.complete &&
+      img.naturalWidth > 0 &&
+      getComputedStyle(img).visibility === "visible",
+  );
 
 async function openTile(page: Page, id: number) {
   await page.goto("/");
@@ -186,16 +190,19 @@ test("zoomed in, a mouse drag moves the photo", async ({ page }) => {
 test.describe("on a phone", () => {
   const { defaultBrowserType: _, ...pixel } = devices["Pixel 7"];
   test.use(pixel);
-  test("opening a photo and moving on downloads no full photos (only screen images)", async ({ page }) => {
+  test("opening a photo and moving on downloads no full photos, and nothing twice", async ({ page }) => {
     const fulls: string[] = [];
+    const asked = new Map<string, number>();
     page.on("request", (r) => {
       if (r.url().includes("/full/")) fulls.push(r.url());
+      if (r.url().includes("/media/")) asked.set(r.url(), (asked.get(r.url()) ?? 0) + 1);
     });
     const id = info().big[0]!;
     await openTile(page, id);
     await page.waitForFunction(photoShown, id);
     await page.waitForTimeout(800); // the neighbours load ahead
     expect(fulls).toEqual([]);
+    expect([...asked].filter(([, n]) => n > 1)).toEqual([]); // touch-loading and the viewer share one download
   });
 
   test("a drag slides the photo with the next one beside it; past a quarter it moves on, short it springs back", async ({
@@ -215,7 +222,7 @@ test.describe("on a phone", () => {
     await page.mouse.down();
     await page.mouse.move(x0 - 40, y, { steps: 4 });
     expect(await shift()).toBeLessThan(-20);
-    const next = page.locator(".hp-strip__side.is-next img");
+    const next = page.locator(".hp-strip__side.is-next img").first();
     expect((await next.boundingBox())!.x).toBeLessThan(box.x + box.width); // the next photo is coming in
     await page.waitForTimeout(300); // slowly: no flick
     await page.mouse.up();

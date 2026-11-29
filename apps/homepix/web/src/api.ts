@@ -41,6 +41,7 @@ export type MonthItems = {
   kinds: string;
   durations: Record<string, number>;
   fingerprints: string[];
+  shapes?: number[]; // width, height of each in turn (proportions only)
 };
 export type PickResult =
   | { result: "added" | "already" | "overlaps" | "hidden"; label: string }

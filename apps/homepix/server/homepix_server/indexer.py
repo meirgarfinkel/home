@@ -15,7 +15,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
 
-from . import drives, thumbs
+from . import drives, thumbs, views
 from .db import READ_ERROR, Index, ItemRow
 from .media import dates, scan
 from .media.fingerprint import quick_hash
@@ -57,9 +57,10 @@ class DriveGone(Exception):
 
 
 class Indexer:
-    def __init__(self, index: Index, thumbs_dir: Path):
+    def __init__(self, index: Index, thumbs_dir: Path, views_dir: Path | None = None):
         self.index = index
         self.thumbs_dir = thumbs_dir
+        self.views_dir = views_dir or thumbs_dir.parent / "views"  # (as the server's)
         self._status = IndexStatus(unreadable=index.unreadable_count())
         self._lock = threading.Lock()
         self._wake = threading.Event()
@@ -179,6 +180,33 @@ class Indexer:
             self.index.upsert(library_id, rows)
             self._set(state="indexing", done=min(start + BATCH, len(todo)), total=len(todo))
         self.index.link_motion(library_id)
+        just_read = {g.main for g in todo}
+        self._make_missing_previews([g for g in groups if g.main not in just_read], rel, known, movies, root)
+
+    def _make_missing_previews(self, groups, rel, known, movies, root: Path) -> None:
+        """Previews for photos indexed before previews existed (those read in this pass got theirs then)."""
+        missing = []
+        for g in groups:
+            k = known.get(rel[g.main])
+            if rel[g.main] in movies or k is None or k.error or not k.fingerprint:
+                continue
+            if not views.screen_path(self.views_dir, k.fingerprint, views.PREVIEW).is_file():
+                missing.append((g, k.fingerprint))
+        for n, (g, fingerprint) in enumerate(missing):
+            if self._stop.is_set():
+                return
+            if n % BATCH == 0:
+                self._set(state="indexing", done=n, total=len(missing), scanning=None)
+            try:
+                path = Path(g.main)
+                image = video_frame(path, views.PREVIEW) if g.kind == "video" else load_photo(path, views.PREVIEW)
+                if image is not None:
+                    views.save_preview(image, fingerprint, self.views_dir)
+            except OSError:
+                if not root.is_dir():
+                    raise DriveGone(str(root)) from None
+            except Exception:  # noqa: BLE001  one photo that can't be decoded never stops the others
+                log.debug("no preview for %s", g.main)
 
     def _read(self, g: scan.Group, rel: str, st, root: Path) -> ItemRow:
         path = Path(g.main)
@@ -197,6 +225,7 @@ class Indexer:
                 raise ValueError("no picture in it")
             if not thumbs.exists(self.thumbs_dir, fingerprint):
                 thumbs.make(image, fingerprint, self.thumbs_dir)
+            views.save_preview(image, fingerprint, self.views_dir)
         except OSError as e:
             if not root.is_dir():
                 raise DriveGone(str(root)) from e  # the drive went away: stop, mark nothing unreadable

@@ -157,3 +157,105 @@ def test_open_and_show_are_for_the_owner_on_the_computer(built):
     assert client.post(f"/api/item/{ref.id}/show", headers=OWNER_POST).status_code == 200
     target = (lib / "big.jpg").resolve()
     assert launcher.calls == [("open", target), ("show", target)]
+
+
+@pytest.mark.parametrize("which", ["screen", "full"])
+def test_the_same_image_asked_for_at_once_is_made_once_and_every_ask_gets_it(tmp_path, monkeypatch, which):
+    # the viewer asks for a photo's screen image from several places at once (beside it, ahead, itself)
+    import threading
+    import time
+
+    from homepix_server import views
+    from homepix_server.media import photos
+
+    path = tmp_path / ("IMG.heic" if which == "full" else "IMG.jpg")
+    write_photo(path.with_suffix(".jpg"), dt.datetime(2024, 5, 1), random.Random(1), size=(1200, 900))
+    if which == "full":
+        path.with_suffix(".jpg").rename(path)  # (read by content: a "HEIC" that's really a JPEG, so it's converted)
+    made = []
+    real = photos.load_photo
+
+    def slow_load(p, *a, **k):
+        made.append(p)
+        time.sleep(0.05)  # long enough for the others to arrive meanwhile
+        return real(p, *a, **k)
+
+    monkeypatch.setattr(views, "load_photo", slow_load)
+    results, errors = [], []
+
+    def ask():
+        try:
+            out = (
+                views.screen(path, "ab" * 20, tmp_path / "views")
+                if which == "screen"
+                else views.full(path, "ab" * 20, tmp_path / "views")[0]
+            )
+            results.append(out)
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+
+    threads = [threading.Thread(target=ask) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    assert len(results) == 4 and all(r.is_file() for r in results)
+    assert len(made) == 1
+
+
+def month_of(index, item_id):
+    for m, _ in index.months():
+        if item_id in index.month_items(m).ids:
+            return f"{m // 100:04d}-{m % 100:02d}"
+    raise AssertionError("not in any month")
+
+
+def test_the_month_list_carries_each_items_shape(built):
+    # the viewer draws the photo's exact rectangle at once, without waiting for its info
+    lib, index, client, _ = built
+    big = find(index, "big.jpg").id
+    body = client.get(f"/api/timeline/{month_of(index, big)}", headers=OWNER).json()
+    i = body["ids"].index(big)
+    w, h = body["shapes"][2 * i], body["shapes"][2 * i + 1]
+    assert len(body["shapes"]) == 2 * len(body["ids"])
+    assert h > w and abs(w / h - 2000 / 3000) < 0.01  # turned upright (orientation 6)
+
+
+def size_of(response):
+    return Image.open(io.BytesIO(response.content)).size
+
+
+def test_a_photo_comes_in_three_sizes_with_the_same_shape(built):
+    lib, index, client, _ = built
+    big = find(index, "big.jpg").id
+    fp = index.item(big).fingerprint
+    sizes = {s: size_of(client.get(f"/media/{big}/screen/{fp}?size={s}", headers=OWNER)) for s in (480, 1440, 2048)}
+    assert max(sizes[480]) == 480 and max(sizes[1440]) == 1440 and max(sizes[2048]) in (2000, 2048)
+    ratio = sizes[2048][0] / sizes[2048][1]
+    for w, h in sizes.values():
+        assert abs(w / h - ratio) < 0.01
+    assert size_of(client.get(f"/media/{big}/screen/{fp}", headers=OWNER)) == sizes[2048]  # the default
+    assert client.get(f"/media/{big}/screen/{fp}?size=999", headers=OWNER).status_code == 404
+
+
+def test_previews_are_made_while_indexing_and_served_without_reading_the_photo(built, monkeypatch):
+    from homepix_server import views
+
+    lib, index, client, _ = built
+    big = find(index, "big.jpg").id
+    fp = index.item(big).fingerprint
+    monkeypatch.setattr(views, "load_photo", lambda *a, **k: (_ for _ in ()).throw(AssertionError("decoded")))
+    r = client.get(f"/media/{big}/screen/{fp}?size=480", headers=OWNER)
+    assert r.status_code == 200 and max(size_of(r)) == 480
+
+
+def test_photos_indexed_before_previews_existed_get_them_on_the_next_pass(built, tmp_path):
+    lib, index, client, _ = built
+    previews = list((tmp_path / "data" / "views").rglob("*-480.webp"))
+    assert len(previews) == 3  # the photo, the HEIC and the video
+    for p in previews:
+        p.unlink()
+    indexer = Indexer(index, tmp_path / "data" / "thumbs")
+    indexer.run_pass()
+    assert len(list((tmp_path / "data" / "views").rglob("*-480.webp"))) == 3
