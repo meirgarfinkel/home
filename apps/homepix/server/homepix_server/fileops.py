@@ -70,6 +70,10 @@ class Places:
             if root is not None:
                 self.roots.append((lib.id, os.path.realpath(root)))
 
+    def path_of(self, lib_id: int, rel_path: str) -> str | None:
+        root = dict(self.roots).get(lib_id)
+        return os.path.join(root, *rel_path.split("/")) if root else None
+
     def where(self, path) -> tuple[int, str] | None:
         if not path:
             return None
@@ -197,17 +201,118 @@ def plan_into(paths, folder, action: str) -> list[dict]:
     """Move or copy files into folder, keeping their names (made free if taken)."""
     folder = os.path.abspath(folder)
     if action == "move":
-        return plan_moves([(p, os.path.join(folder, os.path.basename(p))) for p in paths])
+        return with_sidecars(plan_moves([(p, os.path.join(folder, os.path.basename(p))) for p in paths]))
     taken, steps = set(), []
     for p in paths:
         name = free_name(folder, os.path.basename(p), taken)
         taken.add(name)
         steps.append({"action": "copy", "src": os.path.abspath(p), "dst": os.path.join(folder, name)})
-    return steps
+    return with_sidecars(steps)
 
 
 def plan_trash(paths) -> list[dict]:
-    return [{"action": "trash", "src": os.path.abspath(p), "dst": None} for p in paths]
+    """To the Trash, with their sidecars."""
+    return with_sidecars([{"action": "trash", "src": os.path.abspath(p), "dst": None} for p in paths])
+
+
+def with_companions(index: Index, paths) -> list[str]:
+    """paths, each followed by its Live Photo's movie (the index knows which): a photo and its movie are one
+    item, and go wherever it goes. (Sidecars are added by the plans themselves.)"""
+    places = Places(index)
+    out, seen = [], set()
+    for p in paths:
+        p = os.path.abspath(p)
+        for q in [p, *_movie_of(index, places, p)]:
+            if path_key(q) not in seen:
+                seen.add(path_key(q))
+                out.append(q)
+    return out
+
+
+def _movie_of(index, places, path) -> list[str]:
+    a = places.where(path)
+    if a is None:
+        return []
+    with index.lock:
+        r = index.db.execute("SELECT movie_rel_path FROM items WHERE library_id = ? AND rel_path = ?", a).fetchone()
+    if not r or not r[0]:
+        return []
+    movie = places.path_of(a[0], r[0])
+    return [movie] if movie and os.path.lexists(movie) else []
+
+
+# --- sidecars: the small files beside a photo that belong to it (from the old homepix) --------------------
+
+
+SIDECAR_EXTS = (".aae", ".xmp", ".json")
+
+
+def sidecars(paths) -> dict[str, list[tuple[str, bool]]]:
+    """{file: [(sidecar, named by its whole name)]} for those of paths that have any: IMG_1.JPG.xmp
+    (by its whole name), or IMG_1.xmp (by its stem). One named by the stem is left out when another
+    file there, not among paths, has that stem (a RAW and its JPEG share one)."""
+    paths = [os.path.abspath(p) for p in paths]
+    asked = {path_key(p) for p in paths}
+    folders, used, out = {}, set(), {}
+    for p in paths:
+        folder, name = os.path.split(p)
+        if folder not in folders:
+            try:
+                names = os.listdir(folder)
+            except OSError:
+                names = []
+            side, stems = {}, {}
+            for n in names:
+                stem, ext = os.path.splitext(n)
+                if ext.lower() in SIDECAR_EXTS:
+                    side[n.lower()] = n
+                else:
+                    stems.setdefault(stem.lower(), []).append(path_key(os.path.join(folder, n)))
+            folders[folder] = side, stems
+        side, stems = folders[folder]
+        stem = os.path.splitext(name)[0]
+        found = []
+        for ext in SIDECAR_EXTS:
+            for base, whole in ((name, True), (stem, False)):
+                n = side.get((base + ext).lower())
+                if n is None or os.path.join(folder, n) in used:
+                    continue
+                if not whole and any(k not in asked for k in stems.get(stem.lower(), ())):
+                    continue
+                used.add(os.path.join(folder, n))
+                found.append((os.path.join(folder, n), whole))
+        if found:
+            out[p] = found
+    return out
+
+
+def with_sidecars(steps) -> list[dict]:
+    """steps, plus the same for the sidecars of the files they move, copy or trash: named after where
+    their file ends up (IMG_1_1.jpg's is IMG_1_1.jpg.xmp), so the two still match."""
+    files = [s for s in steps if s["action"] in ("move", "copy", "trash")]
+    sides = sidecars([s["src"] for s in files])
+    if not sides:
+        return steps
+    leaving = {path_key(s["src"]) for s in files if s["action"] != "copy"}
+    leaving |= {path_key(side) for s in files if s["action"] != "copy" for side, _ in sides.get(s["src"], ())}
+    taken = {path_key(s["dst"]) for s in steps if s.get("dst")}
+    extra = []
+    for s in files:
+        for side, whole in sides.get(s["src"], ()):
+            if s["action"] == "trash":
+                extra.append({"action": "trash", "src": side, "dst": None})
+                continue
+            folder, name = os.path.split(s["dst"])
+            stem = name if whole else os.path.splitext(name)[0]  # IMG_1.jpg(.xmp) or IMG_1(.xmp)
+            ext = os.path.splitext(side)[1]
+            n, candidate = 0, os.path.join(folder, stem + ext)
+            while (key := path_key(candidate)) in taken or (os.path.lexists(candidate) and key not in leaving):
+                n += 1
+                candidate = os.path.join(folder, f"{stem}_{n}{ext}")
+            taken.add(key)
+            if candidate != side:
+                extra.append({"action": s["action"], "src": side, "dst": candidate})
+    return steps + extra
 
 
 # --- running -------------------------------------------------------------------------------------------

@@ -465,3 +465,75 @@ def test_indexing_afterwards_has_nothing_to_do(home, monkeypatch):
     indexer.run_pass()
     assert read == []  # nothing new to read: the index already has every change
     index_matches_disk(index, lib)
+
+
+# --- what travels with a photo: sidecars and a Live Photo's movie ----------------------------------------
+
+
+def files(folder) -> list[str]:
+    return sorted(x for x in os.listdir(folder) if x != ".homepix")
+
+
+def test_trash_takes_the_sidecars_and_undo_brings_them_back(home, tmp_path):
+    index, _, lib = home
+    make(home, ["IMG_1.jpg", "IMG_2.jpg"])
+    (lib / "IMG_1.jpg.xmp").write_text("x")
+    (lib / "IMG_1.json").write_text("j")
+    (lib / "IMG_2.xmp").write_text("other")
+    before = contents(lib)
+    fo.run(index, "trash", "test", fo.plan_trash(fo.with_companions(index, [lib / "IMG_1.jpg"])))
+    assert files(lib) == ["IMG_2.jpg", "IMG_2.xmp"]
+    assert len(trashed(tmp_path)) == 3
+    fo.undo(index)
+    assert contents(lib) == before
+
+
+def test_a_sidecar_named_by_the_stem_stays_with_another_file_of_that_name(home):
+    index, _, lib = home
+    make(home, ["IMG_1.jpg"])
+    (lib / "IMG_1.dng").write_bytes(b"raw")  # a RAW and its JPEG: IMG_1.xmp is shared
+    (lib / "IMG_1.xmp").write_text("x")
+    fo.run(index, "trash", "test", fo.plan_trash(fo.with_companions(index, [lib / "IMG_1.jpg"])))
+    assert files(lib) == ["IMG_1.dng", "IMG_1.xmp"]
+
+
+def test_a_moved_photo_renamed_to_fit_keeps_its_sidecars_matching(home):
+    index, _, lib = home
+    make(home, ["IMG_1.jpg", "sub/IMG_1.jpg"])
+    (lib / "IMG_1.jpg.xmp").write_text("x")
+    (lib / "IMG_1.aae").write_text("a")
+    fo.run(index, "move", "test", fo.plan_into(fo.with_companions(index, [lib / "IMG_1.jpg"]), lib / "sub", "move"))
+    # sub already has an IMG_1.jpg: the photo becomes IMG_1_1.jpg, and its sidecars follow it
+    assert files(lib / "sub") == ["IMG_1.jpg", "IMG_1_1.aae", "IMG_1_1.jpg", "IMG_1_1.jpg.xmp"]
+    assert files(lib) == ["sub"]
+
+
+def test_copy_takes_the_sidecars(home):
+    index, _, lib = home
+    make(home, ["IMG_1.jpg"])
+    (lib / "IMG_1.xmp").write_text("x")
+    (lib / "out").mkdir()
+    fo.run(index, "copy", "test", fo.plan_into(fo.with_companions(index, [lib / "IMG_1.jpg"]), lib / "out", "copy"))
+    assert files(lib / "out") == ["IMG_1.jpg", "IMG_1.xmp"]
+    assert {"IMG_1.jpg", "IMG_1.xmp"} <= set(os.listdir(lib))  # the originals stay
+
+
+def test_trash_takes_a_live_photos_movie_and_undo_brings_it_back(home, tmp_path):
+    from synthetic import write_video
+
+    index, indexer, lib = home
+    rng = random.Random(7)
+    write_photo(lib / "IMG_5.HEIC", dt.datetime(2024, 6, 1, 9), rng, size=(64, 48))
+    write_video(lib / "IMG_5.MOV", rng, frames=15)
+    indexer.run_pass()
+    lib_id = index.libraries()[0].id
+    live = index.item_at(lib_id, "IMG_5.HEIC")
+    assert live.kind == "live" and live.movie_rel_path == "IMG_5.MOV"
+    assert fo.with_companions(index, [lib / "IMG_5.HEIC"]) == [str(lib / "IMG_5.HEIC"), str(lib / "IMG_5.MOV")]
+    fo.run(index, "trash", "test", fo.plan_trash(fo.with_companions(index, [lib / "IMG_5.HEIC"])))
+    assert files(lib) == [] and len(trashed(tmp_path)) == 2
+    fo.undo(index)
+    assert files(lib) == ["IMG_5.HEIC", "IMG_5.MOV"]
+    back = index.item_at(lib_id, "IMG_5.HEIC")
+    assert back.kind == "live" and back.movie_rel_path == "IMG_5.MOV"
+    assert index.db.execute("SELECT COUNT(*) FROM items").fetchone()[0] == 1  # still one item
