@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE libraries (
@@ -46,6 +46,32 @@ CREATE TABLE items (
 CREATE INDEX items_timeline ON items (month DESC, taken DESC, id DESC) WHERE error IS NULL;
 """
 
+JOURNAL = """
+-- the journal of changes to files (fileops.py): written before any file is touched
+CREATE TABLE ops (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL,             -- trash, move, copy, rename, undo, redo ...
+    summary TEXT NOT NULL,          -- what the owner sees: "Deleted IMG_1.jpg"
+    started TEXT NOT NULL,
+    finished TEXT,
+    state TEXT NOT NULL,            -- running, done, interrupted, undone
+    undoes INTEGER                  -- an undo's (or redo's) operation
+);
+CREATE TABLE op_steps (
+    id INTEGER PRIMARY KEY,
+    op_id INTEGER NOT NULL REFERENCES ops(id),
+    seq INTEGER NOT NULL,
+    action TEXT NOT NULL,           -- move, copy, trash, restore
+    src TEXT,
+    dst TEXT,
+    done INTEGER NOT NULL DEFAULT 0, -- 0 planned, 1 under way, 2 finished, 3 skipped
+    before TEXT,                    -- JSON: a trashed item's row, to put back
+    after TEXT                      -- JSON: why it was skipped
+);
+CREATE INDEX op_steps_op ON op_steps (op_id, seq);
+"""
+SCHEMA += JOURNAL
+
 
 def open_db(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -56,6 +82,8 @@ def open_db(path: Path) -> sqlite3.Connection:
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version == 0:
         db.executescript(f"BEGIN; {SCHEMA} PRAGMA user_version={VERSION}; COMMIT;")
+    elif version == 1:  # before the journal of changes to files
+        db.executescript(f"BEGIN; {JOURNAL} PRAGMA user_version={VERSION}; COMMIT;")
     elif version != VERSION:
         raise RuntimeError(f"homepix's index is version {version}; this homepix reads version {VERSION}.")
     return db
@@ -142,7 +170,7 @@ class Index:
         self._months: list[tuple[int, int]] | None = None
 
     @contextmanager
-    def _tx(self) -> Iterator[sqlite3.Connection]:
+    def tx(self) -> Iterator[sqlite3.Connection]:
         """One transaction: committed, or rolled back on any error, so the connection is never left open."""
         with self.lock:
             self.db.execute("BEGIN")
@@ -155,7 +183,7 @@ class Index:
             self._months = None
 
     def add_library(self, drive_id: str, rel_root: str, label: str) -> int:
-        with self._tx() as db:
+        with self.tx() as db:
             cur = db.execute(
                 "INSERT INTO libraries (drive_id, rel_root, label) VALUES (?, ?, ?)", (drive_id, rel_root, label)
             )
@@ -180,7 +208,7 @@ class Index:
         values = [(library_id, *(getattr(r, c.strip()) for c in COLUMNS.split(","))) for r in rows]
         marks = ", ".join("?" * (len(values[0])))
         updates = ", ".join(f"{c.strip()} = excluded.{c.strip()}" for c in COLUMNS.split(",")[1:])
-        with self._tx() as db:
+        with self.tx() as db:
             db.executemany(
                 f"INSERT INTO items (library_id, {COLUMNS}) VALUES ({marks}) "
                 f"ON CONFLICT (library_id, rel_path) DO UPDATE SET {updates}",
@@ -190,7 +218,7 @@ class Index:
     def remove(self, library_id: int, rel_paths: list[str]) -> None:
         if not rel_paths:
             return
-        with self._tx() as db:
+        with self.tx() as db:
             db.executemany(
                 "DELETE FROM items WHERE library_id = ? AND rel_path = ?", [(library_id, p) for p in rel_paths]
             )
@@ -254,7 +282,7 @@ class Index:
             if photo and all(photo[0] != p for p, _ in pairs):
                 pairs.append((photo[0], clip))
         if pairs:
-            with self._tx() as db:
+            with self.tx() as db:
                 for photo, clip in pairs:
                     db.execute(
                         "UPDATE items SET kind = 'live', movie_rel_path = ? WHERE library_id = ? AND rel_path = ?",
@@ -267,11 +295,18 @@ class Index:
         """A Live Photo whose movie is gone is a plain photo again."""
         if not movies:
             return
-        with self._tx() as db:
+        with self.tx() as db:
             db.executemany(
                 "UPDATE items SET kind = 'photo', movie_rel_path = NULL WHERE library_id = ? AND movie_rel_path = ?",
                 [(library_id, m) for m in movies],
             )
+
+    def item_at(self, library_id: int, rel_path: str) -> ItemRef | None:
+        with self.lock:
+            row = self.db.execute(
+                "SELECT id FROM items WHERE library_id = ? AND rel_path = ?", (library_id, rel_path)
+            ).fetchone()
+        return self.item(row[0]) if row else None
 
     def item(self, item_id: int) -> ItemRef | None:
         with self.lock:
