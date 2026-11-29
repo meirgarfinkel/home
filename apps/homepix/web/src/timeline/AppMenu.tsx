@@ -4,7 +4,7 @@
 // the library (the owner's choice).
 import { Menu, Pebble } from "@home/design";
 import { Menu as MenuIcon } from "lucide-react";
-import type { IndexStatus } from "../api.ts";
+import type { IndexStatus, LastChange } from "../api.ts";
 import { number, photos } from "./format.ts";
 
 export function statusLines(status: IndexStatus): string[] {
@@ -19,9 +19,17 @@ export function statusLines(status: IndexStatus): string[] {
   return lines.length ? lines : ["Up to date"];
 }
 
-type Props = { status: IndexStatus; owner: boolean; onAdd: () => void; onPhone: () => void };
+type Props = {
+  status: IndexStatus;
+  owner: boolean;
+  change?: LastChange | null; // the last change to files, shown with Undo (or Redo)
+  onAdd: () => void;
+  onPhone: () => void;
+  onUndo?: () => void;
+  onRedo?: () => void;
+};
 
-export function AppMenu({ status, owner, onAdd, onPhone }: Props) {
+export function AppMenu({ status, owner, change, onAdd, onPhone, onUndo, onRedo }: Props) {
   const actions = owner
     ? [
         { id: "add", label: "Add folder" },
@@ -29,14 +37,26 @@ export function AppMenu({ status, owner, onAdd, onPhone }: Props) {
       ]
     : [];
   const lines = statusLines(status).map((label, i) => ({ id: `status-${i}`, label }));
+  const changed = change
+    ? [
+        {
+          id: "change",
+          label: change.state === "waiting" || change.state === "running" ? `${change.summary}…` : change.summary,
+        },
+        ...(change.canUndo ? [{ id: "undo", label: "Undo" }] : []),
+        ...(change.canRedo ? [{ id: "redo", label: "Redo" }] : []),
+      ]
+    : [];
   return (
     <Menu
       label="HomePix menu"
       trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
-      items={[...actions, ...lines]}
+      items={[...actions, ...changed, ...lines]}
       onAction={(id) => {
         if (id === "add") onAdd();
         else if (id === "phone") onPhone();
+        else if (id === "undo") onUndo?.();
+        else if (id === "redo") onRedo?.();
       }}
     />
   );

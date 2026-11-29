@@ -5,7 +5,7 @@
 
 import { useGesture } from "@use-gesture/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { getItem, type ItemInfo, openItem, showItem } from "../api.ts";
+import { deleteItem, getItem, type ItemInfo, openItem, showItem } from "../api.ts";
 import type { useTimeline } from "../timeline/useTimeline.ts";
 import { useTouch } from "../useTouch.ts";
 import { Photo } from "./Photo.tsx";
@@ -123,6 +123,7 @@ type Props = {
   at: Place;
   onGo: (place: Place) => void;
   onClose: () => void;
+  onChanged?: () => void; // a change to files was made (the app's menu shows it, with Undo)
 };
 
 /** What's known about the item now (its own pixel size, date, camera…): at once if it was loaded ahead. */
@@ -184,7 +185,7 @@ function useSlide(onGo: (p: Place) => void, items: { prev: Place | null; next: P
   return { strip, slide };
 }
 
-export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
+export function Viewer({ owner, timeline, at, onGo: go, onClose, onChanged }: Props) {
   const items = useItems(timeline, at);
   // Where the viewer is, updated the moment it moves (before it redraws), so keys pressed quickly in a row
   // (or a held arrow key) each move from the right place.
@@ -273,6 +274,19 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
         onToggleInfo={() => setInfoOpen((o) => !o)}
         onOpenElsewhere={() => openItem(at.id).catch(() => {})}
         onShowInFolder={() => showItem(at.id).catch(() => {})}
+        onDelete={async () => {
+          // to the Trash; then the next photo (the one before at the end; none left: back to the timeline)
+          const to = items.next ?? items.prev;
+          try {
+            await deleteItem(at.id);
+          } catch {
+            return; // (unplugged, say: it stays, and the photo's note says why)
+          }
+          if (to) onGo(to);
+          else onClose();
+          timeline.refresh();
+          onChanged?.();
+        }}
       />
       <ViewerKeys places={() => neighbours(timeline, here.current)} onGo={onGo} onClose={onClose} />
     </div>

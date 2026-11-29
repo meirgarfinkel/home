@@ -21,6 +21,7 @@ type Props = {
   onToggleInfo: () => void;
   onOpenElsewhere: () => void;
   onShowInFolder: () => void;
+  onDelete: () => void; // to the Trash (undoable from the app's menu)
 };
 
 export function ViewerChrome(props: Props) {
@@ -68,7 +69,7 @@ export function ViewerChrome(props: Props) {
   );
 }
 
-function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder }: Props) {
+function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: Props) {
   const items = [
     ...(owner
       ? [
@@ -77,6 +78,7 @@ function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder }: Props) {
         ]
       : []),
     { id: "download", label: "Download" },
+    { id: "delete", label: "Delete" },
   ];
   return (
     <Menu
@@ -84,7 +86,8 @@ function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder }: Props) {
       trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
       items={items}
       onAction={(id) => {
-        if (id === "open") onOpenElsewhere();
+        if (id === "delete") onDelete();
+        else if (id === "open") onOpenElsewhere();
         else if (id === "show") onShowInFolder();
         else if (id === "download" && info) {
           const a = document.createElement("a");

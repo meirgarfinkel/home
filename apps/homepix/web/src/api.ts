@@ -84,3 +84,15 @@ async function post(path: string): Promise<void> {
 
 export const openItem = (id: number) => post(`/api/item/${id}/open`);
 export const showItem = (id: number) => post(`/api/item/${id}/show`);
+
+/** The last change to files (Delete, …), and whether Undo or Redo can be offered now. */
+export type LastChange = {
+  summary: string;
+  state: "waiting" | "running" | "done" | "interrupted" | "undone";
+  canUndo: boolean;
+  canRedo: boolean;
+};
+export const deleteItem = (id: number) => post(`/api/item/${id}/delete`);
+export const lastChange = () => get<LastChange | null>("/api/changes/last");
+export const undoChange = () => post("/api/changes/undo");
+export const redoChange = () => post("/api/changes/redo");
