@@ -86,7 +86,8 @@ timeline under it is inert.
 
 Loading (ADR 0019): a photo is one rectangle of its shape, known from the month list (`Photo.tsx`): dark
 grey, then its 480 px preview, then the smallest sharp size that covers the screen (`sharpLevel`: 1,440 on a
-phone, 2,048 on most computers, the full file on a 4K screen), sharpening in place; zooming steps up, each
+phone, 2,048 on most computers, the full file on a 4K screen), sharpening in place (shown once decoded, over
+the preview, which stays: no black frame between); zooming steps up, each
 bigger size out of sight until downloaded and decoded. Never a thumbnail (they're square crops). The photo
 you're on loads first, at high priority; its neighbours' previews at once and their sharp images once its own
 has arrived; a touch on a tile starts loading before the finger lifts (cancelled if it's a scroll), as images

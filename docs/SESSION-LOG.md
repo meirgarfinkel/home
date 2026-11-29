@@ -326,3 +326,6 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   the photo you're on first, loading on touch, nothing downloaded twice. Emulated phone at 1.5 Mbit/s and
   150 ms: preview ~0.18 s after the tap, sharp ~0.1 s later; quick swipes land sharp. Waiting for the owner's
   check on mobile data; then PR and squash-merge.
+- The owner: "much much better"; asked for no black blink between the blurry and the sharp image. Cause: the
+  sharp image was shown as soon as it had downloaded, before it was decoded, with the preview already hidden.
+  Now it shows once decoded, and the preview stays under it.

@@ -110,19 +110,20 @@ test("on a 4K screen the full photo is the first sharp image", () => {
   expect(img("/s-1440")).toBeNull();
 });
 
-test("a sharp image that arrives in time shows directly: the preview never shows", () => {
+test("a sharp image that arrives in time shows directly: the preview never shows", async () => {
   vi.useFakeTimers();
   const { img, onSharp } = setup(undefined, 120);
   fireEvent.load(img("/p")!);
   act(() => vi.advanceTimersByTime(50));
   fireEvent.load(img("/s-1440")!);
+  await act(async () => {}); // decoded
   act(() => vi.advanceTimersByTime(200));
   expect(img("/s-1440")).toHaveStyle({ visibility: "visible" });
   expect(img("/p")).toHaveStyle({ visibility: "hidden" });
   expect(onSharp).toHaveBeenCalled();
 });
 
-test("a slower sharp image: the preview shows first in the same rectangle, then sharpens in place", () => {
+test("a slower sharp image: the preview shows first in the same rectangle, then sharpens in place", async () => {
   vi.useFakeTimers();
   const { img, layer } = setup(undefined, 120);
   const rect = layer.style.cssText;
@@ -131,6 +132,7 @@ test("a slower sharp image: the preview shows first in the same rectangle, then 
   expect(img("/p")).toHaveStyle({ visibility: "visible" });
   expect(img("/s-1440")).toHaveStyle({ visibility: "hidden" });
   fireEvent.load(img("/s-1440")!);
+  await act(async () => {}); // decoded
   expect(img("/s-1440")).toHaveStyle({ visibility: "visible" });
   expect(layer.style.cssText).toBe(rect); // nothing moved or resized
 });
@@ -154,4 +156,26 @@ test("zooming steps up: the 2,048 size first, the full photo only when that's no
   fireEvent.doubleClick(layer, { clientX: 500, clientY: 400 }); // back to fitted
   fireEvent.doubleClick(layer, { clientX: 500, clientY: 400 }); // 100%: 4,000 px
   expect(img("/s-full")).not.toBeNull();
+});
+
+test("blurry to sharp with no black between: the sharp image shows once decoded, over the preview it keeps", async () => {
+  vi.useFakeTimers();
+  let decoded: () => void = () => {};
+  // (jsdom has no decode: this one finishes when the test says)
+  HTMLImageElement.prototype.decode = () =>
+    new Promise<void>((r) => {
+      decoded = r;
+    });
+  const { img } = setup(undefined, 120);
+  fireEvent.load(img("/p")!);
+  act(() => vi.advanceTimersByTime(130));
+  expect(img("/p")).toHaveStyle({ visibility: "visible" });
+  fireEvent.load(img("/s-1440")!); // arrived, but not decoded yet: drawing it now would draw nothing
+  await act(async () => {});
+  expect(img("/s-1440")).toHaveStyle({ visibility: "hidden" });
+  expect(img("/p")).toHaveStyle({ visibility: "visible" });
+  await act(async () => decoded());
+  expect(img("/s-1440")).toHaveStyle({ visibility: "visible" });
+  expect(img("/p")).toHaveStyle({ visibility: "visible" }); // still under it: whatever shows through is the photo
+  delete (HTMLImageElement.prototype as { decode?: unknown }).decode;
 });
