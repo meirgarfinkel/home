@@ -30,6 +30,7 @@ type Props = {
   alt: string;
   box?: Size; // the stage's size (measured when not given)
   onSwipe: (dir: Exclude<DragOutcome, "pan" | null>) => void;
+  onError?: () => void; // the screen image won't load
 };
 
 function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size {
@@ -47,13 +48,16 @@ function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size
   return given ?? box;
 }
 
-export function Stage({ size, thumb, screen, full, alt, box: givenBox, onSwipe }: Props) {
+export function Stage({ size, thumb, screen, full, alt, box: givenBox, onSwipe, onError }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref, givenBox);
   const [view, setView] = useState<View>(FITTED);
   const [shown, setShown] = useState<"thumb" | "screen" | "full">("thumb");
   const [needFull, setNeedFull] = useState(false);
   const lastTap = useRef(0);
+  const live = useRef(view); // the view now, for gestures (never one captured when a drag began)
+  live.current = view;
+  const drag = useRef({ zoom: 1, pinched: false }); // the zoom a drag began at, and whether it had a pinch
 
   const at = (clientX: number, clientY: number) => {
     const r = ref.current?.getBoundingClientRect();
@@ -87,12 +91,17 @@ export function Stage({ size, thumb, screen, full, alt, box: givenBox, onSwipe }
         setView((v) => zoomAround(v, wheelFactor(dy), point, size, box));
       },
       onPinch: ({ origin: [ox, oy], movement: [ratio], memo, first }) => {
-        const start: View = first || !memo ? view : memo;
+        drag.current.pinched = true;
+        const start: View = first || !memo ? live.current : memo;
         setView(zoomAround(start, ratio, at(ox, oy), size, box));
         return start;
       },
-      onDrag: ({ movement: [mx, my], last, tap, pinching, memo, first, event }) => {
-        if (pinching) return memo;
+      onDrag: ({ movement: [mx, my], delta: [dx, dy], last, tap, pinching, first, event }) => {
+        if (first) drag.current = { zoom: live.current.zoom, pinched: !!pinching };
+        if (pinching) {
+          drag.current.pinched = true;
+          return;
+        }
         if (tap) {
           const now = Date.now();
           if (now - lastTap.current < DOUBLE_TAP_MS && (event as PointerEvent).pointerType === "touch") {
@@ -100,21 +109,22 @@ export function Stage({ size, thumb, screen, full, alt, box: givenBox, onSwipe }
             toggle(at(e.clientX, e.clientY));
           }
           lastTap.current = now;
-          return memo;
+          return;
         }
-        const start: View = first || !memo ? view : memo;
-        if (start.zoom > 1.001) {
-          setView(clampPan({ zoom: start.zoom, x: start.x + mx, y: start.y + my }, size, box));
-          return start;
-        }
+        // Pans by each step from the view as it is now, so a zoom made meanwhile (a pinch, a key) stays.
+        setView((v) => (v.zoom > 1.001 ? clampPan({ zoom: v.zoom, x: v.x + dx, y: v.y + dy }, size, box) : v));
         if (last) {
-          const outcome = dragOutcome([mx, my], start.zoom);
+          const outcome = dragOutcome([mx, my], drag.current.zoom, drag.current.pinched);
           if (outcome && outcome !== "pan") onSwipe(outcome);
         }
-        return start;
       },
     },
-    { target: ref, eventOptions: { passive: false }, drag: { filterTaps: true } },
+    {
+      target: ref,
+      eventOptions: { passive: false },
+      drag: { filterTaps: true },
+      pinch: { pinchOnWheel: false }, // a trackpad pinch (Ctrl + wheel) zooms through onWheel alone
+    },
   );
 
   const scale = fitScale(size, box) * view.zoom;
@@ -130,7 +140,7 @@ export function Stage({ size, thumb, screen, full, alt, box: givenBox, onSwipe }
         }}
       >
         {shown === "thumb" && <img className="hp-stage__thumb" src={thumb} alt="" />}
-        <img src={screen} alt={alt} onLoad={() => setShown((s) => (s === "thumb" ? "screen" : s))} />
+        <img src={screen} alt={alt} onLoad={() => setShown((s) => (s === "thumb" ? "screen" : s))} onError={onError} />
         {needFull && full && <img src={full} alt="" onLoad={() => setShown("full")} />}
       </div>
     </div>

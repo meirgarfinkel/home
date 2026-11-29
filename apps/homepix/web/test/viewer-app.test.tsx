@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { App } from "../src/App.tsx";
@@ -7,7 +7,7 @@ import { App } from "../src/App.tsx";
 const status = { state: "idle", done: 0, total: 0, scanning: null, offline: [], unreadable: 0, message: null };
 const fp = (i: number) => i.toString(16).padStart(40, "0");
 
-function serve() {
+function serve(extra: Record<string, unknown> = {}) {
   const routes: Record<string, unknown> = {
     "/api/me": { kind: "owner" },
     "/api/timeline": {
@@ -27,6 +27,7 @@ function serve() {
       path: "a.jpg",
       offline: false,
     },
+    ...extra,
   };
   vi.stubGlobal(
     "fetch",
@@ -36,8 +37,24 @@ function serve() {
   );
 }
 
+const item8 = (over: Record<string, unknown>) => ({
+  "/api/item/8": {
+    id: 8,
+    kind: "photo",
+    taken: "2026-03-04 10:00:00",
+    dateSource: "x",
+    size: "1 KB",
+    library: "P",
+    path: "a.jpg",
+    offline: false,
+    ...over,
+  },
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
+  vi.restoreAllMocks();
   window.history.replaceState(null, "", "/");
 });
 
@@ -73,4 +90,91 @@ test("the previous and next photos are loaded ahead", async () => {
   await waitFor(() =>
     expect(loaded).toEqual(expect.arrayContaining([`/media/9/screen/${fp(9)}`, `/media/7/screen/${fp(7)}`])),
   );
+});
+
+test("an unplugged photo says so on the photo, and still shows (from its shape)", async () => {
+  serve(item8({ offline: true, shape: [400, 300] }));
+  window.history.replaceState(null, "", "/photo/8");
+  render(<App />);
+  const dialog = await screen.findByRole("dialog", { name: "Photo" });
+  expect(await screen.findByText("This photo's drive is unplugged.")).toBeVisible();
+  await waitFor(() => expect(dialog.querySelector(".hp-stage")).not.toBeNull());
+});
+
+test("a photo whose image won't load says so", async () => {
+  serve();
+  window.history.replaceState(null, "", "/photo/8");
+  render(<App />);
+  const dialog = await screen.findByRole("dialog", { name: "Photo" });
+  await waitFor(() => expect(dialog.querySelector(`img[src="/media/8/screen/${fp(8)}"]`)).not.toBeNull());
+  fireEvent.error(dialog.querySelector(`img[src="/media/8/screen/${fp(8)}"]`)!);
+  expect(await screen.findByText("This photo can't be shown.")).toBeInTheDocument();
+});
+
+test("an unplugged video says its drive is unplugged, not that it can't play", async () => {
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  serve({
+    "/api/timeline/2026-03": { ids: [7, 8, 9], kinds: "pvp", durations: { 8: 3 }, fingerprints: [fp(7), fp(8), fp(9)] },
+    ...item8({ kind: "video", offline: true, shape: [400, 300] }),
+  });
+  window.history.replaceState(null, "", "/photo/8");
+  render(<App />);
+  expect(await screen.findByText("This video's drive is unplugged.")).toBeInTheDocument();
+  expect(screen.queryByText("This video can't play in this browser.")).toBeNull();
+});
+
+test("an item whose info won't load can still be swiped (it waits inside the swipe area)", async () => {
+  serve({ "/api/item/8": undefined });
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  const dialog = await screen.findByRole("dialog", { name: "Photo" });
+  await waitFor(() => expect(dialog.querySelector(".hp-swipeable .hp-viewer__waiting")).not.toBeNull());
+});
+
+test("the viewer takes the focus from the tile, the timeline under it is inert, and Enter keeps the photo", async () => {
+  serve();
+  render(<App />);
+  const tile = (await screen.findAllByRole("img", { name: "Photo" }))[1]!.closest("button")!;
+  await userEvent.click(tile);
+  const dialog = await screen.findByRole("dialog", { name: "Photo" });
+  await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+  expect(document.querySelector(".hp-timeline-page")).toHaveAttribute("inert");
+  await userEvent.keyboard("{Enter}");
+  expect(window.location.pathname).toBe("/photo/8");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(tile));
+});
+
+test("while the viewer is open, Ctrl + + doesn't change the timeline's tile size", async () => {
+  serve();
+  window.history.replaceState(null, "", "/photo/8");
+  render(<App />);
+  await screen.findByRole("dialog", { name: "Photo" });
+  await userEvent.keyboard("{Control>}={/Control}");
+  expect(localStorage.getItem("homepix.cols")).toBeNull();
+});
+
+function touchDrag(el: Element, dx: number) {
+  const at = (x: number) => [{ identifier: 1, clientX: x, clientY: 300, target: el }];
+  fireEvent.touchStart(el, { touches: at(300), targetTouches: at(300), changedTouches: at(300) });
+  for (const x of [300 + dx / 3, 300 + (2 * dx) / 3, 300 + dx])
+    fireEvent.touchMove(el, { touches: at(x), targetTouches: at(x), changedTouches: at(x) });
+  fireEvent.touchEnd(el, { touches: [], targetTouches: [], changedTouches: at(300 + dx) });
+}
+
+test("scrubbing a video's seek bar on a phone doesn't change item; swiping the video does", async () => {
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  serve({
+    "/api/timeline/2026-03": { ids: [7, 8, 9], kinds: "pvp", durations: { 8: 3 }, fingerprints: [fp(7), fp(8), fp(9)] },
+    ...item8({ kind: "video", dimensions: [400, 300] }),
+  });
+  window.history.replaceState(null, "", "/photo/8");
+  render(<App />);
+  const slider = await screen.findByRole("slider", { name: "Position" });
+  touchDrag(slider, -150);
+  expect(window.location.pathname).toBe("/photo/8");
+  touchDrag(document.querySelector("video")!, -150);
+  await waitFor(() => expect(window.location.pathname).toBe("/photo/9"));
 });

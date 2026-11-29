@@ -226,3 +226,21 @@
 .hp-viewer.has-info .hp-swipeable {
   right: min(340px, 90vw);
 }
+
+.hp-viewer:focus {
+  outline: none;
+}
+
+/* Words about the photo (unplugged, can't be shown), on the photo, where they're seen. */
+.hp-viewer__note {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  pointer-events: none;
+}

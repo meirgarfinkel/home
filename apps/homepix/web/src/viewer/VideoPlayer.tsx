@@ -15,10 +15,11 @@ type Props = {
   poster: string;
   owner: boolean;
   idle: boolean;
+  offline?: boolean; // its drive is unplugged
   onOpenElsewhere: () => void;
 };
 
-export function VideoPlayer({ src, poster, owner, idle, onOpenElsewhere }: Props) {
+export function VideoPlayer({ src, poster, owner, idle, offline, onOpenElsewhere }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -80,7 +81,11 @@ export function VideoPlayer({ src, poster, owner, idle, onOpenElsewhere }: Props
         onDurationChange={(e) => setDuration(e.currentTarget.duration)}
         onError={() => setFailed(true)}
       />
-      {failed ? (
+      {offline ? (
+        <div className="hp-video__failed">
+          <p>This video's drive is unplugged.</p>
+        </div>
+      ) : failed ? (
         <div className="hp-video__failed">
           <p>This video can't play in this browser.</p>
           {owner && (

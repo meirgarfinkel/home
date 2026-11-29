@@ -51,8 +51,10 @@ export function wantsFull(v: View, img: Size, box: Size, dpr: number, screenMax:
   return longest * fitScale(img, box) * v.zoom * dpr > Math.min(screenMax, longest);
 }
 
-/** What a finished drag means: a swipe only at fitted zoom; zoomed in, even a little, it pans. */
-export function dragOutcome([mx, my]: [number, number], zoom: number): DragOutcome {
+/** What a finished drag means: a swipe only at fitted zoom; zoomed in, even a little, it pans. A drag that had
+ * a pinch in it (two fingers, one lifted first) is never a swipe. */
+export function dragOutcome([mx, my]: [number, number], zoom: number, pinched = false): DragOutcome {
+  if (pinched) return null;
   if (zoom > 1.001) return "pan";
   if (Math.max(Math.abs(mx), Math.abs(my)) < SWIPE) return null;
   if (Math.abs(mx) >= Math.abs(my)) return mx < 0 ? "next" : "prev";

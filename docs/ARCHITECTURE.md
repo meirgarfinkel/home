@@ -72,6 +72,8 @@ bar as tall as what's on screen, click a year to go there, drag to follow live; 
 pressing (no hover tooltips). On touch screens (`pointer: coarse`) it's a small handle instead (`FastScroll.tsx`),
 flush with the screen's right edge: shown while scrolling, the month (clear of the thumb) only while dragging,
 photos at full width. It keeps its own copy of the scroll position, so scrolling re-renders only it.
+The timeline, measured on 250,000 synthetic photos (`e2e/speed.spec.ts`): first screen about 0.3 s, a jump to the
+oldest year about 0.1 s, no blank tiles in a fast scroll.
 
 The viewer (`apps/homepix/web/src/viewer/`) opens at `/photo/<id>` over the still-mounted timeline. It walks
 items in timeline order through the month lists (`useItems`), loading the neighbours ahead; keys work out
@@ -79,8 +81,8 @@ where to go when pressed, from a place updated the instant the viewer moves. `St
 CSS transform (`zoom.ts` holds the arithmetic; `@use-gesture/react` the wheel, pinch and drag; a drag at fitted
 zoom is a swipe). On computers a small top-right bar (Back, Info, ☰) fades after 2 s; Info opens a panel
 beneath it. On touch screens only a white back arrow; a swipe up brings the info sheet. Videos play in
-`<video>` with our own controls. Measured on 250,000 synthetic photos (`e2e/speed.spec.ts`): first screen about 0.3 s, a jump to the
-oldest year about 0.1 s, no blank tiles in a fast scroll.
+`<video>` with our own controls. The viewer takes the focus, and the timeline under it is inert. Measured on
+synthetic camera-sized photos (`e2e/viewer.spec.ts`): opening one about 85 ms, the next about 30 ms.
 
 ## Shared code
 

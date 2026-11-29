@@ -27,7 +27,8 @@ export function step(cols: number, bigger: boolean): number {
   return STEPS[next]!;
 }
 
-export function useCols(width: number): [number, (cols: number) => void] {
+/** `enabled`: false while the viewer is open over the timeline (its keys and pinch are the viewer's then). */
+export function useCols(width: number, enabled = true): [number, (cols: number) => void] {
   const [cols, setState] = useState(() => stored() ?? defaultCols(width));
   const current = useRef(cols);
   current.current = cols;
@@ -42,6 +43,7 @@ export function useCols(width: number): [number, (cols: number) => void] {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey || e.deltaY === 0) return;
       e.preventDefault();
@@ -114,7 +116,7 @@ export function useCols(width: number): [number, (cols: number) => void] {
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
     };
-  }, [setCols]);
+  }, [setCols, enabled]);
 
   return [cols, setCols];
 }

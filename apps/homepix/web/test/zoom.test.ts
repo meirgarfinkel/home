@@ -73,3 +73,8 @@ test("a drag means a swipe only at fitted zoom", () => {
   expect(dragOutcome([-20, 5], 1)).toBeNull(); // too short: nothing
   expect(dragOutcome([-120, 10], 1.01)).toBe("pan"); // zoomed even a little: it pans
 });
+
+test("a drag that had a pinch in it is never a swipe", () => {
+  expect(dragOutcome([120, 0], 1, true)).toBeNull();
+  expect(dragOutcome([0, 120], 1, true)).toBeNull();
+});

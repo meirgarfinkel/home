@@ -62,7 +62,8 @@ export type ItemInfo = {
   taken: string | null;
   dateSource: string;
   size: string;
-  dimensions?: [number, number];
+  dimensions?: [number, number]; // the photo's pixels, read from the file
+  shape?: [number, number]; // its proportions only (from the index), when the file can't be read
   camera?: string;
   lens?: string;
   exposure?: string;

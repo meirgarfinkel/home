@@ -53,16 +53,18 @@ export function TimelineView({
   cols,
   timeline,
   onOpen,
+  covered = false,
 }: {
   me: Me;
   cols: number;
   timeline: Timeline;
   onOpen?: Opener;
+  covered?: boolean; // the viewer is over it: out of reach of keys, focus and screen readers
 }) {
   const { data, items, want } = timeline;
   if (!data) return null;
   return (
-    <div className="hp-timeline-page">
+    <div className="hp-timeline-page" inert={covered}>
       {data.months.length === 0 ? (
         <EmptyState me={me} />
       ) : (

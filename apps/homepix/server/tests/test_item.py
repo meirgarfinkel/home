@@ -94,3 +94,14 @@ def test_a_linked_file_inside_the_library_is_never_resolved(built, tmp_path):
     ref = index.item(item_id(index, "2024/IMG_1.jpg"))
     assert info.resolve(index, replace(ref, rel_path="2024/link.jpg")) is None
     assert info.resolve(index, ref) == (lib / "2024" / "IMG_1.jpg").resolve()
+
+
+def test_an_unplugged_photo_claims_no_pixel_size_only_its_shape(built):
+    # the index holds the thumbnail's size, not the photo's: it's only good for the shape
+    lib, index, client = built
+    photo = item_id(index, "2024/IMG_1.jpg")
+    lib.rename(lib.with_name("away"))
+    body = client.get(f"/api/item/{photo}", headers=OWNER).json()
+    assert "dimensions" not in body
+    w, h = body["shape"]
+    assert abs(w / h - 400 / 300) < 0.01

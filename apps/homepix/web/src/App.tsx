@@ -31,7 +31,6 @@ export function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
   const [path, go] = usePath();
-  const [cols, setCols] = useCols(window.innerWidth);
   const timeline = useTimeline();
   const [said, setSaid] = useState<string | null>(null);
 
@@ -56,6 +55,7 @@ export function App() {
   const photoId = /^\/photo\/(\d+)$/.exec(path)?.[1];
   const [viewing, setViewing] = useState<Place | null>(null);
   const opened = useRef(false); // the viewer was opened from the timeline (so Back is the browser's back)
+  const [cols, setCols] = useCols(window.innerWidth, !viewing);
   useEffect(() => {
     if (!photoId) {
       setViewing(null);
@@ -103,7 +103,12 @@ export function App() {
         </span>
       </Bar>
       {failed && <p>HomePix isn't answering. Check that it's running on its computer, then reload this page.</p>}
-      {me && (onPhone ? <Phone /> : <TimelineView me={me} cols={cols} timeline={timeline} onOpen={openPhoto} />)}
+      {me &&
+        (onPhone ? (
+          <Phone />
+        ) : (
+          <TimelineView me={me} cols={cols} timeline={timeline} onOpen={openPhoto} covered={!!viewing} />
+        ))}
       {me && viewing && timeline.data && (
         <Viewer
           owner={me.kind === "owner"}

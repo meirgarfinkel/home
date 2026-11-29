@@ -53,6 +53,9 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
           return to((n) => n.first);
         case "End":
           return to((n) => n.last);
+        case "Enter":
+          if (places().current?.kind !== "v") e.preventDefault(); // never presses something under the viewer
+          return;
         case "Escape":
           e.preventDefault();
           onClose();
@@ -116,7 +119,15 @@ export function Viewer({ owner, timeline, at, thumbs, onGo: go, onClose }: Props
   const touch = useTouch();
   const idle = useIdle(2000);
   const [infoOpen, setInfoOpen] = useState(false);
+  // The viewer takes the focus (so keys never reach the timeline under it) and gives it back on closing.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    root.current?.focus();
+    return () => before?.focus?.();
+  }, []);
   const c = items.current;
+  const mine = info?.id === c?.id ? info : null;
   const onSwipe = (dir: "next" | "prev" | "up" | "down") => {
     if (dir === "next" && items.next) onGo(items.next);
     else if (dir === "prev" && items.prev) onGo(items.prev);
@@ -127,7 +138,13 @@ export function Viewer({ owner, timeline, at, thumbs, onGo: go, onClose }: Props
     }
   };
   return (
-    <div className={infoOpen && !touch ? "hp-viewer has-info" : "hp-viewer"} role="dialog" aria-label="Photo">
+    <div
+      ref={root}
+      tabIndex={-1}
+      className={infoOpen && !touch ? "hp-viewer has-info" : "hp-viewer"}
+      role="dialog"
+      aria-label="Photo"
+    >
       {c && c.kind === "v" ? (
         <Swipeable key={c.id} onSwipe={onSwipe}>
           <VideoPlayer
@@ -135,11 +152,12 @@ export function Viewer({ owner, timeline, at, thumbs, onGo: go, onClose }: Props
             poster={screenSrc(c)}
             owner={owner}
             idle={idle}
+            offline={mine?.offline}
             onOpenElsewhere={() => openItem(at.id).catch(() => {})}
           />
         </Swipeable>
       ) : (
-        c && <Picture key={c.id} current={c} thumbs={thumbs} info={info} onSwipe={onSwipe} />
+        c && <Picture key={c.id} current={c} thumbs={thumbs} info={mine} onSwipe={onSwipe} />
       )}
       <ViewerChrome
         touch={touch}
@@ -164,26 +182,48 @@ type PictureProps = {
   onSwipe: (dir: "next" | "prev" | "up" | "down") => void;
 };
 
+const SCREEN = 2048; // the screen image's longest side
+
+/** The photo's pixels: from the file, or (unplugged, unreadable) its shape at the screen image's size. */
+function pixels(info: ItemInfo | null): { w: number; h: number } | null {
+  if (info?.dimensions) return { w: info.dimensions[0], h: info.dimensions[1] };
+  if (!info?.shape) return null;
+  const [w, h] = info.shape;
+  const k = SCREEN / Math.max(w, h);
+  return { w: Math.round(w * k), h: Math.round(h * k) };
+}
+
 function Picture({ current, thumbs, info, onSwipe }: PictureProps) {
+  const [broken, setBroken] = useState(false);
   const thumb = `/thumbs/${current.fingerprint}-${thumbs.sizes.at(-1)}.${thumbs.format}`;
-  const dims = info?.dimensions;
-  if (!dims || info?.id !== current.id) {
-    return (
-      <div className="hp-viewer__waiting">
-        <img src={thumb} alt="" />
-      </div>
-    );
-  }
+  const size = pixels(info);
   const video = current.kind === "v";
+  const note = info?.offline
+    ? `This ${video ? "video" : "photo"}'s drive is unplugged.`
+    : broken
+      ? "This photo can't be shown."
+      : null;
   return (
-    <Stage
-      size={{ w: dims[0], h: dims[1] }}
-      thumb={thumb}
-      screen={screenSrc(current)}
-      full={video ? undefined : `/media/${current.id}/full/${current.fingerprint}`}
-      alt={video ? "Video" : "Photo"}
-      onSwipe={onSwipe}
-    />
+    <>
+      {size ? (
+        <Stage
+          size={size}
+          thumb={thumb}
+          screen={screenSrc(current)}
+          full={video || info?.offline ? undefined : `/media/${current.id}/full/${current.fingerprint}`}
+          alt={video ? "Video" : "Photo"}
+          onSwipe={onSwipe}
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        <Swipeable onSwipe={onSwipe}>
+          <div className="hp-viewer__waiting">
+            <img src={thumb} alt="" />
+          </div>
+        </Swipeable>
+      )}
+      {note && <p className="hp-viewer__note">{note}</p>}
+    </>
   );
 }
 
@@ -198,8 +238,9 @@ function Swipeable({
   const ref = useRef<HTMLDivElement>(null);
   useGesture(
     {
-      onDrag: ({ movement, last, tap }) => {
+      onDrag: ({ movement, last, tap, event }) => {
         if (!last || tap) return;
+        if ((event.target as Element | null)?.closest?.(".hp-video__controls")) return; // a scrub, not a swipe
         const outcome = dragOutcome(movement, 1);
         if (outcome && outcome !== "pan") onSwipe(outcome);
       },

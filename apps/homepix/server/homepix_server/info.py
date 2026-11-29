@@ -114,8 +114,8 @@ def item_info(index: Index, item: ItemRef) -> dict:
         "path": item.rel_path,
         "offline": False,
     }
-    if item.width and item.height:
-        out["dimensions"] = [item.width, item.height]
+    if item.width and item.height:  # the thumbnail's size: only the shape (real pixels come from the file)
+        out["shape"] = [item.width, item.height]
     if item.duration:
         out["duration"] = item.duration
     path = resolve(index, item)
