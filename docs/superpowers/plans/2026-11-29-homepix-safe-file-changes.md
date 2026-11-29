@@ -120,11 +120,13 @@ def test_trash_then_undo_puts_the_item_back_without_reading_it(lib, index, monke
     back = index.item_at(lib.id, "2024/IMG_1.jpg")
     assert back.fingerprint == item.fingerprint and (lib.root / "2024/IMG_1.jpg").is_file()
 
+
 def test_a_file_gone_since_planning_is_skipped(lib, index):
     steps = fileops.plan_trash([a, b])
     os.remove(a)  # outside HomePix
     result = fileops.run(index, "trash", "Deleted 2 photos", steps)
     assert result.finished == 1 and result.skipped[0][0] == a
+
 
 def test_undo_remakes_a_folder_that_was_removed(lib, index):
     fileops.run(index, "trash", "…", fileops.plan_trash([str(lib.root / "Trip/IMG_9.jpg")]))
