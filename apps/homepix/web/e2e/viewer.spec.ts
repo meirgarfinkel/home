@@ -186,6 +186,18 @@ test("zoomed in, a mouse drag moves the photo", async ({ page }) => {
 test.describe("on a phone", () => {
   const { defaultBrowserType: _, ...pixel } = devices["Pixel 7"];
   test.use(pixel);
+  test("opening a photo and moving on downloads no full photos (only screen images)", async ({ page }) => {
+    const fulls: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/full/")) fulls.push(r.url());
+    });
+    const id = info().big[0]!;
+    await openTile(page, id);
+    await page.waitForFunction(photoShown, id);
+    await page.waitForTimeout(800); // the neighbours load ahead
+    expect(fulls).toEqual([]);
+  });
+
   test("only a back arrow; a swipe up brings the info", async ({ page }) => {
     const id = info().big[0]!;
     await openTile(page, id);

@@ -6,6 +6,7 @@ import {
   fitScale,
   maxZoom,
   oneToOne,
+  preloadsFull,
   wantsFull,
   wheelFactor,
   zoomAround,
@@ -83,4 +84,11 @@ test("a photo no bigger than the screen image never wants its full file (the scr
   const small = { w: 400, h: 300 };
   expect(wantsFull(FITTED, small, { w: 1024, h: 768 }, 1, 2048)).toBe(false);
   expect(wantsFull({ zoom: 8, x: 0, y: 0 }, small, { w: 1024, h: 768 }, 2, 2048)).toBe(false);
+});
+
+test("neighbours are loaded ahead as full photos only where the stage will show them full", () => {
+  expect(preloadsFull({ w: 412, h: 915 }, 2.625, 2048)).toBe(false); // a phone: the screen image
+  expect(preloadsFull({ w: 915, h: 412 }, 2.625, 2048)).toBe(false); // the phone turned
+  expect(preloadsFull({ w: 2560, h: 1440 }, 1, 2048)).toBe(false); // a 1440p monitor
+  expect(preloadsFull({ w: 1920, h: 1080 }, 2, 2048)).toBe(true); // a 4K monitor
 });

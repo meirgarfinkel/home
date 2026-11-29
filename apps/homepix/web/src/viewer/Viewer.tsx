@@ -12,7 +12,7 @@ import { useIdle } from "./useIdle.ts";
 import { type Current, type Neighbours, neighbours, type Place, useItems } from "./useItems.ts";
 import { VideoPlayer } from "./VideoPlayer.tsx";
 import { ViewerChrome } from "./ViewerChrome.tsx";
-import { dragOutcome } from "./zoom.ts";
+import { dragOutcome, preloadsFull } from "./zoom.ts";
 import "./viewer.css";
 
 type Timeline = ReturnType<typeof useTimeline>;
@@ -72,21 +72,20 @@ const SCREEN = 2048; // the screen image's longest side
 
 const fullSrc = (it: { id: number; fingerprint: string }) => `/media/${it.id}/full/${it.fingerprint}`;
 
-/** Whether the screen is bigger than the screen image, so photos show from their full file. */
-const bigScreen = () => Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1) > SCREEN;
-
-function usePreload(items: { prev: Place | null; next: Place | null }, timeline: Timeline) {
+/** The item's image is asked for at once (not after its info), and the neighbours' are loaded ahead. */
+function usePreload(items: { current: Place | null; prev: Place | null; next: Place | null }, timeline: Timeline) {
   useEffect(() => {
-    for (const p of [items.next, items.prev]) {
+    const full = preloadsFull({ w: window.innerWidth, h: window.innerHeight }, window.devicePixelRatio || 1, SCREEN);
+    for (const p of [items.current, items.next, items.prev]) {
       if (!p) continue;
       const list = timeline.items(p.month);
       const i = list?.ids.indexOf(p.id) ?? -1;
       if (!list || i < 0) continue;
       const it = { id: p.id, fingerprint: list.fingerprints[i]! };
       // On a screen bigger than the screen image, the stage shows the full photo: load that ahead instead.
-      new Image().src = bigScreen() && list.kinds[i] !== "v" ? fullSrc(it) : screenSrc(it);
+      new Image().src = full && list.kinds[i] !== "v" ? fullSrc(it) : screenSrc(it);
     }
-  }, [items.next, items.prev, timeline]);
+  }, [items.current, items.next, items.prev, timeline]);
 }
 
 type Props = {

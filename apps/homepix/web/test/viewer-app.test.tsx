@@ -187,3 +187,25 @@ test("while an item's info loads, the stage stays black (no blurred thumbnail)",
   await waitFor(() => expect(dialog.querySelector(".hp-viewer__waiting")).not.toBeNull());
   expect(dialog.querySelector(".hp-viewer__waiting img")).toBeNull();
 });
+
+test("the tapped photo's image is asked for at once, without waiting for its info", async () => {
+  serve();
+  const never = new Promise<Response>(() => {});
+  const answered = vi.mocked(fetch);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((u: RequestInfo | URL) => (String(u) === "/api/item/8" ? never : answered(u))),
+  );
+  const loaded: string[] = [];
+  vi.stubGlobal(
+    "Image",
+    class {
+      set src(v: string) {
+        loaded.push(v);
+      }
+    },
+  );
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  await waitFor(() => expect(loaded).toContain(`/media/8/screen/${fp(8)}`));
+});

@@ -163,7 +163,20 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
               onLoad={() => setShown((s) => (s === "none" ? "screen" : s))}
               onError={onError}
             />
-            {needFull && full && <img src={full} alt="" draggable={false} onLoad={() => setShown("full")} />}
+            {needFull && full && (
+              // Out of sight until it's downloaded and decoded, then swapped in at once: a phone drawing a
+              // 12 MP photo as it arrives shows blank, then the photo filling in from the top.
+              <img
+                src={full}
+                alt=""
+                draggable={false}
+                style={{ visibility: shown === "full" ? "visible" : "hidden" }}
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => setShown("full"));
+                }}
+              />
+            )}
           </>
         )}
       </div>

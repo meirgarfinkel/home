@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { Stage } from "../src/viewer/Stage.tsx";
@@ -93,4 +93,15 @@ test("the photo can't be picked up by the browser's own image drag (so a mouse d
   const { view } = setup();
   for (const img of view.container.querySelectorAll("img")) expect(img.draggable).toBe(false);
   expect(fireEvent.dragStart(view.container.querySelector(".hp-stage")!)).toBe(false); // default prevented
+});
+
+test("zoomed in, the full photo stays out of sight until it's ready; the screen image stays meanwhile", async () => {
+  const { layer, view } = setup();
+  fireEvent.load(view.container.querySelector('img[src="/s.webp"]')!);
+  fireEvent.doubleClick(layer, { clientX: 500, clientY: 400 });
+  const fullImg = view.container.querySelector<HTMLImageElement>('img[src="/f.jpg"]')!;
+  expect(fullImg).toHaveStyle({ visibility: "hidden" });
+  expect(view.container.querySelector('img[src="/s.webp"]')).toBeVisible();
+  fireEvent.load(fullImg);
+  await waitFor(() => expect(fullImg).toHaveStyle({ visibility: "visible" }));
 });

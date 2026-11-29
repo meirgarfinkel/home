@@ -42,7 +42,8 @@ def screen(path: Path, fingerprint: str, folder: Path, video: bool = False) -> P
     img = video_frame(path, SCREEN) if video else load_photo(path, SCREEN)
     if img is None:
         raise ValueError("no picture in it")
-    return _atomic_save(img.convert("RGB"), target, "WEBP", quality=80, method=4)
+    # method 0: WebP's quickest (~50 ms for 2,048 px against ~250 ms), for a file about 5% bigger
+    return _atomic_save(img.convert("RGB"), target, "WEBP", quality=80, method=0)
 
 
 def full(path: Path, fingerprint: str, folder: Path) -> tuple[Path, str]:

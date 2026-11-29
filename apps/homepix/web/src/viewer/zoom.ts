@@ -61,3 +61,10 @@ export function dragOutcome([mx, my]: [number, number], zoom: number, pinched = 
   if (Math.abs(mx) >= Math.abs(my)) return mx < 0 ? "next" : "prev";
   return my < 0 ? "up" : "down";
 }
+
+/** Whether photos load ahead as their full file: only where the stage would show a camera photo (4:3, either
+ * way up) bigger than the screen image, as on a 4K monitor; never on a phone (that's megabytes per photo). */
+export function preloadsFull(win: Size, dpr: number, screenMax: number): boolean {
+  const longest = Math.max(Math.min(win.w, (win.h * 4) / 3), Math.min(win.h, (win.w * 4) / 3));
+  return longest * dpr > screenMax;
+}
