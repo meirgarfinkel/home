@@ -94,8 +94,8 @@ test("I opens the info beside the photo, with the bar still there", async ({ pag
   await expect(panel.getByText("written in the photo (EXIF)")).toBeVisible();
   await expect(page.getByRole("toolbar", { name: "Photo" })).toBeVisible();
   expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(260); // narrow: the photo keeps the room
-  await page.mouse.click(300, 360); // a click on the photo puts it away
-  await expect(panel).toHaveCount(0);
+  await page.mouse.click(300, 360); // on the computer a click on the photo keeps it
+  await expect(panel).toBeVisible();
 });
 
 test("a video the browser can't play says so", async ({ page }) => {

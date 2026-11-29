@@ -353,7 +353,7 @@ test("closing after moving on gives the focus to the last photo's tile, not the 
   await waitFor(() => expect(document.activeElement).toHaveAttribute("data-id", "9"));
 });
 
-test("a tap on the photo puts the info away", async () => {
+test("on the computer a click on the photo keeps the info panel (only a phone's tap puts it away)", async () => {
   serve();
   window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
   render(<App />);
@@ -365,5 +365,18 @@ test("a tap on the photo puts the info away", async () => {
   fireEvent.pointerDown(stage, at);
   fireEvent.pointerUp(stage, at);
   fireEvent.click(stage, at);
-  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Info" })).toBeNull());
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.getByRole("complementary", { name: "Info" })).toBeInTheDocument();
+});
+
+test("with Info pressed (its button focused), the arrow keys still change photo, not the focus", async () => {
+  serve();
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  await screen.findByRole("dialog", { name: "Photo" });
+  await userEvent.click(screen.getByRole("button", { name: "Info" }));
+  expect(screen.getByRole("button", { name: "Info" })).toHaveFocus();
+  await userEvent.keyboard("{ArrowRight}");
+  await waitFor(() => expect(window.location.pathname).toBe("/photo/9"));
+  expect(screen.getByRole("button", { name: "Info" })).toHaveFocus(); // the focus didn't move along the bar
 });

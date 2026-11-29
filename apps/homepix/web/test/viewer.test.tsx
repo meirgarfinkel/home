@@ -65,3 +65,14 @@ test("End pressed before the last month has loaded still goes there, once it has
   expect(go).toHaveBeenCalledWith({ id: 99, month: "2011-04" });
   vi.useRealTimers();
 });
+
+test("a focused slider (a video's seek bar) keeps its arrow keys", async () => {
+  const { go } = setup("v");
+  const slider = document.createElement("input");
+  slider.setAttribute("role", "slider");
+  document.body.append(slider);
+  slider.focus();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(go).not.toHaveBeenCalled();
+  slider.remove();
+});

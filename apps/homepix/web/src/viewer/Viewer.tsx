@@ -34,9 +34,12 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // a video's seek bar, the ☰ menu or a text field keeps its own keys
+      if ((e.target as Element | null)?.closest?.(KEEP_THEIR_KEYS)) return;
       const { places, onGo, onClose } = latest.current;
       const to = (pick: (n: Neighbours) => Place | null, wait = false) => {
         e.preventDefault();
+        e.stopPropagation(); // the top bar is a toolbar: its arrow keys would move the focus along it instead
         const p = pick(places());
         if (p) return onGo(p);
         // Home and End go to the library's first and last month, which may not have loaded yet: wait for it
@@ -57,7 +60,11 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
         case "PageUp":
           return to((n) => n.prev);
         case " ":
-          if (places().current?.kind !== "v") to((n) => n.next); // on a video, Space plays and pauses
+          if (places().current?.kind !== "v") {
+            e.preventDefault();
+            const n = places().next;
+            if (n) onGo(n);
+          } // on a video, Space plays and pauses
           return;
         case "Home":
           return to((n) => n.first, true);
@@ -72,11 +79,14 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
           return;
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // first (capturing): before a focused button in the top bar takes the arrow keys
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
   return null;
 }
+
+const KEEP_THEIR_KEYS = '[role="slider"], [role="menu"], [role="menuitem"], [role="listbox"], input, textarea, select';
 
 /** Item info, asked for once per item while the viewer is open (the neighbours' ahead of time). */
 type InfoCache = Map<number, Promise<ItemInfo>>;
@@ -227,7 +237,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
       <div className="hp-strip" ref={strip}>
         <Side place={items.prev} timeline={timeline} box={box} sharpOk={sharpOk} which="prev" />
         {c && c.kind === "v" ? (
-          <Swipeable key={c.id} onSwipe={onSwipe} onSlide={slide} onTap={() => setInfoOpen(false)}>
+          <Swipeable key={c.id} onSwipe={onSwipe} onSlide={slide} onTap={() => touch && setInfoOpen(false)}>
             <VideoPlayer
               src={`/media/${c.id}/video`}
               poster={levelSrc(c, firstLevel(shapeSize(c.shape), screenBox(), false))}
@@ -247,7 +257,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
               onSlide={slide}
               delay={c.id === opened.current ? 120 : 0}
               onSharp={() => setReady(c.id)}
-              onTap={() => setInfoOpen(false)}
+              onTap={() => touch && setInfoOpen(false)}
             />
           )
         )}
