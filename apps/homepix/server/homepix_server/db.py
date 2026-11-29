@@ -189,6 +189,11 @@ class Index:
             )
         return cur.lastrowid
 
+    def remove_library(self, library_id: int) -> None:
+        """Forget a library folder and its items (their rows go with it). No file is touched."""
+        with self.tx() as db:
+            db.execute("DELETE FROM libraries WHERE id = ?", (library_id,))
+
     def libraries(self) -> list[Library]:
         with self.lock:
             rows = self.db.execute("SELECT id, drive_id, rel_root, label FROM libraries ORDER BY id").fetchall()

@@ -99,6 +99,10 @@ export type LastChange = {
   canUndo: boolean;
   canRedo: boolean;
 };
+export type LibraryFolder = { id: number; label: string; online: boolean; count: number };
+export const getLibraries = () => get<LibraryFolder[]>("/api/libraries");
+export const removeLibrary = (id: number) => post(`/api/libraries/${id}/remove`);
+
 export const deleteItem = (id: number) => post(`/api/item/${id}/delete`);
 export const lastChange = () => get<LastChange | null>("/api/changes/last");
 export const undoChange = () => post("/api/changes/undo");

@@ -122,5 +122,5 @@ def test_add_folder_answers(built):
 def test_libraries_are_listed_with_their_counts(built):
     _, _, info, *_ = built
     assert client(built).get("/api/libraries", headers=OWNER).json() == [
-        {"label": "Pictures", "online": True, "count": info.items}
+        {"id": 1, "label": "Pictures", "online": True, "count": info.items}
     ]

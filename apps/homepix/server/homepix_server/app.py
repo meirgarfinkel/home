@@ -184,12 +184,23 @@ def _libraries(api: FastAPI, index: Index, indexer: Indexer, pick: Picker) -> No
     def libraries() -> list[dict]:
         return [
             {
+                "id": lib.id,
                 "label": lib.label,
                 "online": drives.locate(lib.drive_id, lib.rel_root) is not None,
                 "count": index.count(lib.id),
             }
             for lib in index.libraries()
         ]
+
+    @api.post("/api/libraries/{library_id}/remove")
+    def remove_library(request: Request, library_id: int) -> dict:
+        """The opposite of Add folder: HomePix forgets the folder and its photos. Nothing on disk is touched."""
+        owner_only(request)
+        if index.library(library_id) is None:
+            raise HTTPException(404, "No such folder.")
+        with indexer.held:  # not in the middle of an indexing pass
+            index.remove_library(library_id)
+        return {"ok": True}
 
 
 def _items(api: FastAPI, index: Index) -> None:

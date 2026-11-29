@@ -2,7 +2,19 @@
 // HomePix's page: the timeline (phase 3), and on the computer itself, Use on your phone.
 import { Bar, Button, Dialog } from "@home/design";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getItem, getMe, type LastChange, lastChange, type Me, pickFolder, redoChange, undoChange } from "./api.ts";
+import {
+  getItem,
+  getLibraries,
+  getMe,
+  type LastChange,
+  type LibraryFolder,
+  lastChange,
+  type Me,
+  pickFolder,
+  redoChange,
+  removeLibrary,
+  undoChange,
+} from "./api.ts";
 import { Phone } from "./Phone.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
 import { addFolderMessage } from "./timeline/addFolder.ts";
@@ -34,10 +46,22 @@ export function App() {
   const timeline = useTimeline();
   const [said, setSaid] = useState<string | null>(null);
 
+  // the library's folders, for Remove in the menu (the owner's): loaded at start and after Add or Remove
+  const [folders, setFolders] = useState<LibraryFolder[]>([]);
+  const reloadFolders = useCallback(() => {
+    getLibraries()
+      .then(setFolders)
+      .catch(() => {});
+  }, []);
+  useEffect(() => reloadFolders(), [reloadFolders]);
+
   const addFolder = async () => {
     try {
       const r = await pickFolder();
-      if (r.result === "added") timeline.refresh();
+      if (r.result === "added") {
+        timeline.refresh();
+        reloadFolders();
+      }
       setSaid(addFolderMessage(r));
     } catch {
       setSaid("HomePix couldn't open the folder window.");
@@ -125,6 +149,15 @@ export function App() {
               status={timeline.data.status}
               owner={me.kind === "owner"}
               change={change}
+              folders={folders}
+              onRemove={(id) =>
+                removeLibrary(id)
+                  .catch(() => {})
+                  .finally(() => {
+                    timeline.refresh();
+                    reloadFolders();
+                  })
+              }
               onAdd={addFolder}
               onPhone={() => go("/phone")}
               onUndo={() => afterChange(undoChange())}
