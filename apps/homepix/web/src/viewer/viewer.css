@@ -51,6 +51,7 @@
   left: calc(100% + 16px);
 }
 
+.hp-viewer__waiting img,
 .hp-strip__side img {
   width: 100%;
   height: 100%;

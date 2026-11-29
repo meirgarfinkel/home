@@ -87,7 +87,9 @@ neighbours load ahead as screen images (full photos only where the stage would s
 monitor, never on a phone). Zoomed past the screen image, the full photo loads and decodes out of sight and
 is swapped in when ready. A sideways drag at fitted zoom slides a strip that holds the photo and its neighbours (`useSlide`,
 `slideOutcome`): past a quarter of the screen or a flick it moves on, else it springs back; the neighbours' info
-is loaded ahead so the one that slides in shows at once. Key listeners are added once and read
+is loaded ahead so the one that slides in shows at once. Each neighbour is a new image element, out of sight
+until it has arrived (a reused one would show the photo before it); the photo's own image is fetched at high
+priority, the neighbours' at low; nothing loads through `new Image()`, which can't be cancelled when swiped past. Key listeners are added once and read
 the latest state, since a key that wakes the faded bar redraws mid-key and a swapped listener misses it. The viewer takes the focus, and the timeline under it is inert. Measured on
 synthetic camera-sized photos (`e2e/viewer.spec.ts`): opening one about 85 ms, the next about 30 ms.
 

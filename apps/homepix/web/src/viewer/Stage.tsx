@@ -189,6 +189,7 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
           <img
             ref={firstImg}
             src={full}
+            fetchPriority="high"
             alt={alt}
             draggable={false}
             onLoad={() => setShown("full")}
@@ -199,6 +200,7 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
             <img
               ref={firstImg}
               src={screen}
+              fetchPriority="high"
               alt={alt}
               draggable={false}
               onLoad={() => setShown((s) => (s === "none" ? "screen" : s))}

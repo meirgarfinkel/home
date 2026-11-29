@@ -94,25 +94,12 @@ function askInfo(cache: InfoCache, id: number): Promise<ItemInfo> {
   return p;
 }
 
-/** The item's image is asked for at once (not after its info), and the neighbours' images and info ahead. */
-function usePreload(
-  items: { current: Place | null; prev: Place | null; next: Place | null },
-  timeline: Timeline,
-  cache: InfoCache,
-) {
+/** The neighbours' info is loaded ahead (their images load in the strip beside the photo, where the browser
+ * can cancel them when they're swiped past: nothing is loaded through `new Image()`, which can't be). */
+function useNeighbourInfo(items: { prev: Place | null; next: Place | null }, cache: InfoCache) {
   useEffect(() => {
     for (const p of [items.next, items.prev]) if (p) askInfo(cache, p.id).catch(() => {});
-    const full = preloadsFull({ w: window.innerWidth, h: window.innerHeight }, window.devicePixelRatio || 1, SCREEN);
-    for (const p of [items.current, items.next, items.prev]) {
-      if (!p) continue;
-      const list = timeline.items(p.month);
-      const i = list?.ids.indexOf(p.id) ?? -1;
-      if (!list || i < 0) continue;
-      const it = { id: p.id, fingerprint: list.fingerprints[i]! };
-      // On a screen bigger than the screen image, the stage shows the full photo: load that ahead instead.
-      new Image().src = full && list.kinds[i] !== "v" ? fullSrc(it) : screenSrc(it);
-    }
-  }, [items.current, items.next, items.prev, timeline, cache]);
+  }, [items.next, items.prev, cache]);
 }
 
 type Props = {
@@ -193,7 +180,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
     go(p);
   };
   const [cache] = useState<InfoCache>(() => new Map());
-  usePreload(items, timeline, cache);
+  useNeighbourInfo(items, cache);
   const info = useItemInfo(at.id, cache);
   const { strip, slide } = useSlide(onGo, items, at);
   const full = preloadsFull({ w: window.innerWidth, h: window.innerHeight }, window.devicePixelRatio || 1, SCREEN);
@@ -240,7 +227,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
             />
           </Swipeable>
         ) : (
-          c && <Picture key={c.id} current={c} info={mine} onSwipe={onSwipe} onSlide={slide} />
+          c && <Picture key={c.id} current={c} info={mine} onSwipe={onSwipe} onSlide={slide} full={full} />
         )}
         <Side place={items.next} timeline={timeline} full={full} which="next" />
       </div>
@@ -265,6 +252,7 @@ type PictureProps = {
   info: ItemInfo | null;
   onSwipe: (dir: "next" | "prev" | "up" | "down") => void;
   onSlide: Slide;
+  full: boolean; // this screen shows photos from their full file
 };
 
 /** A neighbour beside the photo, off screen until a slide brings it in: as the stage will show it, fitted. */
@@ -285,8 +273,24 @@ function Side({
   const it = { id: place.id, fingerprint: list.fingerprints[i]! };
   return (
     <div className={`hp-strip__side is-${which}`} aria-hidden="true">
-      <img src={full && list.kinds[i] !== "v" ? fullSrc(it) : screenSrc(it)} alt="" draggable={false} />
+      {/* keyed: a new neighbour is a new image, never the one before it showing until it arrives */}
+      <Fitted key={it.id} src={full && list.kinds[i] !== "v" ? fullSrc(it) : screenSrc(it)} priority="low" />
     </div>
+  );
+}
+
+/** An image fitted to its box, out of sight until it has fully arrived (never filling in from the top). */
+function Fitted({ src, priority }: { src: string; priority: "high" | "low" }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <img
+      src={src}
+      alt=""
+      draggable={false}
+      fetchPriority={priority}
+      style={{ visibility: loaded ? "visible" : "hidden" }}
+      onLoad={() => setLoaded(true)}
+    />
   );
 }
 
@@ -299,7 +303,7 @@ function pixels(info: ItemInfo | null): { w: number; h: number } | null {
   return { w: Math.round(w * k), h: Math.round(h * k) };
 }
 
-function Picture({ current, info, onSwipe, onSlide }: PictureProps) {
+function Picture({ current, info, onSwipe, onSlide, full }: PictureProps) {
   const [broken, setBroken] = useState(false);
   const size = pixels(info);
   const video = current.kind === "v";
@@ -322,7 +326,10 @@ function Picture({ current, info, onSwipe, onSlide }: PictureProps) {
         />
       ) : (
         <Swipeable onSwipe={onSwipe} onSlide={onSlide}>
-          <div className="hp-viewer__waiting" />
+          {/* its own sharp image, asked for at once (not after the info); the stage takes over with it */}
+          <div className="hp-viewer__waiting">
+            {!video && <Fitted src={full ? fullSrc(current) : screenSrc(current)} priority="high" />}
+          </div>
         </Swipeable>
       )}
       {note && <p className="hp-viewer__note">{note}</p>}

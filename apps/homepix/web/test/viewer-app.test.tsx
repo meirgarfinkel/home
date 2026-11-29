@@ -74,24 +74,6 @@ test("opening /photo/<id> directly shows that item", async () => {
   await waitFor(() => expect(dialog.querySelector(`img[src="/media/8/screen/${fp(8)}"]`)).not.toBeNull());
 });
 
-test("the previous and next photos are loaded ahead", async () => {
-  serve();
-  const loaded: string[] = [];
-  vi.stubGlobal(
-    "Image",
-    class {
-      set src(v: string) {
-        loaded.push(v);
-      }
-    },
-  );
-  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
-  render(<App />);
-  await waitFor(() =>
-    expect(loaded).toEqual(expect.arrayContaining([`/media/9/screen/${fp(9)}`, `/media/7/screen/${fp(7)}`])),
-  );
-});
-
 test("an unplugged photo says so on the photo, and still shows (from its shape)", async () => {
   serve(item8({ offline: true, shape: [400, 300] }));
   window.history.replaceState(null, "", "/photo/8");
@@ -185,29 +167,10 @@ test("while an item's info loads, the stage stays black (no blurred thumbnail)",
   render(<App />);
   const dialog = await screen.findByRole("dialog", { name: "Photo" });
   await waitFor(() => expect(dialog.querySelector(".hp-viewer__waiting")).not.toBeNull());
-  expect(dialog.querySelector(".hp-viewer__waiting img")).toBeNull();
-});
-
-test("the tapped photo's image is asked for at once, without waiting for its info", async () => {
-  serve();
-  const never = new Promise<Response>(() => {});
-  const answered = vi.mocked(fetch);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn((u: RequestInfo | URL) => (String(u) === "/api/item/8" ? never : answered(u))),
-  );
-  const loaded: string[] = [];
-  vi.stubGlobal(
-    "Image",
-    class {
-      set src(v: string) {
-        loaded.push(v);
-      }
-    },
-  );
-  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
-  render(<App />);
-  await waitFor(() => expect(loaded).toContain(`/media/8/screen/${fp(8)}`));
+  for (const img of dialog.querySelectorAll(".hp-viewer__waiting img")) {
+    expect(img.getAttribute("src")).not.toMatch(/^\/thumbs\//); // never the thumbnail
+    expect(img).toHaveStyle({ visibility: "hidden" }); // nothing until the sharp image has arrived
+  }
 });
 
 test("the previous and next photos sit beside the photo, ready to slide in", async () => {
@@ -244,4 +207,84 @@ test("the neighbours' info is loaded ahead too, and moving there doesn't ask aga
   await waitFor(() => expect(window.location.pathname).toBe("/photo/9"));
   await waitFor(() => expect(document.querySelector(".hp-stage")).not.toBeNull());
   expect(asked()).toBe(1);
+});
+
+const fourInMarch = {
+  "/api/timeline": {
+    months: [{ month: "2026-03", count: 4 }],
+    status,
+    thumbs: { format: "webp", sizes: [256, 640] },
+  },
+  "/api/timeline/2026-03": {
+    ids: [7, 8, 9, 10],
+    kinds: "pppp",
+    durations: {},
+    fingerprints: [fp(7), fp(8), fp(9), fp(10)],
+  },
+};
+
+test("after a move, the new neighbour shows nothing until its own image loads (never the photo before it)", async () => {
+  serve(fourInMarch);
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  const dialog = await screen.findByRole("dialog", { name: "Photo" });
+  await waitFor(() => expect(dialog.querySelector(".hp-strip__side.is-next img")).not.toBeNull());
+  const before = dialog.querySelector(".hp-strip__side.is-next img")!;
+  fireEvent.load(before);
+  await userEvent.keyboard("{ArrowRight}");
+  await waitFor(() =>
+    expect(dialog.querySelector(".hp-strip__side.is-next img")).toHaveAttribute("src", `/media/10/screen/${fp(10)}`),
+  );
+  const after = dialog.querySelector(".hp-strip__side.is-next img")!;
+  expect(after).not.toBe(before); // a new image, not the old one showing until the new one arrives
+  expect(after).toHaveStyle({ visibility: "hidden" });
+  fireEvent.load(after);
+  expect(after).toHaveStyle({ visibility: "visible" });
+});
+
+test("the photo's own image loads first; its neighbours' after it", async () => {
+  serve();
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  const dialog = await screen.findByRole("dialog", { name: "Photo" });
+  await waitFor(() => expect(dialog.querySelector(`.hp-stage img[src="/media/8/screen/${fp(8)}"]`)).not.toBeNull());
+  expect(dialog.querySelector(`.hp-stage img[src="/media/8/screen/${fp(8)}"]`)).toHaveAttribute(
+    "fetchpriority",
+    "high",
+  );
+  for (const img of dialog.querySelectorAll(".hp-strip__side img")) expect(img).toHaveAttribute("fetchpriority", "low");
+});
+
+test("while its info loads, the photo's own sharp image is already asked for (never the thumbnail)", async () => {
+  serve();
+  const answered = vi.mocked(fetch);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((u: RequestInfo | URL) => (String(u) === "/api/item/8" ? new Promise<Response>(() => {}) : answered(u))),
+  );
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  const dialog = await screen.findByRole("dialog", { name: "Photo" });
+  await waitFor(() => expect(dialog.querySelector(".hp-viewer__waiting img")).not.toBeNull());
+  const img = dialog.querySelector(".hp-viewer__waiting img")!;
+  expect(img).toHaveAttribute("src", `/media/8/screen/${fp(8)}`);
+  expect(img).toHaveAttribute("fetchpriority", "high");
+});
+
+test("nothing is loaded that can't be cancelled (photos swiped past stop loading)", async () => {
+  serve();
+  const made: string[] = [];
+  vi.stubGlobal(
+    "Image",
+    class {
+      set src(v: string) {
+        made.push(v);
+      }
+    },
+  );
+  window.history.replaceState({ month: "2026-03" }, "", "/photo/8");
+  render(<App />);
+  await screen.findByRole("dialog", { name: "Photo" });
+  await new Promise((r) => setTimeout(r, 50));
+  expect(made).toEqual([]);
 });
