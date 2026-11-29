@@ -8,17 +8,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getItem, type ItemInfo, openItem, showItem } from "../api.ts";
 import type { useTimeline } from "../timeline/useTimeline.ts";
 import { useTouch } from "../useTouch.ts";
-import { type Slide, Stage } from "./Stage.tsx";
+import { Photo } from "./Photo.tsx";
+import { type Slide, Stage, useBox } from "./Stage.tsx";
+import { firstLevel, levelSrc, previewSrc, screenBox, shapeSize } from "./sources.ts";
 import { useIdle } from "./useIdle.ts";
 import { type Current, type Neighbours, neighbours, type Place, useItems } from "./useItems.ts";
 import { VideoPlayer } from "./VideoPlayer.tsx";
 import { ViewerChrome } from "./ViewerChrome.tsx";
-import { dragOutcome, preloadsFull, slideOutcome } from "./zoom.ts";
+import { dragOutcome, fitScale, type Size, slideOutcome } from "./zoom.ts";
 import "./viewer.css";
 
 type Timeline = ReturnType<typeof useTimeline>;
-
-export const screenSrc = (c: { id: number; fingerprint: string }) => `/media/${c.id}/screen/${c.fingerprint}`;
 
 type KeyProps = {
   /** Where to go from here, worked out when the key is pressed (never from a stale draw). */
@@ -68,10 +68,6 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
   }, []);
   return null;
 }
-
-const SCREEN = 2048; // the screen image's longest side
-
-const fullSrc = (it: { id: number; fingerprint: string }) => `/media/${it.id}/full/${it.fingerprint}`;
 
 /** Item info, asked for once per item while the viewer is open (the neighbours' ahead of time). */
 type InfoCache = Map<number, Promise<ItemInfo>>;
@@ -183,7 +179,12 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
   useNeighbourInfo(items, cache);
   const info = useItemInfo(at.id, cache);
   const { strip, slide } = useSlide(onGo, items, at);
-  const full = preloadsFull({ w: window.innerWidth, h: window.innerHeight }, window.devicePixelRatio || 1, SCREEN);
+  const box = useBox(strip);
+  // The photo you're on loads first: its neighbours' sharp images only once its own has arrived (their tiny
+  // previews at once). The photo opened from the timeline waits a moment before showing its preview, so on a
+  // fast connection the sharp image shows directly; one that slid in is already there.
+  const [ready, setReady] = useState<number | null>(null);
+  const opened = useRef(at.id);
   const touch = useTouch();
   const idle = useIdle(2000);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -195,6 +196,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
     return () => before?.focus?.();
   }, []);
   const c = items.current;
+  const sharpOk = !!c && (ready === c.id || c.kind === "v");
   const mine = info?.id === c?.id ? info : null;
   const onSwipe = (dir: "next" | "prev" | "up" | "down") => {
     if (dir === "next" && items.next) onGo(items.next);
@@ -214,12 +216,12 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
       aria-label="Photo"
     >
       <div className="hp-strip" ref={strip}>
-        <Side place={items.prev} timeline={timeline} full={full} which="prev" />
+        <Side place={items.prev} timeline={timeline} box={box} sharpOk={sharpOk} which="prev" />
         {c && c.kind === "v" ? (
           <Swipeable key={c.id} onSwipe={onSwipe} onSlide={slide}>
             <VideoPlayer
               src={`/media/${c.id}/video`}
-              poster={screenSrc(c)}
+              poster={levelSrc(c, firstLevel(shapeSize(c.shape), screenBox(), false))}
               owner={owner}
               idle={idle}
               offline={mine?.offline}
@@ -227,9 +229,19 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose }: Props) {
             />
           </Swipeable>
         ) : (
-          c && <Picture key={c.id} current={c} info={mine} onSwipe={onSwipe} onSlide={slide} full={full} />
+          c && (
+            <Picture
+              key={c.id}
+              current={c}
+              info={mine}
+              onSwipe={onSwipe}
+              onSlide={slide}
+              delay={c.id === opened.current ? 120 : 0}
+              onSharp={() => setReady(c.id)}
+            />
+          )
         )}
-        <Side place={items.next} timeline={timeline} full={full} which="next" />
+        <Side place={items.next} timeline={timeline} box={box} sharpOk={sharpOk} which="next" />
       </div>
       <ViewerChrome
         touch={touch}
@@ -252,86 +264,76 @@ type PictureProps = {
   info: ItemInfo | null;
   onSwipe: (dir: "next" | "prev" | "up" | "down") => void;
   onSlide: Slide;
-  full: boolean; // this screen shows photos from their full file
+  delay: number;
+  onSharp: () => void;
 };
 
-/** A neighbour beside the photo, off screen until a slide brings it in: as the stage will show it, fitted. */
+/** A neighbour beside the photo, off screen until a slide brings it in: drawn exactly as the stage will draw
+ * it (its shape fitted in the same box), its preview at once, its sharp image once the photo's own is in. */
 function Side({
   place,
   timeline,
-  full,
+  box,
+  sharpOk,
   which,
 }: {
   place: Place | null;
   timeline: Timeline;
-  full: boolean;
+  box: Size;
+  sharpOk: boolean;
   which: "prev" | "next";
 }) {
   const list = place ? timeline.items(place.month) : undefined;
   const i = place && list ? list.ids.indexOf(place.id) : -1;
   if (!place || !list || i < 0) return null;
   const it = { id: place.id, fingerprint: list.fingerprints[i]! };
+  const video = list.kinds[i] === "v";
+  const size = shapeSize([list.shapes?.[2 * i] ?? 4, list.shapes?.[2 * i + 1] ?? 3]);
+  const k = fitScale(size, box);
+  const [w, h] = [size.w * k, size.h * k];
   return (
     <div className={`hp-strip__side is-${which}`} aria-hidden="true">
-      {/* keyed: a new neighbour is a new image, never the one before it showing until it arrives */}
-      <Fitted key={it.id} src={full && list.kinds[i] !== "v" ? fullSrc(it) : screenSrc(it)} priority="low" />
+      <div className="hp-strip__frame" style={{ left: (box.w - w) / 2, top: (box.h - h) / 2, width: w, height: h }}>
+        {/* keyed: a new neighbour is a new image, never the one before it showing until it arrives */}
+        <Photo
+          key={it.id}
+          preview={previewSrc(it)}
+          sharp={sharpOk ? levelSrc(it, firstLevel(size, box, !video)) : undefined}
+          priority="low"
+          delay={0}
+          alt=""
+        />
+      </div>
     </div>
   );
 }
 
-/** An image fitted to its box, out of sight until it has fully arrived (never filling in from the top). */
-function Fitted({ src, priority }: { src: string; priority: "high" | "low" }) {
-  const [loaded, setLoaded] = useState(false);
-  return (
-    <img
-      src={src}
-      alt=""
-      draggable={false}
-      fetchPriority={priority}
-      style={{ visibility: loaded ? "visible" : "hidden" }}
-      onLoad={() => setLoaded(true)}
-    />
-  );
-}
-
-/** The photo's pixels: from the file, or (unplugged, unreadable) its shape at the screen image's size. */
-function pixels(info: ItemInfo | null): { w: number; h: number } | null {
-  if (info?.dimensions) return { w: info.dimensions[0], h: info.dimensions[1] };
-  if (!info?.shape) return null;
-  const [w, h] = info.shape;
-  const k = SCREEN / Math.max(w, h);
-  return { w: Math.round(w * k), h: Math.round(h * k) };
-}
-
-function Picture({ current, info, onSwipe, onSlide, full }: PictureProps) {
+function Picture({ current, info, onSwipe, onSlide, delay, onSharp }: PictureProps) {
   const [broken, setBroken] = useState(false);
-  const size = pixels(info);
   const video = current.kind === "v";
-  const note = info?.offline
+  const offline = !!info?.offline;
+  // its own pixels once its info says; until then (or unplugged) its shape at a camera's size
+  const size = info?.dimensions ? { w: info.dimensions[0], h: info.dimensions[1] } : shapeSize(current.shape);
+  const note = offline
     ? `This ${video ? "video" : "photo"}'s drive is unplugged.`
     : broken
       ? "This photo can't be shown."
       : null;
   return (
     <>
-      {size ? (
-        <Stage
-          size={size}
-          screen={screenSrc(current)}
-          full={video || info?.offline ? undefined : fullSrc(current)}
-          alt={video ? "Video" : "Photo"}
-          onSwipe={onSwipe}
-          onSlide={onSlide}
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        <Swipeable onSwipe={onSwipe} onSlide={onSlide}>
-          {/* its own sharp image, asked for at once (not after the info); the stage takes over with it */}
-          <div className="hp-viewer__waiting">
-            {!video && <Fitted src={full ? fullSrc(current) : screenSrc(current)} priority="high" />}
-          </div>
-        </Swipeable>
-      )}
+      <Stage
+        size={size}
+        // unplugged: only what was made before can come (the 2,048 size, kept from earlier visits)
+        src={(level) => levelSrc(current, offline ? 2048 : level)}
+        preview={previewSrc(current)}
+        canFull={!video && !offline}
+        delay={delay}
+        alt={video ? "Video" : "Photo"}
+        onSwipe={onSwipe}
+        onSlide={onSlide}
+        onError={() => setBroken(true)}
+        onSharp={onSharp}
+      />
       {note && <p className="hp-viewer__note">{note}</p>}
     </>
   );

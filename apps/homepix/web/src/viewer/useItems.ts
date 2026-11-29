@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import type { useTimeline } from "../timeline/useTimeline.ts";
 
 export type Place = { id: number; month: string };
-export type Current = Place & { kind: string; fingerprint: string; duration?: number };
+export type Current = Place & { kind: string; fingerprint: string; duration?: number; shape: [number, number] };
 
 type Timeline = ReturnType<typeof useTimeline>;
 
@@ -39,6 +39,7 @@ export function neighbours(timeline: Timeline, at: Place): Neighbours {
           ...at,
           kind: here.kinds[idx]!,
           fingerprint: here.fingerprints[idx]!,
+          shape: [here.shapes?.[2 * idx] ?? 4, here.shapes?.[2 * idx + 1] ?? 3],
           duration: here.durations[String(at.id)],
         }
       : null;

@@ -202,3 +202,60 @@ def test_the_same_image_asked_for_at_once_is_made_once_and_every_ask_gets_it(tmp
     assert errors == []
     assert len(results) == 4 and all(r.is_file() for r in results)
     assert len(made) == 1
+
+
+def month_of(index, item_id):
+    for m, _ in index.months():
+        if item_id in index.month_items(m).ids:
+            return f"{m // 100:04d}-{m % 100:02d}"
+    raise AssertionError("not in any month")
+
+
+def test_the_month_list_carries_each_items_shape(built):
+    # the viewer draws the photo's exact rectangle at once, without waiting for its info
+    lib, index, client, _ = built
+    big = find(index, "big.jpg").id
+    body = client.get(f"/api/timeline/{month_of(index, big)}", headers=OWNER).json()
+    i = body["ids"].index(big)
+    w, h = body["shapes"][2 * i], body["shapes"][2 * i + 1]
+    assert len(body["shapes"]) == 2 * len(body["ids"])
+    assert h > w and abs(w / h - 2000 / 3000) < 0.01  # turned upright (orientation 6)
+
+
+def size_of(response):
+    return Image.open(io.BytesIO(response.content)).size
+
+
+def test_a_photo_comes_in_three_sizes_with_the_same_shape(built):
+    lib, index, client, _ = built
+    big = find(index, "big.jpg").id
+    fp = index.item(big).fingerprint
+    sizes = {s: size_of(client.get(f"/media/{big}/screen/{fp}?size={s}", headers=OWNER)) for s in (480, 1440, 2048)}
+    assert max(sizes[480]) == 480 and max(sizes[1440]) == 1440 and max(sizes[2048]) in (2000, 2048)
+    ratio = sizes[2048][0] / sizes[2048][1]
+    for w, h in sizes.values():
+        assert abs(w / h - ratio) < 0.01
+    assert size_of(client.get(f"/media/{big}/screen/{fp}", headers=OWNER)) == sizes[2048]  # the default
+    assert client.get(f"/media/{big}/screen/{fp}?size=999", headers=OWNER).status_code == 404
+
+
+def test_previews_are_made_while_indexing_and_served_without_reading_the_photo(built, monkeypatch):
+    from homepix_server import views
+
+    lib, index, client, _ = built
+    big = find(index, "big.jpg").id
+    fp = index.item(big).fingerprint
+    monkeypatch.setattr(views, "load_photo", lambda *a, **k: (_ for _ in ()).throw(AssertionError("decoded")))
+    r = client.get(f"/media/{big}/screen/{fp}?size=480", headers=OWNER)
+    assert r.status_code == 200 and max(size_of(r)) == 480
+
+
+def test_photos_indexed_before_previews_existed_get_them_on_the_next_pass(built, tmp_path):
+    lib, index, client, _ = built
+    previews = list((tmp_path / "data" / "views").rglob("*-480.webp"))
+    assert len(previews) == 3  # the photo, the HEIC and the video
+    for p in previews:
+        p.unlink()
+    indexer = Indexer(index, tmp_path / "data" / "thumbs")
+    indexer.run_pass()
+    assert len(list((tmp_path / "data" / "views").rglob("*-480.webp"))) == 3

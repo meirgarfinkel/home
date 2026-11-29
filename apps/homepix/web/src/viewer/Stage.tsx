@@ -1,43 +1,49 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One photo on the stage: fitted at first; the mouse wheel and a pinch zoom around the pointer, double-click
 // or double-tap switch between fitted and 100%, dragging pans when zoomed; at fitted zoom a drag is a swipe
-// (left/right: next/previous, up: info, down: close). Nothing shows until a sharp image has loaded (as the old
-// homepix: never a blurry stand-in first): the screen image, or straight away the full photo on a screen bigger
-// than the screen image; zooming in past the screen image loads the full photo. One CSS transform.
+// (left/right: next/previous, up: info, down: close). The photo's preview, then its sharp image in the same
+// rectangle (Photo.tsx): the smallest size that covers what's shown; zooming steps up to bigger ones, each out
+// of sight until it has arrived and decoded. One CSS transform.
 import { useGesture } from "@use-gesture/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Photo } from "./Photo.tsx";
 import {
   clampPan,
   type DragOutcome,
   dragOutcome,
   FITTED,
   fitScale,
+  type Level,
+  levelRank,
+  needPx,
   oneToOne,
   type Size,
+  sharpLevel,
   type View,
-  wantsFull,
   wheelFactor,
   zoomAround,
 } from "./zoom.ts";
 
-const SCREEN_MAX = 2048;
 const DOUBLE_TAP_MS = 300;
 
 type Props = {
-  size: Size; // the photo's own pixels
-  screen: string;
-  full?: string; // none for a video's frame
+  size: Size; // the photo's own pixels (or its shape at a camera's size, until its info comes)
+  src: (level: Level) => string; // its sharp image at a size
+  preview?: string;
+  canFull: boolean; // it has a full file (not a video's frame, not unplugged)
+  delay?: number; // just opened: a sharp image arriving within this shows directly (no preview flash)
   alt: string;
   box?: Size; // the stage's size (measured when not given)
   onSwipe: (dir: Exclude<DragOutcome, "pan" | null>) => void;
-  onError?: () => void; // the screen image won't load
+  onError?: () => void; // the sharp image won't load
+  onSharp?: () => void; // its first sharp image is on screen
   /** A sideways drag at fitted zoom: follows the finger (`done` on release, with its speed in px/ms). */
   onSlide?: Slide;
 };
 
 export type Slide = (mx: number, done: boolean, vx: number) => void;
 
-function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size {
+export function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size {
   const [box, setBox] = useState<Size>(given ?? { w: window.innerWidth, h: window.innerHeight });
   useEffect(() => {
     if (given) return;
@@ -52,21 +58,19 @@ function useBox(ref: React.RefObject<HTMLDivElement | null>, given?: Size): Size
   return given ?? box;
 }
 
-export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError, onSlide }: Props) {
+export function Stage(props: Props) {
+  const { size, src, preview, canFull, delay = 0, alt, box: givenBox, onSwipe, onError, onSharp, onSlide } = props;
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref, givenBox);
   const [view, setView] = useState<View>(FITTED);
   const dpr = window.devicePixelRatio || 1;
-  // A screen bigger than the screen image: the full photo from the start (no sharpening after).
-  const fullFirst = !!full && wantsFull(FITTED, size, box, dpr, SCREEN_MAX);
-  const [shown, setShown] = useState<"none" | "screen" | "full">("none");
-  const [needFull, setNeedFull] = useState(false);
-  // An image already loaded (it slid in, or was loaded ahead) shows at once, before the first paint.
-  const firstImg = useRef<HTMLImageElement>(null);
-  useLayoutEffect(() => {
-    const img = firstImg.current;
-    if (img?.complete && img.naturalWidth > 0) setShown((s) => (s === "none" ? (fullFirst ? "full" : "screen") : s));
-  }, [fullFirst]);
+  const levelFor = (v: View): Level => {
+    const level = sharpLevel(needPx(v, size, box, dpr), size);
+    return level === "full" && !canFull ? 2048 : level;
+  };
+  const [first] = useState(() => levelFor(FITTED)); // the sharp image it opens with
+  const [upgrades, setUpgrades] = useState<Level[]>([]); // bigger ones asked for while zooming, in order
+  const [upgraded, setUpgraded] = useState<Level | null>(null); // the biggest that has arrived
   const lastTap = useRef(0);
   const live = useRef(view); // the view now, for gestures (never one captured when a drag began)
   live.current = view;
@@ -84,9 +88,12 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
   const toggle = (point: { x: number; y: number }) =>
     setView((v) => (v.zoom > 1.001 ? FITTED : zoomAround(FITTED, oneToOne(size, box), point, size, box)));
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: levelFor reads size, box and canFull
   useEffect(() => {
-    if (!needFull && full && wantsFull(view, size, box, dpr, SCREEN_MAX)) setNeedFull(true);
-  }, [view, size, box, full, needFull, dpr]);
+    const want = levelFor(view);
+    const top = upgrades.at(-1) ?? first;
+    if (levelRank(want) > levelRank(top)) setUpgrades((u) => [...u, want]);
+  }, [view, size, box, canFull, first, upgrades]);
 
   // Listened to once (see VideoPlayer): a listener swapped on a redraw misses the key that wakes the bar.
   const dims = useRef({ size, box });
@@ -182,46 +189,34 @@ export function Stage({ size, screen, full, alt, box: givenBox, onSwipe, onError
           width: size.w,
           height: size.h,
           transform: `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) scale(${scale})`,
-          visibility: shown === "none" ? "hidden" : "visible",
         }}
       >
-        {fullFirst ? (
+        <Photo
+          preview={preview}
+          sharp={src(first)}
+          priority="high"
+          delay={delay}
+          alt={alt}
+          onSharp={onSharp}
+          onError={onError}
+        />
+        {upgrades.map((level) => (
+          // Out of sight until it's downloaded and decoded, then swapped in at once: a phone drawing a
+          // 12 MP photo as it arrives shows blank, then the photo filling in from the top.
           <img
-            ref={firstImg}
-            src={full}
-            fetchPriority="high"
-            alt={alt}
+            key={level}
+            src={src(level)}
+            alt=""
             draggable={false}
-            onLoad={() => setShown("full")}
-            onError={onError}
+            style={{ visibility: upgraded && levelRank(upgraded) >= levelRank(level) ? "visible" : "hidden" }}
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              (img.decode ? img.decode() : Promise.resolve())
+                .catch(() => {})
+                .then(() => setUpgraded((u) => (u && levelRank(u) >= levelRank(level) ? u : level)));
+            }}
           />
-        ) : (
-          <>
-            <img
-              ref={firstImg}
-              src={screen}
-              fetchPriority="high"
-              alt={alt}
-              draggable={false}
-              onLoad={() => setShown((s) => (s === "none" ? "screen" : s))}
-              onError={onError}
-            />
-            {needFull && full && (
-              // Out of sight until it's downloaded and decoded, then swapped in at once: a phone drawing a
-              // 12 MP photo as it arrives shows blank, then the photo filling in from the top.
-              <img
-                src={full}
-                alt=""
-                draggable={false}
-                style={{ visibility: shown === "full" ? "visible" : "hidden" }}
-                onLoad={(e) => {
-                  const img = e.currentTarget;
-                  (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => setShown("full"));
-                }}
-              />
-            )}
-          </>
-        )}
+        ))}
       </div>
     </div>
   );

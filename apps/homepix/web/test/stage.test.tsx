@@ -1,17 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { Stage } from "../src/viewer/Stage.tsx";
 
-function setup(box = { w: 1000, h: 800 }) {
+function setup(box = { w: 1000, h: 800 }, delay = 0) {
   const onSwipe = vi.fn();
+  const onSharp = vi.fn();
   const view = render(
-    <Stage size={{ w: 4000, h: 3000 }} screen="/s.webp" full="/f.jpg" alt="Photo" box={box} onSwipe={onSwipe} />,
+    <Stage
+      size={{ w: 4000, h: 3000 }}
+      src={(level) => `/s-${level}`}
+      preview="/p"
+      canFull
+      delay={delay}
+      alt="Photo"
+      box={box}
+      onSwipe={onSwipe}
+      onSharp={onSharp}
+    />,
   );
   const layer = view.container.querySelector<HTMLElement>(".hp-stage__layer")!;
   const scale = () => Number(/scale\(([\d.]+)\)/.exec(layer.style.transform)?.[1] ?? "1");
-  return { onSwipe, layer, scale, view };
+  const img = (src: string) => view.container.querySelector<HTMLImageElement>(`img[src="${src}"]`);
+  return { onSwipe, onSharp, layer, scale, view, img };
 }
 
 test("the wheel zooms and never changes photo", () => {
@@ -46,13 +58,6 @@ test("+ and − zoom, 0 fits, 1 is 100%", async () => {
   expect(scale()).toBeCloseTo(fitted);
 });
 
-test("the full photo is asked for only when zoomed in past the screen image", () => {
-  const { layer, view } = setup();
-  expect(view.container.querySelector('img[src="/f.jpg"]')).toBeNull();
-  fireEvent.doubleClick(layer, { clientX: 500, clientY: 400 });
-  expect(view.container.querySelector('img[src="/f.jpg"]')).not.toBeNull();
-});
-
 test("a trackpad pinch (Ctrl + wheel) zooms once per step, by the wheel's factor", () => {
   const { layer, scale } = setup();
   const start = scale();
@@ -75,42 +80,78 @@ test("panning keeps a zoom made during the drag", async () => {
   expect(scale()).toBeGreaterThan(zoomed * 1.2);
 });
 
-test("a photo shows only once its sharp image has loaded: never a blurry stand-in first", () => {
-  const { layer, view } = setup();
-  expect(view.container.querySelectorAll("img")).toHaveLength(1);
-  expect(layer).toHaveStyle({ visibility: "hidden" });
-  fireEvent.load(view.container.querySelector('img[src="/s.webp"]')!);
-  expect(layer).toHaveStyle({ visibility: "visible" });
-});
-
-test("on a screen bigger than the screen image, the full photo is the first and only one", () => {
-  const { view } = setup({ w: 2560, h: 1600 });
-  expect(view.container.querySelector('img[src="/s.webp"]')).toBeNull();
-  expect(view.container.querySelector('img[src="/f.jpg"]')).not.toBeNull();
-});
-
 test("the photo can't be picked up by the browser's own image drag (so a mouse drag pans)", () => {
   const { view } = setup();
   for (const img of view.container.querySelectorAll("img")) expect(img.draggable).toBe(false);
   expect(fireEvent.dragStart(view.container.querySelector(".hp-stage")!)).toBe(false); // default prevented
 });
 
-test("zoomed in, the full photo stays out of sight until it's ready; the screen image stays meanwhile", async () => {
-  const { layer, view } = setup();
-  fireEvent.load(view.container.querySelector('img[src="/s.webp"]')!);
-  fireEvent.doubleClick(layer, { clientX: 500, clientY: 400 });
-  const fullImg = view.container.querySelector<HTMLImageElement>('img[src="/f.jpg"]')!;
-  expect(fullImg).toHaveStyle({ visibility: "hidden" });
-  expect(view.container.querySelector('img[src="/s.webp"]')).toBeVisible();
-  fireEvent.load(fullImg);
-  await waitFor(() => expect(fullImg).toHaveStyle({ visibility: "visible" }));
-});
-
 test("an image already loaded (slid in, or loaded ahead) shows at once: no black frame", () => {
   const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
   const width = vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(2048);
-  const { layer } = setup();
-  expect(layer).toHaveStyle({ visibility: "visible" });
+  const { img } = setup(undefined, 120);
+  expect(img("/s-1440")).toHaveStyle({ visibility: "visible" });
   complete.mockRestore();
   width.mockRestore();
+});
+
+afterEach(() => vi.useRealTimers());
+
+test("the first sharp image is the size the screen needs, asked for first", () => {
+  const { img } = setup(); // 4,000 px fitted in 1,000: ~1,000 px shown → the 1,440 size
+  expect(img("/s-1440")).toHaveAttribute("fetchpriority", "high");
+  expect(img("/s-2048")).toBeNull();
+  expect(img("/s-full")).toBeNull();
+});
+
+test("on a 4K screen the full photo is the first sharp image", () => {
+  const { img } = setup({ w: 2560, h: 1600 }); // ~2,133 px shown
+  expect(img("/s-full")).not.toBeNull();
+  expect(img("/s-1440")).toBeNull();
+});
+
+test("a sharp image that arrives in time shows directly: the preview never shows", () => {
+  vi.useFakeTimers();
+  const { img, onSharp } = setup(undefined, 120);
+  fireEvent.load(img("/p")!);
+  act(() => vi.advanceTimersByTime(50));
+  fireEvent.load(img("/s-1440")!);
+  act(() => vi.advanceTimersByTime(200));
+  expect(img("/s-1440")).toHaveStyle({ visibility: "visible" });
+  expect(img("/p")).toHaveStyle({ visibility: "hidden" });
+  expect(onSharp).toHaveBeenCalled();
+});
+
+test("a slower sharp image: the preview shows first in the same rectangle, then sharpens in place", () => {
+  vi.useFakeTimers();
+  const { img, layer } = setup(undefined, 120);
+  const rect = layer.style.cssText;
+  fireEvent.load(img("/p")!);
+  act(() => vi.advanceTimersByTime(130));
+  expect(img("/p")).toHaveStyle({ visibility: "visible" });
+  expect(img("/s-1440")).toHaveStyle({ visibility: "hidden" });
+  fireEvent.load(img("/s-1440")!);
+  expect(img("/s-1440")).toHaveStyle({ visibility: "visible" });
+  expect(layer.style.cssText).toBe(rect); // nothing moved or resized
+});
+
+test("before anything has arrived, a grey rectangle of the photo's shape shows (after the short wait)", () => {
+  vi.useFakeTimers();
+  const { view } = setup(undefined, 120);
+  expect(view.container.querySelector(".hp-photo.is-grey")).toBeNull();
+  act(() => vi.advanceTimersByTime(130));
+  expect(view.container.querySelector(".hp-photo.is-grey")).not.toBeNull();
+});
+
+test("zooming steps up: the 2,048 size first, the full photo only when that's not enough", async () => {
+  const { layer, img } = setup();
+  fireEvent.wheel(layer, { deltaY: -330, clientX: 500, clientY: 400 }); // ×1.8: ~1,800 px shown
+  expect(img("/s-2048")).not.toBeNull();
+  expect(img("/s-full")).toBeNull();
+  expect(img("/s-2048")).toHaveStyle({ visibility: "hidden" }); // out of sight until it has arrived
+  fireEvent.load(img("/s-2048")!);
+  await waitFor(() => expect(img("/s-2048")).toHaveStyle({ visibility: "visible" })); // once decoded
+  fireEvent.doubleClick(layer, { clientX: 500, clientY: 400 }); // back to fitted
+  fireEvent.doubleClick(layer, { clientX: 500, clientY: 400 }); // 100%: 4,000 px
+  expect(img("/s-full")).not.toBeNull();
 });

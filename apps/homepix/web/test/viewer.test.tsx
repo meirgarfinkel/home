@@ -10,7 +10,7 @@ function setup(kind: "p" | "v" = "p") {
   const go = vi.fn();
   const close = vi.fn();
   const places = () => ({
-    current: { ...place(2), kind, fingerprint: "f" },
+    current: { ...place(2), kind, fingerprint: "f", shape: [4, 3] as [number, number] },
     prev: place(1),
     next: place(3),
     first: place(0),

@@ -81,8 +81,8 @@ where to go when pressed, from a place updated the instant the viewer moves. `St
 CSS transform (`zoom.ts` holds the arithmetic; `@use-gesture/react` the wheel, pinch and drag; a drag at fitted
 zoom is a swipe). On computers a small top-right bar (Back, Info, ☰) fades after 2 s; Info opens a panel
 beneath it. On touch screens only a white back arrow; a swipe up brings the info sheet. Videos play in
-`<video>` with our own controls. A photo shows only once its sharp image has loaded (the screen image, or the
-full photo on a screen bigger than it), never a blurry thumbnail first. Its image is asked for at once (with its info, not after); the
+`<video>` with our own controls. A photo is one rectangle of its shape (`Photo.tsx`): dark grey, then its preview, then the smallest sharp
+size that covers the screen, sharpening in place (ADR 0019); never a thumbnail. Its image is asked for at once (with its info, not after); the
 neighbours load ahead as screen images (full photos only where the stage would show them full, as on a 4K
 monitor, never on a phone). Zoomed past the screen image, the full photo loads and decodes out of sight and
 is swapped in when ready. A sideways drag at fitted zoom slides a strip that holds the photo and its neighbours (`useSlide`,
@@ -129,8 +129,9 @@ by fingerprint, served at `/thumbs/<fingerprint>-<size>.webp` with immutable cac
 **The viewer** (phase 3, second slice): `GET /api/item/<id>` gives what the info panel shows (`info.py`, from
 the index and the file's EXIF). A file is only reached through its index row: the library's current folder
 plus the row's path, never leaving it and never through a link (`info.resolve`). `GET
-/media/<id>/screen/<fingerprint>` is the photo (or a video's frame) within 2,048 px, WebP, made on first ask
-and kept by fingerprint in the data folder; `/full/<fingerprint>` the original when a browser can show it,
+/media/<id>/screen/<fingerprint>?size=480|1440|2048` is the photo (or a video's frame) within that many
+pixels, WebP, made once on first ask (the 480 preview while indexing) and kept by fingerprint in the data
+folder (ADR 0019); the month list carries each item's shape; `/full/<fingerprint>` the original when a browser can show it,
 else a full-size JPEG kept the same way (a camera JPEG decodes at half size for the screen image, and
 WebP's quickest setting is used: about 145 ms for a 12 MP photo, against about 450 ms); `/video` the file as it is with byte ranges (never converted);
 `/download` the original. `POST /api/item/<id>/open` and `/show` (owner only) use the computer's own apps.

@@ -20,6 +20,9 @@ from .media.photos import load_photo
 from .media.video import video_frame
 
 SCREEN = 2048
+PHONE = 1440  # enough for a phone's screen (a camera photo fitted there is at most ~1,440 device px)
+PREVIEW = 480  # shown at once while the sharp one comes (made while indexing)
+SIZES = (PREVIEW, PHONE, SCREEN)
 BROWSER_IMAGES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
                   ".gif": "image/gif"}  # fmt: skip
 VIDEO_TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime"}
@@ -56,22 +59,37 @@ def _made_once(target: Path, make: Callable[[], Path]) -> Path:
                 del _making[target]
 
 
-def screen_path(folder: Path, fingerprint: str) -> Path:
-    return folder / "screen" / fingerprint[:2] / f"{fingerprint}.webp"
+def screen_path(folder: Path, fingerprint: str, size: int = SCREEN) -> Path:
+    name = f"{fingerprint}.webp" if size == SCREEN else f"{fingerprint}-{size}.webp"
+    return folder / "screen" / fingerprint[:2] / name
 
 
-def screen(path: Path, fingerprint: str, folder: Path, video: bool = False) -> Path:
-    """The photo (or a video's frame) fitted within SCREEN px, the right way up, as WebP."""
-    target = screen_path(folder, fingerprint)
-    return _made_once(target, lambda: _make_screen(path, target, video))
+def screen(path: Path, fingerprint: str, folder: Path, video: bool = False, size: int = SCREEN) -> Path:
+    """The photo (or a video's frame) fitted within `size` px (one of SIZES), the right way up, as WebP."""
+    target = screen_path(folder, fingerprint, size)
+    return _made_once(target, lambda: _make_screen(path, target, video, size))
 
 
-def _make_screen(path: Path, target: Path, video: bool) -> Path:
-    img = video_frame(path, SCREEN) if video else load_photo(path, SCREEN)
+def _make_screen(path: Path, target: Path, video: bool, size: int) -> Path:
+    img = video_frame(path, size) if video else load_photo(path, size)
     if img is None:
         raise ValueError("no picture in it")
+    return _save_webp(img, target, size)
+
+
+def _save_webp(img: Image.Image, target: Path, size: int) -> Path:
     # method 0: WebP's quickest (~50 ms for 2,048 px against ~250 ms), for a file about 5% bigger
-    return _atomic_save(img.convert("RGB"), target, "WEBP", quality=80, method=0)
+    return _atomic_save(img.convert("RGB"), target, "WEBP", quality=70 if size == PREVIEW else 80, method=0)
+
+
+def save_preview(image: Image.Image, fingerprint: str, folder: Path) -> None:
+    """The preview, from a picture already decoded (the indexer's, for the thumbnails): no second read."""
+    target = screen_path(folder, fingerprint, PREVIEW)
+    if target.is_file():
+        return
+    img = image.copy()
+    img.thumbnail((PREVIEW, PREVIEW), Image.LANCZOS)
+    _save_webp(img, target, PREVIEW)
 
 
 def full(path: Path, fingerprint: str, folder: Path) -> tuple[Path, str]:

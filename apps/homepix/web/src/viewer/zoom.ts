@@ -45,12 +45,23 @@ export function wheelFactor(deltaY: number): number {
   return 1.2 ** (-deltaY / NOTCH);
 }
 
-/** Whether the photo is shown bigger than the screen image, so its full resolution is worth loading (never for
- * a photo no bigger than the screen image: that already has every pixel). */
-export function wantsFull(v: View, img: Size, box: Size, dpr: number, screenMax: number): boolean {
-  const longest = Math.max(img.w, img.h);
-  return longest > screenMax && longest * fitScale(img, box) * v.zoom * dpr > screenMax;
+/** A photo's sharp image: 1,440 px (enough for a phone), 2,048 px, or its full file. */
+export type Level = 1440 | 2048 | "full";
+const LEVELS = [1440, 2048] as const;
+
+/** How many device pixels the photo's long side covers on screen. */
+export function needPx(v: View, img: Size, box: Size, dpr: number): number {
+  return Math.max(img.w, img.h) * fitScale(img, box) * v.zoom * dpr;
 }
+
+/** The smallest sharp image that covers what's shown: 1,440 on a phone, 2,048 on most computers, the full
+ * file only past that (and only if the photo is bigger than 2,048, else 2,048 already has every pixel). */
+export function sharpLevel(need: number, img: Size): Level {
+  for (const level of LEVELS) if (need <= level) return level;
+  return Math.max(img.w, img.h) > 2048 ? "full" : 2048;
+}
+
+export const levelRank = (l: Level) => (l === "full" ? 3 : l === 2048 ? 2 : 1);
 
 /** What a finished drag means: a swipe only at fitted zoom; zoomed in, even a little, it pans. A drag that had
  * a pinch in it (two fingers, one lifted first) is never a swipe. */
@@ -60,13 +71,6 @@ export function dragOutcome([mx, my]: [number, number], zoom: number, pinched = 
   if (Math.max(Math.abs(mx), Math.abs(my)) < SWIPE) return null;
   if (Math.abs(mx) >= Math.abs(my)) return mx < 0 ? "next" : "prev";
   return my < 0 ? "up" : "down";
-}
-
-/** Whether photos load ahead as their full file: only where the stage would show a camera photo (4:3, either
- * way up) bigger than the screen image, as on a 4K monitor; never on a phone (that's megabytes per photo). */
-export function preloadsFull(win: Size, dpr: number, screenMax: number): boolean {
-  const longest = Math.max(Math.min(win.w, (win.h * 4) / 3), Math.min(win.h, (win.w * 4) / 3));
-  return longest * dpr > screenMax;
 }
 
 const FLICK = 0.4; // px/ms: a release this fast is a flick

@@ -321,3 +321,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   (fetchpriority high, neighbours low); nothing is loaded through `new Image()` (it can't be cancelled when
   swiped past); the photo's own sharp image is asked for at once, before its info. Checked on an emulated
   phone at 160 kbit/s: no stale photo, ends on the photo swiped to.
+- The owner: "speed is critical". Reworked loading (ADR 0019): a 480 px preview made while indexing (and
+  backfilled), 1,440 px for phones, the photo's shape in the month list, one rectangle that sharpens in place,
+  the photo you're on first, loading on touch, nothing downloaded twice. Emulated phone at 1.5 Mbit/s and
+  150 ms: preview ~0.18 s after the tap, sharp ~0.1 s later; quick swipes land sharp. Waiting for the owner's
+  check on mobile data; then PR and squash-merge.

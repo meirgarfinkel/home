@@ -135,6 +135,7 @@ def _timeline(api: FastAPI, index: Index, indexer: Indexer, thumbs_dir: Path) ->
             "kinds": items.kinds,
             "durations": {str(k): v for k, v in items.durations.items()},
             "fingerprints": items.fingerprints,
+            "shapes": items.shapes,  # width, height of each, in turn: the viewer draws its rectangle at once
         }
 
     @api.get("/thumbs/{name}")
@@ -209,13 +210,15 @@ def _media(api: FastAPI, index: Index, views_dir: Path, launcher: views.Launcher
     find = _Finder(index)
 
     @api.get("/media/{item_id}/screen/{fingerprint}")
-    def screen(item_id: int, fingerprint: str) -> Response:
+    def screen(item_id: int, fingerprint: str, size: int = views.SCREEN) -> Response:
+        if size not in views.SIZES:
+            raise HTTPException(404, "No such size.")
         ref, path = find(item_id, fingerprint)
-        kept = views.screen_path(views_dir, ref.fingerprint)
+        kept = views.screen_path(views_dir, ref.fingerprint, size)
         if not kept.is_file():
             if path is None:
                 raise HTTPException(404, UNPLUGGED)
-            views.screen(path, ref.fingerprint, views_dir, ref.kind == "video")
+            views.screen(path, ref.fingerprint, views_dir, ref.kind == "video", size)
         return FileResponse(kept, media_type="image/webp", headers={"Cache-Control": FOREVER})
 
     @api.get("/media/{item_id}/full/{fingerprint}")
