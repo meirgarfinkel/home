@@ -309,3 +309,9 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - Merge the viewer (PR); then brainstorm the next slice of phase 3 (folders, people, or the downloads).
+
+- After the merge the owner saw, on the phone, the first photo stay black, a slid-in photo go dark for ~5 s,
+  and videos glitch. Cause found: the same screen image is now asked for from several places at once (the
+  photo beside it, loaded ahead, the stage), and two requests making one image raced on a shared temporary
+  name: 2 of 3 answered 500. Now one request makes it and the others wait for it (`views._made_once`), each
+  temporary file has its own name. Branch `fix/viewer-same-image-at-once`; waiting for the owner's check.

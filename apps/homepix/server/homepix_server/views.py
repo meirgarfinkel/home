@@ -9,6 +9,9 @@ BMP) are shown as JPEG (PIX-1.2). Videos are served as they are, never converted
 import os
 import subprocess
 import sys
+import threading
+import uuid
+from collections.abc import Callable
 from pathlib import Path
 
 from PIL import Image
@@ -24,10 +27,33 @@ VIDEO_TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktim
 
 def _atomic_save(img: Image.Image, target: Path, fmt: str, **opts) -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(target.suffix + ".tmp")
-    img.save(tmp, format=fmt, **opts)
-    tmp.replace(target)
+    tmp = target.with_name(f"{target.name}.{uuid.uuid4().hex}.tmp")  # its own name: never another's half-file
+    try:
+        img.save(tmp, format=fmt, **opts)
+        tmp.replace(target)
+    finally:
+        tmp.unlink(missing_ok=True)
     return target
+
+
+# One maker per image: the viewer asks for the same image from several places at once (the photo beside it,
+# loaded ahead, the stage); the first makes it, the rest wait for it and get the same file.
+_making: dict[Path, threading.Lock] = {}
+_making_guard = threading.Lock()
+
+
+def _made_once(target: Path, make: Callable[[], Path]) -> Path:
+    if target.is_file():
+        return target
+    with _making_guard:
+        lock = _making.setdefault(target, threading.Lock())
+    try:
+        with lock:
+            return target if target.is_file() else make()
+    finally:
+        with _making_guard:
+            if _making.get(target) is lock and not lock.locked():
+                del _making[target]
 
 
 def screen_path(folder: Path, fingerprint: str) -> Path:
@@ -37,8 +63,10 @@ def screen_path(folder: Path, fingerprint: str) -> Path:
 def screen(path: Path, fingerprint: str, folder: Path, video: bool = False) -> Path:
     """The photo (or a video's frame) fitted within SCREEN px, the right way up, as WebP."""
     target = screen_path(folder, fingerprint)
-    if target.is_file():
-        return target
+    return _made_once(target, lambda: _make_screen(path, target, video))
+
+
+def _make_screen(path: Path, target: Path, video: bool) -> Path:
     img = video_frame(path, SCREEN) if video else load_photo(path, SCREEN)
     if img is None:
         raise ValueError("no picture in it")
@@ -52,8 +80,7 @@ def full(path: Path, fingerprint: str, folder: Path) -> tuple[Path, str]:
     if media:
         return path, media
     target = folder / "full" / fingerprint[:2] / f"{fingerprint}.jpg"
-    if not target.is_file():
-        _atomic_save(load_photo(path, 1 << 15), target, "JPEG", quality=90)
+    _made_once(target, lambda: _atomic_save(load_photo(path, 1 << 15), target, "JPEG", quality=90))
     return target, "image/jpeg"
 
 

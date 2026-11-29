@@ -157,3 +157,48 @@ def test_open_and_show_are_for_the_owner_on_the_computer(built):
     assert client.post(f"/api/item/{ref.id}/show", headers=OWNER_POST).status_code == 200
     target = (lib / "big.jpg").resolve()
     assert launcher.calls == [("open", target), ("show", target)]
+
+
+@pytest.mark.parametrize("which", ["screen", "full"])
+def test_the_same_image_asked_for_at_once_is_made_once_and_every_ask_gets_it(tmp_path, monkeypatch, which):
+    # the viewer asks for a photo's screen image from several places at once (beside it, ahead, itself)
+    import threading
+    import time
+
+    from homepix_server import views
+    from homepix_server.media import photos
+
+    path = tmp_path / ("IMG.heic" if which == "full" else "IMG.jpg")
+    write_photo(path.with_suffix(".jpg"), dt.datetime(2024, 5, 1), random.Random(1), size=(1200, 900))
+    if which == "full":
+        path.with_suffix(".jpg").rename(path)  # (read by content: a "HEIC" that's really a JPEG, so it's converted)
+    made = []
+    real = photos.load_photo
+
+    def slow_load(p, *a, **k):
+        made.append(p)
+        time.sleep(0.05)  # long enough for the others to arrive meanwhile
+        return real(p, *a, **k)
+
+    monkeypatch.setattr(views, "load_photo", slow_load)
+    results, errors = [], []
+
+    def ask():
+        try:
+            out = (
+                views.screen(path, "ab" * 20, tmp_path / "views")
+                if which == "screen"
+                else views.full(path, "ab" * 20, tmp_path / "views")[0]
+            )
+            results.append(out)
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+
+    threads = [threading.Thread(target=ask) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    assert len(results) == 4 and all(r.is_file() for r in results)
+    assert len(made) == 1

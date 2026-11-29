@@ -4,8 +4,7 @@ Updated 2026-11-28.
 
 ## Now
 
-- The viewer's deferred minors (final review, 2026-11-29): a fixed temp name races when two requests make the
-  same screen image (`views._atomic_save`); a photo that can't be decoded answers 500; double-tap may toggle
+- The viewer's deferred minors (final review, 2026-11-29): a photo that can't be decoded answers 500; double-tap may toggle
   twice on phones (check on the device); a paused video's controls stay while the bar fades; a tap that
   brings back a video's controls also pauses it; Download waits for the item's info; the bar can fade with
   ☰ open; a direct link to an undated item does nothing; Windows "Show in folder" with spaces in the path;
