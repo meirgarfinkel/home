@@ -55,7 +55,9 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
 - `/api/libraries` (labels and counts) is open to tailnet visitors; decide if they should see it.
 - The test runner (Node 24 + Playwright 1.65) crashes now and then on this machine; one retry is allowed.
   Possibly this machine's memory: on 2026-12-02 a Playwright file in the pnpm store had two flipped bits, and
-  `pnpm store status` named a different damaged package on different runs. The owner is testing the RAM.
+  `pnpm store status` named a different damaged package on different runs. The kernel's start-up memory
+  test then found bad RAM (2026-12-02); the owner is finding the stick and replacing it. Rerun the flaky tests
+  after.
 - The speed fixture is kept in `~/.cache/homepix-dev` (~106 MB); delete it to free the space.
 
 ## From phase 2's final review (minor, deferred)

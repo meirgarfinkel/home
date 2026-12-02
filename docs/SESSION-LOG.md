@@ -397,3 +397,5 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The owner's RAM check. Then test Remove folder, the owner's check, PR and squash-merge; then slice 2 (folder
   settings).
+- After the restart, the kernel's memory test found bad RAM (three addresses close together, fenced off by the
+  kernel). The owner is finding the bad stick, one stick at a time, and replacing it with a spare.
