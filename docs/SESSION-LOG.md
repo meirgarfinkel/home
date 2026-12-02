@@ -397,5 +397,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The owner's RAM check. Then test Remove folder, the owner's check, PR and squash-merge; then slice 2 (folder
   settings).
-- After the restart, the kernel's memory test found bad RAM (three addresses close together, fenced off by the
-  kernel). The owner is finding the bad stick, one stick at a time, and replacing it with a spare.
+- After the restart, the kernel's memory test found bad RAM. Testing sticks one by one: only two sticks passed;
+  any third or fourth stick (three different ones) failed, so the old computer's board was at fault. The owner
+  moved the system disk and the Quadro to another OptiPlex 7060; its memory test is clean (40 GB). The pool's
+  disks are not connected yet.
