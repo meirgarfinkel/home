@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
 
-from . import drives, thumbs, views
+from . import drives, oldapp, thumbs, views
 from .db import READ_ERROR, Index, ItemRow
 from .media import dates, scan
 from .media.fingerprint import quick_hash
@@ -58,8 +58,9 @@ class DriveGone(Exception):
 
 
 class Indexer:
-    def __init__(self, index: Index, thumbs_dir: Path, views_dir: Path | None = None):
+    def __init__(self, index: Index, thumbs_dir: Path, views_dir: Path | None = None, old_settings: Path | None = None):
         self.index = index
+        self.old_settings = old_settings  # the old homepix's settings.json: its left-out folders carry over
         self.thumbs_dir = thumbs_dir
         self.views_dir = views_dir or thumbs_dir.parent / "views"  # (as the server's)
         # held while a library is scanned and its index updated; a change to files holds it too (changes.py),
@@ -112,6 +113,8 @@ class Indexer:
             self.index.add_library(ref.drive_id, ref.rel_root, ref.label)
         except Exception:  # added a moment ago by another request
             return AddResult("already", ref.label)
+        if self.old_settings is not None:
+            oldapp.carry_over_left_out(self.index, self.old_settings)
         self._set(state="indexing", done=0, total=0, scanning=ref.label, message=None)
         self.rescan()
         return AddResult("added", ref.label)
