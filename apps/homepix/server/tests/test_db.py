@@ -94,6 +94,91 @@ def test_an_index_from_before_the_journal_is_brought_up_to_date_keeping_everythi
     )
     old.close()
     index = dbmod.Index(path)
-    assert index.db.execute("PRAGMA user_version").fetchone()[0] == dbmod.VERSION == 2
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == dbmod.VERSION == 3
     assert index.db.execute("SELECT rel_path FROM items").fetchall() == [("a.jpg",)]
     assert index.db.execute("SELECT COUNT(*) FROM ops").fetchone()[0] == 0
+
+
+# --- left-out folders (Settings): hidden at once, back at once, nothing read again ----------------------
+
+
+def _three(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib = index.add_library("drive-1", "Pictures", "Pictures")
+    index.upsert(lib, [
+        row("2015/a.jpg", "2015-01-02 10:00:00"), row("2015/x/b.jpg", "2015-01-03 10:00:00"),
+        row("2016/c.jpg", "2016-01-04 10:00:00"),
+    ])  # fmt: skip
+    ids = {r: index.item_at(lib, r).id for r in ("2015/a.jpg", "2015/x/b.jpg", "2016/c.jpg")}
+    return index, lib, ids
+
+
+def test_leaving_out_a_folder_hides_its_items_at_once_and_bring_back_shows_them(tmp_path):
+    index, lib, ids = _three(tmp_path)
+    assert index.leave_out(lib, "2015") == "left-out"
+    assert index.months() == [(201601, 1)]
+    assert index.count(lib) == 1
+    assert index.item(ids["2015/a.jpg"]) is None
+    assert index.hidden_count(lib, "2015") == 2
+    assert index.bring_back(lib, "2015") is True
+    assert index.months() == [(201601, 1), (201501, 2)]
+    assert index.item(ids["2015/a.jpg"]).rel_path == "2015/a.jpg"
+    assert index.bring_back(lib, "2015") is False
+
+
+def test_a_left_out_folder_is_matched_by_whole_folder_names(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib = index.add_library("drive-1", "Pictures", "Pictures")
+    index.upsert(lib, [row("2015/a.jpg", "2015-01-02 10:00:00"), row("2015-trip/b.jpg", "2015-02-02 10:00:00")])
+    index.leave_out(lib, "2015")
+    assert index.months() == [(201502, 1)]
+
+
+def test_leaving_out_inside_or_around_a_left_out_folder(tmp_path):
+    index, lib, _ = _three(tmp_path)
+    index.leave_out(lib, "2015")
+    assert index.leave_out(lib, "2015/x") == "already"
+    assert index.leave_out(lib, "2015") == "already"
+    import pytest
+
+    with pytest.raises(ValueError):
+        index.leave_out(lib, "")
+    index.bring_back(lib, "2015")
+    index.leave_out(lib, "2015/x")
+    assert index.leave_out(lib, "2015") == "left-out"
+    assert index.left_out(lib) == ["2015"]
+
+
+def test_rows_written_into_a_left_out_folder_are_hidden(tmp_path):
+    index, lib, _ = _three(tmp_path)
+    index.leave_out(lib, "2015")
+    index.upsert(lib, [row("2015/new.jpg", "2015-01-09 10:00:00")])
+    assert index.months() == [(201601, 1)]
+    assert index.hidden_count(lib, "2015") == 3
+
+
+def test_version_2_index_is_migrated(tmp_path):
+    import sqlite3
+
+    from homepix_server import db as dbmod
+
+    path = tmp_path / "index.db"
+    old = sqlite3.connect(path, isolation_level=None)
+    old.executescript(f"BEGIN; {dbmod.SCHEMA} PRAGMA user_version=2; COMMIT;")
+    old.execute("INSERT INTO libraries (id, drive_id, rel_root, label) VALUES (1, 'mount:/x', 'P', 'Pictures')")
+    old.execute(
+        "INSERT INTO items (library_id, rel_path, kind, size, mtime, fingerprint, month, taken) "
+        "VALUES (1, 'a.jpg', 'photo', 1, 0, 'f', 202001, '2020-01-01 00:00:00')"
+    )
+    old.close()
+    index = Index(path)
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert index.months() == [(202001, 1)]
+    assert index.left_out(1) == []
+
+
+def test_kv_keeps_a_value(tmp_path):
+    index = Index(tmp_path / "index.db")
+    index.set_kv("k", "v")
+    assert index.get_kv("k") == "v"
+    assert index.get_kv("other") is None
