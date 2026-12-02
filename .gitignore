@@ -20,3 +20,7 @@ packages/tailnet/bin/
 apps/*/web/test-results/
 apps/*/web/playwright-report/
 apps/homepix/server/tests/e2e-library/
+
+# Claude Code: personal, never committed
+.claude/settings.local.json
+CLAUDE.local.md

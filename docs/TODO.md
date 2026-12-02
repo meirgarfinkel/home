@@ -1,6 +1,6 @@
 # TODO
 
-Updated 2026-11-28.
+Updated 2026-12-02.
 
 ## Now
 
@@ -72,6 +72,13 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
   whether to turn that off.
 
 ## Next
+
+- Pyright (basic) finds 63 type errors in the Python (20 argument types, 17 attribute access, 14 possibly-None
+  access; a few per file, tests included). Some may be real bugs. Fix them, then add `pyright` to CI so the
+  language server Claude Code uses stays quiet (ADR 0020).
+- The owner's shell: mise only activates in interactive shells, so non-interactive ones (Claude Code's Bash
+  tool) don't see node, go or npm. The owner's call: add `export PATH="$HOME/.local/share/mise/shims:$PATH"`
+  to `~/.profile` and run `mise use -g node@24 go@1.27`.
 
 - Port the rest of homepix's requirements, now decided but not written: the Android sender (after phase 2
   settles the transport) and installing, starting and updating (phase 3). Listed under "Decided, not ported
