@@ -409,3 +409,27 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - The owner's check of Remove folder; then PR and squash-merge; then slice 2 (folder settings).
+
+## 2026-12-03 — Phase 3, imports slice 2: folder settings (with Remove folder)
+
+**Done**
+- Hardware: the old OptiPlex's board failed with more than two RAM sticks; everything moved to another OptiPlex
+  7060 (memory test clean, 40 GB). `tank` is a two-disk mirror; its scrub repaired some data and left 4
+  permanent errors, which the owner chose not to chase now ("not interested in doing that now"). The photos are
+  also copied to a 512 GB SSD.
+- Sandbox: the conflicting AppArmor profile `bwrap-userns-restrict` was moved to `/root/`; sandboxed commands
+  work again without prompts.
+- Claude Code setup merged (PR #13). Remove folder folded into slice 2 (the owner: "Merged into one, native").
+- Slice 2 built on branch `phase3/folder-settings` from `docs/superpowers/plans/2026-12-03-homepix-folder-settings.md`:
+  left-out folders in the index (index version 3, hidden at once, never read, kept until Bring back), the
+  folders API (Remove and Bring back for anyone, Add and Leave out a folder… on the computer only), the old
+  homepix's excluded folders carried over once per library folder (its settings.json only read), and ☰ →
+  Settings (the ☰ menu now has Settings and Use on your phone; Add folder and Remove moved into Settings).
+- Final whole-branch review: fixed three findings with tests (a visible clip could pair with a left-out photo
+  and vanish; the unreadable count included left-out folders; Remove then Add again skipped the carry-over).
+  The rest are in TODO. All suites pass (pytest 260, web 139, design 145, browser 28).
+
+**Next step**
+- The owner's check: on the computer, ☰ → Settings, leave out a folder and see its photos go and come back with
+  Bring back, Remove and Add again; on the phone, "Choose folders on the computer" instead of those buttons
+  (and whether showing each folder's full path there is fine). Then PR and squash-merge; then slice 3, imports.
