@@ -1,13 +1,16 @@
 # TODO
 
-Updated 2026-12-02.
+Updated 2026-12-03.
 
 ## Now
 
-- Remove folder (branch `quick/remove-folder`, the opposite of Add folder: HomePix forgets the folder and its
-  photos, nothing on disk is touched): tested, asks first; the owner's check, then PR and squash-merge.
-  Thumbnails of a removed folder's photos stay on disk (as for any removed photo, below).
-- Imports, slice 2: folder settings (slice 1, safe file changes, merged in PR #12).
+- Imports, slice 2, folder settings (branch `phase3/folder-settings`, with Remove folder folded in): built and
+  tested. ☰ → Settings lists the library folders (where each is, its photo count, its left-out folders) with
+  Add folder, Leave out a folder…, Remove and Bring back; on the phone, "Choose folders on the computer"
+  instead of Add and Leave out. Left-out photos are hidden at once and no longer read; the old homepix's
+  excluded folders are carried over once per library folder. Next: the final review, then the owner's check
+  (computer and phone), then PR and squash-merge. Thumbnails of a removed folder's photos stay on disk.
+- Imports, slice 3: imports (after slice 2 merges).
 - Safe file changes, deferred from the final review (2026-11-29): undo marks the original "undone" in a separate
   transaction (a crash between offers Undo again, harmlessly); "drive unplugged" said when only the file is gone;
   a new `.Trash-<uid>` folder gets default permissions (not 0700); an orphan `.trashinfo` after a crash between

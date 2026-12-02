@@ -21,6 +21,7 @@ meaning there unless noted.
 |---|---|
 | **library** | Everything homepix knows: the library folders and the database about them |
 | **library folder** | A folder the owner added to the library; may be on a removable drive (then **offline** when unplugged) |
+| **left out** | A folder inside a library folder that the owner chose to leave out (Settings): its photos are hidden and no longer read, nothing on disk is touched; Bring back shows them again. The old homepix called these "excluded" |
 | **photo** | One photo or video in the library, a row in `photos`. "Photo" covers videos unless a sentence says otherwise |
 | **index**, **indexing** | Reading library folders into the database: dates, thumbnails, search vectors, faces. Never changes a file |
 | **fingerprint** | A file's quick content hash (size plus first and last 64 KB; `qhash` in the code). Photos are tracked by it, not by path |
