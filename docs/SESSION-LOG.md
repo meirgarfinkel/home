@@ -378,3 +378,22 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   imports slice 1 (`phase3/safe-file-changes`), the owner's check, PR and squash-merge, then slice 2 (folder
   settings). Branch `quick/remove-folder` (Remove a folder from the library) also waits for the owner's check.
 
+## 2026-12-02 — Tests rerun after the sandbox fix; a damaged pnpm store
+
+**Done**
+- Between sessions: slice 1 (safe file changes) merged (PR #12); Remove folder built quickly on branch
+  `quick/remove-folder` at the owner's request (untested).
+- After the owner's sandbox fix, every suite passes inside the sandbox: Go, pytest and ruff, both Vitest suites,
+  the design typecheck, the design page in a browser (63) and homepix in a browser (27, 1 skipped).
+- homepix's browser tests at first didn't start: Playwright's `babelBundle.js` in the pnpm store had two flipped
+  bits (its content no longer matched its hash). Removed from the store and fetched again; the store and all
+  of `node_modules` now match their hashes. Earlier and later runs of `pnpm store status` named other packages
+  (react, react-aria) whose files then checked out fine: likely this machine's memory. The owner is testing it
+  (the kernel's start-up memory test, `memtest=17`, then memtest86+ if needed).
+- Inside the sandbox, `pnpm lint` fails only on the sandbox's stand-in files in the repo root (`.claude/*`,
+  `.bashrc` and the like, shown as `/dev/null`), and `pnpm install` can't run its `git config` step
+  (`.git/config` is locked there). Neither happens outside the sandbox.
+
+**Next step**
+- The owner's RAM check. Then test Remove folder, the owner's check, PR and squash-merge; then slice 2 (folder
+  settings).

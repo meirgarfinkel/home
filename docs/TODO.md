@@ -4,8 +4,10 @@ Updated 2026-12-02.
 
 ## Now
 
-- Imports, slice 1 (safe file changes): the owner's check (Delete in the viewer, Undo in the ☰ menu); then PR
-  and squash-merge; then slice 2, folder settings.
+- Remove folder (branch `quick/remove-folder`, the opposite of Add folder: HomePix forgets the folder and its
+  photos, nothing on disk is touched): built quickly at the owner's request, untested; test it, the owner's
+  check, then PR and squash-merge.
+- Imports, slice 2: folder settings (slice 1, safe file changes, merged in PR #12).
 - Safe file changes, deferred from the final review (2026-11-29): undo marks the original "undone" in a separate
   transaction (a crash between offers Undo again, harmlessly); "drive unplugged" said when only the file is gone;
   a new `.Trash-<uid>` folder gets default permissions (not 0700); an orphan `.trashinfo` after a crash between
@@ -52,6 +54,8 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
 - The speed test's "fast scroll" mostly measures blanks just after the scroll stops; describe it so.
 - `/api/libraries` (labels and counts) is open to tailnet visitors; decide if they should see it.
 - The test runner (Node 24 + Playwright 1.65) crashes now and then on this machine; one retry is allowed.
+  Possibly this machine's memory: on 2026-12-02 a Playwright file in the pnpm store had two flipped bits, and
+  `pnpm store status` named a different damaged package on different runs. The owner is testing the RAM.
 - The speed fixture is kept in `~/.cache/homepix-dev` (~106 MB); delete it to free the space.
 
 ## From phase 2's final review (minor, deferred)
