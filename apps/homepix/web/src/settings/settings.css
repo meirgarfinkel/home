@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Settings (layout A): one card per library folder, its left-out folders under it. */
+.hp-settings {
+  display: grid;
+  gap: var(--ds-space-5);
+  max-width: 52rem;
+}
+
+.hp-settings > :not(.hp-folder) {
+  justify-self: start; /* buttons and text at their own width; the folder cards span the page */
+}
+
+.hp-settings h1,
+.hp-settings h2,
+.hp-settings p {
+  margin: 0;
+}
+
+.hp-folder {
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border-radius: var(--ds-radius-dialog);
+  background: var(--ds-color-layer-1);
+  box-shadow: var(--ds-elevation-bar);
+}
+
+.hp-folder-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3) var(--ds-space-4);
+}
+
+.hp-folder-name {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hp-folder-name strong {
+  display: block;
+}
+
+.hp-folder-left {
+  padding-top: var(--ds-space-3);
+  border-top: 1px solid var(--ds-color-layer-2);
+}

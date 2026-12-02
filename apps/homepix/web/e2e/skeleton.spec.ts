@@ -5,11 +5,11 @@ import { expect, test } from "@playwright/test";
 
 const PORT = 47290;
 
-test("the computer's owner starts at the timeline, with Add folder in the menu", async ({ page }) => {
+test("the computer's owner starts at the timeline, with Settings in the menu", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
   await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByRole("menuitem", { name: "Add folder" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
 });
 
 test("Use on your phone offers to sign in with Tailscale", async ({ page }) => {

@@ -1,24 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// HomePix's page: the timeline (phase 3), and on the computer itself, Use on your phone.
-import { Bar, Button, Dialog } from "@home/design";
+// HomePix's page: the timeline (phase 3), Settings, and on the computer itself, Use on your phone.
+import { Bar, Button } from "@home/design";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  getItem,
-  getLibraries,
-  getMe,
-  type LastChange,
-  type LibraryFolder,
-  lastChange,
-  type Me,
-  pickFolder,
-  redoChange,
-  removeLibrary,
-  undoChange,
-} from "./api.ts";
+import { getItem, getMe, type LastChange, lastChange, type Me, redoChange, undoChange } from "./api.ts";
 import { Phone } from "./Phone.tsx";
+import { Settings } from "./settings/Settings.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
-import { addFolderMessage } from "./timeline/addFolder.ts";
-import { photos } from "./timeline/format.ts";
 import { SizeButtons } from "./timeline/SizeButtons.tsx";
 import { TimelineView } from "./timeline/Timeline.tsx";
 import { useCols } from "./timeline/useCols.ts";
@@ -45,44 +32,6 @@ export function App() {
   const [failed, setFailed] = useState(false);
   const [path, go] = usePath();
   const timeline = useTimeline();
-  const [said, setSaid] = useState<string | null>(null);
-
-  // the library's folders, for Remove in the menu (the owner's): loaded at start and after Add or Remove
-  const [folders, setFolders] = useState<LibraryFolder[]>([]);
-  const reloadFolders = useCallback(() => {
-    getLibraries()
-      .then(setFolders)
-      .catch(() => {});
-  }, []);
-  useEffect(() => reloadFolders(), [reloadFolders]);
-
-  // Remove asks first (re-adding a big folder means reading it all again); the files themselves stay
-  const [removing, setRemoving] = useState<{ folder: LibraryFolder; failed: boolean } | null>(null);
-  const confirmRemove = async () => {
-    if (!removing) return;
-    try {
-      await removeLibrary(removing.folder.id);
-      setRemoving(null);
-      timeline.refresh();
-      reloadFolders();
-    } catch {
-      setRemoving({ ...removing, failed: true });
-    }
-  };
-
-  const addFolder = async () => {
-    try {
-      const r = await pickFolder();
-      if (r.result === "added") {
-        timeline.refresh();
-        reloadFolders();
-      }
-      setSaid(addFolderMessage(r));
-    } catch {
-      setSaid("HomePix couldn't open the folder window.");
-    }
-  };
-
   useEffect(() => {
     getMe()
       .then(setMe)
@@ -152,24 +101,21 @@ export function App() {
       });
 
   const onPhone = me?.kind === "owner" && path === "/phone";
+  const onSettings = path === "/settings";
+  const aside = onPhone || onSettings; // a page of its own, with Back
   return (
     <div className="hp-page">
       <Bar label="HomePix">
         <span className="hp-name">HomePix</span>
         <span className="hp-bar-end">
-          {me && !onPhone && <SizeButtons cols={cols} onChange={setCols} />}
-          {onPhone && <Button onPress={() => go("/")}>Back</Button>}
+          {me && !aside && <SizeButtons cols={cols} onChange={setCols} />}
+          {aside && <Button onPress={() => go("/")}>Back</Button>}
           {me && timeline.data && (
             <AppMenu
               status={timeline.data.status}
               owner={me.kind === "owner"}
               change={change}
-              folders={folders}
-              onRemove={(id) => {
-                const folder = folders.find((f) => f.id === id);
-                if (folder) setRemoving({ folder, failed: false });
-              }}
-              onAdd={addFolder}
+              onSettings={() => go("/settings")}
               onPhone={() => go("/phone")}
               onUndo={() => afterChange(undoChange())}
               onRedo={() => afterChange(redoChange())}
@@ -181,6 +127,8 @@ export function App() {
       {me &&
         (onPhone ? (
           <Phone />
+        ) : onSettings ? (
+          <Settings me={me} onChanged={timeline.refresh} />
         ) : (
           <TimelineView
             me={me}
@@ -201,41 +149,6 @@ export function App() {
           onChanged={reloadChange}
         />
       )}
-      <Dialog
-        title="Add folder"
-        isOpen={said !== null}
-        onOpenChange={(open) => !open && setSaid(null)}
-        actions={
-          <Button variant="primary" onPress={() => setSaid(null)}>
-            OK
-          </Button>
-        }
-      >
-        {said}
-      </Dialog>
-      <Dialog
-        title={removing ? `Remove “${removing.folder.label}”?` : ""}
-        isOpen={removing !== null}
-        onOpenChange={(open) => !open && setRemoving(null)}
-        actions={
-          <>
-            <Button onPress={() => setRemoving(null)}>Cancel</Button>
-            <Button variant="primary" onPress={confirmRemove}>
-              Remove
-            </Button>
-          </>
-        }
-      >
-        {removing && (
-          <>
-            <p>
-              HomePix will forget this folder and its {photos(removing.folder.count)}. The files stay where they are;
-              Add folder brings them back.
-            </p>
-            {removing.failed && <p>HomePix couldn't remove the folder. Try again.</p>}
-          </>
-        )}
-      </Dialog>
     </div>
   );
 }

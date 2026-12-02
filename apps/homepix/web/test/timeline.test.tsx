@@ -30,7 +30,7 @@ function View(props: { me: Parameters<typeof TimelineView>[0]["me"]; cols: numbe
 function Status() {
   const timeline = useTimeline();
   return timeline.data ? (
-    <AppMenu status={timeline.data.status} owner={false} onAdd={() => {}} onPhone={() => {}} />
+    <AppMenu status={timeline.data.status} owner={false} onSettings={() => {}} onPhone={() => {}} />
   ) : null;
 }
 
@@ -65,7 +65,7 @@ test("months show as headings with their counts, and tiles as plain images", asy
 test("an empty timeline points the owner to Add folder", async () => {
   mockApi({ "/api/timeline": { months: [], status: idle, thumbs } });
   render(<View me={{ kind: "owner" }} cols={5} />);
-  expect(await screen.findByText(/with Add folder in the menu/)).toBeInTheDocument();
+  expect(await screen.findByText(/with Add folder in Settings/)).toBeInTheDocument();
 });
 
 test("on the phone an empty timeline says where to add folders", async () => {

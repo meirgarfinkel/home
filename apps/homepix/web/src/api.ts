@@ -99,9 +99,33 @@ export type LastChange = {
   canUndo: boolean;
   canRedo: boolean;
 };
-export type LibraryFolder = { id: number; label: string; online: boolean; count: number };
+export type LibraryFolder = {
+  id: number;
+  label: string;
+  path: string | null; // where it is now; null when its drive is unplugged
+  online: boolean;
+  count: number; // the photos shown (left-out ones not counted)
+  leftOut: { path: string; count: number }[]; // folders inside it left out, and how many photos each holds
+};
+export type LeaveOutResult =
+  | { result: "left-out" | "already" | "outside"; label: string }
+  | { result: "cancelled" }
+  | { result: "unavailable"; message: string };
 export const getLibraries = () => get<LibraryFolder[]>("/api/libraries");
 export const removeLibrary = (id: number) => post(`/api/libraries/${id}/remove`);
+export async function leaveOut(id: number): Promise<LeaveOutResult> {
+  const response = await fetch(`/api/libraries/${id}/leave-out`, { method: "POST" });
+  if (!response.ok) throw new Error(`leave out: ${response.status}`);
+  return (await response.json()) as LeaveOutResult;
+}
+export async function bringBack(id: number, path: string): Promise<void> {
+  const response = await fetch(`/api/libraries/${id}/bring-back`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path }),
+  });
+  if (!response.ok) throw new Error(`bring back: ${response.status}`);
+}
 
 export const deleteItem = (id: number) => post(`/api/item/${id}/delete`);
 export const lastChange = () => get<LastChange | null>("/api/changes/last");

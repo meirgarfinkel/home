@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The ☰ menu: Add folder and Use on your phone (on the computer itself), and what HomePix is doing (indexing,
+// The ☰ menu: Settings, Use on your phone (on the computer itself), and what HomePix is doing (indexing,
 // unplugged drives, files that couldn't be read, or "Up to date"), as visible text. Nothing of this sits above
 // the library (the owner's choice).
 import { Menu, Pebble } from "@home/design";
 import { Menu as MenuIcon } from "lucide-react";
-import type { IndexStatus, LastChange, LibraryFolder } from "../api.ts";
+import type { IndexStatus, LastChange } from "../api.ts";
 import { number, photos } from "./format.ts";
 
 export function statusLines(status: IndexStatus): string[] {
@@ -23,22 +23,17 @@ type Props = {
   status: IndexStatus;
   owner: boolean;
   change?: LastChange | null; // the last change to files, shown with Undo (or Redo)
-  folders?: LibraryFolder[]; // the library's folders, each with Remove (the owner)
-  onRemove?: (id: number) => void;
-  onAdd: () => void;
+  onSettings: () => void;
   onPhone: () => void;
   onUndo?: () => void;
   onRedo?: () => void;
 };
 
-export function AppMenu({ status, owner, change, folders, onAdd, onPhone, onUndo, onRedo, onRemove }: Props) {
-  const actions = owner
-    ? [
-        { id: "add", label: "Add folder" },
-        ...(folders ?? []).map((f) => ({ id: `remove-${f.id}`, label: `Remove “${f.label}”` })),
-        { id: "phone", label: "Use on your phone" },
-      ]
-    : [];
+export function AppMenu({ status, owner, change, onSettings, onPhone, onUndo, onRedo }: Props) {
+  const actions = [
+    { id: "settings", label: "Settings" },
+    ...(owner ? [{ id: "phone", label: "Use on your phone" }] : []),
+  ];
   const lines = statusLines(status).map((label, i) => ({ id: `status-${i}`, label }));
   const changed = change
     ? [
@@ -56,9 +51,8 @@ export function AppMenu({ status, owner, change, folders, onAdd, onPhone, onUndo
       trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
       items={[...actions, ...changed, ...lines]}
       onAction={(id) => {
-        if (id === "add") onAdd();
+        if (id === "settings") onSettings();
         else if (id === "phone") onPhone();
-        else if (id.startsWith("remove-")) onRemove?.(Number(id.slice(7)));
         else if (id === "undo") onUndo?.();
         else if (id === "redo") onRedo?.();
       }}
