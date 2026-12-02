@@ -166,10 +166,13 @@ class Indexer:
 
     def _plan_library(self, library_id: int, root: Path, found: scan.ScanResult) -> dict:
         """What vanished goes from the index (under the held lock, with the scan); returns what's to read."""
+        left = self.index.left_out(library_id)
+        inside_left = lambda r: any(r.startswith(d + "/") for d in left)  # noqa: E731
         groups = scan.group(sorted(found.files), found.sidecars)
         known = self.index.known(library_id)
         movies = self.index.movies(library_id)
         rel = {g.main: Path(g.main).relative_to(root).as_posix() for g in groups}
+        groups = [g for g in groups if not inside_left(rel[g.main])]  # left out: not read (Settings)
         present = set(rel.values()) | {Path(g.movie).relative_to(root).as_posix() for g in groups if g.movie}
 
         todo = []
@@ -183,9 +186,13 @@ class Indexer:
                 todo.append(g)
 
         unreadable = list(found.unreadable)
-        vanished = [r for r in known if r not in present and not any((root / r).is_relative_to(u) for u in unreadable)]
+        vanished = [
+            r
+            for r in known
+            if r not in present and not inside_left(r) and not any((root / r).is_relative_to(u) for u in unreadable)
+        ]
         self.index.remove(library_id, vanished)
-        self.index.clear_movies(library_id, [m for m in movies if m not in present])
+        self.index.clear_movies(library_id, [m for m in movies if m not in present and not inside_left(m)])
         return {"library_id": library_id, "root": root, "found": found, "groups": groups, "known": known,
                 "movies": movies, "rel": rel, "todo": todo}  # fmt: skip
 
