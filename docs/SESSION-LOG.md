@@ -401,3 +401,11 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   any third or fourth stick (three different ones) failed, so the old computer's board was at fault. The owner
   moved the system disk and the Quadro to another OptiPlex 7060; its memory test is clean (40 GB). The pool's
   disks are not connected yet.
+- Merged the Claude Code setup (PR #13); rebased `quick/remove-folder` on it.
+- Remove folder, tested: it now asks first (the folder's name and photo count; the files stay; Add folder brings
+  them back) and says so if it fails. Found and fixed: removing a folder while it was being indexed stopped
+  indexing with an error (its next batch had no folder to belong to); the pass now just drops it. After a
+  removal a new pass runs, so the status stops mentioning the folder.
+
+**Next step**
+- The owner's check of Remove folder; then PR and squash-merge; then slice 2 (folder settings).

@@ -202,10 +202,14 @@ class Indexer:
             batch = todo[start : start + BATCH]
             rows = [self._read(g, rel[g.main], found.files[g.main], root) for g in batch]
             with self.held:
+                if self.index.library(library_id) is None:
+                    return None  # removed meanwhile (Remove in the menu): nothing more to do for it
                 keep = [row for g, row in zip(batch, rows, strict=True) if _unchanged(g.main, found.files[g.main])]
                 self.index.upsert(library_id, keep)
             self._set(state="indexing", done=min(start + BATCH, len(todo)), total=len(todo))
         with self.held:
+            if self.index.library(library_id) is None:
+                return None
             self.index.link_motion(library_id)
         just_read = {g.main for g in todo}
         rest = [g for g in groups if g.main not in just_read]

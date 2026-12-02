@@ -69,3 +69,46 @@ test("when the server doesn't answer, the page says so in words", async () => {
   render(<App />);
   expect(await screen.findByText(/HomePix isn't answering/)).toBeInTheDocument();
 });
+
+const pictures = { id: 1, label: "Pictures", online: true, count: 1234 };
+const removes = (fetchMock: ReturnType<typeof mockApi>) =>
+  fetchMock.mock.calls.filter(([path]) => String(path) === "/api/libraries/1/remove").length;
+
+test("Remove in the menu asks first, and Cancel keeps the folder", async () => {
+  const fetchMock = mockApi({ "/api/me": { kind: "owner" }, "/api/timeline": empty, "/api/libraries": [pictures] });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Remove “Pictures”" }));
+  const dialog = await screen.findByRole("dialog", { name: "Remove “Pictures”?" });
+  expect(dialog).toHaveTextContent("HomePix will forget this folder and its 1,234 photos.");
+  expect(dialog).toHaveTextContent("The files stay where they are");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(removes(fetchMock)).toBe(0);
+});
+
+test("Remove, once confirmed, removes the folder", async () => {
+  const fetchMock = mockApi({
+    "/api/me": { kind: "owner" },
+    "/api/timeline": empty,
+    "/api/libraries": [pictures],
+    "/api/libraries/1/remove": { ok: true },
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Remove “Pictures”" }));
+  const dialog = await screen.findByRole("dialog", { name: "Remove “Pictures”?" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+  expect(removes(fetchMock)).toBe(1);
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("Remove says so when it didn't work", async () => {
+  mockApi({ "/api/me": { kind: "owner" }, "/api/timeline": empty, "/api/libraries": [pictures] });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Remove “Pictures”" }));
+  const dialog = await screen.findByRole("dialog", { name: "Remove “Pictures”?" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+  expect(await within(dialog).findByText("HomePix couldn't remove the folder. Try again.")).toBeInTheDocument();
+});

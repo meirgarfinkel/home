@@ -18,6 +18,7 @@ import {
 import { Phone } from "./Phone.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
 import { addFolderMessage } from "./timeline/addFolder.ts";
+import { photos } from "./timeline/format.ts";
 import { SizeButtons } from "./timeline/SizeButtons.tsx";
 import { TimelineView } from "./timeline/Timeline.tsx";
 import { useCols } from "./timeline/useCols.ts";
@@ -54,6 +55,20 @@ export function App() {
       .catch(() => {});
   }, []);
   useEffect(() => reloadFolders(), [reloadFolders]);
+
+  // Remove asks first (re-adding a big folder means reading it all again); the files themselves stay
+  const [removing, setRemoving] = useState<{ folder: LibraryFolder; failed: boolean } | null>(null);
+  const confirmRemove = async () => {
+    if (!removing) return;
+    try {
+      await removeLibrary(removing.folder.id);
+      setRemoving(null);
+      timeline.refresh();
+      reloadFolders();
+    } catch {
+      setRemoving({ ...removing, failed: true });
+    }
+  };
 
   const addFolder = async () => {
     try {
@@ -150,14 +165,10 @@ export function App() {
               owner={me.kind === "owner"}
               change={change}
               folders={folders}
-              onRemove={(id) =>
-                removeLibrary(id)
-                  .catch(() => {})
-                  .finally(() => {
-                    timeline.refresh();
-                    reloadFolders();
-                  })
-              }
+              onRemove={(id) => {
+                const folder = folders.find((f) => f.id === id);
+                if (folder) setRemoving({ folder, failed: false });
+              }}
               onAdd={addFolder}
               onPhone={() => go("/phone")}
               onUndo={() => afterChange(undoChange())}
@@ -201,6 +212,29 @@ export function App() {
         }
       >
         {said}
+      </Dialog>
+      <Dialog
+        title={removing ? `Remove “${removing.folder.label}”?` : ""}
+        isOpen={removing !== null}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        actions={
+          <>
+            <Button onPress={() => setRemoving(null)}>Cancel</Button>
+            <Button variant="primary" onPress={confirmRemove}>
+              Remove
+            </Button>
+          </>
+        }
+      >
+        {removing && (
+          <>
+            <p>
+              HomePix will forget this folder and its {photos(removing.folder.count)}. The files stay where they are;
+              Add folder brings them back.
+            </p>
+            {removing.failed && <p>HomePix couldn't remove the folder. Try again.</p>}
+          </>
+        )}
       </Dialog>
     </div>
   );

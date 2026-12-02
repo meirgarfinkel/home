@@ -200,6 +200,7 @@ def _libraries(api: FastAPI, index: Index, indexer: Indexer, pick: Picker) -> No
             raise HTTPException(404, "No such folder.")
         with indexer.held:  # not in the middle of an indexing pass
             index.remove_library(library_id)
+        indexer.rescan()  # a fresh pass: the status (offline folders, counts) stops mentioning it
         return {"ok": True}
 
 

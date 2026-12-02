@@ -305,3 +305,23 @@ def test_a_hidden_folder_is_never_added(setup):
     lib, info, index, indexer = setup
     assert indexer.add_folder(lib / ".private").result == "hidden"
     assert index.libraries() == []
+
+
+def test_a_folder_removed_while_being_read_is_forgotten_without_an_error(setup, monkeypatch):
+    lib, info, index, indexer = setup
+    indexer.add_folder(lib)
+    real = indexer._read
+    calls = {"n": 0}
+
+    def remove_midway(g, rel, st, root):
+        calls["n"] += 1
+        if calls["n"] == 5:
+            with indexer.held:  # as the Remove request does
+                index.remove_library(index.libraries()[0].id)
+        return real(g, rel, st, root)
+
+    monkeypatch.setattr(indexer, "_read", remove_midway)
+    indexer.run_pass()
+    assert index.libraries() == []
+    assert sum(c for _, c in index.months()) == 0
+    assert indexer.status.state == "idle"
