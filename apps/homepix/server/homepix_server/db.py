@@ -221,6 +221,8 @@ class Index:
         """Forget a library folder and its items (their rows go with it). No file is touched."""
         with self.tx() as db:
             db.execute("DELETE FROM libraries WHERE id = ?", (library_id,))
+            # its id may be given to the next folder added: that one hasn't had the old app's folders yet
+            db.execute("DELETE FROM kv WHERE key = ?", (f"oldapp-left-out:{library_id}",))
 
     def libraries(self) -> list[Library]:
         with self.lock:
@@ -298,7 +300,7 @@ class Index:
         with self.lock:
             clips = self.db.execute(
                 "SELECT rel_path, taken FROM items WHERE library_id = ? AND kind = 'video' AND error IS NULL "
-                "AND taken_source = 'video' AND duration IS NOT NULL AND duration <= ?",
+                "AND hidden = 0 AND taken_source = 'video' AND duration IS NOT NULL AND duration <= ?",
                 (library_id, MOTION_MAX),
             ).fetchall()
         pairs = []
@@ -310,7 +312,7 @@ class Index:
             with self.lock:
                 photo = self.db.execute(
                     "SELECT rel_path FROM items WHERE library_id = ? AND kind = 'photo' AND error IS NULL "
-                    f"AND taken_source = 'exif' AND movie_rel_path IS NULL AND month IN ({in_months}) "
+                    f"AND hidden = 0 AND taken_source = 'exif' AND movie_rel_path IS NULL AND month IN ({in_months}) "
                     "AND taken BETWEEN ? AND ? ORDER BY abs(julianday(taken) - julianday(?)) LIMIT 1",
                     (library_id, *months, low, high, taken),
                 ).fetchone()
@@ -367,7 +369,7 @@ class Index:
 
     def unreadable_count(self) -> int:
         with self.lock:
-            return self.db.execute("SELECT COUNT(*) FROM items WHERE error IS NOT NULL").fetchone()[0]
+            return self.db.execute("SELECT COUNT(*) FROM items WHERE error IS NOT NULL AND hidden = 0").fetchone()[0]
 
     # --- left-out folders (Settings) ---------------------------------------------------------------------
 

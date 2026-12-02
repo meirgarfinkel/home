@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import time
+from dataclasses import replace
 
 from homepix_server.db import VERSION, Index, ItemRow, open_db
 
@@ -182,3 +183,30 @@ def test_kv_keeps_a_value(tmp_path):
     index.set_kv("k", "v")
     assert index.get_kv("k") == "v"
     assert index.get_kv("other") is None
+
+
+def test_motion_never_pairs_across_a_left_out_folder(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib = index.add_library("drive-1", "Pictures", "Pictures")
+    index.leave_out(lib, "backup")
+    clip = replace(row("phone/a.mov", "2020-01-01 10:00:01", kind="video", duration=2.0), taken_source="video")
+    index.upsert(lib, [row("backup/a.jpg", "2020-01-01 10:00:00"), clip])
+    assert index.link_motion(lib) == 0
+    assert index.months() == [(202001, 1)]
+
+
+def test_unreadable_files_in_a_left_out_folder_are_not_counted(tmp_path):
+    index, lib, _ = _three(tmp_path)
+    index.upsert(lib, [row("2015/bad.jpg", "2015-01-05 10:00:00", error="read error: x")])
+    assert index.unreadable_count() == 1
+    index.leave_out(lib, "2015")
+    assert index.unreadable_count() == 0
+
+
+def test_a_removed_folder_forgets_that_the_old_app_was_carried_over(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib = index.add_library("drive-1", "Pictures", "Pictures")
+    index.set_kv(f"oldapp-left-out:{lib}", "done")
+    index.remove_library(lib)
+    again = index.add_library("drive-1", "Other", "Other")
+    assert index.get_kv(f"oldapp-left-out:{again}") is None

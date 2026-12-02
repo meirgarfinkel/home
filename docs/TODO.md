@@ -11,6 +11,13 @@ Updated 2026-12-03.
   excluded folders are carried over once per library folder. Next: the final review, then the owner's check
   (computer and phone), then PR and squash-merge. Thumbnails of a removed folder's photos stay on disk.
 - Imports, slice 3: imports (after slice 2 merges).
+- Folder settings, deferred from the final review (2026-12-03): Leave out and Bring back rewrite every row of
+  the library under the index lock, and each upsert applies left-out folders row by row even with none (slow on
+  250,000 photos); Settings shows nothing when the folder list can't load; Leave out a folder… is offered for
+  an unplugged folder; the Remove dialog's count leaves out the left-out photos it also forgets; a second Bring
+  back (or one from another device first) shows an error though the folder is back; no route test that Remove
+  and Bring back refuse a foreign Origin; no migration test from index versions 0 or 1 with rows. For the
+  owner: the phone's Settings shows each folder's full path on the computer.
 - Safe file changes, deferred from the final review (2026-11-29): undo marks the original "undone" in a separate
   transaction (a crash between offers Undo again, harmlessly); "drive unplugged" said when only the file is gone;
   a new `.Trash-<uid>` folder gets default permissions (not 0700); an orphan `.trashinfo` after a crash between
