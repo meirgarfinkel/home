@@ -25,3 +25,9 @@ filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecate
 
 [tool.ruff.lint.isort]
 known-first-party = ["home_core", "homepix_server"]
+
+[tool.pyright]
+# The language server Claude Code uses (ADR 0020): find the uv environment; basic keeps diagnostics to real errors.
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "basic"

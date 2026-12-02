@@ -14,7 +14,8 @@ built and waiting for the owner's check).
 
 ## Read at the start of every session, in this order
 
-1. `docs/SESSION-LOG.md`: the last entry, which says the exact next step
+1. `docs/SESSION-LOG.md`: the last entry, which says the exact next step (a start-up hook puts it, with the
+   branch and git status, into context; don't reread the file)
 2. `docs/TODO.md`
 3. `docs/ROADMAP.md`
 4. `docs/VISION.md`
@@ -96,6 +97,15 @@ pnpm --filter @home/homepix-web exec playwright test # the page in a browser, re
   (ADR 0011).
 - **Licences:** `apps/` is AGPL-3.0, `packages/` is Apache-2.0. Never copy app code into `packages/` (ADR 0016).
 
+## Claude Code here (ADR 0020)
+
+- Code questions (where is X defined, who calls it, what type) go to the language servers (Pyright, TypeScript,
+  gopls) before grep-then-read. Broad searches go to an Explore subagent, which returns only what it found.
+- Hooks enforce the git rules: no commit or push on main, no `gh pr merge` unless every check passes.
+- Project skills: `merge-approved` (the PR flow above), `end-session` (TODO and SESSION-LOG).
+- New work follows superpowers: brainstorm, spec in `docs/superpowers/specs/`, plan in
+  `docs/superpowers/plans/`, then execute with tests first. Small fixes skip straight to the fix.
+
 ## Docs rules
 
 - Docs say what is true now. When something changes, update the doc in the same change; no stale text with a
@@ -104,3 +114,8 @@ pnpm --filter @home/homepix-web exec playwright test # the page in a browser, re
 - Before ending a session, update `docs/TODO.md` and append to `docs/SESSION-LOG.md`, unasked.
 - Doc changes are committed with the code they describe.
 - Names follow `docs/GLOSSARY.md`.
+
+# Compact instructions
+
+Keep: the current branch and task, the owner's decisions and words from this session, files changed, test
+results, and the exact next step. Drop: file contents already read, passing test output, exploration dead ends.

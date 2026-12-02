@@ -359,3 +359,22 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - Final review of the branch; then the owner's check; then PR and squash-merge; then slice 2 (folder settings).
+
+## 2026-12-02 — Claude Code setup (ADR 0020)
+
+**Done**
+- The owner asked for a production-ready, token-efficient Claude Code setup. Checked four AI answers against
+  Anthropic's docs and this repo, and kept only what this repo lacks (ADR 0020, branch `chore/claude-code-setup`):
+  the language-server plugins (Pyright, TypeScript, gopls) in `.claude/settings.json`; a start-up hook that puts
+  this log's last entry and the git state into context; a git guard (no commit or push on main, no `gh pr merge`
+  until every check passes, since GitHub can't protect main on this plan); the `merge-approved` and `end-session`
+  skills; `[tool.pyright]` in `pyproject.toml`. The owner's machine-wide rules (`~/Pictures/.p`, the old repos,
+  homeview's `.env`) are enforced by a hook and deny rules in `~/.claude/`. Hooks tested on 31 cases.
+- Rejected, with reasons in the ADR: Serena, jCodeMunch, code graphs, Spec Kit, format-on-edit, tests on every
+  turn, extra subagents, the security-guidance plugin.
+
+**Next step**
+- The owner's check of this setup, then PR and squash-merge. Then back to homepix: the final review of
+  imports slice 1 (`phase3/safe-file-changes`), the owner's check, PR and squash-merge, then slice 2 (folder
+  settings). Branch `quick/remove-folder` (Remove a folder from the library) also waits for the owner's check.
+
