@@ -34,3 +34,21 @@ class PhotosTest {
         assertEquals(1714557600L, f.getLong("time"))
     }
 }
+
+class PermissionsTest {
+    private val images = "android.permission.READ_MEDIA_IMAGES"
+    private val videos = "android.permission.READ_MEDIA_VIDEO"
+    private val selected = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+
+    @Test fun android14AsksForSelectedPhotosToo() {
+        assertTrue(selected in photoPermissions(34))
+        assertFalse(selected in photoPermissions(33))
+    }
+
+    @Test fun selectedPhotosAreEnoughToSend() {
+        assertTrue(canRead(34) { it == selected })
+        assertTrue(canRead(34) { it == images || it == videos })
+        assertFalse(canRead(34) { false })
+        assertTrue(canRead(31) { it == "android.permission.READ_EXTERNAL_STORAGE" })
+    }
+}

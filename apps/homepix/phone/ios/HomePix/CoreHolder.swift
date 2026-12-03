@@ -15,6 +15,10 @@ enum CoreHolder {
         let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
             .appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var unbacked = dir // (its Tailscale key and pairing token are this iPhone's own: never restored onto another)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? unbacked.setResourceValues(values)
         guard let made = HomepixcoreNew(dir.path, phoneName()) else { throw CocoaError(.featureUnsupported) }
         try made.start()
         core = made

@@ -10,6 +10,19 @@ final class PhotosTests: XCTestCase {
         XCTAssertEqual(placeOf(created: nil, name: "IMG_0002.MOV", calendar: utc), "Undated/IMG_0002.MOV")
     }
 
+    func testTheTimeSentIsWhenItWasTaken() {
+        XCTAssertEqual(sendTime(created: Date(timeIntervalSince1970: 1_714_557_600)), 1_714_557_600)
+        XCTAssertEqual(sendTime(created: nil), 0)
+    }
+
+    func testWifiOnlyUnlessMobileData() {
+        XCTAssertTrue(networkAllowed(satisfied: true, expensive: false, constrained: false, mobileData: false))
+        XCTAssertFalse(networkAllowed(satisfied: true, expensive: true, constrained: false, mobileData: false))
+        XCTAssertFalse(networkAllowed(satisfied: true, expensive: false, constrained: true, mobileData: false))
+        XCTAssertTrue(networkAllowed(satisfied: true, expensive: true, constrained: false, mobileData: true))
+        XCTAssertFalse(networkAllowed(satisfied: false, expensive: false, constrained: false, mobileData: true))
+    }
+
     func testTheListIsWhatTheCoreReads() throws {
         let json = listJson([Local(key: "A1/L0/001", path: "2024/IMG_1.HEIC", size: 1000, time: 1_714_557_600)])
         let got = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])

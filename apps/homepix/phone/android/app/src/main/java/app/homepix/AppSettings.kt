@@ -79,12 +79,12 @@ fun AppSettingsScreen(context: Context, onAskPhotos: () -> Unit, onSignOut: () -
             sending = on
             p.edit { putBoolean(SENDING, on) }
             if (on && !canReadPhotos(context)) onAskPhotos()
-            Sending.schedule(context)
+            Sending.schedule(context, changed = true)
         }
         Setting("Use mobile data too", mobile) { on ->
             mobile = on
             p.edit { putBoolean(MOBILE_DATA, on) }
-            Sending.schedule(context)
+            Sending.schedule(context, changed = true)
         }
         Text(if (mobile) "Sends on any network." else "Sends on Wi-Fi only.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         words.forEach { Text(it) }

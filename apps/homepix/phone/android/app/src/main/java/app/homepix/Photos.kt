@@ -33,16 +33,29 @@ fun listJson(files: List<Local>): String = JSONArray().apply {
 
 /** The permissions sending needs: the photos and videos, and their places as taken (else Android removes the
  * location from what's read, and the library gets a copy without it). */
-fun photoPermissions(): Array<String> =
-    if (Build.VERSION.SDK_INT >= 33) {
-        arrayOf("android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO", "android.permission.ACCESS_MEDIA_LOCATION")
-    } else {
-        arrayOf("android.permission.READ_EXTERNAL_STORAGE", "android.permission.ACCESS_MEDIA_LOCATION")
-    }
+/// (Android 14 and later: "Select photos" grants READ_MEDIA_VISUAL_USER_SELECTED, which lasts in the background;
+/// without asking for it, a partial choice is taken back as soon as the app leaves the screen.)
+private const val IMAGES = "android.permission.READ_MEDIA_IMAGES"
+private const val VIDEOS = "android.permission.READ_MEDIA_VIDEO"
+private const val SELECTED = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+private const val STORAGE = "android.permission.READ_EXTERNAL_STORAGE"
+private const val LOCATION = "android.permission.ACCESS_MEDIA_LOCATION"
+
+fun photoPermissions(sdk: Int = Build.VERSION.SDK_INT): Array<String> = when {
+    sdk >= 34 -> arrayOf(IMAGES, VIDEOS, SELECTED, LOCATION)
+    sdk >= 33 -> arrayOf(IMAGES, VIDEOS, LOCATION)
+    else -> arrayOf(STORAGE, LOCATION)
+}
+
+/** Sending can read photos: all of them, or (Android 14+) the ones chosen. */
+fun canRead(sdk: Int, granted: (String) -> Boolean): Boolean = when {
+    sdk >= 34 -> (granted(IMAGES) && granted(VIDEOS)) || granted(SELECTED)
+    sdk >= 33 -> granted(IMAGES) && granted(VIDEOS)
+    else -> granted(STORAGE)
+}
 
 fun canReadPhotos(context: Context): Boolean =
-    photoPermissions().filter { !it.endsWith("ACCESS_MEDIA_LOCATION") }
-        .all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    canRead(Build.VERSION.SDK_INT) { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
 fun cameraFiles(context: Context): List<Local> {
     val out = ArrayList<Local>()

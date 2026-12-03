@@ -207,7 +207,7 @@ func TestPairingAgainForgetsWhatWasSent(t *testing.T) {
 	}
 	s, _ := openSent(c.stateDir)
 	defer s.close()
-	if s.has("Camera/a.jpg", 1000, 1714557600) {
+	if s.has("a.jpg", "Camera/a.jpg", 1000, 1714557600) {
 		t.Fatal("the new computer would never get a.jpg")
 	}
 }

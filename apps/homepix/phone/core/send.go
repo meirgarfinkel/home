@@ -65,7 +65,15 @@ func (c *Core) Send(list string, files Files) error {
 	}
 	st := &c.sending
 	if !st.running.CompareAndSwap(false, true) {
-		return nil // (a run is going: it sends these too, or the next one will)
+		if !st.stop.Load() {
+			return nil // (a run is going: it sends these too, or the next one will)
+		}
+		// a stopped run is finishing its chunk (the job it belonged to was replaced): wait for it, then run
+		for deadline := time.Now().Add(2 * time.Minute); !st.running.CompareAndSwap(false, true); time.Sleep(50 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				return nil
+			}
+		}
 	}
 	defer st.running.Store(false)
 	sent, err := openSent(c.stateDir)
@@ -76,7 +84,7 @@ func (c *Core) Send(list string, files Files) error {
 
 	var todo []listed
 	for _, f := range all {
-		if !sent.has(f.Path, f.Size, f.Time) {
+		if !sent.has(f.Key, f.Path, f.Size, f.Time) {
 			todo = append(todo, f)
 		}
 	}
@@ -134,12 +142,12 @@ func (s *sender) batch(fs []listed) error {
 		if s.st.stop.Load() {
 			return nil
 		}
-		quick, sha, known := s.sent.fingerprinted(f.Path, f.Size, f.Time)
+		quick, sha, known := s.sent.fingerprinted(f.Key, f.Path, f.Size, f.Time)
 		var err error
 		if !known {
 			quick, sha, err = fingerprints(s.files, f.Key, f.Size)
 			if err == nil {
-				s.sent.remember(f.Path, f.Size, f.Time, quick, sha)
+				s.sent.remember(f.Key, f.Path, f.Size, f.Time, quick, sha)
 			}
 		}
 		if err == nil && grown(s.files, f) {
@@ -192,7 +200,7 @@ func (s *sender) batch(fs []listed) error {
 				continue // (couldn't be read: next time)
 			}
 		}
-		if err := s.sent.mark(d.Path, d.Size, d.Time, d.sha); err != nil {
+		if err := s.sent.mark(d.Key, d.Path, d.Size, d.Time, d.sha); err != nil {
 			return err
 		}
 		s.st.set(func() {
@@ -247,7 +255,8 @@ func (s *sender) file(d described, from int64) (bool, error) {
 		case http.StatusForbidden:
 			return false, errors.New("Your computer doesn't know this phone any more. Pair it again.")
 		case http.StatusBadRequest, http.StatusUnprocessableEntity:
-			return false, nil // (changed since it was read, or a name the computer won't take: next time)
+			s.sent.forget(d.Key, d.Path) // (changed since it was read: fingerprinted again next time)
+			return false, nil
 		default:
 			return false, fmt.Errorf("Your computer couldn't take %s (%d).", d.Path, resp.StatusCode)
 		}

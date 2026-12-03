@@ -11,6 +11,10 @@ func placeOf(created: Date?, name: String, calendar: Calendar = .current) -> Str
     return "\(year)/\(name)"
 }
 
+/// The time sent with a photo: when it was taken. (Not the asset's modification date, which Photos changes for a
+/// favourite, an album or its own analysis: each change would mean reading the whole original again.)
+func sendTime(created: Date?) -> Int64 { Int64((created ?? Date(timeIntervalSince1970: 0)).timeIntervalSince1970) }
+
 struct Local: Equatable {
     let key: String // the asset's local identifier
     let path: String
@@ -39,7 +43,7 @@ func libraryFiles() -> [Local] {
         guard let resource = original(of: asset) else { return }
         let size = (resource.value(forKey: "fileSize") as? NSNumber)?.int64Value ?? 0
         guard size > 0, !resource.originalFilename.hasPrefix(".") else { return }
-        let time = Int64((asset.modificationDate ?? asset.creationDate ?? Date(timeIntervalSince1970: 0)).timeIntervalSince1970)
+        let time = sendTime(created: asset.creationDate)
         out.append(Local(key: asset.localIdentifier, path: placeOf(created: asset.creationDate, name: resource.originalFilename), size: size, time: time))
     }
     return out

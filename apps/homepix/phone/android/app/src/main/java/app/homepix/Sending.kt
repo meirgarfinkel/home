@@ -34,6 +34,22 @@ private fun constraintsBuilder(mobileData: Boolean) = Constraints.Builder()
     .setRequiredNetworkType(if (mobileData) NetworkType.CONNECTED else NetworkType.UNMETERED)
     .setRequiresBatteryNotLow(true)
 
+/** Opening the app keeps a gallery job that's waiting or sending; changed settings replace it. */
+fun watchPolicy(changed: Boolean): ExistingWorkPolicy = if (changed) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+
+/** Runs send (blocking) and stops it only if this job is cancelled (the phone wants its time back): a run that
+ * ends by itself, or never started because another job's run is going, stops nothing. */
+suspend fun sendStoppable(send: () -> String?, stop: () -> Unit): String? = coroutineScope {
+    var ended = false
+    val stopper = launch { try { awaitCancellation() } finally { if (!ended) stop() } }
+    try {
+        withContext(Dispatchers.IO) { send() }
+    } finally {
+        ended = true
+        stopper.cancel()
+    }
+}
+
 object Sending {
     private const val EVERY = "send-every-6-hours"
     private const val WATCH = "send-new-photos"
@@ -42,14 +58,15 @@ object Sending {
     private fun on(context: Context) = prefs(context).getBoolean(SENDING, false)
     private fun mobileData(context: Context) = prefs(context).getBoolean(MOBILE_DATA, false)
 
-    /** Sending on (or its settings changed): the jobs are set up again with today's rules; or all stopped. */
-    fun schedule(context: Context) {
+    /** Sending on: the jobs are set up with today's rules (changed: the settings changed, so a job waiting or
+     * going under the old ones is replaced), and a send now; or, off, all stopped. */
+    fun schedule(context: Context, changed: Boolean = false) {
         if (!on(context)) return stop(context)
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             EVERY, ExistingPeriodicWorkPolicy.UPDATE,
             PeriodicWorkRequestBuilder<SendWorker>(6, TimeUnit.HOURS).setConstraints(constraintsFor(mobileData(context))).build(),
         )
-        watch(context, ExistingWorkPolicy.REPLACE)
+        watch(context, watchPolicy(changed))
         now(context)
     }
 
@@ -90,16 +107,10 @@ object Sending {
             delay(2000)
         }
         if (!core.paired()) return true
-        val problem = coroutineScope {
-            val stopper = launch { try { awaitCancellation() } finally { core.stopSending() } } // (the phone wants its time back)
-            try {
-                withContext(Dispatchers.IO) {
-                    runCatching { core.send(listJson(cameraFiles(context)), ContentFiles(context)) }.exceptionOrNull()?.message
-                }
-            } finally {
-                stopper.cancel()
-            }
-        }
+        val problem = sendStoppable(
+            send = { runCatching { core.send(listJson(cameraFiles(context)), ContentFiles(context)) }.exceptionOrNull()?.message },
+            stop = { core.stopSending() },
+        )
         prefs(context).edit { putString("lastStatus", core.status()); putString("problem", problem ?: "") }
         return problem == null
     }

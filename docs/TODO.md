@@ -15,9 +15,15 @@ Updated 2026-12-03.
   phone was made; a non-ASCII Bearer code answers 500 (not 403); a pairing that fails (no library folder yet)
   still uses up the code; every load of the pairing QR replaces the code, so two open tabs (or a cross-site
   image) make the shown one stale until it renews.
+- The phone app, deferred from the second review (2026-12-03): both web views treat any 127.0.0.1 port as the
+  page (compare the whole origin; check frames on iPhone); the iPhone copies each file to tmp twice a run (to
+  fingerprint, then to send) and a killed app leaves its copies; the iPhone may skip a run on a cold start (the
+  network monitor not yet updated); Android photos taken during a run wait for the next trigger; Android shows a
+  bare "HomePix" when the page address fails, and the iPhone's scanner closes silently without the camera; CI
+  installs gomobile@latest though go.mod pins x/mobile; the core accepts any 100.64/10 address, not only peers.
 - The phone app, not done yet: a signed release APK and where it's published (`APP_DOWNLOAD` points at the
   releases page); the debug APK is ~75 MB (both CPU types; a release keeps arm64 only); Android 14's "Select
-  photos" sends only those chosen.
+  photos" sends only those chosen (as the iPhone's limited access).
 - Receiving from the phone, deferred from the final review (2026-12-03): removing a phone's import leaves whole
   files still waiting in its phone folder, where nothing shows them (and an upload under way can still land one
   just after); a failed pairing leaves its two empty folders; the free-space check isn't reserved across
