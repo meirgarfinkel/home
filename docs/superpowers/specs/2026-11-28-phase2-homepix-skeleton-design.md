@@ -1,6 +1,6 @@
 # Phase 2: homepix's skeleton, proving the shared core and Tailscale
 
-Date: 2026-11-28. Status: proposed, waiting for the owner's approval.
+Date: 2026-11-28. Status: approved by the owner, built and merged (PR #4).
 
 ## Why
 
