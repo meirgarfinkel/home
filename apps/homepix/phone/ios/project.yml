@@ -45,3 +45,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ${HOMEPIX_BUNDLE_ID}.tests
+schemes:
+  HomePix:
+    build:
+      targets:
+        HomePix: all
+    test:
+      targets: [HomePixTests]
