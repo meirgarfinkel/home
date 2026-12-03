@@ -63,9 +63,10 @@ homepix's timeline (`apps/homepix/web/src/timeline/`): `layout.ts` turns months 
 heading, then tile rows) whose places are running totals; TanStack Virtual draws only rows within about 1.5
 screens; `useTimeline` polls `/api/timeline` (every 2 s while indexing) and fetches a month's compact list
 (`/api/timeline/<YYYY-MM>`) as its rows come near. Grid size: − and + pebbles, Ctrl + wheel, Ctrl ±, pinch,
-remembered per device. The bar is HomePix, −, + and a ☰ menu holding Add folder and Use on your phone (on the
+remembered per device. The bar is HomePix, −, + and a ☰ menu holding Settings, Use on your phone (on the
 computer itself) and what HomePix is doing (indexing, unplugged drives, unreadable files, errors), not above
-the library (the owner's choice). A tile is a light grey box until its thumbnail loads; a missing thumbnail is
+the library (the owner's choice). Settings and Use on your phone are pages of their own whose bar is the logo (a
+pebble that goes home; a phone's own back works too), their title in the middle, and ☰. A tile is a light grey box until its thumbnail loads; a missing thumbnail is
 asked for again every few seconds. The scrubber is the old homepix's, ported (the owner's choice): every year gets room
 for its label and the rest is shared by size, short lines between years, the current year in the accent, a
 bar as tall as what's on screen, click a year to go there, drag to follow live; the month shows only while
@@ -80,8 +81,8 @@ items in timeline order through the month lists (`useItems`); keys work out wher
 place updated the instant the viewer moves, and are listened to once (a key that wakes the faded bar redraws
 mid-key, and a swapped listener would miss it). `Stage` zooms and pans with one CSS transform (`zoom.ts` holds
 the arithmetic; `@use-gesture/react` the wheel, pinch and drag). On computers a small top-right bar (Back,
-Info, ☰) fades after 2 s; Info opens a panel beneath it. On touch screens only a white back arrow; a swipe up
-brings the info sheet. Videos play in `<video>` with our own controls. The viewer takes the focus, and the
+Info, ☰) fades after 2 s, and the day it was taken ("Dec 2, 2026", plain white text, top centre) with it; Info
+opens a panel beneath it. On touch screens a white back arrow and the day; a swipe up brings the info sheet. Videos play in `<video>` with our own controls. The viewer takes the focus, and the
 timeline under it is inert.
 
 Loading (ADR 0019): a photo is one rectangle of its shape, known from the month list (`Photo.tsx`): dark

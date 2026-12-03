@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What's around the photo (the owner's design). On the computer: a small rounded bar at the top right with
 // Back, Info and ☰; it fades when the mouse is still, and Info opens a panel on the right beneath it (the bar
-// stays as it is). On a phone: only a white back arrow; the info comes up from the bottom on a swipe up and
-// goes away with a swipe down on it (or a tap on the photo).
+// stays as it is). On a phone: a white back arrow; the info comes up from the bottom on a swipe up and
+// goes away with a swipe down on it (or a tap on the photo). On both, the day it was taken at the top in the
+// middle as plain text ("Dec 2, 2026", like Google Photos'; the owner's words), fading with the computer's bar.
 import { Bar, Menu, Pebble } from "@home/design";
 import { useGesture } from "@use-gesture/react";
 import { ArrowLeft, Info, Menu as MenuIcon } from "lucide-react";
@@ -37,9 +38,11 @@ export function ViewerChrome(props: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const top = <p className={touch || !idle || infoOpen ? "hp-viewer-day" : "hp-viewer-day is-hidden"}>{day(info)}</p>;
   if (touch) {
     return (
       <>
+        {top}
         <button type="button" className="hp-viewer-back" aria-label="Back" onClick={onBack}>
           <ArrowLeft />
         </button>
@@ -53,6 +56,7 @@ export function ViewerChrome(props: Props) {
   }
   return (
     <>
+      {top}
       {infoOpen && info && (
         <aside className="hp-info" aria-label="Info">
           <InfoList info={info} />
@@ -98,6 +102,17 @@ function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: 
       }}
     />
   );
+}
+
+/** The day at the top, as plain text: "Dec 2, 2026" (nothing until the item's info has come). */
+function day(info: ItemInfo | null): string {
+  if (!info) return "";
+  if (!info.taken) return "No date";
+  return new Date(info.taken.replace(" ", "T")).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 function when(taken: string | null): string {

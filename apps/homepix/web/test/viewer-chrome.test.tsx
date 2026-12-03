@@ -170,3 +170,28 @@ test("on the phone, a swipe down on the info sheet puts it away", () => {
   fireEvent.pointerUp(sheet, { ...at, clientY: 840 });
   expect(toggled).toHaveBeenCalledTimes(1);
 });
+
+test("the day it was taken is at the top as plain text, on the computer and the phone", () => {
+  const { view } = setup();
+  expect(screen.getByText("Mar 4, 2026")).toHaveClass("hp-viewer-day");
+  view.rerender(
+    <ViewerChrome
+      touch
+      idle={false}
+      infoOpen={false}
+      owner
+      info={{ ...info, taken: null }}
+      onBack={() => {}}
+      onToggleInfo={() => {}}
+      onOpenElsewhere={() => {}}
+      onShowInFolder={() => {}}
+      onDelete={() => {}}
+    />,
+  );
+  expect(screen.getByText("No date")).toHaveClass("hp-viewer-day");
+});
+
+test("on the computer the day fades with the bar", () => {
+  setup({ idle: true });
+  expect(screen.getByText("Mar 4, 2026")).toHaveClass("is-hidden");
+});

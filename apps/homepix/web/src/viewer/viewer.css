@@ -144,6 +144,30 @@
 }
 
 /* The phone: a white back arrow with no background, and the info sheet from the bottom. */
+/* The day it was taken, at the top in the middle: plain white text (a soft shadow keeps it readable on a
+   light photo), fading with the computer's bar. */
+.hp-viewer-day {
+  position: absolute;
+  top: var(--ds-space-6);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  margin: 0;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  transition: opacity var(--ds-motion-fade) ease;
+}
+
+.hp-viewer-day.is-hidden {
+  opacity: 0;
+}
+
 .hp-viewer-back {
   all: unset;
   position: absolute;

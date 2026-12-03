@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // HomePix's page: the timeline (phase 3), Settings, and on the computer itself, Use on your phone.
-import { Bar, Button } from "@home/design";
+import { Bar, Pebble } from "@home/design";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getItem, getMe, type LastChange, lastChange, type Me, redoChange, undoChange } from "./api.ts";
+import { Logo } from "./Logo.tsx";
 import { Phone } from "./Phone.tsx";
 import { Settings } from "./settings/Settings.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
@@ -102,15 +103,15 @@ export function App() {
 
   const onPhone = me?.kind === "owner" && path === "/phone";
   const onSettings = path === "/settings";
-  const aside = onPhone || onSettings; // a page of its own, with Back
+  const aside = onPhone || onSettings; // a page of its own, with the logo as home
   return (
     <div className="hp-page">
       <Bar label="HomePix">
         {aside ? (
           <>
-            {/* a page of its own: Back, its title in the middle, the menu (one header row, not two) */}
+            {/* a page of its own: the logo (home; a phone's own back works too), its title in the middle, the menu */}
             <span className="hp-bar-start">
-              <Button onPress={() => go("/")}>Back</Button>
+              <Pebble label="HomePix" icon={<Logo />} onPress={() => go("/")} />
             </span>
             <h1 className="hp-bar-title">{onPhone ? "Use on your phone" : "Settings"}</h1>
           </>

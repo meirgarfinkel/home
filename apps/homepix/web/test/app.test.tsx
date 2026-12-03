@@ -37,11 +37,11 @@ test("Settings in the menu opens the Settings page, and Back returns", async () 
   await userEvent.click(await screen.findByRole("menuitem", { name: "Settings" }));
   expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
   expect(window.location.pathname).toBe("/settings");
-  await userEvent.click(screen.getByRole("button", { name: "Back" }));
+  await userEvent.click(screen.getByRole("button", { name: "HomePix" })); // the logo: home
   expect(screen.queryByRole("heading", { name: "Settings" })).toBeNull();
 });
 
-test("a page of its own has Back, its title and the menu in the bar, and no second heading", async () => {
+test("a page of its own has the logo (home), its title and the menu in the bar, and no second heading", async () => {
   mockApi({
     "/api/me": { kind: "owner" },
     "/api/timeline": empty,
@@ -54,10 +54,12 @@ test("a page of its own has Back, its title and the menu in the bar, and no seco
     await userEvent.click(await screen.findByRole("menuitem", { name: new RegExp(`^${title}`) }));
     const bar = await screen.findByRole("toolbar");
     expect(within(bar).getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
-    expect(within(bar).getByRole("button", { name: "Back" })).toBeInTheDocument();
-    expect(within(bar).queryByText("HomePix")).toBeNull();
+    expect(within(bar).getByRole("button", { name: "HomePix" })).toBeInTheDocument();
+    expect(within(bar).queryByRole("button", { name: "Back" })).toBeNull();
+    expect(within(bar).queryByText("HomePix")).toBeNull(); // (the logo alone, named for screen readers)
     expect(screen.getAllByRole("heading", { name: title })).toHaveLength(1);
-    await userEvent.click(within(bar).getByRole("button", { name: "Back" }));
+    await userEvent.click(within(bar).getByRole("button", { name: "HomePix" }));
+    expect(window.location.pathname).toBe("/");
   }
 });
 

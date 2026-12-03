@@ -18,7 +18,7 @@ test("Use on your phone offers to sign in with Tailscale", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Use on your phone" }).click();
   await expect(page).toHaveURL(/\/phone$/);
   await expect(page.getByRole("button", { name: "Sign in with Tailscale" })).toBeVisible();
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "HomePix" }).click();
   await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
 });
 
