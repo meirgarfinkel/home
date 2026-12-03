@@ -572,5 +572,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner: "much better, merge and release": `phase3/phone-thumbs` merged (PR #20) and released as
   `homepix-android-0.2` (version code 2).
 
+- The owner: the launcher showed the icon small in a white ring: now an adaptive icon (HomePix's dark fills the
+  shape, the mark large in the safe zone); the iPhone's 1024 icon full-bleed dark the same way. The phone's
+  scrubber handle sits 10 px in from the edge as a whole pill (it fought the phone's back gesture; the owner:
+  "better, move slightly closer to wall"). "merge and release": PR #21, released as `homepix-android-0.3`.
+
 **Next step**
 - The iPhone build on the Mac (`apps/homepix/phone/ios/README.md`). The owner should back up the release key.
