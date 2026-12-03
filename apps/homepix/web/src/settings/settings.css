@@ -179,4 +179,6 @@
 
 .hp-form-sources > * {
   min-height: 4rem;
+  justify-content: center;
+  text-align: center;
 }
