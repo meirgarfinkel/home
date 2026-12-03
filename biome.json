@@ -14,7 +14,8 @@
       "!**/playwright-report",
       "!**/*-snapshots",
       "!**/pnpm-lock.yaml",
-      "!**/*.md"
+      "!**/*.md",
+      "!**/homepix-icon.svg"
     ]
   },
   "formatter": {
