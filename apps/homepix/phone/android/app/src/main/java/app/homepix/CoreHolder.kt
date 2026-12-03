@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package app.homepix
+
+import android.content.Context
+import android.os.Build
+import android.provider.Settings
+import app.homepix.homepixcore.Core
+import app.homepix.homepixcore.Homepixcore
+import java.io.File
+
+/** One core per process (Tailscale, the page's way in, sending), its state in filesDir/core. */
+object CoreHolder {
+    @Volatile private var core: Core? = null
+
+    fun get(context: Context): Core = core ?: synchronized(this) {
+        core ?: create(context.applicationContext).also { core = it }
+    }
+
+    private fun create(context: Context): Core {
+        Net.watch(context)
+        val dir = File(context.filesDir, "core").apply { mkdirs() }
+        return Homepixcore.new_(dir.path, phoneName(context)).also { it.start() }
+    }
+
+    /** The phone's own name (Settings → About phone), else its model. */
+    fun phoneName(context: Context): String =
+        Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() }
+            ?: Build.MODEL
+}

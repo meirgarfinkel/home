@@ -32,7 +32,7 @@ jobs:
       - run: apps/homepix/phone/android/build-core.sh
       - uses: gradle/actions/setup-gradle@v4
       - working-directory: apps/homepix/phone/android
-        run: ./gradlew --no-daemon test assembleDebug
+        run: ./gradlew --no-daemon test lintDebug assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: homepix-debug-apk

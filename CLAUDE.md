@@ -70,7 +70,7 @@ network outside the sandbox); `go install golang.org/x/mobile/cmd/{gomobile,gobi
 ```bash
 (cd apps/homepix/phone/core && go test ./...)        # the core, against a fake computer
 apps/homepix/phone/android/build-core.sh            # the core into app/libs/homepixcore.aar (~2 min)
-(cd apps/homepix/phone/android && ./gradlew test assembleDebug)   # the app's tests and app-debug.apk
+(cd apps/homepix/phone/android && ./gradlew test lintDebug assembleDebug)   # tests, lint, app-debug.apk
 ```
 
 Formatting is automatic (ADR 0018): the pre-commit hook formats what you commit (ruff, Biome, gofmt).
