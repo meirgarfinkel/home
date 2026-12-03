@@ -43,8 +43,8 @@ built on top.
   part 1 on the computer in four slices (safe file changes; folder settings; imports; receiving from the phone),
   then part 2, one HomePix app on the phone (built-in Tailscale, HomePix inside, background sending). Slice 1,
   safe file changes, is merged (journal, Undo/Redo, Trash, one change at a time; Delete in the viewer). Slice 2,
-  folder settings (☰ → Settings: add, remove, leave out and bring back folders), is built and waits for the
-  owner's check.
+  folder settings (☰ → Settings: add, remove, leave out and bring back folders), is merged (PR #14). Slice 3,
+  imports, is next.
 - After that: people (faces, PIX-2.3) and the downloads above (planned after the timeline, not yet done).
   Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 

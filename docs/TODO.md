@@ -4,13 +4,7 @@ Updated 2026-12-03.
 
 ## Now
 
-- Imports, slice 2, folder settings (branch `phase3/folder-settings`, with Remove folder folded in): built and
-  tested. ☰ → Settings lists the library folders (where each is, its photo count, its left-out folders) with
-  Add folder, Leave out a folder…, Remove and Bring back; on the phone, "Choose folders on the computer"
-  instead of Add and Leave out. Left-out photos are hidden at once and no longer read; the old homepix's
-  excluded folders are carried over once per library folder. Next: the final review, then the owner's check
-  (computer and phone), then PR and squash-merge. Thumbnails of a removed folder's photos stay on disk.
-- Imports, slice 3: imports (after slice 2 merges).
+- Imports, slice 3: imports (slices 1 and 2 merged, PRs #12 and #14).
 - Folder settings, deferred from the final review (2026-12-03): Leave out and Bring back rewrite every row of
   the library under the index lock, and each upsert applies left-out folders row by row even with none (slow on
   250,000 photos); Settings shows nothing when the folder list can't load; Leave out a folder… is offered for
