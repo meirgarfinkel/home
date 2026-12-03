@@ -1,11 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // homepix's Android app. The core (Go: Tailscale, the page's way in, sending) comes in as app/libs/homepixcore.aar,
 // built by ../build-core.sh.
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// The release key lives outside the repo (~/.config/homepix/release.properties, or HOMEPIX_RELEASE_PROPS): a
+// release build without it is unsigned. See release.sh.
+val releaseProps =
+    Properties().apply {
+        val f =
+            file(
+                System.getenv("HOMEPIX_RELEASE_PROPS")
+                    ?: "${System.getProperty("user.home")}/.config/homepix/release.properties",
+            )
+        if (f.isFile) f.inputStream().use { load(it) }
+    }
 
 android {
     namespace = "app.homepix"
@@ -19,9 +33,20 @@ android {
         versionName = "0.1"
     }
 
+    signingConfigs {
+        if (releaseProps.containsKey("storeFile")) {
+            create("release") {
+                storeFile = file(releaseProps.getProperty("storeFile"))
+                storePassword = releaseProps.getProperty("storePassword")
+                keyAlias = releaseProps.getProperty("keyAlias")
+                keyPassword = releaseProps.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {

@@ -282,13 +282,15 @@ test.describe("on a phone", () => {
     await expect(page).toHaveURL(new RegExp(`/photo/${id}$`)); // still on the photo
   });
 
-  test("only a back arrow; a swipe up brings the info", async ({ page }) => {
+  test("a back arrow, and Delete (Share where the browser can) along the bottom; a swipe up brings the info", async ({
+    page,
+  }) => {
     const id = info().big[0]!;
     await openTile(page, id);
     await page.waitForFunction(photoShown, id);
     const dialog = page.getByRole("dialog", { name: "Photo" });
     const buttons = await dialog.getByRole("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")));
-    expect(buttons).toEqual(["Back"]);
+    expect(buttons.filter((b) => b !== "Share")).toEqual(["Back", "Delete"]);
     const box = (await page.locator(".hp-stage").boundingBox())!;
     const x = box.x + box.width / 2;
     await page.mouse.move(x, box.y + box.height * 0.7);

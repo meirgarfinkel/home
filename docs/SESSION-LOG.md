@@ -555,7 +555,9 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - First sending run: 987 files on the phone, 1 new (the rest already in the library). It had waited for the
   battery to pass ~20%.
 - The owner: "share and delete work, merge"; the three stacked branches merged as one, PR #19.
+- The owner flagged the APK release, then "publish one now": a release key in `~/.config/homepix/` (outside the
+  repo), `apps/homepix/phone/android/release.sh` (signed, arm64 only, ~46 MB), published as
+  `homepix-android-0.1` on the releases page that "Get the HomePix app" points at.
 
 **Next step**
-- The owner flagged the APK release: make a signing key (kept outside the repo), build a signed arm64 release
-  APK, and publish it on the releases page that "Get the HomePix app" points at. Then the iPhone build on the Mac.
+- The iPhone build on the Mac (`apps/homepix/phone/ios/README.md`). The owner should back up the release key.

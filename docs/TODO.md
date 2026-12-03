@@ -4,9 +4,9 @@ Updated 2026-12-03.
 
 ## Now
 
-- **Flagged by the owner: the APK release.** A signed release APK (a key kept outside the repo, arm64 only) built
-  and published on the releases page, which Use on your phone's "Get the HomePix app" points at (`APP_DOWNLOAD`).
-  Until then only the debug APK exists (CI's artifact, or `./gradlew assembleDebug`).
+- The owner: back up the release key (`~/.config/homepix/release.keystore` and `release.properties`): without it
+  no later release can update the app on a phone. Installing the release over the debug app needs the debug app
+  uninstalled first (different keys).
 - The phone app is merged (PR #19). Checked by the owner on a Pixel 7: setup, the library, Share and Delete in
   the viewer's bottom row, the first sending run. Still to check: a new photo arriving within minutes, sending
   surviving airplane mode; the iPhone app built on the Mac (`apps/homepix/phone/ios/README.md`).
