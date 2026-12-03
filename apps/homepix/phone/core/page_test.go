@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package homepixcore
+
+import (
+	"bytes"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+)
+
+// seen is what the fake computer was sent, last request first.
+type seen struct {
+	mu   sync.Mutex
+	reqs []*http.Request
+}
+
+func (s *seen) last() *http.Request {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.reqs) == 0 {
+		return nil
+	}
+	return s.reqs[len(s.reqs)-1]
+}
+
+// pagedCore is a paired core whose computer is a test server answering the page's requests.
+func pagedCore(t *testing.T, handler http.HandlerFunc) (*Core, string, *seen, *httptest.Server) {
+	t.Helper()
+	got := &seen{}
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got.mu.Lock()
+		got.reqs = append(got.reqs, r.Clone(r.Context()))
+		got.mu.Unlock()
+		handler(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	c := newCore(t.TempDir(), "Pixel", srv.Client())
+	c.paired = &pairing{Host: host(srv), Token: "tok", Name: "pixel"}
+	addr, err := c.PageAddress()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(c.Stop)
+	return c, addr, got, srv
+}
+
+func ok(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "ok "+r.URL.Path) }
+
+func TestThePageAddressIsLocalWithASecret(t *testing.T) {
+	_, addr, _, _ := pagedCore(t, ok)
+	if !strings.HasPrefix(addr, "http://127.0.0.1:") || strings.Count(addr, "/") != 4 || !strings.HasSuffix(addr, "/") {
+		t.Fatalf("address %q", addr)
+	}
+}
+
+func TestWithoutTheSecretNothingReachesTheComputer(t *testing.T) {
+	_, addr, got, _ := pagedCore(t, ok)
+	base := addr[:strings.Index(addr[len("http://"):], "/")+len("http://")]
+	for _, path := range []string{"/", "/api/me", "/wrong/api/me"} {
+		resp, err := http.Get(base + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusNotFound {
+			t.Errorf("%s: %d", path, resp.StatusCode)
+		}
+	}
+	if got.last() != nil {
+		t.Fatal("the computer was reached without the secret")
+	}
+}
+
+func TestThePageReachesTheComputerAsItself(t *testing.T) {
+	_, addr, got, srv := pagedCore(t, ok)
+	resp, err := http.Get(addr + "api/me?x=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if string(body) != "ok /api/me" {
+		t.Fatalf("body %q", body)
+	}
+	r := got.last()
+	if r.Host != host(srv) || r.URL.RawQuery != "x=1" {
+		t.Fatalf("host %q query %q", r.Host, r.URL.RawQuery)
+	}
+}
+
+func TestAPostFromThePageCarriesTheComputersOrigin(t *testing.T) {
+	_, addr, got, srv := pagedCore(t, ok)
+	req, _ := http.NewRequest(http.MethodPost, addr+"api/item/3/delete", nil)
+	req.Header.Set("Origin", strings.TrimSuffix(addr[:strings.Index(addr[len("http://"):], "/")+len("http://")], "/"))
+	req.Header.Set("Authorization", "Bearer stolen")
+	req.Header.Set("Home-User-Login", "someone")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	r := got.last()
+	if r.Header.Get("Origin") != "https://"+host(srv) {
+		t.Fatalf("Origin %q", r.Header.Get("Origin"))
+	}
+	if r.Header.Get("Authorization") != "" || r.Header.Get("Home-User-Login") != "" {
+		t.Fatal("the web view's own Authorization or identity headers reached the computer")
+	}
+}
+
+func TestRangesPassThrough(t *testing.T) {
+	data := bytes.Repeat([]byte("0123456789"), 100)
+	_, addr, _, _ := pagedCore(t, func(w http.ResponseWriter, r *http.Request) {
+		http.ServeContent(w, r, "v.mp4", zeroTime, bytes.NewReader(data))
+	})
+	req, _ := http.NewRequest(http.MethodGet, addr+"media/1/video", nil)
+	req.Header.Set("Range", "bytes=0-9")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusPartialContent || string(body) != "0123456789" {
+		t.Fatalf("%d %q", resp.StatusCode, body)
+	}
+}
+
+func TestBigAnswersStream(t *testing.T) {
+	const size = 50 << 20
+	_, addr, _, _ := pagedCore(t, func(w http.ResponseWriter, r *http.Request) {
+		chunk := make([]byte, 1<<20)
+		for i := 0; i < size>>20; i++ {
+			_, _ = w.Write(chunk)
+		}
+	})
+	resp, err := http.Get(addr + "media/1/download")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, _ := io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	if n != size {
+		t.Fatalf("got %d bytes", n)
+	}
+}
+
+func TestRedirectsToTheComputerStayInThePage(t *testing.T) {
+	_, addr, _, srv := pagedCore(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "https://"+r.Host+"/settings", http.StatusFound)
+	})
+	_ = srv
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := client.Get(addr + "old")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	secret := addr[strings.Index(addr[len("http://"):], "/")+len("http://"):]
+	if resp.Header.Get("Location") != secret+"settings" {
+		t.Fatalf("Location %q, want %q", resp.Header.Get("Location"), secret+"settings")
+	}
+}
+
+func TestNotPairedHasNoPage(t *testing.T) {
+	c := newCore(t.TempDir(), "Pixel", http.DefaultClient)
+	if _, err := c.PageAddress(); err == nil {
+		t.Fatal("a page address before pairing")
+	}
+}
