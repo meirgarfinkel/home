@@ -4,7 +4,9 @@ Updated 2026-12-03.
 
 ## Now
 
-- Imports, slice 3: imports (slices 1 and 2 merged, PRs #12 and #14).
+- Imports, slice 3 (branch `phase3/imports`, plan `docs/superpowers/plans/2026-12-03-homepix-imports.md`): built
+  and tested. Next: the final review, then the owner's check with a test folder (never the real photos), then PR
+  and squash-merge. Then slice 4, receiving from the phone.
 - Folder settings, deferred from the final review (2026-12-03): Leave out and Bring back rewrite every row of
   the library under the index lock, and each upsert applies left-out folders row by row even with none (slow on
   250,000 photos); Settings shows nothing when the folder list can't load; Leave out a folder… is offered for

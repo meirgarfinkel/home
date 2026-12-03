@@ -10,7 +10,7 @@ internet. They share one tactile design language and nothing else the user can s
 
 Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton) are done. Phase 3, homepix's
 screens: the timeline and the viewer are done; import automations are under way (slice 1, safe file changes,
-merged; slice 2, folder settings, merged; slice 3, imports, under way).
+merged; slice 2, folder settings, merged; slice 3, imports, built and waiting for the owner's check).
 
 ## Read at the start of every session, in this order
 
