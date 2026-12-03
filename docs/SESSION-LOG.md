@@ -483,6 +483,17 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   file (the lock could be held twice). Minors in TODO.
 - Suites: pytest 373 passed, Vitest 149, Playwright e2e and changes 26 passed (1 skipped).
 
+- Running from source for the owner (their request): the old homepix's login entry moved to
+  `~/.config/autostart-disabled/`; the server runs detached with `watchfiles` (restarts on Python changes) and
+  `vite build --watch` (logs in `~/.cache/homepix-dev/`), on the real index (now version 5).
+- From the owner's checks on the phone, on the same branch: Settings had no side margins on phones (fixed);
+  Settings and Use on your phone put their title in the bar ("Title in the bar"); Back replaced by the logo as a
+  home button ("Maybe put the app logo there that acts as a home button"); the logo is the old homepix's, copied
+  unchanged ("Use the old homepix logo, don't change it at all"), also the page's icon and in the library's bar
+  in place of the name; the viewer shows the day at the top, plain text ("No background, just plain text: Dec 2,
+  2026"). The owner: "Looks great". The tray icon is still the orange pebble: the old repo's guard blocks copying
+  `homepix-icon.png`; the owner can copy it (`! cp …`) and the tray then uses it.
+
 **Next step**
 - The owner's check of slice 4 (there's no phone app yet: the tests and `tests/phone_client.py` are the
   check; Settings shows a phone's import only once one is paired), then merge with `merge-approved`. After
