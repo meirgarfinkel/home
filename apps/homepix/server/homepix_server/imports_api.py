@@ -3,6 +3,7 @@
 removed and reviewed from anywhere (spec 8a). A Review thumbnail is only ever of a file in that import's own
 waiting batch, so nothing on the tailnet can ask for any other file."""
 
+import contextlib
 import io
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -14,7 +15,7 @@ from pydantic import BaseModel
 from home_core.folders import PickerUnavailable
 from home_core.gatekeeper import visitor
 
-from . import drives, fileops, imports
+from . import drives, fileops, imports, phones, receive
 from .changes import Changes
 from .db import ImportRow, Index
 from .importer import Importer
@@ -78,7 +79,7 @@ def shown(d: Deps, row: ImportRow) -> dict:
         "goesIntoPath": str(into) if into and into.is_dir() else None, "tidy": row.tidy,
         "emptyAfter": row.empty_after, "askFirst": row.ask_first, "paused": row.paused, "checked": row.checked,
         "imported": row.imported, "importedCount": row.imported_count, "waiting": row.waiting,
-        "pending": len(batch.imports) + len(batch.updates) if batch else 0,
+        "pending": len(batch.imports) + len(batch.updates) if batch else 0, "phone": row.phone,
     }  # fmt: skip
 
 
@@ -93,8 +94,12 @@ def choose(d: Deps, request: Request, title: str) -> dict:
 
 
 def _row(d: Deps, body: ImportSettings, before: ImportRow | None) -> ImportRow | str:
-    """The import as the form says (a folder left null keeps what it was), or a problem to show."""
-    if body.comesFrom is not None:
+    """The import as the form says (a folder left null keeps what it was), or a problem to show. A phone's import
+    keeps its Comes from (the folder HomePix keeps for it) and always empties it."""
+    phone = before is not None and before.phone
+    if phone:
+        comes = (before.from_drive, before.from_rel, before.from_label)
+    elif body.comesFrom is not None:
         ref = drives.identify(Path(body.comesFrom))
         comes = (ref.drive_id, ref.rel_root, ref.label)
     elif before is not None:
@@ -108,8 +113,8 @@ def _row(d: Deps, body: ImportSettings, before: ImportRow | None) -> ImportRow |
         return 'Choose a "Goes into" folder inside your library.'
     return ImportRow(
         id=before.id if before else None, name=body.name, from_drive=comes[0], from_rel=comes[1],
-        from_label=comes[2], into_lib=into[0], into_rel=into[1], tidy=body.tidy, empty_after=body.emptyAfter,
-        ask_first=body.askFirst, paused=before.paused if before else False,
+        from_label=comes[2], into_lib=into[0], into_rel=into[1], tidy=body.tidy, empty_after=body.emptyAfter or phone,
+        ask_first=body.askFirst, paused=before.paused if before else False, phone=phone,
     )  # fmt: skip
 
 
@@ -153,9 +158,17 @@ def check(d: Deps, import_id: int) -> dict:
 
 
 def remove(d: Deps, import_id: int) -> dict:
+    """Remove an import. A phone's is unpaired with it: its token stops working, and what it was halfway through
+    sending is deleted (the phone still has it); whole files waiting in its folder are left where they are."""
     known(d, import_id)
+    phone = d.index.phone_of_import(import_id)
     d.importer.cancel_review(import_id)
     d.index.remove_import(import_id)
+    if phone is not None:
+        here = phones.folder(d.data_dir, phone.id) / receive.RECEIVING
+        for part in here.glob("*.part"):
+            with contextlib.suppress(OSError):
+                part.unlink()
     return {"ok": True}
 
 

@@ -150,6 +150,7 @@ export type ImportInfo = {
   importedCount: number | null;
   waiting: string | null; // why it can't run now
   pending: number; // found, waiting for Review (ask first)
+  phone: boolean; // a phone's own import: its photos are sent from the phone
 };
 export type ImportSettings = {
   name: string;

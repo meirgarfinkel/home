@@ -66,6 +66,7 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
     }
   };
 
+  const phone = editing?.phone ? editing : null; // a phone's import: no Comes from, always emptied
   const fromShown = comesFrom ?? (editing ? (editing.comesFrom ?? `${editing.comesFromLabel} (not connected)`) : "");
   const intoShown = goesInto ?? (editing ? (editing.goesIntoPath ?? `${editing.goesInto} (not connected)`) : "");
   const library = (goesInto ?? editing?.goesIntoPath ?? editing?.goesInto ?? "").split("/").filter(Boolean);
@@ -96,13 +97,17 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
       }
     >
       <div className="hp-form">
-        <p className="hp-muted">Photos another app puts in a folder on this computer</p>
+        <p className="hp-muted">
+          {phone ? `Photos sent from ${phone.name}` : "Photos another app puts in a folder on this computer"}
+        </p>
         <TextField label="Name" value={name} onChange={setName} />
-        <div className="hp-form-folder">
-          <span className="hp-form-label">Comes from · the folder the other app fills</span>
-          <span className="hp-form-path">{fromShown || "Not chosen yet"}</span>
-          <Button onPress={() => choose(chooseFrom, setComesFrom)}>Choose…</Button>
-        </div>
+        {!phone && (
+          <div className="hp-form-folder">
+            <span className="hp-form-label">Comes from · the folder the other app fills</span>
+            <span className="hp-form-path">{fromShown || "Not chosen yet"}</span>
+            <Button onPress={() => choose(chooseFrom, setComesFrom)}>Choose…</Button>
+          </div>
+        )}
         <div className="hp-form-folder">
           <span className="hp-form-label">Goes into · a folder in your library</span>
           <span className="hp-form-path">{intoShown || "Not chosen yet"}</span>
@@ -117,15 +122,17 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
             </span>
           </span>
         </Switch>
-        <Switch isSelected={emptyAfter} onChange={setEmptyAfter}>
-          <span className="hp-form-switch">
-            Empty that folder after importing
-            <span className="hp-muted">
-              If the other app copies deletions back (iCloud for Windows does), emptying the folder also deletes them
-              there.
+        {!phone && (
+          <Switch isSelected={emptyAfter} onChange={setEmptyAfter}>
+            <span className="hp-form-switch">
+              Empty that folder after importing
+              <span className="hp-muted">
+                If the other app copies deletions back (iCloud for Windows does), emptying the folder also deletes them
+                there.
+              </span>
             </span>
-          </span>
-        </Switch>
+          </Switch>
+        )}
         <Switch isSelected={askFirst} onChange={setAskFirst}>
           <span className="hp-form-switch">
             Ask me before importing

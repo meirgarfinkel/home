@@ -30,6 +30,17 @@ const inbox: ImportInfo = {
   importedCount: 37,
   waiting: null,
   pending: 0,
+  phone: false,
+};
+
+const zoes: ImportInfo = {
+  ...inbox,
+  id: 9,
+  name: "Zoe's phone",
+  comesFrom: "/home/x/.local/share/homepix/phones/1",
+  comesFromLabel: "Zoe's phone",
+  goesInto: "Pictures/Zoe's phone",
+  phone: true,
 };
 
 type Handler = (init: RequestInit | undefined) => unknown;
@@ -165,4 +176,22 @@ test("Review: untick one, Import sends what was unticked", async () => {
   await userEvent.click(within(dialog).getByRole("button", { name: "Import 1" }));
   const sent = calls.find((c) => c.path === "/api/imports/7/review" && c.method === "POST");
   expect(sent?.body).toEqual({ unticked: ["/in/b.mp4"] });
+});
+
+test("a phone's import says where its photos come from in words", async () => {
+  api({ "/api/imports": [zoes] });
+  render(<Imports me={owner} onChanged={() => {}} />);
+  expect(await screen.findByText("Photos sent from Zoe's phone → Pictures/Zoe's phone")).toBeInTheDocument();
+  expect(screen.queryByText(/phones\/1/)).toBeNull();
+});
+
+test("editing a phone's import has no Comes from and no Empty that folder", async () => {
+  api({ "/api/imports": [zoes] });
+  render(<Imports me={owner} onChanged={() => {}} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("Photos sent from Zoe's phone")).toBeInTheDocument();
+  expect(within(dialog).queryByText(/Comes from/)).toBeNull();
+  expect(within(dialog).queryByText(/Empty that folder after importing/)).toBeNull();
+  expect(within(dialog).getAllByRole("button", { name: "Choose…" })).toHaveLength(1);
 });

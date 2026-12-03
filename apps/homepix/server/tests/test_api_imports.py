@@ -9,6 +9,7 @@ from synthetic import write_photo
 from test_api_timeline import OWNER, PORT, TAILNET, VISITOR, client
 
 from home_core.folders import PickerUnavailable
+from homepix_server import imports as imports_mod
 from homepix_server import incoming
 from homepix_server.db import Index
 from homepix_server.indexer import Indexer
@@ -53,7 +54,7 @@ def test_new_import_is_listed(built):
         "id": r.json()["id"], "name": "Inbox", "comesFrom": str(tmp / "Inbox"), "comesFromLabel": "Inbox",
         "goesInto": "Pictures/Imported", "goesIntoPath": str(tmp / "Pictures" / "Imported"), "tidy": False,
         "emptyAfter": True, "askFirst": False, "paused": False, "checked": got[0]["checked"], "imported": None,
-        "importedCount": None, "waiting": None, "pending": 0,
+        "importedCount": None, "waiting": None, "pending": 0, "phone": False,
     }]  # fmt: skip
 
 
@@ -177,3 +178,28 @@ def test_review_thumb_only_for_pending_files(built):
             got = c.get(f"/api/imports/{i}/review/thumb", headers=AWAY, params={"path": path})
             assert got.status_code == 404
         assert c.get("/api/imports/999/review/thumb", headers=AWAY, params={"path": "x"}).status_code == 404
+
+
+def test_a_phones_import_is_shown_as_one(built):
+    from home_core.places import Places
+    from homepix_server import phones
+
+    tmp, lib, _, index, _ = built
+    data = Places("homepix").data_dir
+    phone_id, token = phones.pair(index, data, "Zoe's phone", "zoe@example.com", "pixel")
+    import_id = phones.by_token(index, token).import_id
+    part = phones.folder(data, phone_id) / ".receiving" / f"{'a' * 64}.part"
+    part.parent.mkdir()
+    part.write_bytes(b"half")
+    with client(built) as c:
+        got = [i for i in c.get("/api/imports", headers=OWNER).json() if i["id"] == import_id][0]
+        assert (got["phone"], got["name"], got["goesInto"]) == (True, "Zoe's phone", "Pictures/Zoe's phone")
+        r = c.put(f"/api/imports/{import_id}", headers=LOCAL,
+                  json={"name": "Zoe", "comesFrom": None, "goesInto": None, "emptyAfter": False})  # fmt: skip
+        assert r.json() == {"ok": True, "id": import_id}
+        row = index.import_(import_id)
+        assert (row.name, row.phone, row.empty_after) == ("Zoe", True, True)
+        assert imports_mod.comes_from(row) == phones.folder(data, phone_id).resolve()
+        assert c.delete(f"/api/imports/{import_id}", headers=AWAY).json() == {"ok": True}
+    assert phones.by_token(index, token) is None
+    assert not part.exists()

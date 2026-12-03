@@ -57,7 +57,10 @@ export function Imports({ me, onChanged }: Props) {
             <span className="hp-folder-name">
               <strong>{imp.name}</strong>
               <span className="hp-muted">
-                {imp.comesFrom ?? `${imp.comesFromLabel} (not connected)`} → {imp.goesInto}
+                {imp.phone
+                  ? `Photos sent from ${imp.name}`
+                  : (imp.comesFrom ?? `${imp.comesFromLabel} (not connected)`)}{" "}
+                → {imp.goesInto}
               </span>
               <span>{busy === imp.id ? "Checking…" : importLine(imp, new Date())}</span>
             </span>
