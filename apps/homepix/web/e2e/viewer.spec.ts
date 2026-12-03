@@ -211,6 +211,20 @@ test("the day it was taken is at the top of the viewer", async ({ page }) => {
 test.describe("on a phone", () => {
   const { defaultBrowserType: _, ...pixel } = devices["Pixel 7"];
   test.use(pixel);
+  test("a video's controls sit above Share and Delete, not over them", async ({ page }) => {
+    await page.goto("/");
+    const webm = await playableVideo(page);
+    await page.route(/\/media\/\d+\/video$/, (r) => r.fulfill({ body: webm, contentType: "video/webm" }));
+    await page.goto(`/photo/${info().videos[0]}`);
+    const controls = page.locator(".hp-video__controls");
+    const actions = page.locator(".hp-viewer-actions button").last();
+    await expect(controls).toBeVisible();
+    await expect(actions).toBeVisible();
+    const c = (await controls.boundingBox())!;
+    const a = (await actions.boundingBox())!;
+    expect(c.y + c.height).toBeLessThanOrEqual(a.y);
+  });
+
   test("opening a photo and moving on downloads no full photos, and nothing twice", async ({ page }) => {
     const fulls: string[] = [];
     const asked = new Map<string, number>();

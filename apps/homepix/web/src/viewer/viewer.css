@@ -233,6 +233,7 @@
   max-height: 60%;
   overflow-y: auto;
   padding: var(--ds-space-7);
+  padding-bottom: calc(var(--ds-space-7) + env(safe-area-inset-bottom, 0px)); /* (clear of the iPhone's home bar) */
   border-radius: var(--ds-radius-dialog) var(--ds-radius-dialog) 0 0;
   background-color: var(--ds-color-layer-1);
   box-shadow: var(--ds-elevation-dialog);
@@ -265,6 +266,15 @@
   background-color: var(--ds-color-layer-1);
   box-shadow: var(--ds-elevation-bar);
   transition: opacity var(--ds-motion-fade) ease;
+}
+
+/* On a phone the controls sit just above the row of Share and Delete (48 px buttons), never over it. */
+@media (pointer: coarse) {
+  .hp-video__controls {
+    left: var(--ds-space-5);
+    right: var(--ds-space-5);
+    bottom: calc(var(--ds-space-6) + env(safe-area-inset-bottom, 0px) + 48px + var(--ds-space-4));
+  }
 }
 
 .hp-video__controls.is-hidden {
