@@ -445,3 +445,21 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - The owner reviews the plan and picks how it's executed (subagent-driven or native); then Task 1.
+
+## 2026-12-03 — Slice 3 (imports) built and reviewed
+
+**Done**
+- The owner approved the plan, "Native, approved"; all 9 tasks on `phase3/imports`
+  (`docs/superpowers/plans/2026-12-03-homepix-imports.md`): journal steps keep their drive (undo after a
+  remount), index version 4, imports in the index, checks every minute and hour, one undoable change per batch,
+  Review for ask-first, the old homepix's rules carried over paused, Settings → Imports (form and Review).
+- Final review (fresh reviewer) fixes: a step whose drive isn't connected is never done on another drive mounted
+  in its place (recover waits, Undo skips it); what an import finished is remembered from the journal (a crash
+  in copy mode no longer imports twice); a batch whose import was paused, changed or removed since, or a file
+  changed since it was found, isn't done; a check waits for a queued Review; "Rename and organize" now goes into
+  Goes into's year folders (spec and PIX-9.2 updated).
+- Suites: pytest 312 passed, Vitest 147, Playwright 29.
+
+**Next step**
+- The owner checks imports with a test folder (not the real photos): Settings → Imports → New import. On
+  approval, `merge-approved`.
