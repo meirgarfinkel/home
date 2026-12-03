@@ -502,7 +502,6 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   Suites: pytest 378, Vitest 158, Playwright 27.
 
 **Next step**
-- The owner's check of slice 4 (there's no phone app yet: the tests and `tests/phone_client.py` are the
-  check; Settings shows a phone's import only once one is paired), then merge with `merge-approved`. After
-  that: part 2, the phone app (pairing's screens, background sending).
+- Merged as PR #16 (the owner: "merge it"). Next: part 2, the phone app (pairing's screens, background
+  sending); brainstorm it first. Then New import automation gets "A phone / A folder on this computer".
 

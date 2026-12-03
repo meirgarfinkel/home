@@ -4,9 +4,9 @@ Updated 2026-12-03.
 
 ## Now
 
-- Imports, slice 4: receiving from the phone, built on `phase3/phone-receive` (plan
-  `docs/superpowers/plans/2026-12-03-homepix-phone-receive.md`); the owner's check next, then merge. Then part 2,
-  the phone app (pairing's screens, background sending).
+- Imports, part 2: the phone app (pairing's screens, background sending). Slice 4, receiving from the phone, is
+  merged (PR #16). When the app exists, New import automation starts with "A phone / A folder on this computer"
+  (the owner chose "Add it with part 2").
 - Receiving from the phone, deferred from the final review (2026-12-03): removing a phone's import leaves whole
   files still waiting in its phone folder, where nothing shows them (and an upload under way can still land one
   just after); a failed pairing leaves its two empty folders; the free-space check isn't reserved across
