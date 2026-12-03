@@ -25,6 +25,11 @@ needs nothing else installed.
 - New photos and videos are sent in the background, resumed after any interruption, never sent twice, and
   land in the phone's own import (`<first library folder>/<phone name>`).
 - Android, and iPhone on a free Apple developer account, from one shared core.
+- **Share from the app** (the owner: "open a photo and click share and the normal phone share menu should pop
+  up"): the viewer's Share opens the phone's own share menu with the original photo or video.
+- **Delete works from the app** (and rotate, when the page has it): they're the page's, so they come with it.
+  Delete takes a photo out of the library only (to the computer's Trash, undoable); the phone's own copy stays
+  and isn't sent again (the owner, "Library only").
 - **Everything already on the phone is sent** the first time, then new photos as they're taken (the owner,
   "Everything on the phone"); what the library already has is skipped by its fingerprint (`/api/phone/have`).
 
@@ -65,6 +70,12 @@ needs nothing else installed.
   anyway, photo access and background work stay native per platform, and it's another layer to keep up.
 - C. Fully native: port the old `Sending.kt`, write a Swift copy. Reuses the most code, but two senders to
   keep alike and test twice.
+- Sending the old app's way (reassessed at the owner's request): straight to the computer over the home
+  network, found by mDNS, with its own TLS key from the QR. It needs the computer listening on the home network
+  (ADR 0011: no open home network), works only at home, and brings back the discovery and key code ADR 0012
+  dropped. Through `tsnet` the phone and computer connect directly on the same Wi-Fi, so it's close in speed,
+  and the app needs Tailscale for the page anyway. Kept from the old app: ask first what's needed (batches of
+  20), sending soon after a photo is taken, Wi-Fi only, never sending deletes.
 - Ruled out: React Native or Flutter (a second way to make screens, when the screens are the HomePix page); a
   home-screen web app (no background sending, no Tailscale inside).
 
@@ -88,6 +99,8 @@ apps/homepix/phone/ios/       Swift app (Xcode project)
   Range requests). It rewrites `Host` and `Origin` to the computer's, so the gatekeeper sees an ordinary visit
   from this phone's tailnet device (kind `tailnet`, as a phone's browser is today). The app's web view loads
   `http://127.0.0.1:<port>/<secret>/` and nothing else; other apps on the phone don't know the secret.
+- **Share:** given an item's id, it fetches the original over `tsnet` into the app's cache (one at a time,
+  removed after) and gives the app its path, name and type.
 - **Pairing:** given the code read from the QR (`homepix://pair?host=<homepix.<tailnet>.ts.net>&code=<one-time
   code>`), it calls `POST /api/phone/pair` over `tsnet` and keeps the computer's address and the token it gets.
 - **Sending:** given the list of the phone's photos and videos (path, size, modified time, a way to read the
@@ -102,6 +115,8 @@ apps/homepix/phone/ios/       Swift app (Xcode project)
 
 - One activity: the first-run screens, then the full-screen web view on the core's address. The phone's Back
   goes back in the page.
+- Share: the page calls the app (a JavaScript bridge, `window.HomePixApp.share(id)`); the app has the core
+  fetch the file and opens Android's share menu (`ACTION_SEND` through a `FileProvider`).
 - The camera for the QR: Google's code scanner (no camera permission needed).
 - Photos: everything in `DCIM` that the gallery lists, as the old app did (`MediaStore`, `RELATIVE_PATH LIKE
   'DCIM/%'`), the place sent as `Camera/IMG_1.jpg`.
@@ -112,6 +127,8 @@ apps/homepix/phone/ios/       Swift app (Xcode project)
 ### The iPhone app (Swift)
 
 - The same screens, `WKWebView` on the core's address; the camera through `AVFoundation` for the QR.
+- Share: the same bridge (a `WKScriptMessageHandler`), opening iPhone's share sheet
+  (`UIActivityViewController`) on the fetched file.
 - Photos: the whole photo library (`PhotoKit`), each original exported to a temporary file for the core; the
   place sent as `<year>/<original file name>`. Full access asked for; with limited access, only the chosen ones.
   **Photos kept only in iCloud are skipped** (the owner, "Skip them": no downloading from iCloud); the app's
@@ -130,6 +147,9 @@ apps/homepix/phone/ios/       Swift app (Xcode project)
   with the HomePix app". The page says when the phone is paired, with its name.
 - **New import automation** starts with "Where do new photos come from? A phone / A folder on this computer"
   (the owner chose this for part 2); "A phone" goes to Use on your phone.
+- **The page's Share** (viewer menu): in the app, it calls the app's bridge; in a phone's browser, the Web
+  Share API with the file, where the browser can share files; hidden where neither works (so a computer's
+  browser without file sharing doesn't show it).
 - A phone's import keeps its place in Settings (Imports): its name, what it sent and when, Pause, Remove
   (Remove unpairs: the token stops working).
 
@@ -156,10 +176,12 @@ off, mobile data, what was sent last and any problem in words, sign out.
    bytes twice; a file already in the library isn't sent.
 4. The same on an iPhone installed from Xcode with a free account, with the iOS background limits: sent at
    once when the app is open, otherwise when iOS allows.
-5. Nothing the app does changes or deletes a photo on the phone; mobile data isn't used unless turned on.
-6. The pairing code works once, for 10 minutes; another device on the tailnet without a token can't send
+5. In the app, a photo's Share opens the phone's share menu with the original; Delete takes it out of the
+   library (undoable) and leaves the phone's copy, which isn't sent again.
+6. Nothing the app does changes or deletes a photo on the phone; mobile data isn't used unless turned on.
+7. The pairing code works once, for 10 minutes; another device on the tailnet without a token can't send
    (ADR 0021's tests still pass).
-7. The core's tests run on Linux in CI (sending against a fake computer, the page's forwarding, pairing); the
+8. The core's tests run on Linux in CI (sending against a fake computer, the page's forwarding, pairing); the
    Android app builds in CI; the iPhone app is built by hand on the Mac.
 
 ## Calls made in writing this (not yet the owner's)
