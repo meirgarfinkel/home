@@ -1,6 +1,6 @@
 # homepix on the phone: one app for Android and iPhone
 
-Date: 2026-12-03. Status: proposed, waiting for the owner's approval.
+Date: 2026-12-03. Status: approved by the owner (2026-12-03, "Approved, write the plan").
 
 Part 2 of the imports design (`2026-11-29-phase3-imports-design.md`). Part 1, everything on the computer, is
 merged (PRs #12, #14, #15, #16): a paired phone already has its two sending routes and its own import
