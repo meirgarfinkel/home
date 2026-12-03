@@ -17,10 +17,10 @@ import (
 
 var errNoOriginal = errors.New("Couldn't get this photo from your computer.")
 
-// Fetch gets an item's original for Share into dir (the app's share folder: anything else there is removed
-// first, so only the one being shared is kept), and returns JSON {path, type}. It asks as the page does
-// (/media/<id>/download), not with the phone's sending token.
-func (c *Core) Fetch(itemID, dir string) (string, error) {
+// Fetch gets an item's original for Share into the core's share folder (<state>/share: the one shared before is
+// removed, so only one is kept) and returns JSON {path, type}. It asks as the page does (/media/<id>/download),
+// not with the phone's sending token.
+func (c *Core) Fetch(itemID string) (string, error) {
 	if _, err := strconv.Atoi(itemID); err != nil {
 		return "", errNoOriginal
 	}
@@ -45,9 +45,14 @@ func (c *Core) Fetch(itemID, dir string) (string, error) {
 	if name == "." || name == "/" || strings.HasPrefix(name, ".") {
 		name = "photo"
 	}
-	_ = os.RemoveAll(dir)
+	dir := filepath.Join(c.stateDir, "share")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
+	}
+	if old, err := os.ReadDir(dir); err == nil {
+		for _, e := range old {
+			_ = os.Remove(filepath.Join(dir, e.Name()))
+		}
 	}
 	path := filepath.Join(dir, name)
 	f, err := os.Create(path)
@@ -56,6 +61,7 @@ func (c *Core) Fetch(itemID, dir string) (string, error) {
 	}
 	if _, err := io.Copy(f, resp.Body); err != nil {
 		f.Close()
+		_ = os.Remove(path)
 		return "", errNoOriginal
 	}
 	if err := f.Close(); err != nil {

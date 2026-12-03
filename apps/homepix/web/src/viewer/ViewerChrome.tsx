@@ -4,7 +4,7 @@
 // stays as it is). On a phone: a white back arrow; the info comes up from the bottom on a swipe up and
 // goes away with a swipe down on it (or a tap on the photo). On both, the day it was taken at the top in the
 // middle as plain text ("Dec 2, 2026", like Google Photos'; the owner's words), fading with the computer's bar.
-import { Bar, Menu, Pebble } from "@home/design";
+import { Bar, Button, Menu, Pebble } from "@home/design";
 import { useGesture } from "@use-gesture/react";
 import { ArrowLeft, Info, Menu as MenuIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -76,6 +76,7 @@ export function ViewerChrome(props: Props) {
 
 function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: Props) {
   const [said, setSaid] = useState<string | null>(null);
+  const [again, setAgain] = useState<(() => Promise<string | null>) | null>(null); // (a share needing a new tap)
   useEffect(() => {
     if (!said) return;
     const t = setTimeout(() => setSaid(null), 4000);
@@ -99,7 +100,8 @@ function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: 
         trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
         items={items}
         onAction={(id) => {
-          if (id === "share" && info) share(info).then(setSaid);
+          if (id === "share" && info)
+            share(info).then((r) => (typeof r === "function" ? setAgain(() => r) : setSaid(r)));
           else if (id === "delete") onDelete();
           else if (id === "open") onOpenElsewhere();
           else if (id === "show") onShowInFolder();
@@ -114,6 +116,19 @@ function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: 
       {said && (
         <p className="hp-viewer-said" role="status">
           {said}
+        </p>
+      )}
+      {again && (
+        <p className="hp-viewer-said" role="status">
+          It's ready.{" "}
+          <Button
+            onClick={() => {
+              setAgain(null);
+              again().then(setSaid);
+            }}
+          >
+            Share now
+          </Button>
         </p>
       )}
     </>

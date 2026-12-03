@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"strings"
 	"sync"
@@ -50,6 +51,13 @@ func pagedCore(t *testing.T, handler http.HandlerFunc) (*Core, string, *seen, *h
 
 func ok(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "ok "+r.URL.Path) }
 
+// webView is a client like the app's web view: it keeps cookies and follows the first visit's redirect.
+func webView(t *testing.T) *http.Client {
+	t.Helper()
+	jar, _ := cookiejar.New(nil)
+	return &http.Client{Jar: jar}
+}
+
 func TestThePageAddressIsLocalWithASecret(t *testing.T) {
 	_, addr, _, _ := pagedCore(t, ok)
 	if !strings.HasPrefix(addr, "http://127.0.0.1:") || strings.Count(addr, "/") != 4 || !strings.HasSuffix(addr, "/") {
@@ -77,7 +85,7 @@ func TestWithoutTheSecretNothingReachesTheComputer(t *testing.T) {
 
 func TestThePageReachesTheComputerAsItself(t *testing.T) {
 	_, addr, got, srv := pagedCore(t, ok)
-	resp, err := http.Get(addr + "api/me?x=1")
+	resp, err := webView(t).Get(addr + "api/me?x=1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +127,11 @@ func TestRangesPassThrough(t *testing.T) {
 	})
 	req, _ := http.NewRequest(http.MethodGet, addr+"media/1/video", nil)
 	req.Header.Set("Range", "bytes=0-9")
-	resp, err := http.DefaultClient.Do(req)
+	view := webView(t)
+	if r, err := view.Get(addr); err == nil {
+		r.Body.Close()
+	}
+	resp, err := view.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +150,7 @@ func TestBigAnswersStream(t *testing.T) {
 			_, _ = w.Write(chunk)
 		}
 	})
-	resp, err := http.Get(addr + "media/1/download")
+	resp, err := webView(t).Get(addr + "media/1/download")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,15 +166,21 @@ func TestRedirectsToTheComputerStayInThePage(t *testing.T) {
 		http.Redirect(w, r, "https://"+r.Host+"/settings", http.StatusFound)
 	})
 	_ = srv
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, err := client.Get(addr + "old")
+	view := webView(t)
+	if r, err := view.Get(addr + "x"); err == nil {
+		r.Body.Close()
+	}
+	view.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	base := strings.TrimSuffix(addr[:strings.Index(addr[len("http://"):], "/")+len("http://")], "/")
+	resp, err := view.Get(base + "/old")
 	if err != nil {
 		t.Fatal(err)
 	}
 	resp.Body.Close()
 	secret := addr[strings.Index(addr[len("http://"):], "/")+len("http://"):]
-	if resp.Header.Get("Location") != secret+"settings" {
-		t.Fatalf("Location %q, want %q", resp.Header.Get("Location"), secret+"settings")
+	_ = secret
+	if resp.Header.Get("Location") != "/settings" {
+		t.Fatalf("Location %q, want /settings", resp.Header.Get("Location"))
 	}
 }
 

@@ -13,9 +13,11 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -43,6 +45,7 @@ func TestAgainstHomepix(t *testing.T) {
 		return v
 	}
 	c := newCore(t.TempDir(), "pixel", &http.Client{Transport: asTheHelper{env("E2E_PORT"), env("E2E_HOST"), env("E2E_SECRET")}})
+	c.hostOK = func(string) bool { return true }
 	name, err := c.Pair(env("E2E_QR"))
 	if err != nil || name != "pixel" {
 		t.Fatalf("Pair: %q %v", name, err)
@@ -70,7 +73,28 @@ func TestAgainstHomepix(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Stop()
-	resp, err := http.Get(addr + "api/me")
+	jar, _ := cookiejar.New(nil)
+	view := &http.Client{Jar: jar} // (as the app's web view: keeps the first visit's cookie)
+	resp, err := view.Get(addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	base := addr[:strings.Index(addr[len("http://"):], "/")+len("http://")]
+	if os.Getenv("E2E_PAGE") == "1" { // (the built page is there: it and everything it loads come through)
+		if !strings.Contains(string(page), "<div id=\"root\"") {
+			t.Fatalf("the page: %.200s", page)
+		}
+		for _, m := range regexp.MustCompile(`(?:src|href)="(/[^"]+)"`).FindAllStringSubmatch(string(page), -1) {
+			r, err := view.Get(strings.TrimSuffix(base, "/") + m[1])
+			if err != nil || r.StatusCode != http.StatusOK {
+				t.Fatalf("%s: %v %v", m[1], r, err)
+			}
+			r.Body.Close()
+		}
+	}
+	resp, err = view.Get(strings.TrimSuffix(base, "/") + "/api/me")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,10 +103,9 @@ func TestAgainstHomepix(t *testing.T) {
 	if !strings.Contains(string(me), `"kind":"tailnet"`) {
 		t.Fatalf("/api/me through the page: %s", me)
 	}
-	base := addr[:strings.Index(addr[len("http://"):], "/")+len("http://")]
-	req, _ := http.NewRequest(http.MethodPost, addr+"api/changes/undo", nil)
-	req.Header.Set("Origin", base) // (what the web view sends: the forwarder makes it the computer's)
-	resp, err = http.DefaultClient.Do(req)
+	req, _ := http.NewRequest(http.MethodPost, strings.TrimSuffix(base, "/")+"/api/changes/undo", nil)
+	req.Header.Set("Origin", strings.TrimSuffix(base, "/")) // (what the web view sends: made the computer's)
+	resp, err = view.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +115,7 @@ func TestAgainstHomepix(t *testing.T) {
 		t.Fatalf("a POST from the page was refused: %s", body)
 	}
 
-	out, err := c.Fetch(env("E2E_ITEM"), t.TempDir())
+	out, err := c.Fetch(env("E2E_ITEM"))
 	if err != nil {
 		t.Fatalf("Fetch: %v", err)
 	}

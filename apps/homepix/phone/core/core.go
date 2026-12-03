@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"tailscale.com/net/netmon"
+	"tailscale.com/net/tsaddr"
 	"tailscale.com/tsnet"
 )
 
@@ -38,6 +39,7 @@ type Core struct {
 
 	page    *pageServer
 	sending sendState
+	hostOK  func(string) bool // which computers may be paired with: tailnet names only (tests allow theirs)
 }
 
 // New makes the core: stateDir is the app's private folder for it, deviceName the phone's name.
@@ -47,7 +49,7 @@ func New(stateDir, deviceName string) *Core {
 
 // newCore is New with the way to the computer given (tests use a test server's client).
 func newCore(stateDir, deviceName string, client *http.Client) *Core {
-	c := &Core{stateDir: stateDir, device: deviceName, client: client}
+	c := &Core{stateDir: stateDir, device: deviceName, client: client, hostOK: isTailnetHost}
 	_ = os.MkdirAll(stateDir, 0o700)
 	c.paired = loadPairing(stateDir)
 	return c
@@ -77,9 +79,36 @@ func (c *Core) Start() error {
 	}
 	c.ts = ts
 	if c.client == nil {
-		c.client = ts.HTTPClient()
+		c.client = &http.Client{Transport: &http.Transport{
+			DialContext:         tailnetOnly(ts.Dial),
+			ForceAttemptHTTP2:   true,
+			TLSHandshakeTimeout: 20 * time.Second,
+			IdleConnTimeout:     90 * time.Second,
+		}}
 	}
 	return nil
+}
+
+var tailnetName = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+ts\.net$`)
+
+// isTailnetHost: a Tailscale name (homepix.<tailnet>.ts.net), no port, nothing else.
+func isTailnetHost(h string) bool { return tailnetName.MatchString(strings.ToLower(h)) }
+
+// tailnetOnly wraps a dialer so a connection to anything but a Tailscale address is refused: the core never
+// reaches past the tailnet (ADR 0011), whatever name it's given.
+func tailnetOnly(dial func(context.Context, string, string) (net.Conn, error)) func(context.Context, string, string) (net.Conn, error) {
+	return func(ctx context.Context, network, addr string) (net.Conn, error) {
+		conn, err := dial(ctx, network, addr)
+		if err != nil {
+			return nil, err
+		}
+		ap, perr := netip.ParseAddrPort(conn.RemoteAddr().String())
+		if perr != nil || !tsaddr.IsTailscaleIP(ap.Addr().Unmap()) {
+			_ = conn.Close()
+			return nil, errors.New("not a Tailscale address: " + addr)
+		}
+		return conn, nil
+	}
 }
 
 // Stop shuts Tailscale and the page's server down.
@@ -131,8 +160,13 @@ func (c *Core) SignOut() error {
 	c.mu.Lock()
 	ts := c.ts
 	c.paired = nil
+	if c.page != nil {
+		c.page.close()
+		c.page = nil
+	}
 	c.mu.Unlock()
 	_ = os.Remove(filepath.Join(c.stateDir, pairedFile))
+	forgetSent(c.stateDir)
 	if ts == nil {
 		return nil
 	}

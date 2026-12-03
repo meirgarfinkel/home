@@ -67,3 +67,15 @@ test("where files can't be shared, there's no Share", () => {
   vi.stubGlobal("navigator", { ...navigator, canShare: undefined, share: undefined });
   expect(canShare()).toBe(false);
 });
+
+test("when the download took too long for the browser, a second tap shares the file it already has", async () => {
+  const shared = stubWebShare();
+  shared.mockRejectedValueOnce(new DOMException("needs a tap", "NotAllowedError"));
+  const fetched = vi.fn(async () => new Response(new Blob(["mp4"]), { headers: { "Content-Type": "video/mp4" } }));
+  vi.stubGlobal("fetch", fetched);
+  const result = await share({ id: 9, path: "2026/VID_9.mp4" });
+  expect(typeof result).toBe("function");
+  expect(await (result as () => Promise<string | null>)()).toBeNull();
+  expect(fetched).toHaveBeenCalledTimes(1);
+  expect(shared.mock.calls[1]?.[0].files?.[0]?.name).toBe("VID_9.mp4");
+});

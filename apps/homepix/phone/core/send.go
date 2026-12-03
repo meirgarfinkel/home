@@ -28,6 +28,7 @@ var (
 // sendState is what Status reports.
 type sendState struct {
 	mu       sync.Mutex
+	running  atomic.Bool // (one run at a time: background triggers can overlap)
 	stop     atomic.Bool
 	Sending  bool    `json:"sending"`
 	Done     int     `json:"done"`
@@ -62,6 +63,11 @@ func (c *Core) Send(list string, files Files) error {
 	if err := json.Unmarshal([]byte(list), &all); err != nil {
 		return err
 	}
+	st := &c.sending
+	if !st.running.CompareAndSwap(false, true) {
+		return nil // (a run is going: it sends these too, or the next one will)
+	}
+	defer st.running.Store(false)
 	sent, err := openSent(c.stateDir)
 	if err != nil {
 		return err
@@ -74,10 +80,9 @@ func (c *Core) Send(list string, files Files) error {
 			todo = append(todo, f)
 		}
 	}
-	st := &c.sending
-	st.stop.Store(false)
 	st.set(func() { st.Sending, st.Done, st.Left, st.Problem = true, len(all)-len(todo), len(todo), "" })
 	defer st.set(func() { st.Sending = false })
+	defer st.stop.Store(false) // (a stop ends this run only)
 
 	s := &sender{c: client, host: p.Host, token: p.Token, files: files, sent: sent, st: st}
 	for i := 0; i < len(todo); i += batch {
@@ -92,8 +97,13 @@ func (c *Core) Send(list string, files Files) error {
 	return nil
 }
 
-// StopSending stops Send after the chunk on its way (the phone wants its time back).
-func (c *Core) StopSending() { c.sending.stop.Store(true) }
+// StopSending stops the run going after the chunk on its way (the phone wants its time back). With no run going,
+// it does nothing.
+func (c *Core) StopSending() {
+	if c.sending.running.Load() {
+		c.sending.stop.Store(true)
+	}
+}
 
 // Status is JSON {sending, done, left, lastSent, problem}.
 func (c *Core) Status() string {
@@ -121,7 +131,20 @@ type sender struct {
 func (s *sender) batch(fs []listed) error {
 	var ds []described
 	for _, f := range fs {
-		quick, sha, err := fingerprints(s.files, f.Key, f.Size)
+		if s.st.stop.Load() {
+			return nil
+		}
+		quick, sha, known := s.sent.fingerprinted(f.Path, f.Size, f.Time)
+		var err error
+		if !known {
+			quick, sha, err = fingerprints(s.files, f.Key, f.Size)
+			if err == nil {
+				s.sent.remember(f.Path, f.Size, f.Time, quick, sha)
+			}
+		}
+		if err == nil && grown(s.files, f) {
+			err = errGrown
+		}
 		if err != nil {
 			s.st.set(func() { s.st.Left-- })
 			continue // (gone or changed since it was listed: next time)
@@ -183,7 +206,16 @@ func (s *sender) batch(fs []listed) error {
 	return nil
 }
 
-// file sends one file from the byte the computer has; true once it's whole there.
+var errGrown = errors.New("longer than listed: still being written")
+
+// grown: the file has more than its listed size (a video still being written), so it waits for the next run.
+func grown(files Files, f listed) bool {
+	b, _ := files.Read(f.Key, f.Size, 1)
+	return len(b) > 0
+}
+
+// file sends one file from the byte the computer has; true once it's whole there, false to leave it for the next
+// run (it couldn't be read, or the computer wouldn't take it as it is now).
 func (s *sender) file(d described, from int64) (bool, error) {
 	for from < d.Size {
 		b, err := s.files.Read(d.Key, from, min(chunkSize, d.Size-from))
@@ -206,14 +238,16 @@ func (s *sender) file(d described, from int64) (bool, error) {
 		resp.Body.Close()
 		switch resp.StatusCode {
 		case http.StatusOK, http.StatusConflict: // (409: carry on from what it has)
-			if got.Received <= from && resp.StatusCode == http.StatusConflict && got.Received == from {
-				return false, fmt.Errorf("Your computer couldn't take %s.", d.Path)
+			if got.Received == from || got.Received > d.Size || (resp.StatusCode == http.StatusOK && got.Received < from) {
+				return false, nil // (no progress: another run has it, or the answer makes no sense; next time)
 			}
 			from = got.Received
 		case http.StatusInsufficientStorage:
 			return false, errDiskFull
 		case http.StatusForbidden:
 			return false, errors.New("Your computer doesn't know this phone any more. Pair it again.")
+		case http.StatusBadRequest, http.StatusUnprocessableEntity:
+			return false, nil // (changed since it was read, or a name the computer won't take: next time)
 		default:
 			return false, fmt.Errorf("Your computer couldn't take %s (%d).", d.Path, resp.StatusCode)
 		}

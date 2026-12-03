@@ -225,3 +225,22 @@ test("a share that fails says so", async () => {
     vi.unstubAllGlobals();
   }
 });
+
+test("a share the browser wants tapped again shows Share now, which shares it", async () => {
+  const shared = vi.fn().mockRejectedValueOnce(new DOMException("tap", "NotAllowedError")).mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { ...navigator, canShare: () => true, share: shared });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(new Blob(["x"]), { headers: { "Content-Type": "image/jpeg" } })),
+  );
+  try {
+    setup({ owner: false });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Share" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Share now" }));
+    expect(shared).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Share now" })).toBeNull());
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

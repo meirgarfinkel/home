@@ -54,6 +54,9 @@ func (c *Core) Pair(qr string) (string, error) {
 		return "", errNotACode
 	}
 	host, code := u.Query().Get("host"), u.Query().Get("code")
+	if !c.hostOK(host) {
+		return "", errNotACode
+	}
 	c.mu.Lock()
 	client := c.client
 	c.mu.Unlock()
@@ -79,6 +82,7 @@ func (c *Core) Pair(qr string) (string, error) {
 		return "", errors.New("Your computer didn't pair. Try again.")
 	}
 	p := &pairing{Host: host, Token: got.Token, Name: got.Name}
+	forgetSent(c.stateDir) // (a new pairing: what the old one was sent says nothing about this computer)
 	b, _ := json.Marshal(p)
 	if err := os.WriteFile(filepath.Join(c.stateDir, pairedFile), b, 0o600); err != nil {
 		return "", errors.New("This phone couldn't save the pairing: " + err.Error())

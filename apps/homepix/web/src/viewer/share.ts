@@ -16,8 +16,12 @@ export function canShare(): boolean {
   }
 }
 
-/** Shares the item; null when shared or cancelled, else what went wrong, in words. */
-export async function share(item: { id: number; path: string }): Promise<string | null> {
+/** What share gives back: null when shared or cancelled; what went wrong, in words; or, when the download took
+ * longer than the browser lets a tap count (a big video), a second share to run on the next tap, with the file
+ * already here. */
+export type Shared = string | null | (() => Promise<string | null>);
+
+export async function share(item: { id: number; path: string }): Promise<Shared> {
   const app = bridge();
   if (app && typeof app.share === "function") {
     app.share(String(item.id));
@@ -29,10 +33,28 @@ export async function share(item: { id: number; path: string }): Promise<string 
     const blob = await response.blob();
     const name = item.path.split("/").pop() || "photo";
     const type = response.headers.get("content-type")?.split(";")[0] || blob.type;
-    await navigator.share({ files: [new File([blob], name, { type })] });
+    const file = new File([blob], name, { type });
+    try {
+      await navigator.share({ files: [file] });
+      return null;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "NotAllowedError") return () => shareFile(file);
+      throw e;
+    }
+  } catch (e) {
+    return failed(e);
+  }
+}
+
+async function shareFile(file: File): Promise<string | null> {
+  try {
+    await navigator.share({ files: [file] });
     return null;
   } catch (e) {
-    if (e instanceof DOMException && e.name === "AbortError") return null;
-    return "Couldn't share this photo.";
+    return failed(e);
   }
+}
+
+function failed(e: unknown): string | null {
+  return e instanceof DOMException && e.name === "AbortError" ? null : "Couldn't share this photo.";
 }

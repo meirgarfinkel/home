@@ -118,10 +118,16 @@ func (pc *computer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func shaOf(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:]) }
 
+func newTLS(t *testing.T, h http.Handler) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewTLSServer(h)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
 func sendingCore(t *testing.T, pc *computer) *Core {
 	t.Helper()
-	srv := httptest.NewTLSServer(pc)
-	t.Cleanup(srv.Close)
+	srv := newTLS(t, pc)
 	c := newCore(t.TempDir(), "Pixel", srv.Client())
 	c.paired = &pairing{Host: host(srv), Token: "tok"}
 	return c

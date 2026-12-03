@@ -22,12 +22,15 @@ from home_core.helper import HelperStatus
 from home_core.launch import LaunchContext
 from home_core.places import Places
 from homepix_server import phones
+from homepix_server.__main__ import WEB_DIR
 from homepix_server.app import create_app
 from homepix_server.db import Index
 from homepix_server.indexer import Indexer
 
 CORE = Path(__file__).resolve().parents[2] / "phone" / "core"
-pytestmark = pytest.mark.skipif(shutil.which("go") is None, reason="needs Go")
+pytestmark = pytest.mark.skipif(
+    shutil.which("go") is None and not os.environ.get("CI"), reason="needs Go"
+)  # (CI has it)
 
 
 def free_port() -> int:
@@ -54,7 +57,8 @@ def test_the_core_pairs_sends_shows_the_page_and_shares(tmp_path, monkeypatch):
         places=Places("homepix"), helper=StubHelper(HelperStatus("ready", url=f"https://{TAILNET}")),
         secret="s", port=port, tailnet_host=lambda: TAILNET,
     )  # fmt: skip
-    app = create_app(ctx, None, index=index, indexer=indexer, thumbs_dir=indexer.thumbs_dir)
+    page = (WEB_DIR / "index.html").is_file()  # (built: the page itself is loaded through the core too)
+    app = create_app(ctx, WEB_DIR if page else None, index=index, indexer=indexer, thumbs_dir=indexer.thumbs_dir)
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     threading.Thread(target=server.run, daemon=True).start()
     while not server.started:
@@ -73,6 +77,7 @@ def test_the_core_pairs_sends_shows_the_page_and_shares(tmp_path, monkeypatch):
         env = os.environ | {
             "E2E_PORT": str(port), "E2E_HOST": TAILNET, "E2E_SECRET": "s", "E2E_ITEM": str(item_id),
             "E2E_QR": phones.pair_link(TAILNET, code), "E2E_PHOTOS": json.dumps(shots),
+            "E2E_PAGE": "1" if page else "0",
         }  # fmt: skip
         run = subprocess.run(
             ["go", "test", "-tags", "homepix_e2e", "-run", "TestAgainstHomepix", "-count=1", "."],

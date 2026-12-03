@@ -37,7 +37,9 @@ func fakeComputer(t *testing.T) (*httptest.Server, *int) {
 
 func testCore(t *testing.T, srv *httptest.Server) *Core {
 	t.Helper()
-	return newCore(t.TempDir(), "Pixel", srv.Client())
+	c := newCore(t.TempDir(), "Pixel", srv.Client())
+	c.hostOK = func(string) bool { return true } // (test servers aren't on a tailnet)
+	return c
 }
 
 func host(srv *httptest.Server) string { return strings.TrimPrefix(srv.URL, "https://") }
@@ -61,6 +63,7 @@ func TestPairSavesTheComputerAndToken(t *testing.T) {
 		t.Fatalf("paired.json: %v %v", info, err)
 	}
 	again := newCore(c.stateDir, "Pixel", srv.Client()) // (a new run of the app remembers it)
+	again.hostOK = c.hostOK
 	if !again.Paired() || again.paired.Token != "tok" || again.paired.Host != host(srv) {
 		t.Fatalf("not remembered: %+v", again.paired)
 	}
@@ -89,6 +92,7 @@ func TestOnlyHomePixCodes(t *testing.T) {
 
 func TestCantReachTheComputer(t *testing.T) {
 	c := newCore(t.TempDir(), "Pixel", http.DefaultClient)
+	c.hostOK = func(string) bool { return true }
 	_, err := c.Pair("homepix://pair?host=127.0.0.1:1&code=good")
 	want := "This phone can't reach your computer. Sign in with the Tailscale account your computer uses."
 	if err == nil || err.Error() != want {

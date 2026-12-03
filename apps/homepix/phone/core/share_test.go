@@ -29,9 +29,8 @@ func TestFetchKeepsOneOriginalNamedAsOnTheComputer(t *testing.T) {
 		}
 	})
 	c, _, _, _ := pagedCore(t, pc)
-	dir := t.TempDir()
 	var got struct{ Path, Type string }
-	out, err := c.Fetch("7", dir)
+	out, err := c.Fetch("7")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +38,7 @@ func TestFetchKeepsOneOriginalNamedAsOnTheComputer(t *testing.T) {
 	if b, _ := os.ReadFile(got.Path); string(b) != "seven" || filepath.Base(got.Path) != "IMG_7.jpg" || got.Type != "image/jpeg" {
 		t.Fatalf("got %+v", got)
 	}
-	out, err = c.Fetch("8", dir)
+	out, err = c.Fetch("8")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,13 +46,13 @@ func TestFetchKeepsOneOriginalNamedAsOnTheComputer(t *testing.T) {
 	if filepath.Base(got.Path) != "Zoë.mp4" || got.Type != "video/mp4" {
 		t.Fatalf("got %+v", got)
 	}
-	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
+	if entries, _ := os.ReadDir(filepath.Dir(got.Path)); len(entries) != 1 {
 		t.Fatalf("%d files kept, want only the last", len(entries))
 	}
-	if _, err := c.Fetch("9", dir); err == nil || err.Error() != "Couldn't get this photo from your computer." {
+	if _, err := c.Fetch("9"); err == nil || err.Error() != "Couldn't get this photo from your computer." {
 		t.Fatalf("missing item: %v", err)
 	}
-	if _, err := c.Fetch("../x", dir); err == nil {
+	if _, err := c.Fetch("../x"); err == nil {
 		t.Fatal("an item id that isn't a number was fetched")
 	}
 }
