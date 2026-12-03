@@ -179,11 +179,13 @@ named after that device. `/api/phone/paired` (the newest phone) lets Use on your
 `/api/phone/pair` and keeps the computer's address and token in `paired.json` (0600). On Android the app hands
 it the network interfaces (`SetInterfaces`), which Android 11+ won't let Go list. It reaches only the tailnet:
 a code must name a `*.ts.net` host, and every connection it makes is refused unless the far end is a Tailscale
-address. The page's way in (`PageAddress`): a server on `127.0.0.1` at a random port; the web view's first visit
-to `/<secret>/` sets an HttpOnly, SameSite=Strict cookie holding the secret and redirects to `/`, so the page
+address. The page's way in (`PageAddress`): a server on `127.0.0.1` at the port it had last time when that's free (the web view keeps
+what it downloaded per address); the web view's opening `/<secret>/` sets an HttpOnly, SameSite=Strict cookie holding the secret and redirects to `/`, so the page
 sees its own paths; after that only requests with the cookie (or the secret path) are forwarded to the computer
 over Tailscale, streaming, with Host made the computer's, the page's own Origin made the computer's (any other
-Origin is passed on, for the gatekeeper to refuse), and Authorization, Cookie and the helper's headers removed.
+Origin is passed on, for the gatekeeper to refuse), and Authorization, Cookie and the helper's headers removed. The library's thumbnails are kept on the phone
+(`thumbs/`, up to 500 MB, the least recently used going first, forgotten on sign-out) and answered from there:
+the web view's own cache is small, and the photos opened push them out.
 Sending (`Send`, one run at a time): the app lists its files (key, path, size, time) and reads them through a
 `Files` it implements; the core fingerprints each new file (quick and SHA-256, kept in `sent.db`'s `seen` table
 so a run cut short doesn't read them again), asks `have` in batches of 20 and sends the rest in 4 MiB chunks

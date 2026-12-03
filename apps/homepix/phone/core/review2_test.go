@@ -7,6 +7,7 @@ package homepixcore
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -127,5 +128,23 @@ func TestOpeningTheAddressAgainLandsOnThePage(t *testing.T) {
 		if resp.Request.URL.Path != "/" {
 			t.Fatalf("visit %d ended at %s", i+1, resp.Request.URL.Path)
 		}
+	}
+}
+
+// The page keeps its port from one start of the app to the next: the web view keeps what it downloaded (the
+// thumbnails) per address, so a new port each start downloaded every thumbnail again.
+func TestThePageKeepsItsPortAcrossStarts(t *testing.T) {
+	c, addr, _, srv := pagedCore(t, ok)
+	c.Stop()
+	again := newCore(c.stateDir, "Pixel", srv.Client())
+	again.paired = c.paired
+	addr2, err := again.PageAddress()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(again.Stop)
+	port := func(a string) string { u, _ := url.Parse(a); return u.Port() }
+	if port(addr2) != port(addr) {
+		t.Fatalf("port %s, then %s", port(addr), port(addr2))
 	}
 }

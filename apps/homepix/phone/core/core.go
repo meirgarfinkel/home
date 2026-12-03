@@ -179,6 +179,7 @@ func (c *Core) SignOut() error {
 	c.mu.Unlock()
 	_ = os.Remove(filepath.Join(c.stateDir, pairedFile))
 	forgetSent(c.stateDir)
+	_ = os.RemoveAll(filepath.Join(c.stateDir, "thumbs")) // (another computer's library next)
 	if ts == nil {
 		return nil
 	}

@@ -559,5 +559,13 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   repo), `apps/homepix/phone/android/release.sh` (signed, arm64 only, ~46 MB), published as
   `homepix-android-0.1` on the releases page that "Get the HomePix app" points at.
 
+- Released: `homepix-android-0.1` (https://github.com/meirgarfinkel/home/releases/tag/homepix-android-0.1).
+- The owner: "thumbnales seem to be loading too slowly". Found: the page's port changed at every start of the app,
+  and the web view's cache (keyed by address) is full at ~46 MB, so the photos opened push the thumbnails out;
+  each start fetched them all again over Tailscale. On `phase3/phone-thumbs`: the page keeps its port, and the
+  core keeps the thumbnails on the phone. Still slow-ish when zoomed far out: the web view opens at most 6
+  connections to 127.0.0.1, so ~170 tiles queue for ~1 s.
+
 **Next step**
-- The iPhone build on the Mac (`apps/homepix/phone/ios/README.md`). The owner should back up the release key.
+- The owner checks `phase3/phone-thumbs` on the phone (the debug APK is installed); on their OK, merge it and
+  release 0.2. Then the iPhone build on the Mac (`apps/homepix/phone/ios/README.md`). The owner should back up the release key.
