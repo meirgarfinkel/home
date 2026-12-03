@@ -28,7 +28,8 @@ targets:
       properties:
         CFBundleDisplayName: HomePix
         UILaunchScreen: {}
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations:
+          [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSCameraUsageDescription: To scan the code your computer shows, once.
         NSPhotoLibraryUsageDescription: To send your photos and videos to HomePix on your computer. Nothing on this iPhone is changed.
         NSAppTransportSecurity:
