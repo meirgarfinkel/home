@@ -53,6 +53,22 @@ def inside_library(index: Index, row: ImportRow) -> tuple[int, str] | None:
     return None
 
 
+def place_in_library(index: Index, path: Path) -> tuple[int, str] | None:
+    """(library id, folder inside it, '' for itself) of a folder in the library, or None."""
+    try:
+        ref = drives.identify(path)
+    except OSError:
+        return None
+    for lib in index.libraries():
+        if ref.drive_id != lib.drive_id:
+            continue
+        if ref.rel_root == lib.rel_root:
+            return lib.id, ""
+        if not lib.rel_root or ref.rel_root.startswith(lib.rel_root + "/"):
+            return lib.id, ref.rel_root[len(lib.rel_root) :].lstrip("/")
+    return None
+
+
 def problem(index: Index, row: ImportRow, data_dir: Path) -> str | None:
     """Why an import can't be saved as it is (a message to show), or None."""
     if not row.name.strip():

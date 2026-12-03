@@ -59,22 +59,6 @@ def _owner_only(request: Request) -> None:
         raise HTTPException(403, "Only on the computer HomePix runs on.")
 
 
-def place_in_library(index: Index, path: Path) -> tuple[int, str] | None:
-    """(library id, folder inside it, '' for itself) of a folder in the library, or None."""
-    try:
-        ref = drives.identify(path)
-    except OSError:
-        return None
-    for lib in index.libraries():
-        if ref.drive_id != lib.drive_id:
-            continue
-        if ref.rel_root == lib.rel_root:
-            return lib.id, ""
-        if not lib.rel_root or ref.rel_root.startswith(lib.rel_root + "/"):
-            return lib.id, ref.rel_root[len(lib.rel_root) :].lstrip("/")
-    return None
-
-
 def known(d: Deps, import_id: int) -> ImportRow:
     row = d.index.import_(import_id)
     if row is None:
@@ -117,7 +101,7 @@ def _row(d: Deps, body: ImportSettings, before: ImportRow | None) -> ImportRow |
         comes = (before.from_drive, before.from_rel, before.from_label)
     else:
         return 'Choose a "Comes from" folder that exists.'
-    into = place_in_library(d.index, Path(body.goesInto)) if body.goesInto is not None else None
+    into = imports.place_in_library(d.index, Path(body.goesInto)) if body.goesInto is not None else None
     if into is None and body.goesInto is None and before is not None:
         into = (before.into_lib, before.into_rel)
     if into is None:
