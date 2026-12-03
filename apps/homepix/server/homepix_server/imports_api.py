@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from home_core.folders import PickerUnavailable
 from home_core.gatekeeper import visitor
 
-from . import drives, fileops, imports, phones, receive
+from . import drives, fileops, imports, phones, receive, suggest
 from .changes import Changes
 from .db import ImportRow, Index
 from .importer import Importer
@@ -35,6 +35,8 @@ class ImportSettings(BaseModel):
     emptyAfter: bool = True  # noqa: N815
     askFirst: bool = False  # noqa: N815
     confirmLeaveOut: bool = False  # noqa: N815
+    newFolder: bool = False  # noqa: N815  (Comes from: a new folder named after it, made on saving)
+    intoLibrary: int | None = None  # noqa: N815  (Goes into: <library>/<name>, or the library itself with tidy)
 
 
 class Paused(BaseModel):
@@ -99,6 +101,9 @@ def _row(d: Deps, body: ImportSettings, before: ImportRow | None) -> ImportRow |
     phone = before is not None and before.phone
     if phone:
         comes = (before.from_drive, before.from_rel, before.from_label)
+    elif body.newFolder:
+        ref = drives.identify(suggest.new_folder(body.name))
+        comes = (ref.drive_id, ref.rel_root, ref.label)
     elif body.comesFrom is not None:
         ref = drives.identify(Path(body.comesFrom))
         comes = (ref.drive_id, ref.rel_root, ref.label)
@@ -107,6 +112,8 @@ def _row(d: Deps, body: ImportSettings, before: ImportRow | None) -> ImportRow |
     else:
         return "Choose the folder new photos arrive in (step 1)."
     into = imports.place_in_library(d.index, Path(body.goesInto)) if body.goesInto is not None else None
+    if into is None and body.goesInto is None and body.intoLibrary is not None and d.index.library(body.intoLibrary):
+        into = (body.intoLibrary, "" if body.tidy else phones.folder_name(body.name))
     if into is None and body.goesInto is None and before is not None:
         into = (before.into_lib, before.into_rel)
     if into is None:
@@ -120,6 +127,36 @@ def _row(d: Deps, body: ImportSettings, before: ImportRow | None) -> ImportRow |
 
 def save(d: Deps, request: Request, body: ImportSettings, before: ImportRow | None) -> dict:
     _owner_only(request)
+    made, out = _make_folders(d, body), None
+    try:
+        out = _save(d, body, before)
+    finally:
+        if out is None or "ok" not in out:  # (not saved: the folders made for it go again, if still empty)
+            for folder in reversed(made):
+                with contextlib.suppress(OSError):
+                    folder.rmdir()
+    return out
+
+
+def _make_folders(d: Deps, body: ImportSettings) -> list[Path]:
+    """Make the new folders the form asked for (a Comes from named after it, a folder in the library named after
+    it); returns those made, so they can go again if the import isn't saved."""
+    wanted = []
+    if body.newFolder and body.name.strip():
+        wanted.append(suggest.new_folder(body.name))
+    lib = d.index.library(body.intoLibrary) if body.goesInto is None and body.intoLibrary is not None else None
+    root = drives.locate(lib.drive_id, lib.rel_root) if lib else None
+    if root is not None and not body.tidy and body.name.strip():
+        wanted.append(root / phones.folder_name(body.name))
+    made = []
+    for folder in wanted:
+        missing = [p for p in (folder, *folder.parents) if not p.exists()]
+        folder.mkdir(parents=True, exist_ok=True)
+        made += reversed(missing)
+    return made
+
+
+def _save(d: Deps, body: ImportSettings, before: ImportRow | None) -> dict:
     row = _row(d, body, before)
     if isinstance(row, str):
         return {"problem": row}
@@ -227,6 +264,18 @@ def cancel_review(d: Deps, import_id: int) -> dict:
 
 
 def register(api: FastAPI, d: Deps) -> None:
+    @api.get("/api/imports/suggest")
+    def suggestions(request: Request, name: str = "") -> dict:
+        _owner_only(request)
+        libraries = []
+        for lib in d.index.libraries():
+            where = drives.locate(lib.drive_id, lib.rel_root)
+            libraries.append({"id": lib.id, "label": lib.label, "path": str(where) if where else None})
+        return {
+            "found": suggest.found(), "newFolder": str(suggest.new_folder(name)),
+            "newFolderIn": str(suggest.home() / suggest.NEW_FOLDERS), "libraries": libraries,
+        }  # fmt: skip
+
     @api.get("/api/imports")
     def list_imports() -> list[dict]:
         return [shown(d, r) for r in d.index.imports()]

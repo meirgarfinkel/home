@@ -154,8 +154,10 @@ export type ImportInfo = {
 };
 export type ImportSettings = {
   name: string;
-  comesFrom: string | null; // null: unchanged
-  goesInto: string | null;
+  comesFrom: string | null; // null: unchanged (or newFolder)
+  newFolder?: boolean; // Comes from: a new folder named after it, made on saving
+  goesInto: string | null; // null: unchanged (or intoLibrary)
+  intoLibrary?: number | null; // Goes into: <library>/<name>, or with tidy the library's year folders
   tidy: boolean;
   emptyAfter: boolean;
   askFirst: boolean;
@@ -178,6 +180,12 @@ async function send<T>(path: string, method: string, body?: unknown): Promise<T>
 }
 
 export const getImports = () => get<ImportInfo[]>("/api/imports");
+export type Suggestions = {
+  found: { label: string; path: string }[]; // photo-sync folders on this computer (iCloud, Dropbox, OneDrive)
+  newFolderIn: string; // where a new folder named after the import is made
+  libraries: { id: number; label: string; path: string | null }[];
+};
+export const getSuggestions = () => get<Suggestions>("/api/imports/suggest");
 export const chooseFrom = () => send<ChooseResult>("/api/imports/pick-from", "POST");
 export const chooseInto = () => send<ChooseResult>("/api/imports/pick-into", "POST");
 export const saveImport = (id: number | null, s: ImportSettings) =>

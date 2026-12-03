@@ -148,12 +148,15 @@ on the computer's side (PIX-9.13). Everything else here is still to build.
 Photos arrive in an automation's **Comes from** folder (from a phone or another app) and homepix brings them
 into the library.
 
-- **PIX-9.1** Import automations in Settings: new, edit, pause, remove; as many as wanted. The form says what to
-  do in numbered steps, in plain words, not labels (the owner, 2026-12-03): "1. Which folder do new photos arrive
-  in?" (Comes from), "2. Where in your library should they go?" (Goes into), "3. Name" (the folder's name until
-  one is typed); then "Rename by date and sort into year folders", "Move photos instead of copying them" (Empty
-  that folder after importing) and "Let me choose which photos to import each time" (Ask me before importing);
-  "Start importing" or "Save changes".
+- **PIX-9.1** Import automations in Settings: new, edit, pause, remove; as many as wanted. "New import automation":
+  numbered steps in plain words, with everything chosen already (the owner, 2026-12-03). "1. Name". "2. Which
+  folder do new photos arrive in?" (Comes from): the photo-sync folders found on this computer (iCloud Photos,
+  Dropbox Camera Uploads, OneDrive Camera Roll), the first chosen; none found, a new folder named after it
+  (`~/HomePix imports/<name>`, made on saving). "3. Where should they go?" (Goes into): "Into a new folder:
+  <library>/<name>" (chosen) or "Renamed by date, into year folders: <library>/<year>/…" (no folder to choose);
+  the library is asked only when there's more than one. "Choose another folder…" in both steps. Then "Move
+  photos instead of copying them" (off for a found sync folder, on otherwise) with its warning shown as one,
+  and "Let me choose which photos to import each time"; "Start importing" or "Save changes".
 - **PIX-9.2** Each automation: Name; **Rename and organize into year folders** (off by default; same rules as
   the organizer, into the Goes into folder's year folders; with Goes into the library folder itself, that's
   `<library>/<year>/`); **Comes from** (not a whole library folder,

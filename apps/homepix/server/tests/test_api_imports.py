@@ -205,3 +205,65 @@ def test_a_phones_import_is_shown_as_one(built):
         assert c.delete(f"/api/imports/{import_id}", headers=AWAY).json() == {"ok": True}
     assert phones.by_token(index, token) is None
     assert not part.exists()
+
+
+# --- defaults, so nobody has to work out which folder (the owner, 2026-12-03) ---------------------------------
+
+
+def test_suggestions_offer_photo_sync_folders_found_and_the_libraries(built, monkeypatch):
+    tmp, lib, *_ = built
+    monkeypatch.setenv("HOME", str(tmp))
+    (tmp / "Pictures" / "iCloud Photos" / "Photos").mkdir(parents=True)
+    (tmp / "Dropbox" / "Camera Uploads").mkdir(parents=True)
+    with client(built) as c:
+        got = c.get("/api/imports/suggest", params={"name": "Meir's iCloud"}, headers=OWNER).json()
+        assert c.get("/api/imports/suggest", params={"name": "x"}, headers=AWAY).status_code == 403
+    assert got["found"] == [
+        {"label": "iCloud Photos", "path": str(tmp / "Pictures" / "iCloud Photos" / "Photos")},
+        {"label": "Dropbox Camera Uploads", "path": str(tmp / "Dropbox" / "Camera Uploads")},
+    ]
+    assert got["newFolder"] == str(tmp / "HomePix imports" / "Meir's iCloud")
+    assert got["newFolderIn"] == str(tmp / "HomePix imports")
+    assert [(x["label"], x["path"]) for x in got["libraries"]] == [("Pictures", str(lib))]
+
+
+def test_nothing_found_still_suggests_a_new_folder(built, monkeypatch):
+    tmp, *_ = built
+    monkeypatch.setenv("HOME", str(tmp / "home"))
+    with client(built) as c:
+        got = c.get("/api/imports/suggest", params={"name": "a/b"}, headers=OWNER).json()
+    assert got["found"] == [] and got["newFolder"] == str(tmp / "home" / "HomePix imports" / "a_b")
+
+
+def test_a_new_folder_named_after_the_import_is_made_on_saving(built, monkeypatch):
+    tmp, lib, _, index, _ = built
+    monkeypatch.setenv("HOME", str(tmp / "home"))
+    with client(built) as c:
+        lib_id = index.libraries()[0].id
+        sent = body(tmp, name="Scans", comesFrom=None, newFolder=True, goesInto=None, intoLibrary=lib_id)
+        r = c.post("/api/imports", headers=LOCAL, json=sent)
+        assert r.json()["ok"] is True
+    made = tmp / "home" / "HomePix imports" / "Scans"
+    assert made.is_dir() and (lib / "Scans").is_dir()
+    row = index.import_(r.json()["id"])
+    assert (row.from_label, row.into_rel, row.tidy) == ("Scans", "Scans", False)
+
+
+def test_renamed_by_date_goes_into_the_librarys_year_folders(built):
+    tmp, lib, _, index, _ = built
+    with client(built) as c:
+        r = c.post("/api/imports", headers=LOCAL, json=body(tmp, tidy=True, goesInto=None,
+                                                            intoLibrary=index.libraries()[0].id))  # fmt: skip
+    row = index.import_(r.json()["id"])
+    assert (row.into_rel, row.tidy) == ("", True)
+    assert not (lib / "Inbox").exists()
+
+
+def test_a_problem_leaves_no_new_folder_behind(built, monkeypatch):
+    tmp, _, _, index, _ = built
+    monkeypatch.setenv("HOME", str(tmp / "home"))
+    with client(built) as c:
+        r = c.post("/api/imports", headers=LOCAL, json=body(tmp, name="Scans", comesFrom=None, newFolder=True,
+                                                            goesInto=None, intoLibrary=999))  # fmt: skip
+    assert "problem" in r.json()
+    assert not (tmp / "home" / "HomePix imports" / "Scans").exists()

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Imports in Settings (PIX-9): one card per import, its folders, its line, and Edit (the computer only), Pause,
-// Check now and Review (anywhere). Import from a folder and Edit need the computer's folder window, so on a phone they're
+// Check now and Review (anywhere). New import automation and Edit need the computer's folder window, so on a phone they're
 // replaced by words.
 import { Button } from "@home/design";
 import { useCallback, useEffect, useState } from "react";
@@ -77,7 +77,7 @@ export function Imports({ me, onChanged }: Props) {
           </div>
         </div>
       ))}
-      {onComputer && <Button onPress={() => setForm({ editing: null })}>Import from a folder</Button>}
+      {onComputer && <Button onPress={() => setForm({ editing: null })}>New import automation</Button>}
       {form && <ImportForm editing={form.editing} onClose={() => setForm(null)} onSaved={changed} />}
       {reviewing && <Review imp={reviewing} onClose={() => setReviewing(null)} onDone={changed} />}
     </>

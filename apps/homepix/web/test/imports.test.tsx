@@ -80,16 +80,16 @@ test("the owner sees each import with its folders and buttons", async () => {
   render(<Imports me={owner} onChanged={() => {}} />);
   expect(await screen.findByText("iCloud photos")).toBeInTheDocument();
   expect(screen.getByText("/home/x/iCloud Photos → Pictures/iCloud")).toBeInTheDocument();
-  for (const name of ["Edit", "Pause", "Check now", "Import from a folder"])
+  for (const name of ["Edit", "Pause", "Check now", "New import automation"])
     expect(screen.getByRole("button", { name })).toBeInTheDocument();
 });
 
-test("a phone sees Set up imports on the computer, and no Edit or Import from a folder", async () => {
+test("a phone sees Set up imports on the computer, and no Edit or New import automation", async () => {
   api({ "/api/imports": [{ ...inbox, paused: true }] });
   render(<Imports me={visitor} onChanged={() => {}} />);
   expect(await screen.findByText("Set up imports on the computer")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Import from a folder" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "New import automation" })).toBeNull();
   expect(screen.getByRole("button", { name: "Resume" })).toBeInTheDocument();
 });
 
@@ -100,53 +100,120 @@ test("Pause sends paused and reloads", async () => {
   expect(calls.find((c) => c.path === "/api/imports/7/pause")?.body).toEqual({ paused: true });
 });
 
-test("Import from a folder: the steps in order, the name filled in from the folder, Start importing", async () => {
+const SUGGEST = "/api/imports/suggest";
+const icloud = { label: "iCloud Photos", path: "/home/x/Pictures/iCloud Photos/Photos" };
+const pictures = { id: 1, label: "Pictures", path: "/home/x/Pictures" };
+const suggestions = (found = [icloud], libraries = [pictures]) => ({
+  found,
+  newFolder: "",
+  newFolderIn: "/home/x/HomePix imports",
+  libraries,
+});
+
+async function openNew() {
+  await userEvent.click(await screen.findByRole("button", { name: "New import automation" }));
+  return screen.findByRole("dialog", { name: "New import automation" });
+}
+
+const sent = (calls: { path: string; method: string; body: unknown }[]) =>
+  calls.find((c) => c.path === "/api/imports" && c.method === "POST")?.body;
+
+test("a new import automation asks the name first, then offers what it found, chosen already", async () => {
+  const calls = api({ "/api/imports": [], [SUGGEST]: suggestions(), "POST /api/imports": { ok: true, id: 1 } });
+  render(<Imports me={owner} onChanged={() => {}} />);
+  const dialog = await openNew();
+  const text = dialog.textContent ?? "";
+  const steps = ["1. Name", "2. Which folder do new photos arrive in?", "3. Where should they go?"];
+  expect(steps.map((s) => text.indexOf(s)).every((at, k, all) => at >= 0 && (k === 0 || at > (all[k - 1] ?? 0)))).toBe(
+    true,
+  );
+  expect(await within(dialog).findByRole("radio", { name: /iCloud Photos/ })).toBeChecked();
+  expect(within(dialog).getByRole("switch", { name: /Move photos instead of copying them/ })).not.toBeChecked();
+  await userEvent.type(within(dialog).getByRole("textbox", { name: "1. Name" }), "Meir's iCloud");
+  expect(within(dialog).getByRole("radio", { name: "Into a new folder: Pictures/Meir's iCloud" })).toBeChecked();
+  await userEvent.click(within(dialog).getByRole("button", { name: "Start importing" }));
+  expect(sent(calls)).toEqual({
+    name: "Meir's iCloud",
+    comesFrom: icloud.path,
+    newFolder: false,
+    goesInto: null,
+    intoLibrary: 1,
+    tidy: false,
+    emptyAfter: false,
+    askFirst: false,
+    confirmLeaveOut: false,
+  });
+});
+
+test("with nothing found, a new folder named after it is offered, and photos are moved out of it", async () => {
+  const calls = api({ "/api/imports": [], [SUGGEST]: suggestions([]), "POST /api/imports": { ok: true, id: 1 } });
+  render(<Imports me={owner} onChanged={() => {}} />);
+  const dialog = await openNew();
+  await userEvent.type(within(dialog).getByRole("textbox", { name: "1. Name" }), "Scans");
+  expect(
+    await within(dialog).findByRole("radio", { name: /A new folder: \/home\/x\/HomePix imports\/Scans/ }),
+  ).toBeChecked();
+  expect(within(dialog).getByRole("switch", { name: /Move photos instead of copying them/ })).toBeChecked();
+  await userEvent.click(within(dialog).getByRole("button", { name: "Start importing" }));
+  expect(sent(calls)).toMatchObject({ comesFrom: null, newFolder: true, emptyAfter: true });
+});
+
+test("renamed by date needs no folder: it goes into the library's year folders", async () => {
+  const calls = api({ "/api/imports": [], [SUGGEST]: suggestions(), "POST /api/imports": { ok: true, id: 1 } });
+  render(<Imports me={owner} onChanged={() => {}} />);
+  const dialog = await openNew();
+  await userEvent.type(within(dialog).getByRole("textbox", { name: "1. Name" }), "Phone backup");
+  await userEvent.click(await within(dialog).findByRole("radio", { name: /Renamed by date, into year folders/ }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Start importing" }));
+  expect(sent(calls)).toMatchObject({ goesInto: null, intoLibrary: 1, tidy: true });
+});
+
+test("another folder can still be chosen for each step", async () => {
   const calls = api({
     "/api/imports": [],
+    [SUGGEST]: suggestions(),
     "POST /api/imports/pick-from": { result: "chosen", path: "/home/x/Inbox" },
     "POST /api/imports/pick-into": { result: "chosen", path: "/home/x/Pictures/Inbox" },
     "POST /api/imports": { ok: true, id: 1 },
   });
   render(<Imports me={owner} onChanged={() => {}} />);
-  await userEvent.click(await screen.findByRole("button", { name: "Import from a folder" }));
-  const dialog = await screen.findByRole("dialog", { name: "Import from a folder" });
-  const text = dialog.textContent ?? "";
-  const steps = ["1. Which folder do new photos arrive in?", "2. Where in your library should they go?", "3. Name"];
-  expect(steps.map((s) => text.indexOf(s))).toEqual([...steps.map((s) => text.indexOf(s))].sort((a, b) => a - b));
-  expect(steps.every((s) => text.includes(s))).toBe(true);
-  expect(within(dialog).getAllByText("No folder chosen")).toHaveLength(2);
-  for (const words of [
-    "Rename by date and sort into year folders",
-    "Move photos instead of copying them",
-    "Turn off for iCloud or other syncing folders, or they'll be deleted there too.",
-    "Let me choose which photos to import each time",
-  ])
-    expect(within(dialog).getByText(words)).toBeInTheDocument();
-  const [from, into] = within(dialog).getAllByRole("button", { name: "Choose folder…" });
+  const dialog = await openNew();
+  await within(dialog).findByRole("radio", { name: /iCloud Photos/ });
+  const [from, into] = within(dialog).getAllByRole("button", { name: "Choose another folder…" });
   await userEvent.click(from!);
-  expect(await within(dialog).findByText("/home/x/Inbox")).toBeInTheDocument();
-  expect(within(dialog).getByRole("textbox", { name: "3. Name" })).toHaveValue("Inbox"); // (from the folder)
+  expect(await within(dialog).findByRole("radio", { name: "/home/x/Inbox" })).toBeChecked();
+  expect(within(dialog).getByRole("textbox", { name: "1. Name" })).toHaveValue("Inbox"); // (from the folder)
   await userEvent.click(into!);
-  expect(await within(dialog).findByText("/home/x/Pictures/Inbox")).toBeInTheDocument();
+  expect(await within(dialog).findByRole("radio", { name: "/home/x/Pictures/Inbox" })).toBeChecked();
   await userEvent.click(within(dialog).getByRole("button", { name: "Start importing" }));
-  const saved = calls.find((c) => c.path === "/api/imports" && c.method === "POST");
-  expect(saved?.body).toEqual({
-    name: "Inbox",
-    comesFrom: "/home/x/Inbox",
-    goesInto: "/home/x/Pictures/Inbox",
-    tidy: false,
-    emptyAfter: true,
-    askFirst: false,
-    confirmLeaveOut: false,
-  });
+  expect(sent(calls)).toMatchObject({ comesFrom: "/home/x/Inbox", goesInto: "/home/x/Pictures/Inbox", tidy: false });
   await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("with more than one library, which one is asked; with one it isn't", async () => {
+  const two = [pictures, { id: 2, label: "Old photos", path: "/mnt/old" }];
+  api({ "/api/imports": [], [SUGGEST]: suggestions([icloud], two) });
+  render(<Imports me={owner} onChanged={() => {}} />);
+  const dialog = await openNew();
+  expect(await within(dialog).findByRole("radio", { name: "Old photos" })).toBeInTheDocument();
+  expect(within(dialog).getByRole("radio", { name: "Pictures" })).toBeChecked();
+});
+
+test("the move warning looks like a warning, apart from the switch's words", async () => {
+  api({ "/api/imports": [], [SUGGEST]: suggestions() });
+  render(<Imports me={owner} onChanged={() => {}} />);
+  const dialog = await openNew();
+  const warning = await within(dialog).findByText(
+    "Not for iCloud or other syncing folders: it deletes them there too.",
+  );
+  expect(warning.closest(".hp-form-warning")).not.toBeNull();
 });
 
 test("a problem is shown in the form", async () => {
   api({ "/api/imports": [inbox], "PUT /api/imports/7": { problem: '"Phone" already imports from that folder.' } });
   render(<Imports me={owner} onChanged={() => {}} />);
   await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
-  const dialog = await screen.findByRole("dialog", { name: "Change import" });
+  const dialog = await screen.findByRole("dialog", { name: "Change import automation" });
   await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
   expect(await within(dialog).findByText('"Phone" already imports from that folder.')).toBeInTheDocument();
 });
@@ -160,7 +227,7 @@ test("a Comes from inside the library asks before leaving it out", async () => {
   });
   render(<Imports me={owner} onChanged={() => {}} />);
   await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
-  const dialog = await screen.findByRole("dialog", { name: "Change import" });
+  const dialog = await screen.findByRole("dialog", { name: "Change import automation" });
   await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
   expect(await within(dialog).findByText("That folder is inside Pictures. HomePix will leave it out…")).toBeVisible();
   await userEvent.click(within(dialog).getByRole("button", { name: "Continue" }));
@@ -204,5 +271,5 @@ test("changing a phone's import has no step 1 and no Move photos", async () => {
   expect(within(dialog).getByText("Photos sent from Zoe's phone")).toBeInTheDocument();
   expect(within(dialog).queryByText(/Which folder do new photos arrive in/)).toBeNull();
   expect(within(dialog).queryByText(/Move photos instead of copying them/)).toBeNull();
-  expect(within(dialog).getAllByRole("button", { name: "Choose folder…" })).toHaveLength(1);
+  expect(within(dialog).getAllByRole("button", { name: "Choose another folder…" })).toHaveLength(1);
 });
