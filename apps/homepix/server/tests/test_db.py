@@ -95,7 +95,7 @@ def test_an_index_from_before_the_journal_is_brought_up_to_date_keeping_everythi
     )
     old.close()
     index = dbmod.Index(path)
-    assert index.db.execute("PRAGMA user_version").fetchone()[0] == dbmod.VERSION == 4
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == dbmod.VERSION == 5
     assert index.db.execute("SELECT rel_path FROM items").fetchall() == [("a.jpg",)]
     assert index.db.execute("SELECT COUNT(*) FROM ops").fetchone()[0] == 0
 
@@ -173,7 +173,7 @@ def test_version_2_index_is_migrated(tmp_path):
     )
     old.close()
     index = Index(path)
-    assert index.db.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == VERSION
     assert index.months() == [(202001, 1)]
     assert index.left_out(1) == []
 
@@ -265,8 +265,52 @@ def test_version_3_index_is_migrated(tmp_path):
     old.execute("INSERT INTO op_steps (op_id, seq, action, src, done) VALUES (1, 0, 'trash', '/x/P/b.jpg', 2)")
     old.close()
     index = Index(path)
-    assert index.db.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == VERSION
     assert index.months() == [(202001, 1)]
     assert index.db.execute("SELECT src, src_ref FROM op_steps").fetchall() == [("/x/P/b.jpg", None)]
     assert index.imports() == []
     assert index.db.execute("SELECT COUNT(*) FROM import_seen").fetchone()[0] == 0
+
+
+def _a_phones_import(index, **more):
+    from homepix_server.db import ImportRow
+
+    lib = index.add_library("mount:/x", "P", "Pictures")
+    return index.save_import(ImportRow(None, "Meir's phone", "mount:/d", "phones/1", "1", lib, "Meir's phone", **more))
+
+
+def test_a_phone_goes_with_its_import(tmp_path):
+    index = Index(tmp_path / "index.db")
+    imp = _a_phones_import(index, phone=True)
+    assert index.import_(imp).phone is True
+    phone_id = index.add_phone("Meir's phone", "meir@example.com", "pixel", "h" * 64, imp)
+    found = index.phone_by_token("h" * 64)
+    assert (found.id, found.name, found.login, found.device, found.import_id) == (
+        phone_id, "Meir's phone", "meir@example.com", "pixel", imp,
+    )  # fmt: skip
+    assert index.phone_of_import(imp) == found
+    assert index.phone_by_token("x" * 64) is None
+    index.save_import(replace(index.import_(imp), phone=False, name="Renamed"))  # an edit never changes it
+    assert index.import_(imp).phone is True
+    index.remove_import(imp)
+    assert index.phone_by_token("h" * 64) is None
+
+
+def test_version_4_index_is_migrated(tmp_path):
+    import sqlite3
+
+    from homepix_server import db as dbmod
+
+    path = tmp_path / "index.db"
+    old = sqlite3.connect(path, isolation_level=None)
+    old.executescript(f"BEGIN; {dbmod.SCHEMA} {dbmod.FOLDERS} {dbmod.IMPORTS} PRAGMA user_version=4; COMMIT;")
+    old.execute("INSERT INTO libraries (id, drive_id, rel_root, label) VALUES (1, 'mount:/x', 'P', 'Pictures')")
+    old.execute(
+        "INSERT INTO imports (id, name, from_drive, from_rel, from_label, into_lib, into_rel) "
+        "VALUES (1, 'Inbox', 'mount:/y', 'In', 'In', 1, '')"
+    )
+    old.close()
+    index = Index(path)
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == VERSION == 5
+    assert [(r.name, r.phone) for r in index.imports()] == [("Inbox", False)]
+    assert index.db.execute("SELECT COUNT(*) FROM phones").fetchone()[0] == 0
