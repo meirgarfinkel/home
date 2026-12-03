@@ -4,6 +4,11 @@
   display: grid;
   gap: var(--ds-space-5);
   max-width: 52rem;
+  padding-bottom: var(--ds-space-7); /* (room under the last card when the page scrolls) */
+}
+
+.hp-settings h2:not(:first-child) {
+  margin-top: var(--ds-space-5); /* each part of the page set apart from the one before */
 }
 
 .hp-settings > :not(.hp-folder) {
@@ -53,7 +58,7 @@
 
 .hp-form {
   display: grid;
-  gap: var(--ds-space-4);
+  gap: var(--ds-space-6); /* each step and option clearly apart */
   max-height: 65vh; /* the dialog's own height has no limit: a phone scrolls the form */
   overflow: auto;
   padding: var(--ds-space-1); /* (room for the fields' focus rings) */
@@ -107,4 +112,60 @@
 
 .hp-review-file .hp-muted {
   overflow-wrap: anywhere;
+}
+
+/* A step of the import form: its question, then its choices (radio buttons), then Choose another folder… */
+.hp-form-step {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.hp-form-step > legend {
+  padding: 0;
+  margin-bottom: var(--ds-space-3);
+}
+
+.hp-form-libraries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-3) var(--ds-space-6);
+  padding-bottom: var(--ds-space-2);
+}
+
+.hp-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-3);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.hp-choice input {
+  accent-color: var(--ds-color-accent-fill);
+  flex: none;
+  /* centred on the first line of its words, however many lines they wrap to */
+  width: 1em;
+  height: 1em;
+  margin: calc((1lh - 1em) / 2 + 0.2em) 0 0; /* (+0.2em: on the letters, not the line box) */
+}
+
+.hp-choice .hp-muted {
+  display: block;
+}
+
+/* A switch, and under it a warning that reads as one (not as more of the switch's words). */
+.hp-form-option {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.hp-form-warning {
+  display: flex;
+  gap: var(--ds-space-2);
+  color: var(--ds-color-accent-text);
+  font-size: 0.9em;
 }

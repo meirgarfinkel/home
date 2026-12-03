@@ -63,9 +63,10 @@ homepix's timeline (`apps/homepix/web/src/timeline/`): `layout.ts` turns months 
 heading, then tile rows) whose places are running totals; TanStack Virtual draws only rows within about 1.5
 screens; `useTimeline` polls `/api/timeline` (every 2 s while indexing) and fetches a month's compact list
 (`/api/timeline/<YYYY-MM>`) as its rows come near. Grid size: − and + pebbles, Ctrl + wheel, Ctrl ±, pinch,
-remembered per device. The bar is HomePix, −, + and a ☰ menu holding Add folder and Use on your phone (on the
+remembered per device. The bar is the logo, −, + and a ☰ menu holding Settings, Use on your phone (on the
 computer itself) and what HomePix is doing (indexing, unplugged drives, unreadable files, errors), not above
-the library (the owner's choice). A tile is a light grey box until its thumbnail loads; a missing thumbnail is
+the library (the owner's choice). Settings and Use on your phone are pages of their own whose bar is the logo (the
+old homepix's, unchanged, `web/src/assets/homepix-icon.svg`; it goes home, and a phone's own back works too), their title in the middle, and ☰. A tile is a light grey box until its thumbnail loads; a missing thumbnail is
 asked for again every few seconds. The scrubber is the old homepix's, ported (the owner's choice): every year gets room
 for its label and the rest is shared by size, short lines between years, the current year in the accent, a
 bar as tall as what's on screen, click a year to go there, drag to follow live; the month shows only while
@@ -80,8 +81,8 @@ items in timeline order through the month lists (`useItems`); keys work out wher
 place updated the instant the viewer moves, and are listened to once (a key that wakes the faded bar redraws
 mid-key, and a swapped listener would miss it). `Stage` zooms and pans with one CSS transform (`zoom.ts` holds
 the arithmetic; `@use-gesture/react` the wheel, pinch and drag). On computers a small top-right bar (Back,
-Info, ☰) fades after 2 s; Info opens a panel beneath it. On touch screens only a white back arrow; a swipe up
-brings the info sheet. Videos play in `<video>` with our own controls. The viewer takes the focus, and the
+Info, ☰) fades after 2 s, and the day it was taken ("Dec 2, 2026", plain white text, top centre) with it; Info
+opens a panel beneath it. On touch screens a white back arrow and the day; a swipe up brings the info sheet. Videos play in `<video>` with our own controls. The viewer takes the focus, and the
 timeline under it is inert.
 
 Loading (ADR 0019): a photo is one rectangle of its shape, known from the month list (`Photo.tsx`): dark
@@ -155,5 +156,17 @@ Recycle Bin on Windows), and a trashed photo's index row is kept in its step, so
 change at a time on its own thread, holding a lock the indexer also takes around scanning and indexing a
 library, so the two never interleave. Routes: `POST /api/item/<id>/delete`, `GET /api/changes/last`,
 `POST /api/changes/undo|redo` (for everyone the gatekeeper lets in, ADR 0015).
+
+**Imports** (slice 3): `imports.py` (what an import may be), `incoming.py` (what's new in a Comes from folder and
+the steps to bring it in) and `importer.py` (a thread: checked at start, listed every minute, fully every hour;
+each batch one change in the `changes.py` queue, indexed before it counts as done); routes under
+`/api/imports` (`imports_api.py`).
+
+**Receiving from the phone** (slice 4, ADR 0021): `phones.py` pairs a phone (a tailnet login and device plus a
+token, kept as its SHA-256 in `phones`) and gives it an import of its own, from `<data dir>/phones/<id>/` into
+`<first library folder>/<phone name>`. `receive.py` takes its files: `.receiving/<sha256>.part`, resumed from
+the bytes on disk, checked against its SHA-256, renamed (never over anything) to its path on the phone.
+`phone_api.py`: `POST /api/phone/have`, `PUT /api/phone/file/<sha256>`, only for the paired phone; the
+gatekeeper's `token_paths` lets them through without the page's `Origin`.
 
 homedocs' schema is documented here when it's ported.

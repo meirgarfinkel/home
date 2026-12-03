@@ -66,7 +66,7 @@ test("☰ → Settings shows the library folder and its count; Back returns", as
   await expect(page.getByRole("heading", { name: "Library folders" })).toBeVisible();
   await expect(page.getByText(library.split("/").pop()!, { exact: true })).toBeVisible();
   await expect(page.getByText(`${library} · ${items} photos`)).toBeVisible();
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "HomePix" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator(".hp-tile").first()).toBeVisible();
 });

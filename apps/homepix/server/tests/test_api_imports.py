@@ -9,6 +9,7 @@ from synthetic import write_photo
 from test_api_timeline import OWNER, PORT, TAILNET, VISITOR, client
 
 from home_core.folders import PickerUnavailable
+from homepix_server import imports as imports_mod
 from homepix_server import incoming
 from homepix_server.db import Index
 from homepix_server.indexer import Indexer
@@ -53,16 +54,18 @@ def test_new_import_is_listed(built):
         "id": r.json()["id"], "name": "Inbox", "comesFrom": str(tmp / "Inbox"), "comesFromLabel": "Inbox",
         "goesInto": "Pictures/Imported", "goesIntoPath": str(tmp / "Pictures" / "Imported"), "tidy": False,
         "emptyAfter": True, "askFirst": False, "paused": False, "checked": got[0]["checked"], "imported": None,
-        "importedCount": None, "waiting": None, "pending": 0,
+        "importedCount": None, "waiting": None, "pending": 0, "phone": False,
     }]  # fmt: skip
 
 
 def test_a_problem_is_said_in_words(built):
     tmp, *_ = built
     with client(built) as c:
-        assert c.post("/api/imports", headers=LOCAL, json=body(tmp, name=" ")).json() == {"problem": "Give it a name."}
+        assert c.post("/api/imports", headers=LOCAL, json=body(tmp, name=" ")).json() == {
+            "problem": "Give it a name (step 3)."
+        }
         got = c.post("/api/imports", headers=LOCAL, json=body(tmp, goesInto=str(tmp / "Inbox"))).json()
-        assert got == {"problem": 'Choose a "Goes into" folder inside your library.'}
+        assert got == {"problem": "Choose where in your library they should go (step 2)."}
 
 
 def test_comes_from_inside_the_library_asks_then_leaves_it_out(built):
@@ -71,8 +74,8 @@ def test_comes_from_inside_the_library_asks_then_leaves_it_out(built):
     with client(built) as c:
         got = c.post("/api/imports", headers=LOCAL, json=body(tmp, comesFrom=str(lib / "Inbox"))).json()
         assert got == {
-            "confirm": "That folder is inside Pictures. HomePix will leave it out of the library, so its photos "
-            "show once they're imported."
+            "confirm": "That folder is inside your library (Pictures). HomePix will hide it from the library and "
+            "show its photos once they're imported."
         }
         assert index.imports() == []
         got = c.post("/api/imports", headers=LOCAL, json=body(tmp, comesFrom=str(lib / "Inbox"), confirmLeaveOut=True))
@@ -118,7 +121,7 @@ def test_choosing_folders(built):
             "path": str(tmp / "Inbox"),
         }
         c.post("/api/imports/pick-into", headers=LOCAL)
-    assert titles == ["Comes from", "Goes into"]
+    assert titles == ["Choose the folder new photos arrive in", "Choose where in your library they go"]
     with client(built, pick=lambda t: None) as c:
         assert c.post("/api/imports/pick-from", headers=LOCAL).json() == {"result": "cancelled"}
     with client(built, pick=lambda t: PickerUnavailable("No window.")) as c:
@@ -177,3 +180,90 @@ def test_review_thumb_only_for_pending_files(built):
             got = c.get(f"/api/imports/{i}/review/thumb", headers=AWAY, params={"path": path})
             assert got.status_code == 404
         assert c.get("/api/imports/999/review/thumb", headers=AWAY, params={"path": "x"}).status_code == 404
+
+
+def test_a_phones_import_is_shown_as_one(built):
+    from home_core.places import Places
+    from homepix_server import phones
+
+    tmp, lib, _, index, _ = built
+    data = Places("homepix").data_dir
+    phone_id, token = phones.pair(index, data, "Zoe's phone", "zoe@example.com", "pixel")
+    import_id = phones.by_token(index, token).import_id
+    part = phones.folder(data, phone_id) / ".receiving" / f"{'a' * 64}.part"
+    part.parent.mkdir()
+    part.write_bytes(b"half")
+    with client(built) as c:
+        got = [i for i in c.get("/api/imports", headers=OWNER).json() if i["id"] == import_id][0]
+        assert (got["phone"], got["name"], got["goesInto"]) == (True, "Zoe's phone", "Pictures/Zoe's phone")
+        r = c.put(f"/api/imports/{import_id}", headers=LOCAL,
+                  json={"name": "Zoe", "comesFrom": None, "goesInto": None, "emptyAfter": False})  # fmt: skip
+        assert r.json() == {"ok": True, "id": import_id}
+        row = index.import_(import_id)
+        assert (row.name, row.phone, row.empty_after) == ("Zoe", True, True)
+        assert imports_mod.comes_from(row) == phones.folder(data, phone_id).resolve()
+        assert c.delete(f"/api/imports/{import_id}", headers=AWAY).json() == {"ok": True}
+    assert phones.by_token(index, token) is None
+    assert not part.exists()
+
+
+# --- defaults, so nobody has to work out which folder (the owner, 2026-12-03) ---------------------------------
+
+
+def test_suggestions_offer_photo_sync_folders_found_and_the_libraries(built, monkeypatch):
+    tmp, lib, *_ = built
+    monkeypatch.setenv("HOME", str(tmp))
+    (tmp / "Pictures" / "iCloud Photos" / "Photos").mkdir(parents=True)
+    (tmp / "Dropbox" / "Camera Uploads").mkdir(parents=True)
+    with client(built) as c:
+        got = c.get("/api/imports/suggest", params={"name": "Meir's iCloud"}, headers=OWNER).json()
+        assert c.get("/api/imports/suggest", params={"name": "x"}, headers=AWAY).status_code == 403
+    assert got["found"] == [
+        {"label": "iCloud Photos", "path": str(tmp / "Pictures" / "iCloud Photos" / "Photos")},
+        {"label": "Dropbox Camera Uploads", "path": str(tmp / "Dropbox" / "Camera Uploads")},
+    ]
+    assert got["newFolder"] == str(tmp / "HomePix imports" / "Meir's iCloud")
+    assert got["newFolderIn"] == str(tmp / "HomePix imports")
+    assert [(x["label"], x["path"]) for x in got["libraries"]] == [("Pictures", str(lib))]
+
+
+def test_nothing_found_still_suggests_a_new_folder(built, monkeypatch):
+    tmp, *_ = built
+    monkeypatch.setenv("HOME", str(tmp / "home"))
+    with client(built) as c:
+        got = c.get("/api/imports/suggest", params={"name": "a/b"}, headers=OWNER).json()
+    assert got["found"] == [] and got["newFolder"] == str(tmp / "home" / "HomePix imports" / "a_b")
+
+
+def test_a_new_folder_named_after_the_import_is_made_on_saving(built, monkeypatch):
+    tmp, lib, _, index, _ = built
+    monkeypatch.setenv("HOME", str(tmp / "home"))
+    with client(built) as c:
+        lib_id = index.libraries()[0].id
+        sent = body(tmp, name="Scans", comesFrom=None, newFolder=True, goesInto=None, intoLibrary=lib_id)
+        r = c.post("/api/imports", headers=LOCAL, json=sent)
+        assert r.json()["ok"] is True
+    made = tmp / "home" / "HomePix imports" / "Scans"
+    assert made.is_dir() and (lib / "Scans").is_dir()
+    row = index.import_(r.json()["id"])
+    assert (row.from_label, row.into_rel, row.tidy) == ("Scans", "Scans", False)
+
+
+def test_renamed_by_date_goes_into_the_librarys_year_folders(built):
+    tmp, lib, _, index, _ = built
+    with client(built) as c:
+        r = c.post("/api/imports", headers=LOCAL, json=body(tmp, tidy=True, goesInto=None,
+                                                            intoLibrary=index.libraries()[0].id))  # fmt: skip
+    row = index.import_(r.json()["id"])
+    assert (row.into_rel, row.tidy) == ("", True)
+    assert not (lib / "Inbox").exists()
+
+
+def test_a_problem_leaves_no_new_folder_behind(built, monkeypatch):
+    tmp, _, _, index, _ = built
+    monkeypatch.setenv("HOME", str(tmp / "home"))
+    with client(built) as c:
+        r = c.post("/api/imports", headers=LOCAL, json=body(tmp, name="Scans", comesFrom=None, newFolder=True,
+                                                            goesInto=None, intoLibrary=999))  # fmt: skip
+    assert "problem" in r.json()
+    assert not (tmp / "home" / "HomePix imports" / "Scans").exists()

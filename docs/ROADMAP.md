@@ -46,7 +46,8 @@ built on top.
   folder settings (☰ → Settings: add, remove, leave out and bring back folders), is merged (PR #14). Slice 3,
   imports (Settings → Imports: from a folder another app fills, checked by themselves, one undoable change per
   batch, Review for ask-first; the old homepix's rules carried over paused), is merged (PR #15). Slice 4, receiving from
-  the phone, is next.
+  the phone (pairing as an API, the phone's two routes, a test client; ADR 0021), is merged (PR #16), with
+  the import form choosing its folders for the owner. Next: part 2, the phone app.
 - After that: people (faces, PIX-2.3) and the downloads above (planned after the timeline, not yet done).
   Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 

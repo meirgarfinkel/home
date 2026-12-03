@@ -203,6 +203,11 @@ test("zoomed in, a mouse drag moves the photo", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/photo/${id}$`)); // a pan, not a swipe
 });
 
+test("the day it was taken is at the top of the viewer", async ({ page }) => {
+  await openTile(page, info().big[0]!);
+  await expect(page.locator(".hp-viewer-day")).toHaveText(/^(No date|[A-Z][a-z]{2} \d{1,2}, \d{4})$/);
+});
+
 test.describe("on a phone", () => {
   const { defaultBrowserType: _, ...pixel } = devices["Pixel 7"];
   test.use(pixel);

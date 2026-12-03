@@ -465,3 +465,43 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - Slice 4, receiving from the phone: write its plan from the spec
   (`docs/superpowers/specs/2026-11-29-phase3-imports-design.md`), on a new branch from main.
+
+## 2026-12-03 — Slice 4 (receiving from the phone) built and reviewed
+
+**Done**
+- Plan `docs/superpowers/plans/2026-12-03-homepix-phone-receive.md`, approved by the owner ("Yes"); all 7 tasks
+  on `phase3/phone-receive`, run inline: the gatekeeper's `token_paths` (Bearer routes skip the page Origin);
+  index version 5 (`phones`, `imports.phone`); `phones.pair` (a phone's own import, from `<data dir>/phones/<id>/`
+  into `<first library folder>/<phone name>`, imported at once with no settling); `receive.py` (part-file,
+  resume, SHA-256 check, never overwrites, paths checked part by part, 507 when the disk is full);
+  `POST /api/phone/have`, `PUT /api/phone/file/<sha256>`, only for the paired phone (`tests/phone_client.py`
+  stands in for the app); a phone's import in Settings ("Photos sent from …", no Comes from, always emptied;
+  Remove unpairs); ADR 0021, ARCHITECTURE, REQUIREMENTS (PIX-9.13), GLOSSARY.
+- Final review (fresh reviewer) fixes: a whole part left by a restart is finished when the phone next asks; a
+  wild time from the phone is left out; a name this computer can't make lands as `<sha256 start><ext>` instead
+  of failing forever; a part keeps its 7 days from when it was written, not its photo's time; one writer per
+  file (the lock could be held twice). Minors in TODO.
+- Suites: pytest 373 passed, Vitest 149, Playwright e2e and changes 26 passed (1 skipped).
+
+- Running from source for the owner (their request): the old homepix's login entry moved to
+  `~/.config/autostart-disabled/`; the server runs detached with `watchfiles` (restarts on Python changes) and
+  `vite build --watch` (logs in `~/.cache/homepix-dev/`), on the real index (now version 5).
+- From the owner's checks on the phone, on the same branch: Settings had no side margins on phones (fixed);
+  Settings and Use on your phone put their title in the bar ("Title in the bar"); Back replaced by the logo as a
+  home button ("Maybe put the app logo there that acts as a home button"); the logo is the old homepix's, copied
+  unchanged ("Use the old homepix logo, don't change it at all"), also the page's icon and in the library's bar
+  in place of the name; the viewer shows the day at the top, plain text ("No background, just plain text: Dec 2,
+  2026"). The owner: "Looks great". The owner copied `homepix-icon.png` in (the old repo's guard blocks Claude
+  from copying out by shell); the tray icon is now that logo too.
+- The import form, from the owner's checks ("not user friendly at all"; "a non-technical user will have trouble
+  deciding which folder"): "New import automation" in numbered steps; name first; Comes from chosen already
+  (photo-sync folders found on this computer, else a new folder `~/HomePix imports/<name>`, made on saving);
+  Goes into "<library>/<name>" or "Renamed by date, into year folders" (no folder to choose), the library asked
+  only when there's more than one; the move warning set apart as a warning. `GET /api/imports/suggest`. The
+  owner chose: "Found folders, else a new one", "Name first, smart default", phone set-up "Add it with part 2".
+  Suites: pytest 378, Vitest 158, Playwright 27.
+
+**Next step**
+- Merged as PR #16 (the owner: "merge it"). Next: part 2, the phone app (pairing's screens, background
+  sending); brainstorm it first. Then New import automation gets "A phone / A folder on this computer".
+

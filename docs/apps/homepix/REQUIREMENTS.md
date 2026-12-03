@@ -11,7 +11,8 @@ decided but not yet written are listed at the end.
 Photo's motion still to come), PIX-2.9 (the info panel, without people yet), PIX-G3 and PIX-4.6 (every change to files journaled, undoable,
 recovered after a crash, to the system Trash, one at a time), PIX-4.4 (Delete in the computer's viewer, Undo
 and Redo in the ☰ menu; not yet on the phone, nor for many photos at once), and the parts of PIX-1.1 to 1.4,
-PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs. Everything else here is still to build.
+PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs; PIX-9 (import automations), and the phone's sending
+on the computer's side (PIX-9.13). Everything else here is still to build.
 
 ## Ground rules
 
@@ -147,7 +148,15 @@ PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs. Everything else here i
 Photos arrive in an automation's **Comes from** folder (from a phone or another app) and homepix brings them
 into the library.
 
-- **PIX-9.1** Import automations in Settings: new, edit, pause, remove; as many as wanted.
+- **PIX-9.1** Import automations in Settings: new, edit, pause, remove; as many as wanted. "New import automation":
+  numbered steps in plain words, with everything chosen already (the owner, 2026-12-03). "1. Name". "2. Which
+  folder do new photos arrive in?" (Comes from): the photo-sync folders found on this computer (iCloud Photos,
+  Dropbox Camera Uploads, OneDrive Camera Roll), the first chosen; none found, a new folder named after it
+  (`~/HomePix imports/<name>`, made on saving). "3. Where should they go?" (Goes into): "Into a new folder:
+  <library>/<name>" (chosen) or "Renamed by date, into year folders: <library>/<year>/…" (no folder to choose);
+  the library is asked only when there's more than one. "Choose another folder…" in both steps. Then "Move
+  photos instead of copying them" (off for a found sync folder, on otherwise) with its warning shown as one,
+  and "Let me choose which photos to import each time"; "Start importing" or "Save changes".
 - **PIX-9.2** Each automation: Name; **Rename and organize into year folders** (off by default; same rules as
   the organizer, into the Goes into folder's year folders; with Goes into the library folder itself, that's
   `<library>/<year>/`); **Comes from** (not a whole library folder,
@@ -176,6 +185,11 @@ into the library.
 - **PIX-9.11** The automation screen warns that emptying the folder also deletes there when the app filling it
   copies deletions back (iCloud for Windows does).
 - **PIX-9.12** Settings shows, per automation, when it last checked and last imported.
+- **PIX-9.13** A paired phone has an automation of its own ("Photos sent from Meir's phone"; Goes into a new
+  folder `<first library folder>/<phone name>`; always emptied). It asks which files are wanted (by SHA-256),
+  then sends each over the tailnet, resuming a cut-off upload; a file is taken only once whole and checked.
+  Only that phone (its tailnet login and device, with its token) can send, and only into its own folder
+  (ADR 0021). Removing its automation unpairs it.
 
 ## v2 and later (not designed now, not ruled out)
 
@@ -190,9 +204,9 @@ search and video faces; star ratings; cloud sync; online sharing.
 ## Decided, not ported yet
 
 - **Phones:** decided in ADR 0012 (the browser shows the library; a small Android app only sends; iPhones
-  through an Comes from folder). The sender requirements are ported from old sections 10–11 when the
-  sender's transport is settled in phase 2; the viewer, on-phone search, library file and LAN pairing are
-  dropped.
+  through a Comes from folder). The transport is settled (PIX-9.13, ADR 0021); the phone app's own
+  requirements (pairing, background sending) are written with part 2 from old sections 10–11; the viewer,
+  on-phone search, library file and LAN pairing are dropped.
 - **Installing, starting and updating** (old ground rule 6, the tray and "Keep running in the background"):
   back in scope since ADR 0010 (the apps are for anyone); the form is decided (ADR 0013: server plus tray, one
   download per system); the details are ported when phase 3 packages homepix. The old rules are the starting point: Linux (glibc 2.34 floor, .deb and AppImage), Windows 10 and 11,

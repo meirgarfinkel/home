@@ -4,7 +4,17 @@ Updated 2026-12-03.
 
 ## Now
 
-- Imports, slice 4: receiving from the phone (slices 1–3 merged, PRs #12, #14 and #15). Plan it first.
+- Imports, part 2: the phone app (pairing's screens, background sending). Slice 4, receiving from the phone, is
+  merged (PR #16). When the app exists, New import automation starts with "A phone / A folder on this computer"
+  (the owner chose "Add it with part 2").
+- Receiving from the phone, deferred from the final review (2026-12-03): removing a phone's import leaves whole
+  files still waiting in its phone folder, where nothing shows them (and an upload under way can still land one
+  just after); a failed pairing leaves its two empty folders; the free-space check isn't reserved across
+  parallel uploads (a disk filling midway answers 500, the part is kept); each upload holds one of the 40 worker
+  threads the other routes share for its whole length; a Content-Range end that doesn't match the body is
+  accepted (the SHA-256 decides). For the owner: photos from the phone go straight into Goes into, not into the
+  phone's own folders (DCIM/Camera…), as with every import; a phone path this computer can't make lands as
+  `<sha256 start>.jpg`.
 - Imports, deferred from the final review (2026-12-03): with ask-first and "Empty that folder" on, files already
   in the library go to the Trash only when a Review batch runs, and Review doesn't say so (nor that an update
   replaces a photo); the old app's rules and their done marker aren't one transaction; the old database's

@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
-VERSION = 4
+VERSION = 5
 
 SCHEMA = """
 CREATE TABLE libraries (
@@ -129,6 +129,22 @@ CREATE INDEX import_seen_sha256 ON import_seen (sha256);
 """
 
 
+PHONES = """
+-- a phone's own import: Comes from is a folder HomePix keeps, which the phone sends into
+ALTER TABLE imports ADD COLUMN phone INTEGER NOT NULL DEFAULT 0;
+-- paired phones: a tailnet identity (login, device) plus a token from pairing (only its SHA-256 is kept)
+CREATE TABLE phones (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    login TEXT NOT NULL,
+    device TEXT NOT NULL,
+    token_sha256 TEXT NOT NULL UNIQUE,
+    import_id INTEGER NOT NULL REFERENCES imports(id) ON DELETE CASCADE,  -- removing the import unpairs it
+    paired TEXT NOT NULL
+);
+"""
+
+
 def apply_left_out(db: sqlite3.Connection, library_id: int, rel_path: str | None = None) -> None:
     """Recompute `hidden` for one item (or the whole library): hidden when it's inside a left-out folder. Whole
     folder names only: leaving out 2015 doesn't hide 2015-trip."""
@@ -150,13 +166,15 @@ def open_db(path: Path) -> sqlite3.Connection:
     db.execute("PRAGMA synchronous=NORMAL")
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version == 0:
-        db.executescript(f"BEGIN; {SCHEMA} {FOLDERS} {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {SCHEMA} {FOLDERS} {IMPORTS} {PHONES} PRAGMA user_version={VERSION}; COMMIT;")
     elif version == 1:  # before the journal of changes to files
-        db.executescript(f"BEGIN; {JOURNAL} {FOLDERS} {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {JOURNAL} {FOLDERS} {IMPORTS} {PHONES} PRAGMA user_version={VERSION}; COMMIT;")
     elif version == 2:  # before left-out folders
-        db.executescript(f"BEGIN; {FOLDERS} {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {FOLDERS} {IMPORTS} {PHONES} PRAGMA user_version={VERSION}; COMMIT;")
     elif version == 3:  # before imports
-        db.executescript(f"BEGIN; {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {IMPORTS} {PHONES} PRAGMA user_version={VERSION}; COMMIT;")
+    elif version == 4:  # before phones
+        db.executescript(f"BEGIN; {PHONES} PRAGMA user_version={VERSION}; COMMIT;")
     elif version != VERSION:
         raise RuntimeError(f"homepix's index is version {version}; this homepix reads version {VERSION}.")
     return db
@@ -234,11 +252,22 @@ class ImportRow:
     imported: str | None = None
     imported_count: int | None = None
     waiting: str | None = None
+    phone: bool = False  # a phone's own import (set when it's made; an edit never changes it)
 
 
 IMPORT_COLUMNS = [f.name for f in fields(ImportRow)]
-SETTINGS = IMPORT_COLUMNS[1:11]  # what Settings saves (the rest is status)
-BOOLS = {"tidy", "empty_after", "ask_first", "paused"}
+SETTINGS = IMPORT_COLUMNS[1:11]  # what Settings saves
+STATUS = IMPORT_COLUMNS[11:15]
+BOOLS = {"tidy", "empty_after", "ask_first", "paused", "phone"}
+
+
+@dataclass(frozen=True)
+class Phone:
+    id: int
+    name: str
+    login: str
+    device: str
+    import_id: int
 
 
 def _import_row(r) -> ImportRow:
@@ -523,8 +552,10 @@ class Index:
         values = [int(v) if isinstance(v, bool) else v for v in (getattr(row, c) for c in SETTINGS)]
         with self.tx() as db:
             if row.id is None:
+                cols = [*SETTINGS, "phone"]
                 return db.execute(
-                    f"INSERT INTO imports ({', '.join(SETTINGS)}) VALUES ({', '.join('?' * len(SETTINGS))})", values
+                    f"INSERT INTO imports ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+                    (*values, int(row.phone)),
                 ).lastrowid
             db.execute(f"UPDATE imports SET {', '.join(f'{c} = ?' for c in SETTINGS)} WHERE id = ?", (*values, row.id))
             return row.id
@@ -534,7 +565,7 @@ class Index:
             db.execute("DELETE FROM imports WHERE id = ?", (import_id,))
 
     def set_import_status(self, import_id: int, **status) -> None:
-        bad = set(status) - set(IMPORT_COLUMNS[11:])
+        bad = set(status) - set(STATUS)
         if bad:
             raise ValueError(f"not a status: {bad}")
         with self.tx() as db:
@@ -542,6 +573,28 @@ class Index:
                 f"UPDATE imports SET {', '.join(f'{c} = ?' for c in status)} WHERE id = ?",
                 (*status.values(), import_id),
             )
+
+    # --- paired phones -------------------------------------------------------------------------------------
+
+    def add_phone(self, name: str, login: str, device: str, token_sha256: str, import_id: int) -> int:
+        with self.tx() as db:
+            return db.execute(
+                "INSERT INTO phones (name, login, device, token_sha256, import_id, paired) "
+                "VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))",
+                (name, login, device, token_sha256, import_id),
+            ).lastrowid
+
+    def _phone(self, where: str, value) -> "Phone | None":
+        with self.lock:
+            r = self.db.execute(f"SELECT id, name, login, device, import_id FROM phones WHERE {where} = ?", (value,))
+            r = r.fetchone()
+        return Phone(*r) if r else None
+
+    def phone_by_token(self, token_sha256: str) -> "Phone | None":
+        return self._phone("token_sha256", token_sha256)
+
+    def phone_of_import(self, import_id: int) -> "Phone | None":
+        return self._phone("import_id", import_id)
 
     def item_sha256(self, item_id: int, compute: Callable[[], str]) -> str:
         """The item's full content hash: worked out (compute) the first time it's needed, then kept."""

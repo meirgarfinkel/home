@@ -9,7 +9,10 @@ with the per-run secret. Everything else is refused:
 - a `Host` that isn't `localhost`/`127.0.0.1` on the app's port or, with the secret, the app's tailnet name
   (this stops DNS rebinding);
 - identity headers without the secret, which are ignored, and the secret with a local `Host`;
-- a state-changing request or any WebSocket whose `Origin` isn't the app's own page (no cross-site requests).
+- a state-changing request or any WebSocket whose `Origin` isn't the app's own page (no cross-site requests),
+  except an HTTP request to one of `token_paths` that carries `Authorization: Bearer …`: a native app (the
+  phone's) has no page, and a browser can't send that header cross-site without CORS, which no app allows. The
+  route itself checks the token.
 """
 
 import hmac
@@ -50,11 +53,13 @@ class Gatekeeper:
         secret: str,
         port: Callable[[], int],
         tailnet_host: Callable[[], str | None],
+        token_paths: tuple[str, ...] = (),
     ):
         self.app = app
         self.secret = secret
         self.port = port
         self.tailnet_host = tailnet_host
+        self.token_paths = token_paths
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in ("http", "websocket"):
@@ -97,6 +102,11 @@ class Gatekeeper:
             return "Wrong address."
 
         changes_things = scope["type"] == "websocket" or scope["method"] not in SAFE_METHODS
-        if changes_things and headers.get("origin") != origin:
+        own_token = (
+            scope["type"] == "http"
+            and scope["path"].startswith(self.token_paths)
+            and headers.get("authorization", "").startswith("Bearer ")
+        )
+        if changes_things and not own_token and headers.get("origin") != origin:
             return "This request didn't come from the app's own page."
         return found

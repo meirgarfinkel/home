@@ -1,35 +1,71 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// New import / Edit import (the mockup import-form-v2, a folder's import): Name, Comes from and Goes into as paths
-// with Choose… (the computer's folder window; no dropdowns), and three switches with their lines. A problem is
-// said in the form; a Comes from inside the library asks before it's left out. Only on the computer.
+// New import automation / Change import automation, in numbered steps that say what to do (the owner: no labels
+// to decode, nothing to work out). 1. Name. 2. Which folder new photos arrive in: the photo-sync folders found on
+// this computer (iCloud, Dropbox, OneDrive), else a new folder named after it, chosen already. 3. Where they go:
+// a new folder named after it in the library, or renamed by date into the library's year folders (no folder to
+// choose then); the library is asked only when there's more than one. Another folder can always be chosen with
+// the computer's folder window, so this is the computer's only. Then two switches; the move warning looks like
+// one. A problem is said in the form; a folder inside the library asks before it's hidden from it.
 import { Button, Dialog, Switch, TextField } from "@home/design";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   type ChooseResult,
   chooseFrom,
   chooseInto,
+  getSuggestions,
   type ImportInfo,
   type ImportSettings,
   removeImport,
+  type Suggestions,
   saveImport,
 } from "../api.ts";
 
 type Props = { editing: ImportInfo | null; onClose: () => void; onSaved: () => void };
+type From = { kind: "current" } | { kind: "new" } | { kind: "path"; path: string };
+type Into = { kind: "current" } | { kind: "named" } | { kind: "years" } | { kind: "path"; path: string };
+
+const lastPart = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? "";
 
 export function ImportForm({ editing, onClose, onSaved }: Props) {
+  const phone = editing?.phone ? editing : null; // a phone's import: its photos are sent, and always moved
   const [name, setName] = useState(editing?.name ?? "");
-  const [comesFrom, setComesFrom] = useState<string | null>(null); // chosen now (null: as it was)
-  const [goesInto, setGoesInto] = useState<string | null>(null);
-  const [tidy, setTidy] = useState(editing?.tidy ?? false);
+  const [ideas, setIdeas] = useState<Suggestions | null>(null);
+  const [from, setFrom] = useState<From | null>(editing ? { kind: "current" } : null);
+  const [chosenFrom, setChosenFrom] = useState<string | null>(null); // another folder chosen in the window
+  const [into, setInto] = useState<Into>(editing ? { kind: "current" } : { kind: "named" });
+  const [chosenInto, setChosenInto] = useState<string | null>(null);
+  const [library, setLibrary] = useState<number | null>(null);
   const [emptyAfter, setEmptyAfter] = useState(editing?.emptyAfter ?? true);
   const [askFirst, setAskFirst] = useState(editing?.askFirst ?? false);
   const [said, setSaid] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
 
-  const choose = async (pick: () => Promise<ChooseResult>, set: (p: string) => void) => {
+  // what's on this computer: the first found folder (or a new one) and the first library are chosen already
+  useEffect(() => {
+    getSuggestions()
+      .then((s) => {
+        setIdeas(s);
+        setLibrary(s.libraries[0]?.id ?? null);
+        if (editing) return;
+        const first = s.found[0];
+        setFrom(first ? { kind: "path", path: first.path } : { kind: "new" });
+        setEmptyAfter(!first); // (a sync folder's photos are copied; see pickFrom)
+      })
+      .catch(() => {});
+  }, [editing]);
+
+  /** Choosing where photos come from also sets Move: a sync folder's photos are copied (moving them would
+   * delete them in the other app too); a folder of HomePix's own, or one chosen, is emptied. */
+  const pickFrom = (next: From) => {
+    setFrom(next);
+    if (next.kind === "new") setEmptyAfter(true);
+    if (next.kind === "path") setEmptyAfter(!ideas?.found.some((f) => f.path === next.path));
+  };
+
+  const choose = async (pick: () => Promise<ChooseResult>, done: (p: string) => void) => {
     try {
       const r = await pick();
-      if (r.result === "chosen") set(r.path);
+      if (r.result === "chosen") done(r.path);
       else if (r.result === "unavailable") setSaid(r.message);
     } catch {
       setSaid("HomePix couldn't open the folder window.");
@@ -37,7 +73,18 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
   };
 
   const save = async (confirmLeaveOut: boolean) => {
-    const settings: ImportSettings = { name, comesFrom, goesInto, tidy, emptyAfter, askFirst, confirmLeaveOut };
+    const tidy = into.kind === "years" || (into.kind === "current" && !!editing?.tidy);
+    const settings: ImportSettings = {
+      name,
+      comesFrom: from?.kind === "path" ? from.path : null,
+      newFolder: from?.kind === "new",
+      goesInto: into.kind === "path" ? into.path : null,
+      intoLibrary: into.kind === "named" || into.kind === "years" ? library : null,
+      tidy,
+      emptyAfter,
+      askFirst,
+      confirmLeaveOut,
+    };
     try {
       const r = await saveImport(editing?.id ?? null, settings);
       if ("ok" in r) {
@@ -51,7 +98,7 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
         setSaid(r.problem);
       }
     } catch {
-      setSaid("HomePix couldn't save the import. Try again.");
+      setSaid("HomePix couldn't save the import automation. Try again.");
     }
   };
 
@@ -62,18 +109,20 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
       onSaved();
       onClose();
     } catch {
-      setSaid("HomePix couldn't remove the import. Try again.");
+      setSaid("HomePix couldn't remove the import automation. Try again.");
     }
   };
 
-  const fromShown = comesFrom ?? (editing ? (editing.comesFrom ?? `${editing.comesFromLabel} (not connected)`) : "");
-  const intoShown = goesInto ?? (editing ? (editing.goesIntoPath ?? `${editing.goesInto} (not connected)`) : "");
-  const library = (goesInto ?? editing?.goesIntoPath ?? editing?.goesInto ?? "").split("/").filter(Boolean);
+  const libs = ideas?.libraries ?? [];
+  const lib = libs.find((l) => l.id === library)?.label ?? "your library";
+  const shownName = name.trim() || "…";
   const year = new Date().getFullYear();
+  const step = (n: number) => `${phone ? n - 1 : n}.`;
+  const same = (a: From | Into | null, b: From | Into) => JSON.stringify(a) === JSON.stringify(b);
 
   return (
     <Dialog
-      title={editing ? "Edit import" : "New import"}
+      title={editing ? "Change import automation" : "New import automation"}
       isOpen
       onOpenChange={(open) => !open && onClose()}
       actions={
@@ -81,60 +130,166 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
           <>
             <Button onPress={() => setConfirm(null)}>Cancel</Button>
             <Button variant="primary" onPress={() => save(true)}>
-              Leave out and save
+              Continue
             </Button>
           </>
         ) : (
           <>
-            {editing && <Button onPress={remove}>Remove</Button>}
+            {editing && <Button onPress={remove}>Remove import</Button>}
             <Button onPress={onClose}>Cancel</Button>
             <Button variant="primary" onPress={() => save(false)}>
-              Save
+              {editing ? "Save changes" : "Start importing"}
             </Button>
           </>
         )
       }
     >
       <div className="hp-form">
-        <p className="hp-muted">Photos another app puts in a folder on this computer</p>
-        <TextField label="Name" value={name} onChange={setName} />
-        <div className="hp-form-folder">
-          <span className="hp-form-label">Comes from · the folder the other app fills</span>
-          <span className="hp-form-path">{fromShown || "Not chosen yet"}</span>
-          <Button onPress={() => choose(chooseFrom, setComesFrom)}>Choose…</Button>
-        </div>
-        <div className="hp-form-folder">
-          <span className="hp-form-label">Goes into · a folder in your library</span>
-          <span className="hp-form-path">{intoShown || "Not chosen yet"}</span>
-          <Button onPress={() => choose(chooseInto, setGoesInto)}>Choose…</Button>
-        </div>
-        <Switch isSelected={tidy} onChange={setTidy}>
-          <span className="hp-form-switch">
-            Rename and organize into year folders
-            <span className="hp-muted">
-              Named by the date taken, in {library.length ? `${library[library.length - 1]}/` : ""}
-              {year}/…
+        {phone && <p className="hp-muted">Photos sent from {phone.name}</p>}
+        <TextField label="1. Name" value={name} onChange={setName} />
+
+        {!phone && (
+          <fieldset className="hp-form-step">
+            <legend className="hp-form-label">2. Which folder do new photos arrive in?</legend>
+            {editing && (
+              <Choice
+                group="from"
+                checked={same(from, { kind: "current" })}
+                onChange={() => pickFrom({ kind: "current" })}
+              >
+                {editing.comesFrom ?? `${editing.comesFromLabel} (not connected)`}
+              </Choice>
+            )}
+            {ideas?.found.map((f) => (
+              <Choice
+                group="from"
+                key={f.path}
+                checked={same(from, { kind: "path", path: f.path })}
+                onChange={() => pickFrom({ kind: "path", path: f.path })}
+              >
+                {f.label} <span className="hp-muted">{f.path}</span>
+              </Choice>
+            ))}
+            {ideas && !ideas.found.length && !editing && (
+              <Choice group="from" checked={same(from, { kind: "new" })} onChange={() => pickFrom({ kind: "new" })}>
+                A new folder: {ideas.newFolderIn}/{shownName}
+              </Choice>
+            )}
+            {chosenFrom && (
+              <Choice
+                group="from"
+                checked={same(from, { kind: "path", path: chosenFrom })}
+                onChange={() => pickFrom({ kind: "path", path: chosenFrom })}
+              >
+                {chosenFrom}
+              </Choice>
+            )}
+            <span>
+              <Button
+                onPress={() =>
+                  choose(chooseFrom, (p) => {
+                    setChosenFrom(p);
+                    pickFrom({ kind: "path", path: p });
+                    if (!name.trim()) setName(lastPart(p));
+                  })
+                }
+              >
+                Choose another folder…
+              </Button>
             </span>
+          </fieldset>
+        )}
+
+        <fieldset className="hp-form-step">
+          <legend className="hp-form-label">{step(3)} Where should they go?</legend>
+          {libs.length > 1 && (
+            <div className="hp-form-libraries">
+              {libs.map((l) => (
+                <Choice group="library" key={l.id} checked={library === l.id} onChange={() => setLibrary(l.id)}>
+                  {l.label}
+                </Choice>
+              ))}
+            </div>
+          )}
+          {editing && (
+            <Choice
+              group="into"
+              checked={same(into, { kind: "current" })}
+              onChange={() => setInto({ kind: "current" })}
+            >
+              {editing.goesInto}
+              {editing.tidy ? ", renamed by date into year folders" : ""}
+            </Choice>
+          )}
+          <Choice group="into" checked={same(into, { kind: "named" })} onChange={() => setInto({ kind: "named" })}>
+            Into a new folder: {lib}/{shownName}
+          </Choice>
+          <Choice group="into" checked={same(into, { kind: "years" })} onChange={() => setInto({ kind: "years" })}>
+            Renamed by date, into year folders: {lib}/{year}/…
+          </Choice>
+          {chosenInto && (
+            <Choice
+              group="into"
+              checked={same(into, { kind: "path", path: chosenInto })}
+              onChange={() => setInto({ kind: "path", path: chosenInto })}
+            >
+              {chosenInto}
+            </Choice>
+          )}
+          <span>
+            <Button
+              isDisabled={into.kind === "years"} // (renamed by date: the year folders are made for it)
+              onPress={() =>
+                choose(chooseInto, (p) => {
+                  setChosenInto(p);
+                  setInto({ kind: "path", path: p });
+                })
+              }
+            >
+              Choose another folder…
+            </Button>
           </span>
-        </Switch>
-        <Switch isSelected={emptyAfter} onChange={setEmptyAfter}>
-          <span className="hp-form-switch">
-            Empty that folder after importing
-            <span className="hp-muted">
-              If the other app copies deletions back (iCloud for Windows does), emptying the folder also deletes them
-              there.
-            </span>
-          </span>
-        </Switch>
-        <Switch isSelected={askFirst} onChange={setAskFirst}>
-          <span className="hp-form-switch">
-            Ask me before importing
-            <span className="hp-muted">Shows what's new to tick or untick before anything moves</span>
-          </span>
-        </Switch>
+        </fieldset>
+
+        {!phone && (
+          <div className="hp-form-option">
+            <Switch isSelected={emptyAfter} onChange={setEmptyAfter}>
+              Move photos instead of copying them
+            </Switch>
+            <p className="hp-form-warning">
+              <span aria-hidden="true">⚠</span>{" "}
+              <span>Not for iCloud or other syncing folders: it deletes them there too.</span>
+            </p>
+          </div>
+        )}
+        <div className="hp-form-option">
+          <Switch isSelected={askFirst} onChange={setAskFirst}>
+            Let me choose which photos to import each time
+          </Switch>
+        </div>
         {said && <p className="hp-form-said">{said}</p>}
         {confirm && <p className="hp-form-said">{confirm}</p>}
       </div>
     </Dialog>
+  );
+}
+
+/** One choice in a step (a radio button; a step's choices share a name, so the arrow keys move between them). */
+function Choice({
+  group,
+  checked,
+  onChange,
+  children,
+}: {
+  group: "from" | "into" | "library";
+  checked: boolean;
+  onChange: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="hp-choice">
+      <input type="radio" name={group} checked={checked} onChange={onChange} />
+      <span>{children}</span>
+    </label>
   );
 }

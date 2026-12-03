@@ -3,6 +3,7 @@
 removed and reviewed from anywhere (spec 8a). A Review thumbnail is only ever of a file in that import's own
 waiting batch, so nothing on the tailnet can ask for any other file."""
 
+import contextlib
 import io
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -14,7 +15,7 @@ from pydantic import BaseModel
 from home_core.folders import PickerUnavailable
 from home_core.gatekeeper import visitor
 
-from . import drives, fileops, imports
+from . import drives, fileops, imports, phones, receive, suggest
 from .changes import Changes
 from .db import ImportRow, Index
 from .importer import Importer
@@ -34,6 +35,8 @@ class ImportSettings(BaseModel):
     emptyAfter: bool = True  # noqa: N815
     askFirst: bool = False  # noqa: N815
     confirmLeaveOut: bool = False  # noqa: N815
+    newFolder: bool = False  # noqa: N815  (Comes from: a new folder named after it, made on saving)
+    intoLibrary: int | None = None  # noqa: N815  (Goes into: <library>/<name>, or the library itself with tidy)
 
 
 class Paused(BaseModel):
@@ -78,7 +81,7 @@ def shown(d: Deps, row: ImportRow) -> dict:
         "goesIntoPath": str(into) if into and into.is_dir() else None, "tidy": row.tidy,
         "emptyAfter": row.empty_after, "askFirst": row.ask_first, "paused": row.paused, "checked": row.checked,
         "imported": row.imported, "importedCount": row.imported_count, "waiting": row.waiting,
-        "pending": len(batch.imports) + len(batch.updates) if batch else 0,
+        "pending": len(batch.imports) + len(batch.updates) if batch else 0, "phone": row.phone,
     }  # fmt: skip
 
 
@@ -93,28 +96,67 @@ def choose(d: Deps, request: Request, title: str) -> dict:
 
 
 def _row(d: Deps, body: ImportSettings, before: ImportRow | None) -> ImportRow | str:
-    """The import as the form says (a folder left null keeps what it was), or a problem to show."""
-    if body.comesFrom is not None:
+    """The import as the form says (a folder left null keeps what it was), or a problem to show. A phone's import
+    keeps its Comes from (the folder HomePix keeps for it) and always empties it."""
+    phone = before is not None and before.phone
+    if phone:
+        comes = (before.from_drive, before.from_rel, before.from_label)
+    elif body.newFolder:
+        ref = drives.identify(suggest.new_folder(body.name))
+        comes = (ref.drive_id, ref.rel_root, ref.label)
+    elif body.comesFrom is not None:
         ref = drives.identify(Path(body.comesFrom))
         comes = (ref.drive_id, ref.rel_root, ref.label)
     elif before is not None:
         comes = (before.from_drive, before.from_rel, before.from_label)
     else:
-        return 'Choose a "Comes from" folder that exists.'
+        return "Choose the folder new photos arrive in (step 1)."
     into = imports.place_in_library(d.index, Path(body.goesInto)) if body.goesInto is not None else None
+    if into is None and body.goesInto is None and body.intoLibrary is not None and d.index.library(body.intoLibrary):
+        into = (body.intoLibrary, "" if body.tidy else phones.folder_name(body.name))
     if into is None and body.goesInto is None and before is not None:
         into = (before.into_lib, before.into_rel)
     if into is None:
-        return 'Choose a "Goes into" folder inside your library.'
+        return "Choose where in your library they should go (step 2)."
     return ImportRow(
         id=before.id if before else None, name=body.name, from_drive=comes[0], from_rel=comes[1],
-        from_label=comes[2], into_lib=into[0], into_rel=into[1], tidy=body.tidy, empty_after=body.emptyAfter,
-        ask_first=body.askFirst, paused=before.paused if before else False,
+        from_label=comes[2], into_lib=into[0], into_rel=into[1], tidy=body.tidy, empty_after=body.emptyAfter or phone,
+        ask_first=body.askFirst, paused=before.paused if before else False, phone=phone,
     )  # fmt: skip
 
 
 def save(d: Deps, request: Request, body: ImportSettings, before: ImportRow | None) -> dict:
     _owner_only(request)
+    made, out = _make_folders(d, body), None
+    try:
+        out = _save(d, body, before)
+    finally:
+        if out is None or "ok" not in out:  # (not saved: the folders made for it go again, if still empty)
+            for folder in reversed(made):
+                with contextlib.suppress(OSError):
+                    folder.rmdir()
+    return out
+
+
+def _make_folders(d: Deps, body: ImportSettings) -> list[Path]:
+    """Make the new folders the form asked for (a Comes from named after it, a folder in the library named after
+    it); returns those made, so they can go again if the import isn't saved."""
+    wanted = []
+    if body.newFolder and body.name.strip():
+        wanted.append(suggest.new_folder(body.name))
+    lib = d.index.library(body.intoLibrary) if body.goesInto is None and body.intoLibrary is not None else None
+    root = drives.locate(lib.drive_id, lib.rel_root) if lib else None
+    if root is not None and not body.tidy and body.name.strip():
+        wanted.append(root / phones.folder_name(body.name))
+    made = []
+    for folder in wanted:
+        missing = [p for p in (folder, *folder.parents) if not p.exists()]
+        folder.mkdir(parents=True, exist_ok=True)
+        made += reversed(missing)
+    return made
+
+
+def _save(d: Deps, body: ImportSettings, before: ImportRow | None) -> dict:
     row = _row(d, body, before)
     if isinstance(row, str):
         return {"problem": row}
@@ -125,8 +167,8 @@ def save(d: Deps, request: Request, body: ImportSettings, before: ImportRow | No
         if not body.confirmLeaveOut:
             label = d.index.library(inside[0]).label
             return {
-                "confirm": f"That folder is inside {label}. HomePix will leave it out of the library, so its photos "
-                "show once they're imported."
+                "confirm": f"That folder is inside your library ({label}). HomePix will hide it from the library and "
+                "show its photos once they're imported."
             }
         with d.indexer.held:
             d.index.leave_out(*inside)
@@ -153,9 +195,17 @@ def check(d: Deps, import_id: int) -> dict:
 
 
 def remove(d: Deps, import_id: int) -> dict:
+    """Remove an import. A phone's is unpaired with it: its token stops working, and what it was halfway through
+    sending is deleted (the phone still has it); whole files waiting in its folder are left where they are."""
     known(d, import_id)
+    phone = d.index.phone_of_import(import_id)
     d.importer.cancel_review(import_id)
     d.index.remove_import(import_id)
+    if phone is not None:
+        here = phones.folder(d.data_dir, phone.id) / receive.RECEIVING
+        for part in here.glob("*.part"):
+            with contextlib.suppress(OSError):
+                part.unlink()
     return {"ok": True}
 
 
@@ -214,17 +264,29 @@ def cancel_review(d: Deps, import_id: int) -> dict:
 
 
 def register(api: FastAPI, d: Deps) -> None:
+    @api.get("/api/imports/suggest")
+    def suggestions(request: Request, name: str = "") -> dict:
+        _owner_only(request)
+        libraries = []
+        for lib in d.index.libraries():
+            where = drives.locate(lib.drive_id, lib.rel_root)
+            libraries.append({"id": lib.id, "label": lib.label, "path": str(where) if where else None})
+        return {
+            "found": suggest.found(), "newFolder": str(suggest.new_folder(name)),
+            "newFolderIn": str(suggest.home() / suggest.NEW_FOLDERS), "libraries": libraries,
+        }  # fmt: skip
+
     @api.get("/api/imports")
     def list_imports() -> list[dict]:
         return [shown(d, r) for r in d.index.imports()]
 
     @api.post("/api/imports/pick-from")
     def pick_from(request: Request) -> dict:
-        return choose(d, request, "Comes from")
+        return choose(d, request, "Choose the folder new photos arrive in")
 
     @api.post("/api/imports/pick-into")
     def pick_into(request: Request) -> dict:
-        return choose(d, request, "Goes into")
+        return choose(d, request, "Choose where in your library they go")
 
     @api.post("/api/imports")
     def new_import(request: Request, body: ImportSettings) -> dict:

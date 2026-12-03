@@ -21,9 +21,45 @@
   gap: var(--ds-space-6);
 }
 
-.hp-name {
+/* A page of its own: Back and the menu take equal room on each side, so the title sits in the middle. */
+.hp-bar-start,
+.hp-bar-side {
+  flex: 1 1 0;
+  display: inline-flex;
+}
+
+.hp-bar-side {
+  justify-content: flex-end;
+}
+
+.hp-home {
+  all: unset;
+  display: grid;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.hp-home img {
+  display: block;
+}
+
+.hp-home:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: 2px;
+}
+
+.hp-bar-title {
+  margin: 0;
+  font-size: inherit;
   font-weight: 600;
-  padding-inline: var(--ds-space-4);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hp-logo {
+  display: block;
 }
 
 .hp-card {
@@ -81,7 +117,8 @@
 
   .hp-month,
   .hp-empty,
-  .hp-card {
+  .hp-card,
+  .hp-settings {
     padding-inline: var(--ds-space-5);
   }
 }

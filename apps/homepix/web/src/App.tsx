@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // HomePix's page: the timeline (phase 3), Settings, and on the computer itself, Use on your phone.
-import { Bar, Button } from "@home/design";
+import { Bar } from "@home/design";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getItem, getMe, type LastChange, lastChange, type Me, redoChange, undoChange } from "./api.ts";
+import { HomeButton, logo } from "./Logo.tsx";
 import { Phone } from "./Phone.tsx";
 import { Settings } from "./settings/Settings.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
@@ -102,14 +103,23 @@ export function App() {
 
   const onPhone = me?.kind === "owner" && path === "/phone";
   const onSettings = path === "/settings";
-  const aside = onPhone || onSettings; // a page of its own, with Back
+  const aside = onPhone || onSettings; // a page of its own, with the logo as home
   return (
     <div className="hp-page">
       <Bar label="HomePix">
-        <span className="hp-name">HomePix</span>
-        <span className="hp-bar-end">
+        {aside ? (
+          <>
+            {/* a page of its own: the logo (home; a phone's own back works too), its title in the middle, the menu */}
+            <span className="hp-bar-start">
+              <HomeButton onPress={() => go("/")} />
+            </span>
+            <h1 className="hp-bar-title">{onPhone ? "Use on your phone" : "Settings"}</h1>
+          </>
+        ) : (
+          <img className="hp-logo" src={logo} alt="HomePix" width={40} height={40} />
+        )}
+        <span className={aside ? "hp-bar-end hp-bar-side" : "hp-bar-end"}>
           {me && !aside && <SizeButtons cols={cols} onChange={setCols} />}
-          {aside && <Button onPress={() => go("/")}>Back</Button>}
           {me && timeline.data && (
             <AppMenu
               status={timeline.data.status}
