@@ -82,7 +82,7 @@ place updated the instant the viewer moves, and are listened to once (a key that
 mid-key, and a swapped listener would miss it). `Stage` zooms and pans with one CSS transform (`zoom.ts` holds
 the arithmetic; `@use-gesture/react` the wheel, pinch and drag). On computers a small top-right bar (Back,
 Info, ☰) fades after 2 s, and the day it was taken ("Dec 2, 2026", plain white text, top centre) with it; Info
-opens a panel beneath it. On touch screens a white back arrow and the day; a swipe up brings the info sheet. Videos play in `<video>` with our own controls. The viewer takes the focus, and the
+opens a panel beneath it. On touch screens a white back arrow and the day, and along the bottom Share and Delete as icons alone (the owner's choice); a swipe up brings the info sheet. Videos play in `<video>` with our own controls. The viewer takes the focus, and the
 timeline under it is inert.
 
 Loading (ADR 0019): a photo is one rectangle of its shape, known from the month list (`Photo.tsx`): dark

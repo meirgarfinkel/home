@@ -186,6 +186,39 @@
   height: 26px;
 }
 
+/* The phone's row along the bottom: Share and Delete, icons alone, white like the back arrow. */
+.hp-viewer-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--ds-space-6) + env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  display: flex;
+  justify-content: space-evenly;
+  pointer-events: none; /* (the photo under the row's gaps still takes swipes) */
+}
+
+.hp-viewer-actions button {
+  all: unset;
+  pointer-events: auto;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.hp-viewer-actions svg {
+  width: 26px;
+  height: 26px;
+}
+
+.hp-viewer-actions button:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  border-radius: var(--ds-radius-round);
+}
+
 .hp-viewer-back:focus-visible {
   outline: var(--ds-focus-width) solid var(--ds-color-focus);
   border-radius: var(--ds-radius-round);

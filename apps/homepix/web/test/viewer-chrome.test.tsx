@@ -108,9 +108,9 @@ test("a visitor's menu has Download and Delete (not the computer's own Open and 
   expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Download", "Delete"]);
 });
 
-test("on the phone there's only a back arrow, and the sheet when opened", () => {
+test("on the phone: a back arrow, Delete along the bottom (Share where it can), no bar; the sheet when opened", () => {
   const { view } = setup({ touch: true });
-  expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Back"]);
+  expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Back", "Delete"]);
   expect(screen.queryByRole("toolbar")).toBeNull();
   view.rerender(
     <ViewerChrome
@@ -243,4 +243,34 @@ test("a share the browser wants tapped again shows Share now, which shares it", 
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test("on a phone, Share and Delete are icons in a row along the bottom, with no words shown (the owner's choice)", async () => {
+  const bridge = { share: vi.fn() };
+  (window as unknown as { HomePixApp?: unknown }).HomePixApp = bridge;
+  const onDelete = vi.fn();
+  try {
+    const { view } = setup({ touch: true, owner: false, onDelete });
+    const row = view.container.querySelector(".hp-viewer-actions")!;
+    expect(row).not.toBeNull();
+    expect(row.textContent).toBe("");
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    expect(bridge.share).toHaveBeenCalledWith(String(info.id));
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(onDelete).toHaveBeenCalled();
+    expect(row.querySelector("[title]")).toBeNull(); // (no hover tooltips)
+  } finally {
+    delete (window as unknown as { HomePixApp?: unknown }).HomePixApp;
+  }
+});
+
+test("on a phone without a way to share, the row has only Delete", () => {
+  setup({ touch: true });
+  expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
+});
+
+test("on a phone, the row steps aside while the info is up", () => {
+  const { view } = setup({ touch: true, infoOpen: true });
+  expect(view.container.querySelector(".hp-viewer-actions")).toBeNull();
 });

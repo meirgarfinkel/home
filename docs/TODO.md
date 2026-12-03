@@ -51,8 +51,7 @@ Updated 2026-12-03.
   reserving and recording; two quick Undos both labelled after the newest; `Changes._jobs` never pruned; the
   viewer's Delete ignores `done: false` and shows nothing on a network error; a restored Live Photo can point
   at the wrong movie if its name was taken meanwhile.
-- Delete on the phone (the phone's viewer has only its back arrow, by the owner's design: where should Delete
-  go there?), and Delete for many photos at once.
+- Delete for many photos at once.
 
 - The viewer's deferred minors (final review, 2026-11-29): a photo that can't be decoded answers 500; double-tap may toggle
   twice on phones (check on the device); a paused video's controls stay while the bar fades; a tap that
