@@ -45,8 +45,8 @@ built on top.
   safe file changes, is merged (journal, Undo/Redo, Trash, one change at a time; Delete in the viewer). Slice 2,
   folder settings (☰ → Settings: add, remove, leave out and bring back folders), is merged (PR #14). Slice 3,
   imports (Settings → Imports: from a folder another app fills, checked by themselves, one undoable change per
-  batch, Review for ask-first; the old homepix's rules carried over paused), is built and waits for the owner's
-  check. Slice 4, receiving from the phone, is next.
+  batch, Review for ask-first; the old homepix's rules carried over paused), is merged (PR #15). Slice 4, receiving from
+  the phone, is next.
 - After that: people (faces, PIX-2.3) and the downloads above (planned after the timeline, not yet done).
   Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 

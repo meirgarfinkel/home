@@ -4,9 +4,7 @@ Updated 2026-12-03.
 
 ## Now
 
-- Imports, slice 3 (branch `phase3/imports`, plan `docs/superpowers/plans/2026-12-03-homepix-imports.md`): built
-  built, tested and reviewed (the review's fixes in). Next: the owner's check with a test folder (never the real
-  photos), then PR and squash-merge. Then slice 4, receiving from the phone.
+- Imports, slice 4: receiving from the phone (slices 1–3 merged, PRs #12, #14 and #15). Plan it first.
 - Imports, deferred from the final review (2026-12-03): with ask-first and "Empty that folder" on, files already
   in the library go to the Trash only when a Review batch runs, and Review doesn't say so (nor that an update
   replaces a photo); the old app's rules and their done marker aren't one transaction; the old database's

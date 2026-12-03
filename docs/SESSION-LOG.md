@@ -460,6 +460,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   Goes into's year folders (spec and PIX-9.2 updated).
 - Suites: pytest 312 passed, Vitest 147, Playwright 29.
 
+- The owner checked it, "All good, push"; squash-merged as PR #15.
+
 **Next step**
-- The owner checks imports with a test folder (not the real photos): Settings → Imports → New import. On
-  approval, `merge-approved`.
+- Slice 4, receiving from the phone: write its plan from the spec
+  (`docs/superpowers/specs/2026-11-29-phase3-imports-design.md`), on a new branch from main.
