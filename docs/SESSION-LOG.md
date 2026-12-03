@@ -465,3 +465,26 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - Slice 4, receiving from the phone: write its plan from the spec
   (`docs/superpowers/specs/2026-11-29-phase3-imports-design.md`), on a new branch from main.
+
+## 2026-12-03 — Slice 4 (receiving from the phone) built and reviewed
+
+**Done**
+- Plan `docs/superpowers/plans/2026-12-03-homepix-phone-receive.md`, approved by the owner ("Yes"); all 7 tasks
+  on `phase3/phone-receive`, run inline: the gatekeeper's `token_paths` (Bearer routes skip the page Origin);
+  index version 5 (`phones`, `imports.phone`); `phones.pair` (a phone's own import, from `<data dir>/phones/<id>/`
+  into `<first library folder>/<phone name>`, imported at once with no settling); `receive.py` (part-file,
+  resume, SHA-256 check, never overwrites, paths checked part by part, 507 when the disk is full);
+  `POST /api/phone/have`, `PUT /api/phone/file/<sha256>`, only for the paired phone (`tests/phone_client.py`
+  stands in for the app); a phone's import in Settings ("Photos sent from …", no Comes from, always emptied;
+  Remove unpairs); ADR 0021, ARCHITECTURE, REQUIREMENTS (PIX-9.13), GLOSSARY.
+- Final review (fresh reviewer) fixes: a whole part left by a restart is finished when the phone next asks; a
+  wild time from the phone is left out; a name this computer can't make lands as `<sha256 start><ext>` instead
+  of failing forever; a part keeps its 7 days from when it was written, not its photo's time; one writer per
+  file (the lock could be held twice). Minors in TODO.
+- Suites: pytest 373 passed, Vitest 149, Playwright e2e and changes 26 passed (1 skipped).
+
+**Next step**
+- The owner's check of slice 4 (there's no phone app yet: the tests and `tests/phone_client.py` are the
+  check; Settings shows a phone's import only once one is paired), then merge with `merge-approved`. After
+  that: part 2, the phone app (pairing's screens, background sending).
+
