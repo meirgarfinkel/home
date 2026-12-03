@@ -48,6 +48,12 @@ jobs:
             || { grep -A4 ": error:" build.log | head -150; tail -40 build.log; exit 1; }
           rm -rf Payload && mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/HomePix.app Payload/
+          # The core is a static library, already linked into HomePix: a copy left in the app can't be signed
+          # (Sideloadly: "macho sign/edit failed") and isn't needed.
+          if file Payload/HomePix.app/Homepixcore.framework/Homepixcore 2>/dev/null | grep -q "ar archive"; then
+            rm -rf Payload/HomePix.app/Homepixcore.framework
+          fi
+          test ! -e Payload/HomePix.app/Homepixcore.framework
           zip -qry HomePix.ipa Payload
           ls -la HomePix.ipa
         shell: bash
