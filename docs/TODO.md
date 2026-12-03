@@ -4,9 +4,20 @@ Updated 2026-12-03.
 
 ## Now
 
-- Imports, part 2: the phone app (pairing's screens, background sending). Slice 4, receiving from the phone, is
-  merged (PR #16). When the app exists, New import automation starts with "A phone / A folder on this computer"
-  (the owner chose "Add it with part 2").
+- Imports, part 2: the phone app, built on stacked branches (`phase3/phone-app` → `phase3/phone-core` →
+  `phase3/phone-android`, worktree `~/dev/home-android`). Waiting for the owner: (1) on the running server, Use on
+  your phone, New import automation's first question, the viewer's Share in a phone's browser; (2) the debug APK
+  on the Android phone (`apps/homepix/phone/android`, `./gradlew assembleDebug` or CI's artifact): sign in, scan,
+  the library, Share, Delete, a new photo arriving within minutes, sending surviving airplane mode; (3) the
+  iPhone app built on the Mac (`apps/homepix/phone/ios/README.md`), fixing what its first build reports. Then
+  merge the three in order.
+- The phone app, deferred from the final review (2026-12-03): the pairing refusal tests don't check that no
+  phone was made; a non-ASCII Bearer code answers 500 (not 403); a pairing that fails (no library folder yet)
+  still uses up the code; every load of the pairing QR replaces the code, so two open tabs (or a cross-site
+  image) make the shown one stale until it renews.
+- The phone app, not done yet: a signed release APK and where it's published (`APP_DOWNLOAD` points at the
+  releases page); the debug APK is ~75 MB (both CPU types; a release keeps arm64 only); Android 14's "Select
+  photos" sends only those chosen.
 - Receiving from the phone, deferred from the final review (2026-12-03): removing a phone's import leaves whole
   files still waiting in its phone folder, where nothing shows them (and an upload under way can still land one
   just after); a failed pairing leaves its two empty folders; the free-space check isn't reserved across
