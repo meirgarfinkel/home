@@ -8,12 +8,15 @@ it's this function, which the tests and their test client call."""
 import hashlib
 import re
 import secrets
+import threading
+import time
 from dataclasses import replace
 from pathlib import Path
 
 from . import drives
 from .db import ImportRow, Index, Phone
 
+CODE_LIFE = 600  # seconds a pairing code shown on Use on your phone stays good
 _UNSAFE = re.compile(r'[/\\:*?"<>|\x00-\x1f\x7f]')
 
 
@@ -61,3 +64,36 @@ def pair(index: Index, data_dir: Path, name: str, login: str, device: str) -> tu
         index.remove_import(import_id)
         raise
     return phone_id, token
+
+
+def pair_link(host: str, code: str) -> str:
+    """What the pairing QR holds: the computer's tailnet address and a one-time code, for the HomePix app."""
+    return f"homepix://pair?host={host}&code={code}"
+
+
+def device_name(device: str) -> str:
+    """The phone's name from its tailnet device: the app joins as `homepix-<phone name>`."""
+    return device.removeprefix("homepix-") or device
+
+
+class Codes:
+    """The one pairing code shown now (in memory: a restart makes it stale, which only means showing a new one).
+    Good for CODE_LIFE seconds and one pairing; a new one replaces it."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._code: str | None = None
+        self._until = 0.0
+
+    def new(self) -> tuple[str, float]:
+        with self._lock:
+            self._code, self._until = secrets.token_urlsafe(16), time.time() + CODE_LIFE
+            return self._code, self._until
+
+    def take(self, code: str) -> bool:
+        """True once, for the current code before it runs out."""
+        with self._lock:
+            ok = self._code is not None and secrets.compare_digest(code, self._code) and time.time() < self._until
+            if ok:
+                self._code = None
+            return ok

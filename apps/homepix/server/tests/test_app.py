@@ -100,12 +100,12 @@ def test_phone_reports_the_helper(tmp_path, status, want):
 def test_phone_is_only_for_the_owner(tmp_path):
     c = client(tmp_path, HelperStatus("ready", url=f"https://{TAILNET}"))
     assert c.get("/api/phone", headers=tailnet()).status_code == 403
-    assert c.get("/api/qr?for=address", headers=tailnet()).status_code == 403
+    assert c.get("/api/qr?for=app", headers=tailnet()).status_code == 403
 
 
 def test_qr_codes_are_svg(tmp_path):
     c = client(tmp_path, HelperStatus("ready", url=f"https://{TAILNET}"))
-    for which in ("tailscale", "address"):
+    for which in ("app", "pair"):
         r = c.get(f"/api/qr?for={which}", headers=OWNER)
         assert r.status_code == 200
         assert r.headers["content-type"].startswith("image/svg+xml")
@@ -113,12 +113,13 @@ def test_qr_codes_are_svg(tmp_path):
         assert 'xmlns="http://www.w3.org/2000/svg"' in r.text  # an <img> won't show an SVG without it
 
 
-def test_the_address_qr_waits_until_ready(tmp_path):
-    assert client(tmp_path).get("/api/qr?for=address", headers=OWNER).status_code == 409
+def test_the_pairing_qr_waits_until_ready(tmp_path):
+    assert client(tmp_path).get("/api/qr?for=pair", headers=OWNER).status_code == 409
 
 
 def test_an_unknown_qr_is_refused(tmp_path):
-    assert client(tmp_path).get("/api/qr?for=elsewhere", headers=OWNER).status_code == 422
+    for which in ("elsewhere", "tailscale", "address"):  # (the phone app replaced the Tailscale app's way)
+        assert client(tmp_path).get(f"/api/qr?for={which}", headers=OWNER).status_code == 422
 
 
 def test_the_page_and_its_files_are_served(tmp_path):

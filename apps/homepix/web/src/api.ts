@@ -20,6 +20,7 @@ async function get<T>(path: string): Promise<T> {
 
 export const getMe = () => get<Me>("/api/me");
 export const getPhone = () => get<PhoneState>("/api/phone");
+export const getPaired = () => get<{ id: number; name: string } | null>("/api/phone/paired");
 
 export type MonthCount = { month: string; count: number };
 export type IndexStatus = {

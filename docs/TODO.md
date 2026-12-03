@@ -4,9 +4,24 @@ Updated 2026-12-03.
 
 ## Now
 
-- Imports, part 2: the phone app (pairing's screens, background sending). Slice 4, receiving from the phone, is
-  merged (PR #16). When the app exists, New import automation starts with "A phone / A folder on this computer"
-  (the owner chose "Add it with part 2").
+- The owner: back up the release key (`~/.config/homepix/release.keystore` and `release.properties`): without it
+  no later release can update the app on a phone. Installing the release over the debug app needs the debug app
+  uninstalled first (different keys).
+- The phone app is merged (PR #19). Checked by the owner on a Pixel 7: setup, the library, Share and Delete in
+  the viewer's bottom row, the first sending run. Still to check: a new photo arriving within minutes, sending
+  surviving airplane mode; the iPhone app built on the Mac (`apps/homepix/phone/ios/README.md`).
+- The phone app, deferred from the final review (2026-12-03): the pairing refusal tests don't check that no
+  phone was made; a non-ASCII Bearer code answers 500 (not 403); a pairing that fails (no library folder yet)
+  still uses up the code; every load of the pairing QR replaces the code, so two open tabs (or a cross-site
+  image) make the shown one stale until it renews.
+- The phone app, deferred from the second review (2026-12-03): both web views treat any 127.0.0.1 port as the
+  page (compare the whole origin; check frames on iPhone); the iPhone copies each file to tmp twice a run (to
+  fingerprint, then to send) and a killed app leaves its copies; the iPhone may skip a run on a cold start (the
+  network monitor not yet updated); Android photos taken during a run wait for the next trigger; Android shows a
+  bare "HomePix" when the page address fails, and the iPhone's scanner closes silently without the camera; CI
+  installs gomobile@latest though go.mod pins x/mobile; the core accepts any 100.64/10 address, not only peers.
+- The phone app, not done yet: the debug APK is ~75 MB (both CPU types; a release keeps arm64 only); Android 14's "Select
+  photos" sends only those chosen (as the iPhone's limited access).
 - Receiving from the phone, deferred from the final review (2026-12-03): removing a phone's import leaves whole
   files still waiting in its phone folder, where nothing shows them (and an upload under way can still land one
   just after); a failed pairing leaves its two empty folders; the free-space check isn't reserved across
@@ -34,8 +49,7 @@ Updated 2026-12-03.
   reserving and recording; two quick Undos both labelled after the newest; `Changes._jobs` never pruned; the
   viewer's Delete ignores `done: false` and shows nothing on a network error; a restored Live Photo can point
   at the wrong movie if its name was taken meanwhile.
-- Delete on the phone (the phone's viewer has only its back arrow, by the owner's design: where should Delete
-  go there?), and Delete for many photos at once.
+- Delete for many photos at once.
 
 - The viewer's deferred minors (final review, 2026-11-29): a photo that can't be decoded answers 500; double-tap may toggle
   twice on phones (check on the device); a paused video's controls stay while the bar fades; a tap that

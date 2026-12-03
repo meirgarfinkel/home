@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# homepix's Android app: the core (Go) built into an .aar with gomobile, then the app's unit tests and a debug
+# APK, kept as an artifact for installing on a phone.
+name: phone-android
+on:
+  push:
+    paths:
+      - "apps/homepix/phone/**"
+      - ".github/workflows/phone-android.yml"
+  pull_request:
+    paths:
+      - "apps/homepix/phone/**"
+      - ".github/workflows/phone-android.yml"
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: apps/homepix/phone/core/go.sum
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0 ndk;29.0.14206865"
+      - run: go install golang.org/x/mobile/cmd/gomobile@latest golang.org/x/mobile/cmd/gobind@latest
+      - run: apps/homepix/phone/android/build-core.sh
+      - uses: gradle/actions/setup-gradle@v4
+      - working-directory: apps/homepix/phone/android
+        run: ./gradlew --no-daemon test lintDebug assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: homepix-debug-apk
+          path: apps/homepix/phone/android/app/build/outputs/apk/debug/*.apk

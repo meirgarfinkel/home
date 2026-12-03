@@ -8,6 +8,7 @@ from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 import segno
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -19,7 +20,7 @@ from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, visitor
 from home_core.launch import LaunchContext
 
-from . import drives, fileops, imports_api, info, phone_api, thumbs, views
+from . import drives, fileops, imports_api, info, phone_api, phones, thumbs, views
 from .changes import Changes
 from .db import Index
 from .importer import Importer
@@ -27,7 +28,7 @@ from .indexer import Indexer
 from .receive import Receiver
 
 log = logging.getLogger("homepix.server")
-TAILSCALE_DOWNLOAD = "https://tailscale.com/download"
+APP_DOWNLOAD = "https://github.com/meirgarfinkel/home/releases"  # (the HomePix phone app's APK)
 MONTH = re.compile(r"^(\d{4})-(\d{2})$")
 THUMB = re.compile(r"^([0-9a-f]{40})-(\d+)\.([a-z]+)$")
 FOREVER = "public, max-age=31536000, immutable"
@@ -72,7 +73,8 @@ def create_app(
             shut_down(indexer if run_indexer else None, changes)
 
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
-    _who_and_phone(api, ctx)
+    codes = phones.Codes()
+    _who_and_phone(api, ctx, codes)
     _timeline(api, index, indexer, thumbs_dir)
     _libraries(api, index, indexer, pick)
     _items(api, index)
@@ -80,6 +82,7 @@ def create_app(
     _changes(api, index, changes)
     imports_api.register(api, imports_api.Deps(index, indexer, importer, changes, pick, ctx.places.data_dir))
     phone_api.register(api, index, Receiver(index, ctx.places.data_dir), importer)
+    phone_api.register_pairing(api, index, ctx.places.data_dir, codes, ctx.tailnet_host)
     _page(api, web_dir)
     return Gatekeeper(
         api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host, token_paths=(phone_api.PATHS,)
@@ -96,7 +99,7 @@ def shut_down(indexer: Indexer | None, changes: Changes) -> None:
         indexer.stop()
 
 
-def _who_and_phone(api: FastAPI, ctx: LaunchContext) -> None:
+def _who_and_phone(api: FastAPI, ctx: LaunchContext, codes: phones.Codes) -> None:
     @api.get("/api/health")
     def health() -> dict:
         return {"app": "homepix"}
@@ -120,15 +123,16 @@ def _who_and_phone(api: FastAPI, ctx: LaunchContext) -> None:
         }
 
     @api.get("/api/qr")
-    def qr(request: Request, which: Literal["tailscale", "address"] = Query(alias="for")) -> Response:
+    def qr(request: Request, which: Literal["app", "pair"] = Query(alias="for")) -> Response:
         owner_only(request)
-        if which == "tailscale":
-            target = TAILSCALE_DOWNLOAD
-        else:
+        if which == "app":
+            target = APP_DOWNLOAD
+        else:  # (a fresh code each time it's shown: the old one stops working)
             s = ctx.helper.status
-            if s.state != "ready" or not s.url:
+            host = urlsplit(s.url).hostname if s.state == "ready" and s.url else None
+            if not host:
                 raise HTTPException(409, "HomePix isn't on Tailscale yet.")
-            target = s.url
+            target = phones.pair_link(host, codes.new()[0])
         out = io.BytesIO()  # a standalone SVG file (with xmlns), so <img> can show it
         segno.make(target, error="m").save(out, kind="svg", scale=6, border=2)
         return Response(out.getvalue(), media_type="image/svg+xml")

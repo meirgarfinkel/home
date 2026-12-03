@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What's around the photo (the owner's design). On the computer: a small rounded bar at the top right with
 // Back, Info and ☰; it fades when the mouse is still, and Info opens a panel on the right beneath it (the bar
-// stays as it is). On a phone: a white back arrow; the info comes up from the bottom on a swipe up and
-// goes away with a swipe down on it (or a tap on the photo). On both, the day it was taken at the top in the
+// stays as it is). On a phone: a white back arrow; along the bottom, Share and Delete as icons alone, no words
+// (the owner: "bottom row like google photos, and only icons"); the info comes up from the bottom on a swipe up
+// and goes away with a swipe down on it (or a tap on the photo). On both, the day it was taken at the top in the
 // middle as plain text ("Dec 2, 2026", like Google Photos'; the owner's words), fading with the computer's bar.
-import { Bar, Menu, Pebble } from "@home/design";
+import { Bar, Button, Menu, Pebble } from "@home/design";
 import { useGesture } from "@use-gesture/react";
-import { ArrowLeft, Info, Menu as MenuIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { ArrowLeft, Info, Menu as MenuIcon, Share2, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { ItemInfo } from "../api.ts";
 import { length } from "../timeline/format.ts";
+import { canShare, share } from "./share.ts";
 import { dragOutcome } from "./zoom.ts";
 
 type Props = {
@@ -46,6 +48,7 @@ export function ViewerChrome(props: Props) {
         <button type="button" className="hp-viewer-back" aria-label="Back" onClick={onBack}>
           <ArrowLeft />
         </button>
+        {!infoOpen && <PhoneActions info={info} onDelete={props.onDelete} />}
         {infoOpen && info && (
           <Sheet onDown={onToggleInfo}>
             <InfoList info={info} />
@@ -73,8 +76,67 @@ export function ViewerChrome(props: Props) {
   );
 }
 
+/** Share's own words and second tap (a slow download in a phone's browser), wherever Share is. */
+function useSharing(info: ItemInfo | null) {
+  const [said, setSaid] = useState<string | null>(null);
+  const [again, setAgain] = useState<(() => Promise<string | null>) | null>(null); // (a share needing a new tap)
+  useEffect(() => {
+    if (!said) return;
+    const t = setTimeout(() => setSaid(null), 4000);
+    return () => clearTimeout(t);
+  }, [said]);
+  const start = () => {
+    if (info) share(info).then((r) => (typeof r === "function" ? setAgain(() => r) : setSaid(r)));
+  };
+  const notes = (
+    <>
+      {said && (
+        <p className="hp-viewer-said" role="status">
+          {said}
+        </p>
+      )}
+      {again && (
+        <p className="hp-viewer-said" role="status">
+          It's ready.{" "}
+          <Button
+            onClick={() => {
+              setAgain(null);
+              again().then(setSaid);
+            }}
+          >
+            Share now
+          </Button>
+        </p>
+      )}
+    </>
+  );
+  return { start, notes };
+}
+
+/** The phone's row along the bottom: icons only (each named for screen readers, no tooltip). */
+function PhoneActions({ info, onDelete }: { info: ItemInfo | null; onDelete: () => void }) {
+  const sharing = useSharing(info);
+  return (
+    <>
+      <div className="hp-viewer-actions">
+        {canShare() && (
+          <button type="button" aria-label="Share" onClick={sharing.start}>
+            <Share2 />
+          </button>
+        )}
+        <button type="button" aria-label="Delete" onClick={onDelete}>
+          <Trash2 />
+        </button>
+      </div>
+      {sharing.notes}
+    </>
+  );
+}
+
 function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: Props) {
+  const sharing = useSharing(info);
   const items = [
+    ...(canShare() ? [{ id: "share", label: "Share" }] : []),
     ...(owner
       ? [
           { id: "open", label: "Open in another app" },
@@ -85,22 +147,26 @@ function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: 
     { id: "delete", label: "Delete" },
   ];
   return (
-    <Menu
-      label="Photo menu"
-      trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
-      items={items}
-      onAction={(id) => {
-        if (id === "delete") onDelete();
-        else if (id === "open") onOpenElsewhere();
-        else if (id === "show") onShowInFolder();
-        else if (id === "download" && info) {
-          const a = document.createElement("a");
-          a.href = `/media/${info.id}/download`;
-          a.download = "";
-          a.click();
-        }
-      }}
-    />
+    <>
+      <Menu
+        label="Photo menu"
+        trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
+        items={items}
+        onAction={(id) => {
+          if (id === "share") sharing.start();
+          else if (id === "delete") onDelete();
+          else if (id === "open") onOpenElsewhere();
+          else if (id === "show") onShowInFolder();
+          else if (id === "download" && info) {
+            const a = document.createElement("a");
+            a.href = `/media/${info.id}/download`;
+            a.download = "";
+            a.click();
+          }
+        }}
+      />
+      {sharing.notes}
+    </>
   );
 }
 

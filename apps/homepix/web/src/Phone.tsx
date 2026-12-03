@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Use on your phone: sign homepix into Tailscale, then two QR codes (ADR 0011's setup flow).
+// Use on your phone: sign homepix into Tailscale, then two QR codes: get the HomePix app, and pair it (the app
+// scans a one-time code; the phone app design, 2026-12-03). The code is made fresh each time its QR loads, so
+// it's reloaded before it runs out and after a phone pairs.
 import { Button, ProgressLine } from "@home/design";
-import { useEffect, useState } from "react";
-import { getPhone, type PhoneState } from "./api.ts";
+import { useEffect, useRef, useState } from "react";
+import { getPaired, getPhone, type PhoneState } from "./api.ts";
 
 const POLL_MS = 2000;
+const NEW_CODE_MS = 9 * 60_000; // (a code is good for 10 minutes)
 
 export function Phone() {
   const [phone, setPhone] = useState<PhoneState | null>(null);
@@ -42,22 +45,7 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
         </>
       );
     case "ready":
-      return (
-        <ol className="hp-steps">
-          <li>
-            <h2>1. Install Tailscale on your phone</h2>
-            <p>Scan this with your phone's camera, install Tailscale, and sign in with the same account.</p>
-            <img className="hp-qr" src="/api/qr?for=tailscale" alt="QR code: install Tailscale" />
-          </li>
-          <li>
-            <h2>2. Open HomePix on your phone</h2>
-            <p>With Tailscale on, scan this or type the address:</p>
-            <p className="hp-address">{phone.address}</p>
-            <img className="hp-qr" src="/api/qr?for=address" alt="QR code: open HomePix" />
-            <p className="hp-muted">Then choose Add to Home Screen in your browser's menu.</p>
-          </li>
-        </ol>
-      );
+      return <Pairing />;
     case "error":
       return (
         <>
@@ -68,4 +56,52 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
     default:
       return <ProgressLine label="Connecting to Tailscale…" />;
   }
+}
+
+function Pairing() {
+  const [round, setRound] = useState(0); // (each new round loads a new code)
+  const [paired, setPaired] = useState<string | null>(null);
+  const seen = useRef<number | null | undefined>(undefined); // the newest phone when the page opened
+
+  useEffect(() => {
+    let live = true;
+    const check = () =>
+      getPaired()
+        .then((p) => {
+          if (!live) return;
+          const id = p?.id ?? null;
+          if (seen.current === undefined) seen.current = id;
+          else if (id !== seen.current && p) {
+            seen.current = id;
+            setPaired(p.name);
+            setRound((r) => r + 1);
+          }
+        })
+        .catch(() => {});
+    check();
+    const poll = setInterval(check, POLL_MS);
+    const renew = setInterval(() => setRound((r) => r + 1), NEW_CODE_MS);
+    return () => {
+      live = false;
+      clearInterval(poll);
+      clearInterval(renew);
+    };
+  }, []);
+
+  return (
+    <ol className="hp-steps">
+      <li>
+        <h2>1. Get the HomePix app</h2>
+        <p>Scan this with your phone's camera and install the app.</p>
+        <img className="hp-qr" src="/api/qr?for=app" alt="QR code: get the HomePix app" />
+        <p className="hp-muted">On iPhone, the app is installed from a Mac for now.</p>
+      </li>
+      <li>
+        <h2>2. Scan this with the HomePix app</h2>
+        <p>Open the app, sign in with Tailscale, then scan this code.</p>
+        <img className="hp-qr" src={`/api/qr?for=pair&n=${round}`} alt="QR code: pair this phone" />
+        {paired && <p>Paired with {paired}. Its photos will arrive in your library.</p>}
+      </li>
+    </ol>
+  );
 }

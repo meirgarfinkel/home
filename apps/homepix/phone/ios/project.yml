@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The iPhone app's Xcode project, as text: `xcodegen` on the Mac makes HomePix.xcodeproj from this (README.md).
+name: HomePix
+options:
+  bundleIdPrefix: app.homepix
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ${HOMEPIX_TEAM}
+targets:
+  HomePix:
+    type: application
+    platform: iOS
+    sources: [HomePix]
+    dependencies:
+      - framework: HomePix/Frameworks/Homepixcore.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${HOMEPIX_BUNDLE_ID}
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: HomePix/Info.plist
+      properties:
+        CFBundleDisplayName: HomePix
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: To scan the code your computer shows, once.
+        NSPhotoLibraryUsageDescription: To send your photos and videos to HomePix on your computer. Nothing on this iPhone is changed.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIBackgroundModes: [fetch, processing]
+        BGTaskSchedulerPermittedIdentifiers: [app.homepix.send, app.homepix.refresh]
+  HomePixTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [HomePixTests]
+    dependencies:
+      - target: HomePix
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${HOMEPIX_BUNDLE_ID}.tests

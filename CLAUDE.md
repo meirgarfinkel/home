@@ -10,7 +10,8 @@ internet. They share one tactile design language and nothing else the user can s
 
 Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton) are done. Phase 3, homepix's
 screens: the timeline and the viewer are done; import automations are under way (slice 1, safe file changes,
-merged; slice 2, folder settings, merged; slice 3, imports, merged; slice 4, receiving from the phone, merged; next, part 2, the phone app).
+merged; slice 2, folder settings, merged; slice 3, imports, merged; slice 4, receiving from the phone, merged; part 2,
+the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.1); next, the iPhone build).
 
 ## Read at the start of every session, in this order
 
@@ -34,7 +35,8 @@ apps/<app>/web/    the app's web UI
 docs/              the project's memory (see the reading order above)
 ```
 
-So far: `packages/design`, `packages/core`, `packages/tailnet`, and `apps/homepix`.
+So far: `packages/design`, `packages/core`, `packages/tailnet`, and `apps/homepix` (with `phone/`: the Go core, the
+Android app, the iPhone app).
 
 ## Running and testing
 
@@ -60,6 +62,24 @@ homepix, run from source (the helper and the web page are built first; it opens 
 pnpm --filter @home/homepix-web build
 uv run python -m homepix_server                      # http://localhost:47250
 ```
+
+homepix's phone app (`apps/homepix/phone/`: the Go core, the Android app; the iPhone app is built on a Mac, see
+its README). One-time set-up: Java 17 comes from mise; the Android SDK lives in `~/.cache/android-sdk`
+(`ANDROID_HOME`, set by mise): unzip Google's command-line tools into `cmdline-tools/latest` there, then
+`sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "ndk;29.0.14206865"` (it needs the
+network outside the sandbox); `go install golang.org/x/mobile/cmd/{gomobile,gobind}@latest`.
+
+```bash
+(cd apps/homepix/phone/core && go test ./...)        # the core, against a fake computer
+apps/homepix/phone/android/build-core.sh            # the core into app/libs/homepixcore.aar (~2 min)
+(cd apps/homepix/phone/android && ./gradlew test lintDebug assembleDebug)   # tests, lint, app-debug.apk
+apps/homepix/phone/android/release.sh               # the signed release APK (arm64), build/HomePix-<version>.apk
+```
+
+The release key lives outside the repo, in `~/.config/homepix/` (`release.keystore`, and `release.properties`
+with its passwords); keep a backup: every later release must be signed with the same key, or phones can't update.
+A release goes on GitHub's releases page as `homepix-android-<version>` (`gh release create`), which "Get the
+HomePix app" points at.
 
 Formatting is automatic (ADR 0018): the pre-commit hook formats what you commit (ruff, Biome, gofmt).
 

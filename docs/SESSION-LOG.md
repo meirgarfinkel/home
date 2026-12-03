@@ -509,3 +509,55 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Merged as PR #16 (the owner: "merge it"). Next: part 2, the phone app (pairing's screens, background
   sending); brainstorm it first. Then New import automation gets "A phone / A folder on this computer".
 
+
+## 2026-12-03 — Part 2: the phone app, built
+
+**Done**
+- The owner: "start part 2, the phone app" ("the most simple setup for any user ... view all their server photos
+  from their phone"; Android and iPhone on a free Apple account). Chosen: one Go core and two thin apps ("A"),
+  everything on the phone sent the first time, iCloud-only photos skipped, Share from the app, Delete "Library
+  only", tsnet kept over the old app's LAN sending. Spec and plan approved ("Approved, write the plan"; "Native,
+  go ahead"): `docs/superpowers/specs/2026-12-03-homepix-phone-app-design.md`,
+  `docs/superpowers/plans/2026-12-03-homepix-phone-app.md`; ADR 0022.
+- `phase3/phone-app` (computer side): one-time pairing codes and `POST /api/phone/pair`; Use on your phone shows
+  "1. Get the HomePix app" and "2. Scan this with the HomePix app" and says when it's paired; New import
+  automation asks "Where do new photos come from? A phone / A folder on this computer"; Share in the viewer.
+- `phase3/phone-core` (stacked): the Go core (`apps/homepix/phone/core`), with an end-to-end test against the
+  real server (now run in CI). The fresh final review found the page couldn't load through the forwarder and
+  that a QR could point the phone off the tailnet, plus sending gaps; all fixed with tests (cookie after the
+  first visit; `*.ts.net` only and Tailscale addresses only; one run at a time; changed/growing/refused files
+  wait; fingerprints kept; the sent-list forgotten on re-pairing; only the page's own Origin rewritten; Share in
+  a browser asks for a second tap after a slow download). Minors in TODO.
+- `phase3/phone-android` (stacked, worktree `~/dev/home-android`): the Android toolchain (Java 17 by mise, the
+  SDK in `~/.cache/android-sdk`, gomobile; CLAUDE.md), the Android app (setup, the library, Share, ☰ → Sending
+  from this phone, background sending; `phone-android` CI builds the APK), and the iPhone app's code with its
+  README (not compiled here: syntax-checked, its pure logic run on Linux).
+- A second fresh review (the apps and the core's fixes) found jobs stopping each other's runs on Android,
+  Android 14's selected photos lost in the background, iPhone files sharing a place re-read every run, the
+  iPhone sending past Wi-Fi or its background time, and its state in iCloud backups; all fixed (tests where they
+  run here). Minors in TODO.
+- Suites: go test -race ok; pytest 388 passed (2 skipped); Vitest 173; Playwright 30 (1 skipped); Android 17
+  unit tests, lint clean, debug APK builds; Swift syntax-checked, its pure logic run on Linux.
+
+**Next step**
+- The owner's checks (TODO, Now): slice 1 on the running server; the debug APK on the Android phone; the iPhone
+  build on the Mac. Nothing is pushed yet. On their OK, merge `phase3/phone-app`, then `phase3/phone-core`, then
+  `phase3/phone-android` (merge-approved, one PR each, in order).
+
+## 2026-12-03 — Part 2: the phone app, on the owner's phone and merged
+
+**Done**
+- The debug APK on the owner's Pixel 7. Found and fixed there: the app crashed at start (Tailscale had nowhere to
+  keep its logs); the library was blank (the web view loaded the page before it had a size, so `vh`/`dvh` were
+  0; and a reload stayed on the secret path); zoomed fully in and back out, part of a photo stayed black
+  (`will-change` only while moving now); the phone's viewer had no Share or Delete, now a bottom row of icons
+  alone (the owner: "bottom row like google photos, and only icons, no icon labels visible").
+- First sending run: 987 files on the phone, 1 new (the rest already in the library). It had waited for the
+  battery to pass ~20%.
+- The owner: "share and delete work, merge"; the three stacked branches merged as one, PR #19.
+- The owner flagged the APK release, then "publish one now": a release key in `~/.config/homepix/` (outside the
+  repo), `apps/homepix/phone/android/release.sh` (signed, arm64 only, ~46 MB), published as
+  `homepix-android-0.1` on the releases page that "Get the HomePix app" points at.
+
+**Next step**
+- The iPhone build on the Mac (`apps/homepix/phone/ios/README.md`). The owner should back up the release key.

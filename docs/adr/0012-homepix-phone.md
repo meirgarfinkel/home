@@ -1,6 +1,6 @@
 # 0012. homepix on phones: the browser shows the library, a small Android app only sends
 
-- Status: accepted
+- Status: superseded in part by ADR 0022 (one app with the page and Tailscale inside, for Android and iPhone)
 - Date: 2026-11-27
 
 ## Context
