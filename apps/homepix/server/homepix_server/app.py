@@ -19,7 +19,7 @@ from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, visitor
 from home_core.launch import LaunchContext
 
-from . import drives, fileops, imports_api, info, phone_api, thumbs, views
+from . import drives, fileops, imports_api, info, phone_api, phones, thumbs, views
 from .changes import Changes
 from .db import Index
 from .importer import Importer
@@ -72,7 +72,8 @@ def create_app(
             shut_down(indexer if run_indexer else None, changes)
 
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
-    _who_and_phone(api, ctx)
+    codes = phones.Codes()
+    _who_and_phone(api, ctx, codes)
     _timeline(api, index, indexer, thumbs_dir)
     _libraries(api, index, indexer, pick)
     _items(api, index)
@@ -80,6 +81,7 @@ def create_app(
     _changes(api, index, changes)
     imports_api.register(api, imports_api.Deps(index, indexer, importer, changes, pick, ctx.places.data_dir))
     phone_api.register(api, index, Receiver(index, ctx.places.data_dir), importer)
+    phone_api.register_pairing(api, index, ctx.places.data_dir, codes, ctx.tailnet_host)
     _page(api, web_dir)
     return Gatekeeper(
         api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host, token_paths=(phone_api.PATHS,)
@@ -96,7 +98,7 @@ def shut_down(indexer: Indexer | None, changes: Changes) -> None:
         indexer.stop()
 
 
-def _who_and_phone(api: FastAPI, ctx: LaunchContext) -> None:
+def _who_and_phone(api: FastAPI, ctx: LaunchContext, codes: phones.Codes) -> None:
     @api.get("/api/health")
     def health() -> dict:
         return {"app": "homepix"}
@@ -120,10 +122,12 @@ def _who_and_phone(api: FastAPI, ctx: LaunchContext) -> None:
         }
 
     @api.get("/api/qr")
-    def qr(request: Request, which: Literal["tailscale", "address"] = Query(alias="for")) -> Response:
+    def qr(request: Request, which: Literal["tailscale", "address", "pair"] = Query(alias="for")) -> Response:
         owner_only(request)
         if which == "tailscale":
             target = TAILSCALE_DOWNLOAD
+        elif which == "pair":  # (a fresh code each time it's shown: the old one stops working)
+            target = phones.pair_link(ctx.tailnet_host() or "", codes.new()[0])
         else:
             s = ctx.helper.status
             if s.state != "ready" or not s.url:

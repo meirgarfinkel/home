@@ -128,3 +128,87 @@ def test_have_refuses_too_many_files(built, paired):
         h = VISITOR | {"Authorization": f"Bearer {token}"}
         one = PhoneClient.describe(shot, "IMG_1.jpg")
         assert c.post("/api/phone/have", headers=h, json={"files": [one] * 10_001}).status_code == 422
+
+
+# --- pairing with a one-time code (part 2: the phone app scans it on Use on your phone) -----------------------
+
+PAIRING = VISITOR | {"Home-Device": "homepix-pixel"}  # (the app's own tailnet device)
+
+
+def pair_with(c, code, headers=PAIRING):
+    return c.post("/api/phone/pair", headers=headers | {"Authorization": f"Bearer {code}"})
+
+
+def test_a_code_pairs_once(built):
+    tmp, lib, _, index, _ = built
+    with client(built) as c:
+        shown = c.get("/api/phone/pair-code", headers=OWNER).json()
+        assert shown["host"] == TAILNET and shown["expires"] > time.time()
+        r = pair_with(c, shown["code"])
+        assert r.status_code == 200
+        got = r.json()
+        assert got["name"] == "pixel" and got["token"] and got["phoneId"]
+        again = pair_with(c, shown["code"])
+        assert again.status_code == 403
+        assert again.json()["detail"] == "That code isn't valid any more. Show a new one on your computer."
+    assert (lib / "pixel").is_dir()
+
+
+def test_the_token_from_pairing_sends(built):
+    with client(built) as c:
+        token = pair_with(c, c.get("/api/phone/pair-code", headers=OWNER).json()["code"]).json()["token"]
+        r = c.post("/api/phone/have", headers=PAIRING | {"Authorization": f"Bearer {token}"}, json={"files": []})
+    assert r.status_code == 200
+
+
+def test_a_code_expires_after_10_minutes(built, monkeypatch):
+    with client(built) as c:
+        code = c.get("/api/phone/pair-code", headers=OWNER).json()["code"]
+        later = time.time() + 601
+        monkeypatch.setattr(phones.time, "time", lambda: later)
+        assert pair_with(c, code).status_code == 403
+
+
+def test_a_new_code_replaces_the_old(built):
+    with client(built) as c:
+        old = c.get("/api/phone/pair-code", headers=OWNER).json()["code"]
+        new = c.get("/api/phone/pair-code", headers=OWNER).json()["code"]
+        assert old != new
+        assert pair_with(c, old).status_code == 403
+        assert pair_with(c, new).status_code == 200
+
+
+def test_a_made_up_code_or_none_is_refused(built):
+    with client(built) as c:
+        c.get("/api/phone/pair-code", headers=OWNER)
+        assert pair_with(c, "made-up").status_code == 403
+        assert c.post("/api/phone/pair", headers=PAIRING).status_code == 403
+
+
+def test_the_owner_cant_pair_itself(built):
+    with client(built) as c:
+        code = c.get("/api/phone/pair-code", headers=OWNER).json()["code"]
+        assert pair_with(c, code, headers=OWNER).status_code == 403
+        assert pair_with(c, code).status_code == 200  # (the code wasn't used up)
+
+
+def test_pair_code_paired_and_its_qr_are_the_owners_only(built):
+    with client(built) as c:
+        for path in ("/api/phone/pair-code", "/api/phone/paired", "/api/qr?for=pair"):
+            assert c.get(path, headers=VISITOR).status_code == 403, path
+
+
+def test_the_pair_qr_is_a_homepix_code(built):
+    with client(built) as c:
+        r = c.get("/api/qr?for=pair", headers=OWNER)
+        assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg")
+        code = c.get("/api/phone/pair-code", headers=OWNER).json()["code"]
+        assert phones.pair_link(TAILNET, code) == f"homepix://pair?host={TAILNET}&code={code}"
+
+
+def test_paired_says_which_phone_paired_last(built):
+    with client(built) as c:
+        assert c.get("/api/phone/paired", headers=OWNER).json() is None
+        pair_with(c, c.get("/api/phone/pair-code", headers=OWNER).json()["code"])
+        got = c.get("/api/phone/paired", headers=OWNER).json()
+    assert got["name"] == "pixel" and got["id"]

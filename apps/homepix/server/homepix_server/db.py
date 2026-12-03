@@ -596,6 +596,12 @@ class Index:
     def phone_of_import(self, import_id: int) -> "Phone | None":
         return self._phone("import_id", import_id)
 
+    def newest_phone(self) -> "Phone | None":
+        with self.lock:
+            r = self.db.execute("SELECT id, name, login, device, import_id FROM phones ORDER BY id DESC LIMIT 1")
+            r = r.fetchone()
+        return Phone(*r) if r else None
+
     def item_sha256(self, item_id: int, compute: Callable[[], str]) -> str:
         """The item's full content hash: worked out (compute) the first time it's needed, then kept."""
         with self.lock:

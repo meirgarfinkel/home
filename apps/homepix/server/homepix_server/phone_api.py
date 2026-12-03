@@ -5,6 +5,8 @@ through without the page's Origin, since the phone app has no page; ADR 0021). N
 phone sends only into its own folder (receive.py)."""
 
 import re
+from collections.abc import Callable
+from pathlib import Path
 
 from anyio import from_thread
 from fastapi import FastAPI, HTTPException, Request
@@ -23,6 +25,7 @@ from .receive import Receiver, Refused
 PATHS = "/api/phone/"  # (the gatekeeper's token_paths)
 MAX_ASKED = 10_000
 NOT_PAIRED = "Only a paired phone can send photos."
+STALE_CODE = "That code isn't valid any more. Show a new one on your computer."
 _RANGE = re.compile(r"^bytes (\d+)-(\d+)/(\d+)$")
 
 
@@ -79,3 +82,41 @@ def register(api: FastAPI, index: Index, receiver: Receiver, importer: Importer)
         if done:
             importer.check_now()
         return {"received": received, "done": done}
+
+
+def register_pairing(
+    api: FastAPI, index: Index, data_dir: Path, codes: phones.Codes, host: Callable[[], str | None]
+) -> None:
+    """Pairing (part 2): Use on your phone shows a one-time code as a QR; the HomePix app, on the tailnet as its
+    own device, sends it back as a Bearer token and gets the phone's own token."""
+
+    def owner(request: Request) -> None:
+        if visitor(request).kind != "owner":
+            raise HTTPException(403, "Only on the computer HomePix runs on.")
+
+    @api.get("/api/phone/pair-code")
+    def pair_code(request: Request) -> dict:
+        owner(request)
+        code, until = codes.new()
+        return {"code": code, "host": host(), "expires": until}
+
+    @api.get("/api/phone/paired")
+    def last_paired(request: Request) -> dict | None:
+        owner(request)
+        p = index.newest_phone()
+        return {"id": p.id, "name": p.name} if p else None
+
+    @api.post("/api/phone/pair")
+    def pair(request: Request) -> dict:
+        v = visitor(request)
+        auth = request.headers.get("authorization", "")
+        if v.kind != "tailnet" or not v.login or not v.device or not auth.startswith("Bearer "):
+            raise HTTPException(403, STALE_CODE)
+        if not codes.take(auth[7:]):
+            raise HTTPException(403, STALE_CODE)
+        name = phones.device_name(v.device)
+        try:
+            phone_id, token = phones.pair(index, data_dir, name, v.login, v.device)
+        except ValueError as e:
+            raise HTTPException(409, str(e)) from None
+        return {"token": token, "phoneId": phone_id, "name": name}
