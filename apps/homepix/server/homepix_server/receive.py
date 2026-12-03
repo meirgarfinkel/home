@@ -26,6 +26,7 @@ from .safefs import free_name, rename_noreplace
 MAX_FILE = 64 * 2**30  # the largest file a phone may send
 RESERVE = 2**30  # free space always left on the computer's disk
 PARTS_KEPT = 7 * 86400  # seconds an untouched part-file is kept (a phone that never came back)
+LATEST = 4102444800.0  # 2100-01-01: a time from the phone later than this (or before 1970) is left out
 RECEIVING = ".receiving"
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _BAD = re.compile(r'[\\:*?"<>|\x00-\x1f\x7f]')
@@ -53,7 +54,7 @@ def safe_path(path: str) -> str | None:
 class Receiver:
     def __init__(self, index: Index, data_dir: Path):
         self.index, self.data_dir = index, data_dir
-        self._locks: dict[tuple[int, str], threading.Lock] = {}
+        self._active: set[tuple[int, str]] = set()  # files being written now: one writer each
         self._guard = threading.Lock()
 
     def _part(self, phone: Phone, sha256: str) -> Path:
@@ -89,8 +90,17 @@ class Receiver:
                 continue
             if f.get("fingerprint") and incoming._in_library(self.index, places, f["fingerprint"], f["size"], sha):
                 continue
+            received = self._received(phone, sha)
+            if received and received == f["size"] and self._finish(phone, f):
+                continue  # (all of it had arrived; a restart came before it got its place)
             out.append({"sha256": sha, "received": self._received(phone, sha)})
         return out
+
+    def _finish(self, phone: Phone, f: dict) -> bool:
+        try:
+            return self.write(phone, f["sha256"], f["path"], f["time"], f["size"], f["size"], [])[1]
+        except Refused:
+            return False
 
     def _clear_old_parts(self, phone: Phone) -> None:
         here = phones.folder(self.data_dir, phone.id) / RECEIVING
@@ -99,7 +109,8 @@ class Receiver:
         now = time.time()
         for p in here.iterdir():
             with contextlib.suppress(OSError):
-                if p.suffix == ".part" and now - p.stat().st_mtime > PARTS_KEPT:
+                st = p.stat()  # (its change time: a whole part has its photo's time already)
+                if p.suffix == ".part" and now - max(st.st_mtime, st.st_ctime) > PARTS_KEPT:
                     p.unlink()
 
     # --- sending ------------------------------------------------------------------------------------------
@@ -116,15 +127,15 @@ class Receiver:
             raise Refused(400, "That size isn't right.")
         key = (phone.id, sha256)
         with self._guard:
-            lock = self._locks.setdefault(key, threading.Lock())
-        if not lock.acquire(blocking=False):
+            busy = key in self._active
+            self._active.add(key)
+        if busy:
             raise Refused(409, "That file is already being received.", self._received(phone, sha256))
         try:
             return self._write(phone, sha256, rel, when, start, total, chunks)
         finally:
-            lock.release()
             with self._guard:
-                self._locks.pop(key, None)
+                self._active.discard(key)
 
     def _write(self, phone, sha256, rel, when, start, total, chunks) -> tuple[int, bool]:
         part = self._part(phone, sha256)
@@ -150,22 +161,31 @@ class Receiver:
         if _sha256(part) != sha256:
             part.unlink()
             raise Refused(422, "The file arrived damaged; send it again.", 0)
-        if not math.isfinite(when) or when < 0:
+        if not math.isfinite(when) or not 0 <= when <= LATEST:
             when = time.time()
         os.utime(part, (when, when))
-        self._place(phone, part, rel)
+        self._place(phone, part, rel, sha256)
         return total, True
 
-    def _place(self, phone: Phone, part: Path, rel: str) -> None:
+    def _place(self, phone: Phone, part: Path, rel: str, sha256: str) -> None:
+        """At its path on the phone; when this computer can't make that (a folder name that's a file here, a
+        name too long once numbered, a name Windows keeps for itself), at the top as <sha256 start><ext>."""
+        mine = phones.folder(self.data_dir, phone.id)
         *dirs, name = rel.split("/")
-        parent = phones.folder(self.data_dir, phone.id).joinpath(*dirs)
-        parent.mkdir(parents=True, exist_ok=True)
-        while True:
-            try:
-                rename_noreplace(part, parent / free_name(parent, name))
-                return
-            except FileExistsError:  # (taken just now: the next free name)
-                continue
+        try:
+            _rename_into(part, mine.joinpath(*dirs), name)
+        except OSError:  # (a folder in the way is a FileExistsError too)
+            _rename_into(part, mine, sha256[:16] + os.path.splitext(name)[1].lower())
+
+
+def _rename_into(part: Path, parent: Path, name: str) -> None:
+    parent.mkdir(parents=True, exist_ok=True)
+    while True:
+        try:
+            rename_noreplace(part, parent / free_name(parent, name))
+            return
+        except FileExistsError:  # (taken just now: the next free name)
+            continue
 
 
 def _sha256(path: Path) -> str:

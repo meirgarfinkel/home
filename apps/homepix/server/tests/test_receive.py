@@ -8,6 +8,7 @@ import hashlib
 import os
 import random
 import shutil
+import time
 
 import pytest
 from synthetic import write_photo
@@ -170,13 +171,79 @@ def test_wanted_leaves_out_what_is_known(home):
     assert r.wanted(phone, asked) == [{"sha256": sha(new), "received": 0}]
 
 
-def test_old_part_files_are_cleared(home):
+def test_old_part_files_are_cleared(home, monkeypatch):
     index, data, phone, folder, tmp = home
     b = photo_bytes(tmp)
     r = receive.Receiver(index, data)
     r.write(phone, sha(b), "IMG_1.jpg", WHEN, 0, len(b), [b[:100]])
     part = folder / ".receiving" / f"{sha(b)}.part"
-    old = part.stat().st_mtime - receive.PARTS_KEPT - 1
-    os.utime(part, (old, old))
+    later = time.time() + receive.PARTS_KEPT + 60  # (a week on: its change time can't be set back)
+    monkeypatch.setattr(receive.time, "time", lambda: later)
     r.wanted(phone, [])
     assert not part.exists()
+
+
+def test_a_whole_part_left_by_a_restart_is_finished_when_asked(home):
+    index, data, phone, folder, tmp = home
+    b = photo_bytes(tmp)
+    part = folder / ".receiving" / f"{sha(b)}.part"
+    part.parent.mkdir(parents=True)
+    part.write_bytes(b)  # (all of it arrived; the server stopped before giving it its place)
+    asked = [{"sha256": sha(b), "fingerprint": "x", "size": len(b), "path": "IMG_1.jpg", "time": WHEN}]
+    assert receive.Receiver(index, data).wanted(phone, asked) == []
+    assert (folder / "IMG_1.jpg").read_bytes() == b
+    assert not part.exists()
+
+
+def test_a_folder_name_this_computer_cant_make_still_lands_the_file(home):
+    index, data, phone, folder, tmp = home
+    r = receive.Receiver(index, data)
+    one, two = photo_bytes(tmp, 1), photo_bytes(tmp, 2)
+    r.write(phone, sha(one), "a.jpg", WHEN, 0, len(one), [one])
+    assert r.write(phone, sha(two), "a.jpg/b.jpg", WHEN, 0, len(two), [two]) == (len(two), True)
+    assert (folder / f"{sha(two)[:16]}.jpg").read_bytes() == two
+    assert everything(folder) == ["a.jpg", f"{sha(two)[:16]}.jpg"]
+
+
+@pytest.mark.parametrize("when", [1e300, -5.0, float("nan"), float("inf")])
+def test_a_wild_time_is_left_out(home, when):
+    index, data, phone, folder, tmp = home
+    b = photo_bytes(tmp)
+    assert receive.Receiver(index, data).write(phone, sha(b), "IMG_1.jpg", when, 0, len(b), [b])[1] is True
+    assert abs((folder / "IMG_1.jpg").stat().st_mtime - time.time()) < 60
+
+
+def test_a_part_given_an_old_time_is_not_cleared_as_old(home):
+    index, data, phone, folder, tmp = home
+    b = photo_bytes(tmp)
+    part = folder / ".receiving" / f"{sha(b)}.part"
+    part.parent.mkdir(parents=True)
+    part.write_bytes(b[:10])
+    os.utime(part, (WHEN, WHEN))  # (its photo's time; it was just written)
+    receive.Receiver(index, data).wanted(phone, [])
+    assert part.exists()
+
+
+def test_one_writer_per_file_at_a_time(home):
+    import threading
+
+    index, data, phone, folder, tmp = home
+    b = photo_bytes(tmp)
+    r = receive.Receiver(index, data)
+    started, go = threading.Event(), threading.Event()
+
+    def slow():
+        yield b[:100]
+        started.set()
+        go.wait(5)
+
+    t = threading.Thread(target=lambda: r.write(phone, sha(b), "IMG_1.jpg", WHEN, 0, len(b), slow()))
+    t.start()
+    started.wait(5)
+    with pytest.raises(receive.Refused) as e:
+        r.write(phone, sha(b), "IMG_1.jpg", WHEN, 100, len(b), [b[100:]])
+    assert e.value.status == 409
+    go.set()
+    t.join(5)
+    assert r.write(phone, sha(b), "IMG_1.jpg", WHEN, 100, len(b), [b[100:]]) == (len(b), True)
+    assert not r._active
