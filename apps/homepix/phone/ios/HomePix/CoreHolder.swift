@@ -43,3 +43,17 @@ private let models: [String: String] = [
     "iPhone16,2": "iPhone 15 Pro Max", "iPhone17,3": "iPhone 16", "iPhone17,4": "iPhone 16 Plus", "iPhone17,1": "iPhone 16 Pro",
     "iPhone17,2": "iPhone 16 Pro Max", "iPhone17,5": "iPhone 16e",
 ]
+
+/// The core's calls that give back text or an error (gomobile's `(string, error)`) come to Swift with an error
+/// pointer, not as throwing: this makes them throw.
+func throwing(_ call: (NSErrorPointer) -> String) throws -> String {
+    var error: NSError?
+    let value = call(&error)
+    if let error { throw error }
+    return value
+}
+
+extension HomepixcoreCore {
+    /// The page's address (http://127.0.0.1:<port>/<secret>/).
+    func pageAddressNow() throws -> String { try throwing { pageAddress($0) } }
+}

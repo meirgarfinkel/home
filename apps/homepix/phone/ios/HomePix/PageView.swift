@@ -48,7 +48,7 @@ struct PageView: UIViewRepresentable {
             guard message.name == "share", let id = message.body as? String else { return }
             let core = core
             DispatchQueue.global(qos: .userInitiated).async {
-                let result = Result { try core.fetch(id) }
+                let result = Result { try throwing { core.fetch(id, error: $0) } }
                 DispatchQueue.main.async { Self.present(result, from: message.webView) }
             }
         }

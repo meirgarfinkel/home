@@ -55,7 +55,7 @@ private struct Root: View {
             state = next
             if case .signIn = next {} else { signInURL = nil } // (signed in: the sign-in page closes)
             if next == .library, address == nil {
-                address = await Task.detached { try? CoreHolder.get().pageAddress() }.value
+                address = await Task.detached { try? CoreHolder.get().pageAddressNow() }.value
             }
             try? await Task.sleep(nanoseconds: next == .library ? 5_000_000_000 : 1_000_000_000)
         }
@@ -64,7 +64,14 @@ private struct Root: View {
     private func pair(_ code: String) {
         scanning = false
         Task.detached {
-            let failed: String? = { do { _ = try CoreHolder.get().pair(code); return nil } catch { return error.localizedDescription } }()
+            let failed: String?
+            do {
+                let core = try CoreHolder.get()
+                _ = try throwing { core.pair(code, error: $0) }
+                failed = nil
+            } catch {
+                failed = error.localizedDescription
+            }
             await MainActor.run { problem = failed }
         }
     }
