@@ -7,6 +7,8 @@ package homepixcore
 import (
 	"encoding/json"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -92,3 +94,21 @@ func TestASendAfterAStopWaitsAndRuns(t *testing.T) {
 }
 
 var _ = json.Marshal
+
+// On a phone, Tailscale's own logs had nowhere to go (no $HOME, the working folder "/"), and it panicked at
+// start: they go in the core's state folder.
+func TestTailscaleLogsHaveAFolder(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("TS_LOGS_DIR", "")
+	t.Setenv("HOME", "")
+	prepareEnv(dir)
+	if got := os.Getenv("TS_LOGS_DIR"); got != filepath.Join(dir, "logs") {
+		t.Fatalf("TS_LOGS_DIR %q", got)
+	}
+	if fi, err := os.Stat(filepath.Join(dir, "logs")); err != nil || !fi.IsDir() {
+		t.Fatal("no logs folder")
+	}
+	if os.Getenv("HOME") != dir {
+		t.Fatalf("HOME %q", os.Getenv("HOME"))
+	}
+}

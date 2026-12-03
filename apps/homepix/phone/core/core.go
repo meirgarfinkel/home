@@ -73,6 +73,7 @@ func (c *Core) Start() error {
 	if c.ts != nil {
 		return nil
 	}
+	prepareEnv(c.stateDir)
 	ts := &tsnet.Server{Hostname: hostName(c.device), Dir: filepath.Join(c.stateDir, "tailscale"), Logf: func(string, ...any) {}}
 	if err := ts.Start(); err != nil {
 		return errors.New("Tailscale couldn't start on this phone: " + err.Error())
@@ -87,6 +88,17 @@ func (c *Core) Start() error {
 		}}
 	}
 	return nil
+}
+
+// prepareEnv gives Tailscale's own logs a folder: on a phone there's no $HOME and the working folder is "/", and
+// without one it panics at start ("no safe place found to store log state").
+func prepareEnv(stateDir string) {
+	logs := filepath.Join(stateDir, "logs")
+	_ = os.MkdirAll(logs, 0o700)
+	_ = os.Setenv("TS_LOGS_DIR", logs)
+	if os.Getenv("HOME") == "" {
+		_ = os.Setenv("HOME", stateDir)
+	}
 }
 
 var tailnetName = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+ts\.net$`)
