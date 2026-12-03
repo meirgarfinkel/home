@@ -30,7 +30,8 @@ meaning there unless noted.
 | **person** | A named person; faces are assigned to people |
 | **group** | Unnamed look-alike faces shown together in "Who is this?" (homepix's word; use it rather than "face cluster") |
 | **operation** | One journaled change to files or people (a move, a rename, a naming), undoable and recoverable after a crash |
-| **import automation** | A rule that brings new files from its **Import from** folder into the library (`rules` in the old code) |
+| **import** (import automation) | A rule that brings new files from its **Comes from** folder (one another app fills, or a phone's) into its **Goes into** folder in the library, by itself (`rules` in the old code; `imports` in the index). Set up in Settings |
+| **Comes from**, **Goes into** | An import's two folders. Called "Import from" and "Import to" in the old app |
 | **portable copy** | `.homepix/library.db` inside a library folder, which carries what's known about its photos to another computer |
 
 There are no **collections** or albums: homepix uses real folders only (virtual albums are not planned).

@@ -433,3 +433,35 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner's check: on the computer, ☰ → Settings, leave out a folder and see its photos go and come back with
   Bring back, Remove and Add again; on the phone, "Choose folders on the computer" instead of those buttons
   (and whether showing each folder's full path there is fine). Then PR and squash-merge; then slice 3, imports.
+
+## 2026-12-03 — Slice 2 merged; slice 3 (imports) begins
+
+**Done**
+- The owner checked folder settings ("All good, could merge"); squash-merged as PR #14.
+- Branch `phase3/imports` from main; docs brought up to date (slice 2 merged).
+
+- Plan for slice 3 written: `docs/superpowers/plans/2026-12-03-homepix-imports.md` (9 tasks; the journal fix
+  first).
+
+**Next step**
+- The owner reviews the plan and picks how it's executed (subagent-driven or native); then Task 1.
+
+## 2026-12-03 — Slice 3 (imports) built and reviewed
+
+**Done**
+- The owner approved the plan, "Native, approved"; all 9 tasks on `phase3/imports`
+  (`docs/superpowers/plans/2026-12-03-homepix-imports.md`): journal steps keep their drive (undo after a
+  remount), index version 4, imports in the index, checks every minute and hour, one undoable change per batch,
+  Review for ask-first, the old homepix's rules carried over paused, Settings → Imports (form and Review).
+- Final review (fresh reviewer) fixes: a step whose drive isn't connected is never done on another drive mounted
+  in its place (recover waits, Undo skips it); what an import finished is remembered from the journal (a crash
+  in copy mode no longer imports twice); a batch whose import was paused, changed or removed since, or a file
+  changed since it was found, isn't done; a check waits for a queued Review; "Rename and organize" now goes into
+  Goes into's year folders (spec and PIX-9.2 updated).
+- Suites: pytest 312 passed, Vitest 147, Playwright 29.
+
+- The owner checked it, "All good, push"; squash-merged as PR #15.
+
+**Next step**
+- Slice 4, receiving from the phone: write its plan from the spec
+  (`docs/superpowers/specs/2026-11-29-phase3-imports-design.md`), on a new branch from main.

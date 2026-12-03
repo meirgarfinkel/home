@@ -552,3 +552,142 @@ def test_undo_into_a_left_out_folder_keeps_the_photo_hidden(home):
     assert index.item_at(lib_id, "2015/a.jpg") is None  # hidden, like the rest of its folder
     assert index.hidden_count(lib_id, "2015") == 1
     assert index.months() == [(202405, 1)]
+
+
+def _moving_drive(tmp_path, monkeypatch):
+    """A fake removable drive whose mount point the test can change; its library holds a.jpg, indexed."""
+    from homepix_server import drives
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
+    mount = {"at": tmp_path / "m1"}
+
+    def identify(path):
+        p = Path(os.path.abspath(path))
+        rel = p.relative_to(mount["at"]).as_posix() if p != mount["at"] else ""
+        return drives.DriveRef("uuid:fake", rel, mount["at"], p.name)
+
+    def locate(drive_id, rel):
+        folder = mount["at"] / rel if rel else mount["at"]
+        return folder if drive_id == "uuid:fake" and folder.is_dir() else None
+
+    monkeypatch.setattr(drives, "identify", identify)
+    monkeypatch.setattr(drives, "locate", locate)
+    lib = tmp_path / "m1" / "lib"
+    write_photo(lib / "a.jpg", dt.datetime(2024, 5, 1, 10), random.Random(1), size=(64, 48))
+    index = Index(tmp_path / "data" / "index.db")
+    indexer = Indexer(index, tmp_path / "data" / "thumbs")
+    indexer.add_folder(lib)
+    indexer.run_pass()
+    return index, lib, mount
+
+
+def _remount(tmp_path, mount):
+    (tmp_path / "m1").rename(tmp_path / "m2")
+    mount["at"] = tmp_path / "m2"
+
+
+def test_undo_after_the_drive_comes_back_elsewhere(tmp_path, monkeypatch):
+    """A removable drive unplugged and plugged back in at another mount point: Undo still finds its files."""
+    index, lib, mount = _moving_drive(tmp_path, monkeypatch)
+    fo.run(index, "rename", "Renamed a.jpg", fo.plan_moves([(str(lib / "a.jpg"), str(lib / "b.jpg"))]))
+    _remount(tmp_path, mount)
+    fo.undo(index)
+    assert (tmp_path / "m2" / "lib" / "a.jpg").is_file()
+    assert not (tmp_path / "m2" / "lib" / "b.jpg").exists()
+    assert fo.can_undo(index) is None
+
+
+def test_undo_of_a_trash_after_the_drive_comes_back_elsewhere(tmp_path, monkeypatch):
+    index, lib, mount = _moving_drive(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        fo.trashcan, "trash_for", lambda path: (fo.trashcan._with_subfolders(Path(mount["at"]) / ".Trash-test"), None)
+    )
+    fo.run(index, "trash", "Deleted a.jpg", fo.plan_trash([str(lib / "a.jpg")]))
+    assert not (lib / "a.jpg").exists()
+    _remount(tmp_path, mount)
+    fo.undo(index)
+    assert (tmp_path / "m2" / "lib" / "a.jpg").is_file()
+    assert index.count(index.libraries()[0].id) == 1
+
+
+def _two_cards(tmp_path, monkeypatch):
+    """A card reader at one mount point; which card is in it is `inserted["id"]` (cameras of one make share a
+    label, so another card mounts at the same place)."""
+    from homepix_server import drives
+
+    card = tmp_path / "media" / "EOS_DIGITAL"
+    inserted = {"id": "uuid:cardA"}
+
+    def identify(path):
+        p = Path(os.path.abspath(path))
+        if p == card or card in p.parents:
+            return drives.DriveRef(inserted["id"], p.relative_to(card).as_posix() if p != card else "", card, p.name)
+        return drives.DriveRef("uuid:home", p.as_posix().lstrip("/"), Path("/"), p.name)
+
+    def locate(drive_id, rel):
+        if drive_id == "uuid:home":
+            f = Path("/" + rel)
+        elif drive_id == inserted["id"]:
+            f = card / rel if rel else card
+        else:
+            return None
+        return f if f.is_dir() else None
+
+    monkeypatch.setattr(drives, "identify", identify)
+    monkeypatch.setattr(drives, "locate", locate)
+    (card / "DCIM").mkdir(parents=True)
+    return card, inserted
+
+
+def test_recover_waits_while_another_card_is_where_the_first_was(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
+    card, inserted = _two_cards(tmp_path, monkeypatch)
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    for i in range(3):
+        write_photo(card / "DCIM" / f"IMG_{i}.JPG", dt.datetime(2024, 5, 1, 10, i), random.Random(i), size=(64, 48))
+    index = Index(tmp_path / "data" / "index.db")
+    Indexer(index, tmp_path / "data" / "thumbs").add_folder(lib)
+    real, calls = fo.move_file, {"n": 0}
+
+    def dying(*a, **k):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise KeyboardInterrupt  # power lost during the second phase
+        return real(*a, **k)
+
+    monkeypatch.setattr(fo, "move_file", dying)
+    steps = [{"action": "move", "src": str(card / "DCIM" / f"IMG_{i}.JPG"), "dst": str(lib / f"IMG_{i}.JPG")}
+             for i in range(3)]  # fmt: skip
+    with pytest.raises(KeyboardInterrupt):
+        fo.run(index, "import", "Imported 3 photos", steps)
+    monkeypatch.setattr(fo, "move_file", real)
+    card.rename(tmp_path / "cardA")  # card A out, card B in at the same place
+    (card / "DCIM").mkdir(parents=True)
+    inserted["id"] = "uuid:cardB"
+    fo.recover(index)
+    assert index.db.execute("SELECT state FROM ops").fetchall() == [("running",)]  # waits for card A
+    card.rename(tmp_path / "cardB")
+    (tmp_path / "cardA").rename(card)
+    inserted["id"] = "uuid:cardA"
+    fo.recover(index)
+    assert sorted(p.name for p in lib.iterdir()) == ["IMG_0.JPG", "IMG_1.JPG", "IMG_2.JPG"]
+    assert list((card / "DCIM").iterdir()) == []
+
+
+def test_undo_leaves_another_card_alone(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
+    card, inserted = _two_cards(tmp_path, monkeypatch)
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    write_photo(card / "DCIM" / "IMG_1.JPG", dt.datetime(2024, 5, 1, 10), random.Random(1), size=(64, 48))
+    index = Index(tmp_path / "data" / "index.db")
+    Indexer(index, tmp_path / "data" / "thumbs").add_folder(lib)
+    fo.run(index, "import", "Imported 1 photo",
+           [{"action": "move", "src": str(card / "DCIM" / "IMG_1.JPG"), "dst": str(lib / "IMG_1.JPG")}])  # fmt: skip
+    inserted["id"] = "uuid:cardB"  # card A out, card B in at the same place
+    write_photo(card / "DCIM" / "OTHER.JPG", dt.datetime(2024, 6, 1, 10), random.Random(2), size=(64, 48))
+    result = fo.undo(index)
+    assert sorted(p.name for p in (card / "DCIM").iterdir()) == ["OTHER.JPG"]
+    assert (lib / "IMG_1.JPG").is_file()
+    assert [why for _, why in result.skipped] == ["its drive isn't connected"]

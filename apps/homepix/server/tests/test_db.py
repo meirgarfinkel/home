@@ -95,7 +95,7 @@ def test_an_index_from_before_the_journal_is_brought_up_to_date_keeping_everythi
     )
     old.close()
     index = dbmod.Index(path)
-    assert index.db.execute("PRAGMA user_version").fetchone()[0] == dbmod.VERSION == 3
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == dbmod.VERSION == 4
     assert index.db.execute("SELECT rel_path FROM items").fetchall() == [("a.jpg",)]
     assert index.db.execute("SELECT COUNT(*) FROM ops").fetchone()[0] == 0
 
@@ -173,7 +173,7 @@ def test_version_2_index_is_migrated(tmp_path):
     )
     old.close()
     index = Index(path)
-    assert index.db.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == 4
     assert index.months() == [(202001, 1)]
     assert index.left_out(1) == []
 
@@ -210,3 +210,63 @@ def test_a_removed_folder_forgets_that_the_old_app_was_carried_over(tmp_path):
     index.remove_library(lib)
     again = index.add_library("drive-1", "Other", "Other")
     assert index.get_kv(f"oldapp-left-out:{again}") is None
+
+
+def _an_import(lib, **changes):
+    from homepix_server.db import ImportRow
+
+    base = ImportRow(id=None, name="Inbox", from_drive="mount:/x", from_rel="Inbox", from_label="Inbox",
+                     into_lib=lib, into_rel="Imported")  # fmt: skip
+    return replace(base, **changes)
+
+
+def test_imports_are_kept_and_removed(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib = index.add_library("drive-1", "Pictures", "Pictures")
+    new = index.save_import(_an_import(lib))
+    got = index.import_(new)
+    assert (got.name, got.tidy, got.empty_after, got.ask_first, got.paused) == ("Inbox", False, True, False, False)
+    index.save_import(replace(got, name="iCloud", paused=True))
+    assert [(r.id, r.name, r.paused) for r in index.imports()] == [(new, "iCloud", True)]
+    index.set_import_status(new, checked="2026-12-03 10:00:00", waiting="Not connected.")
+    assert (index.import_(new).checked, index.import_(new).waiting) == ("2026-12-03 10:00:00", "Not connected.")
+    index.remove_import(new)
+    assert index.imports() == [] and index.import_(new) is None
+
+
+def test_an_items_sha256_is_computed_once(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib = index.add_library("drive-1", "Pictures", "Pictures")
+    index.upsert(lib, [row("a.jpg", "2020-01-01 10:00:00")])
+    item = index.item_at(lib, "a.jpg").id
+    calls = []
+    compute = lambda: calls.append(1) or "abc"  # noqa: E731
+    assert index.item_sha256(item, compute) == "abc"
+    assert index.item_sha256(item, compute) == "abc"
+    assert len(calls) == 1
+    index.upsert(lib, [row("a.jpg", "2020-01-01 10:00:00", fp="changed")])  # read again: its content may differ
+    assert index.item_sha256(item, compute) == "abc" and len(calls) == 2
+
+
+def test_version_3_index_is_migrated(tmp_path):
+    import sqlite3
+
+    from homepix_server import db as dbmod
+
+    path = tmp_path / "index.db"
+    old = sqlite3.connect(path, isolation_level=None)
+    old.executescript(f"BEGIN; {dbmod.SCHEMA} {dbmod.FOLDERS} PRAGMA user_version=3; COMMIT;")
+    old.execute("INSERT INTO libraries (id, drive_id, rel_root, label) VALUES (1, 'mount:/x', 'P', 'Pictures')")
+    old.execute(
+        "INSERT INTO items (library_id, rel_path, kind, size, mtime, fingerprint, month, taken) "
+        "VALUES (1, 'a.jpg', 'photo', 1, 0, 'f', 202001, '2020-01-01 00:00:00')"
+    )
+    old.execute("INSERT INTO ops (id, kind, summary, started, state) VALUES (1, 'trash', 'Deleted', 'now', 'done')")
+    old.execute("INSERT INTO op_steps (op_id, seq, action, src, done) VALUES (1, 0, 'trash', '/x/P/b.jpg', 2)")
+    old.close()
+    index = Index(path)
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert index.months() == [(202001, 1)]
+    assert index.db.execute("SELECT src, src_ref FROM op_steps").fetchall() == [("/x/P/b.jpg", None)]
+    assert index.imports() == []
+    assert index.db.execute("SELECT COUNT(*) FROM import_seen").fetchone()[0] == 0

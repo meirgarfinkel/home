@@ -32,6 +32,7 @@ def make_server(ctx):
     thumbs_dir = ctx.places.data_dir / "thumbs"
     old_settings = ctx.places.data_dir / "settings.json"  # the old homepix's (same data folder): only read
     oldapp.carry_over_left_out(index, old_settings)
+    oldapp.carry_over_imports(index, old_settings, ctx.places.data_dir / "homepix.db")
     indexer = Indexer(index, thumbs_dir, old_settings=old_settings)
     return create_app(ctx, WEB_DIR, index=index, indexer=indexer, thumbs_dir=thumbs_dir, run_indexer=True)
 

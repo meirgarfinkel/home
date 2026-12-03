@@ -53,7 +53,7 @@ Part 1 is built in four slices, each checked by the owner before the next.
     chosen with the folder window; not a whole library folder nor containing one; no two imports on one
     folder; one inside the library is left out after a confirmation); **Goes into** (a folder in the
     library; files keep their names); **Rename and organize into year folders** (off; named by date taken
-    into `<library>/<year>/`, the old homepix's organizer rules); **Empty that folder after importing** (on;
+    into `<Goes into>/<year>/`, the old homepix's organizer rules); **Empty that folder after importing** (on;
     not shown for a phone: HomePix always clears what the phone sent once it's in); **Ask me before
     importing** (off); **Pause**.
 11. Checked at start, then each Comes from folder is listed every minute (names only, no reading) and checked
@@ -136,9 +136,10 @@ Part 1 is built in four slices, each checked by the owner before the next.
   database (`ops`, `op_steps`), moves updating `items` in the same transaction. `recover()` on start.
 - Left-out folders: a table in the index, mirrored into each library's `.homepix/` (PIX-1.5); the indexer
   skips them; leaving one out removes its items from the index (not from disk) at once.
-- `imports.py` from the old `autoimport.py`; imports kept in the data folder's settings (JSON), what's been
-  dealt with in the index (the old `import_seen`); a thread that does the minute/hour checks and hands batches
-  to `fileops`; the batch indexes what it brings in (thumbnails, previews) before it counts as done.
+- `imports.py`, `incoming.py` and `importer.py` from the old `autoimport.py`; imports and what's been dealt
+  with kept in the index (`imports`, `import_seen`; each import step's journal row says what it's of, so what
+  finished is remembered even after a crash); a thread that does the minute/hour checks and hands batches to
+  `fileops`; the batch indexes what it brings in (thumbnails, previews) before it counts as done.
 - Phone receiving: `POST /api/phone/pair` (made by part 2; here a test pairing), `POST /api/phone/have` (hashes
   → which are new), `PUT /api/phone/file/<hash>` with ranges for resume; a paired phone is a tailnet identity
   (the helper's `Home-*` headers) plus a token from pairing.

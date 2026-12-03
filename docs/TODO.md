@@ -4,13 +4,13 @@ Updated 2026-12-03.
 
 ## Now
 
-- Imports, slice 2, folder settings (branch `phase3/folder-settings`, with Remove folder folded in): built and
-  tested. ☰ → Settings lists the library folders (where each is, its photo count, its left-out folders) with
-  Add folder, Leave out a folder…, Remove and Bring back; on the phone, "Choose folders on the computer"
-  instead of Add and Leave out. Left-out photos are hidden at once and no longer read; the old homepix's
-  excluded folders are carried over once per library folder. Next: the final review, then the owner's check
-  (computer and phone), then PR and squash-merge. Thumbnails of a removed folder's photos stay on disk.
-- Imports, slice 3: imports (after slice 2 merges).
+- Imports, slice 4: receiving from the phone (slices 1–3 merged, PRs #12, #14 and #15). Plan it first.
+- Imports, deferred from the final review (2026-12-03): with ask-first and "Empty that folder" on, files already
+  in the library go to the Trash only when a Review batch runs, and Review doesn't say so (nor that an update
+  replaces a photo); the old app's rules and their done marker aren't one transaction; the old database's
+  `file:` URI isn't escaped; settling trusts this computer's clock (a network share's may be slow); no test of a
+  part-file renamed at the end with an old time; drive lookups aren't cached across a batch; Review's alt text
+  splits paths on "/".
 - Folder settings, deferred from the final review (2026-12-03): Leave out and Bring back rewrite every row of
   the library under the index lock, and each upsert applies left-out folders row by row even with none (slow on
   250,000 photos); Settings shows nothing when the folder list can't load; Leave out a folder… is offered for
@@ -24,8 +24,6 @@ Updated 2026-12-03.
   reserving and recording; two quick Undos both labelled after the newest; `Changes._jobs` never pruned; the
   viewer's Delete ignores `done: false` and shows nothing on a network error; a restored Live Photo can point
   at the wrong movie if its name was taken meanwhile.
-- Before imports (slice 3): journal paths are absolute, so an Undo after an external drive comes back under
-  another mount point skips everything; store (library, path) in steps or rebase paths when run.
 - Delete on the phone (the phone's viewer has only its back arrow, by the owner's design: where should Delete
   go there?), and Delete for many photos at once.
 

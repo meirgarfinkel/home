@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Settings (☰ → Settings, on the computer and the phone): the library's folders. Add, and Leave out a folder…,
+// Settings (☰ → Settings, on the computer and the phone): the library's folders, then imports. Add, and Leave out a folder…,
 // need the computer's own folder window, so elsewhere they're replaced by words; Remove and Bring back work
 // from anywhere. Nothing here touches a file: HomePix only forgets, hides or shows.
 import { Button, Dialog } from "@home/design";
@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { bringBack, getLibraries, type LibraryFolder, leaveOut, type Me, pickFolder, removeLibrary } from "../api.ts";
 import { addFolderMessage } from "../timeline/addFolder.ts";
 import { photos } from "../timeline/format.ts";
+import { Imports } from "./Imports.tsx";
 import { leaveOutMessage } from "./leaveOut.ts";
 import "./settings.css";
 
@@ -93,6 +94,7 @@ export function Settings({ me, onChanged }: Props) {
         </div>
       ))}
       {onComputer && <Button onPress={addFolder}>Add folder</Button>}
+      <Imports me={me} onChanged={onChanged} />
       <Dialog
         title={said?.title ?? ""}
         isOpen={said !== null}

@@ -119,6 +119,32 @@ class Indexer:
         self.rescan()
         return AddResult("added", ref.label)
 
+    def index_now(self, library_id: int, rel_paths: list[str]) -> None:
+        """Read these files of a library folder into the index now (an import's, so they're in the timeline as
+        soon as the import is done). The caller holds `held` (a change to files does)."""
+        lib = self.index.library(library_id)
+        root = drives.locate(lib.drive_id, lib.rel_root) if lib else None
+        if root is None or not rel_paths:
+            return
+        paths = [root.joinpath(*r.split("/")) for r in rel_paths]
+        stats = {}
+        for path in paths:
+            try:
+                stats[str(path)] = path.stat()
+            except OSError:
+                continue
+        main = [p for p in stats if os.path.splitext(p)[1].lower() not in scan.SIDECAR_EXTS]
+        sides = {p for p in stats if os.path.splitext(p)[1].lower() in scan.SIDECAR_EXTS}
+        rows = []
+        for g in scan.group(sorted(main), sides):
+            rel = Path(g.main).relative_to(root).as_posix()
+            try:
+                rows.append(self._read(g, rel, stats[g.main], root))
+            except DriveGone:
+                return
+        self.index.upsert(library_id, rows)
+        self.index.link_motion(library_id)
+
     def _loop(self) -> None:
         while not self._stop.is_set():
             wait = RESCAN_EVERY

@@ -9,12 +9,12 @@ memory (the timeline's first request), refreshed whenever the index changes.
 import datetime as dt
 import sqlite3
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 
-VERSION = 3
+VERSION = 4
 
 SCHEMA = """
 CREATE TABLE libraries (
@@ -86,6 +86,49 @@ CREATE INDEX items_timeline ON items (month DESC, taken DESC, id DESC) WHERE err
 """
 
 
+IMPORTS = """
+-- where each step's files are, by drive: a drive plugged back in at another mount point is still found
+ALTER TABLE op_steps ADD COLUMN src_ref TEXT;  -- JSON [drive_id, the folder's path inside the drive]
+ALTER TABLE op_steps ADD COLUMN dst_ref TEXT;
+-- a file's full content hash, computed the first time an import needs it (is this already in the library?)
+ALTER TABLE items ADD COLUMN sha256 TEXT;
+CREATE INDEX items_fingerprint ON items (fingerprint);
+-- imports (Settings): a folder another app fills, brought into a folder of the library
+CREATE TABLE imports (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    from_drive TEXT NOT NULL,       -- Comes from, by drive (drives.py)
+    from_rel TEXT NOT NULL,
+    from_label TEXT NOT NULL,
+    into_lib INTEGER NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,  -- Goes into
+    into_rel TEXT NOT NULL,         -- a folder inside that library folder ('' for the folder itself)
+    tidy INTEGER NOT NULL DEFAULT 0,        -- Rename and organize into year folders
+    empty_after INTEGER NOT NULL DEFAULT 1, -- Empty that folder after importing
+    ask_first INTEGER NOT NULL DEFAULT 0,   -- Ask me before importing
+    paused INTEGER NOT NULL DEFAULT 0,
+    checked TEXT,                   -- when it last checked
+    imported TEXT,                  -- when it last imported, and how many
+    imported_count INTEGER,
+    waiting TEXT                    -- why it can't run now (a folder not connected), shown in Settings
+);
+-- what each import has dealt with: by its place in Comes from (not read again) and by content (not imported
+-- again, even after it's deleted from the library; an undone import's files weren't wanted)
+CREATE TABLE import_seen (
+    id INTEGER PRIMARY KEY,
+    import_id INTEGER REFERENCES imports(id) ON DELETE SET NULL,
+    rel_path TEXT,                  -- inside Comes from
+    size INTEGER,
+    mtime REAL,
+    sha256 TEXT NOT NULL,
+    op_id INTEGER,                  -- the change that brought it in (or cleared it); NULL: left alone
+    item_id INTEGER,                -- the item it became
+    seen TEXT NOT NULL,
+    UNIQUE (import_id, rel_path)
+);
+CREATE INDEX import_seen_sha256 ON import_seen (sha256);
+"""
+
+
 def apply_left_out(db: sqlite3.Connection, library_id: int, rel_path: str | None = None) -> None:
     """Recompute `hidden` for one item (or the whole library): hidden when it's inside a left-out folder. Whole
     folder names only: leaving out 2015 doesn't hide 2015-trip."""
@@ -107,11 +150,13 @@ def open_db(path: Path) -> sqlite3.Connection:
     db.execute("PRAGMA synchronous=NORMAL")
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version == 0:
-        db.executescript(f"BEGIN; {SCHEMA} {FOLDERS} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {SCHEMA} {FOLDERS} {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
     elif version == 1:  # before the journal of changes to files
-        db.executescript(f"BEGIN; {JOURNAL} {FOLDERS} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {JOURNAL} {FOLDERS} {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
     elif version == 2:  # before left-out folders
-        db.executescript(f"BEGIN; {FOLDERS} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {FOLDERS} {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
+    elif version == 3:  # before imports
+        db.executescript(f"BEGIN; {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
     elif version != VERSION:
         raise RuntimeError(f"homepix's index is version {version}; this homepix reads version {VERSION}.")
     return db
@@ -170,6 +215,36 @@ class MonthItems:
 
 
 KIND_LETTER = {"photo": "p", "video": "v", "live": "l"}
+
+
+@dataclass(frozen=True)
+class ImportRow:
+    id: int | None
+    name: str
+    from_drive: str
+    from_rel: str
+    from_label: str
+    into_lib: int
+    into_rel: str
+    tidy: bool = False
+    empty_after: bool = True
+    ask_first: bool = False
+    paused: bool = False
+    checked: str | None = None
+    imported: str | None = None
+    imported_count: int | None = None
+    waiting: str | None = None
+
+
+IMPORT_COLUMNS = [f.name for f in fields(ImportRow)]
+SETTINGS = IMPORT_COLUMNS[1:11]  # what Settings saves (the rest is status)
+BOOLS = {"tidy", "empty_after", "ask_first", "paused"}
+
+
+def _import_row(r) -> ImportRow:
+    return ImportRow(*(bool(v) if c in BOOLS else v for c, v in zip(IMPORT_COLUMNS, r, strict=True)))
+
+
 COLUMNS = (
     "rel_path, kind, size, mtime, fingerprint, taken, taken_source, month, duration, width, height, "
     "movie_rel_path, error"
@@ -246,7 +321,10 @@ class Index:
         with self.tx() as db:
             db.executemany(
                 f"INSERT INTO items (library_id, {COLUMNS}) VALUES ({marks}) "
-                f"ON CONFLICT (library_id, rel_path) DO UPDATE SET {updates}",
+                f"ON CONFLICT (library_id, rel_path) DO UPDATE SET {updates}, "
+                # (read again: its content may differ, so the full hash is worked out again when needed)
+                "sha256 = CASE WHEN items.size = excluded.size AND items.mtime = excluded.mtime "
+                "AND items.fingerprint = excluded.fingerprint THEN items.sha256 END",
                 values,
             )
             for r in rows:
@@ -425,3 +503,53 @@ class Index:
         with self.tx() as db:
             db.execute("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = ?",
                        (key, value, value))  # fmt: skip
+
+    # --- imports (Settings) --------------------------------------------------------------------------------
+
+    def imports(self) -> list[ImportRow]:
+        with self.lock:
+            rows = self.db.execute(f"SELECT {', '.join(IMPORT_COLUMNS)} FROM imports ORDER BY id").fetchall()
+        return [_import_row(r) for r in rows]
+
+    def import_(self, import_id: int) -> ImportRow | None:
+        with self.lock:
+            r = self.db.execute(
+                f"SELECT {', '.join(IMPORT_COLUMNS)} FROM imports WHERE id = ?", (import_id,)
+            ).fetchone()
+        return _import_row(r) if r else None
+
+    def save_import(self, row: ImportRow) -> int:
+        """A new import (id None) or its settings changed; returns its id. Its status is kept."""
+        values = [int(v) if isinstance(v, bool) else v for v in (getattr(row, c) for c in SETTINGS)]
+        with self.tx() as db:
+            if row.id is None:
+                return db.execute(
+                    f"INSERT INTO imports ({', '.join(SETTINGS)}) VALUES ({', '.join('?' * len(SETTINGS))})", values
+                ).lastrowid
+            db.execute(f"UPDATE imports SET {', '.join(f'{c} = ?' for c in SETTINGS)} WHERE id = ?", (*values, row.id))
+            return row.id
+
+    def remove_import(self, import_id: int) -> None:
+        with self.tx() as db:
+            db.execute("DELETE FROM imports WHERE id = ?", (import_id,))
+
+    def set_import_status(self, import_id: int, **status) -> None:
+        bad = set(status) - set(IMPORT_COLUMNS[11:])
+        if bad:
+            raise ValueError(f"not a status: {bad}")
+        with self.tx() as db:
+            db.execute(
+                f"UPDATE imports SET {', '.join(f'{c} = ?' for c in status)} WHERE id = ?",
+                (*status.values(), import_id),
+            )
+
+    def item_sha256(self, item_id: int, compute: Callable[[], str]) -> str:
+        """The item's full content hash: worked out (compute) the first time it's needed, then kept."""
+        with self.lock:
+            r = self.db.execute("SELECT sha256 FROM items WHERE id = ?", (item_id,)).fetchone()
+        if r and r[0]:
+            return r[0]
+        sha = compute()
+        with self.tx() as db:
+            db.execute("UPDATE items SET sha256 = ? WHERE id = ?", (sha, item_id))
+        return sha

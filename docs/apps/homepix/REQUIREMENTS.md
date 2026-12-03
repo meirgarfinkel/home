@@ -51,7 +51,7 @@ PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs. Everything else here i
 - **PIX-2.1 Timeline** (main view): everything by date, grouped by month and year, with a scrubber.
 - **PIX-2.2 Folders:** the library's real folder tree. Low priority (the owner, 2026-11-29: "just to see
   photos within a specific folder is not so important"). Folders matter as **settings**: which folders make up
-  the library (PIX-1.1), which are left out of it (PIX-1.5), and which is an import automation's Import from
+  the library (PIX-1.1), which are left out of it (PIX-1.5), and which is an import automation's Comes from
   folder (PIX-9). Those choices come with the import automations; browsing by folder comes after.
 - **PIX-2.3 People:** a page per person.
 - **PIX-2.4 Search results.**
@@ -144,24 +144,25 @@ PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs. Everything else here i
 
 ## 9. Import automations
 
-Photos arrive in an automation's **Import from** folder (from a phone or another app) and homepix brings them
+Photos arrive in an automation's **Comes from** folder (from a phone or another app) and homepix brings them
 into the library.
 
 - **PIX-9.1** Import automations in Settings: new, edit, pause, remove; as many as wanted.
 - **PIX-9.2** Each automation: Name; **Rename and organize into year folders** (off by default; same rules as
-  the organizer; Import to becomes a choice of library folder); **Import from** (not a whole library folder,
+  the organizer, into the Goes into folder's year folders; with Goes into the library folder itself, that's
+  `<library>/<year>/`); **Comes from** (not a whole library folder,
   not containing one; no two automations on one folder; one inside the library is added to excluded folders
-  after a confirmation, and its photos never count as already in the library or as duplicates); **Import to**
-  (any folder in the library; files keep their names); **Empty the Import from folder after importing** (on
+  after a confirmation, and its photos never count as already in the library or as duplicates); **Goes into**
+  (any folder in the library; files keep their names); **Empty that folder after importing** (on
   by default); **Ask me before importing** (off by default); **Pause**.
-- **PIX-9.3** Checked when the server starts; then the Import from folders are listed every minute (no file
+- **PIX-9.3** Checked when the server starts; then the Comes from folders are listed every minute (no file
   read) and checked when something new has finished arriving, and fully every hour; a Check now button.
 - **PIX-9.4** A file is only taken once it's been unchanged for 2 minutes (a future file time doesn't hold it
   back). Hidden files and sync apps' part-files (`*.part`, `*.partial`, `*.tmp`, `*.crdownload`, `~$*`) are
   ignored.
 - **PIX-9.5** Already in the library (same content): not imported again. When emptying the folder, such a file
   goes to the Trash; otherwise it's left and remembered.
-- **PIX-9.6** A file that comes back changed to the same place in Import from is a new version of the photo it
+- **PIX-9.6** A file that comes back changed to the same place in Comes from is a new version of the photo it
   became only when it's the same picture (turned) or has the same date taken (edited); anything else at that
   place comes in as a new photo and nothing is replaced. A new version takes that photo's place, the old one
   goes to the Trash; who's in it is kept when only its orientation changed; undo puts the old version back.
@@ -170,7 +171,7 @@ into the library.
 - **PIX-9.8** After an automatic batch, a status line ("Imported 37 photos from Dad's phone"); Undo names it.
 - **PIX-9.9** An automation set to ask first shows the count of new files; Review shows them as thumbnails
   (untick to leave one for next time; a line under each says where it will go); Import or Cancel.
-- **PIX-9.10** A missing or unplugged Import from or Import to folder: nothing happens, nothing is treated as
+- **PIX-9.10** A missing or unplugged Comes from or Goes into folder: nothing happens, nothing is treated as
   deleted; Settings shows why it's waiting.
 - **PIX-9.11** The automation screen warns that emptying the folder also deletes there when the app filling it
   copies deletions back (iCloud for Windows does).
@@ -189,7 +190,7 @@ search and video faces; star ratings; cloud sync; online sharing.
 ## Decided, not ported yet
 
 - **Phones:** decided in ADR 0012 (the browser shows the library; a small Android app only sends; iPhones
-  through an Import from folder). The sender requirements are ported from old sections 10–11 when the
+  through an Comes from folder). The sender requirements are ported from old sections 10–11 when the
   sender's transport is settled in phase 2; the viewer, on-phone search, library file and LAN pairing are
   dropped.
 - **Installing, starting and updating** (old ground rule 6, the tray and "Keep running in the background"):
