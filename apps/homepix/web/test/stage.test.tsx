@@ -179,3 +179,19 @@ test("blurry to sharp with no black between: the sharp image shows once decoded,
   expect(img("/p")).toHaveStyle({ visibility: "visible" }); // still under it: whatever shows through is the photo
   delete (HTMLImageElement.prototype as { decode?: unknown }).decode;
 });
+
+test("the photo's layer is kept ready for moving only while it moves, then drawn afresh at the size it is", () => {
+  // (Kept ready all the time, a phone keeps the layer drawn at the biggest size it reached: zoomed in fully and
+  // back out, part of the photo stayed black.)
+  vi.useFakeTimers();
+  try {
+    const { layer } = setup();
+    expect(layer.style.willChange).toBe("");
+    fireEvent.wheel(layer, { deltaY: -100, clientX: 500, clientY: 400 });
+    expect(layer.style.willChange).toBe("transform");
+    act(() => vi.advanceTimersByTime(400));
+    expect(layer.style.willChange).toBe("");
+  } finally {
+    vi.useRealTimers();
+  }
+});

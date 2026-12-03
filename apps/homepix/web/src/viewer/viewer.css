@@ -79,7 +79,6 @@
   left: 50%;
   top: 50%;
   transform-origin: center;
-  will-change: transform;
 }
 
 .hp-stage__layer img {

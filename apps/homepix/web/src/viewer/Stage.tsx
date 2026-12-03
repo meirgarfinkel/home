@@ -77,6 +77,16 @@ export function Stage(props: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref, givenBox);
   const [view, setView] = useState<View>(FITTED);
+  // Ready for moving (will-change) only while it moves: kept so all the time, a phone keeps the layer drawn at the
+  // biggest size it reached, and zoomed back out part of the photo stays black.
+  const [moving, setMoving] = useState(false);
+  const still = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const move = (on: boolean) => {
+    clearTimeout(still.current);
+    if (on) setMoving(true);
+    else still.current = setTimeout(() => setMoving(false), 250);
+  };
+  useEffect(() => () => clearTimeout(still.current), []);
   const dpr = window.devicePixelRatio || 1;
   const levelFor = (v: View): Level => {
     const level = sharpLevel(needPx(v, size, box, dpr), size);
@@ -130,9 +140,15 @@ export function Stage(props: Props) {
     {
       onWheel: ({ event, delta: [, dy] }) => {
         event.preventDefault();
+        move(true);
+        move(false); // (a wheel has no end: still once it stops)
         const point = at(event.clientX, event.clientY);
         setView((v) => zoomAround(v, wheelFactor(dy), point, size, box));
       },
+      onPinchStart: () => move(true),
+      onPinchEnd: () => move(false),
+      onDragStart: () => move(true),
+      onDragEnd: () => move(false),
       onPinch: ({ origin: [ox, oy], movement: [ratio], memo, first }) => {
         drag.current.pinched = true;
         const start: View = first || !memo ? live.current : memo;
@@ -204,6 +220,7 @@ export function Stage(props: Props) {
           width: size.w,
           height: size.h,
           transform: `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) scale(${scale})`,
+          willChange: moving ? "transform" : undefined,
         }}
       >
         <Photo
