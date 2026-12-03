@@ -43,4 +43,5 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303") // (the real org.json in JVM tests; Android's is a stub there)
 }

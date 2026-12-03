@@ -12,7 +12,8 @@ Photo's motion still to come), PIX-2.9 (the info panel, without people yet), PIX
 recovered after a crash, to the system Trash, one at a time), PIX-4.4 (Delete in the computer's viewer, Undo
 and Redo in the ☰ menu; not yet on the phone, nor for many photos at once), and the parts of PIX-1.1 to 1.4,
 PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs; PIX-9 (import automations), and the phone's sending
-on the computer's side (PIX-9.13). Everything else here is still to build.
+on the computer's side (PIX-9.13), pairing (PIX-9.14), and the phone app on Android (PIX-10; the iPhone app is
+written, to be built on the owner's Mac). Everything else here is still to build.
 
 ## Ground rules
 
@@ -199,6 +200,28 @@ into the library.
   automation asks first "Where do new photos come from? A phone / A folder on this computer"; a phone goes to
   Use on your phone.
 
+## 10. The phone app (ADR 0022)
+
+- **PIX-10.1** One HomePix app for Android and iPhone, with Tailscale inside (no Tailscale app needed). Set up in
+  three steps, nothing typed: "Sign in with Tailscale" (the account the computer uses), "Scan the code on your
+  computer", "Send new photos to HomePix?". Then the app is the library.
+- **PIX-10.2** The library in the app is the HomePix page itself, reached only through the app's own Tailscale
+  (a private address on the phone that other apps can't use). The phone's Back goes back in the page; at the
+  library it leaves the app (Android).
+- **PIX-10.3** The viewer's Share opens the phone's own share menu with the original photo or video.
+- **PIX-10.4** Sending: everything in the phone's camera folders (Android: DCIM, an SD card's under "SD <id>/";
+  iPhone: the photo library, as `<year>/<name>`) is sent the first time, then each new photo soon after it's
+  taken (Android) or when iOS allows and whenever the app is open (iPhone). What the library already has isn't
+  sent; a file stopped halfway resumes; a file still being written or changed waits for the next run. Only on
+  Wi-Fi (or another unmetered network) unless mobile data is turned on; never on low battery (Android).
+- **PIX-10.5** The app only reads the phone's photos: nothing on the phone is changed or deleted. Delete in the
+  app takes a photo out of the library only, and the phone's copy isn't sent again.
+- **PIX-10.6** ☰ → Sending from this phone (in the app only): sending on or off, mobile data, what was sent last
+  and any problem in words, Send now, Sign out of Tailscale.
+- **PIX-10.7** iPhone photos kept only in iCloud are skipped, not downloaded; the app says how many.
+- **PIX-10.8** The app reaches only the computer, over the tailnet: a code naming any other place is refused,
+  and nothing it does goes past the tailnet.
+
 ## v2 and later (not designed now, not ruled out)
 
 - v2: other RAW formats (CR2, NEF, ARW); burst grouping with best-shot suggestions.
@@ -211,10 +234,8 @@ search and video faces; star ratings; cloud sync; online sharing.
 
 ## Decided, not ported yet
 
-- **Phones:** one HomePix app for Android and iPhone, Tailscale and the page inside, sending in the background
-  (ADR 0022, replacing ADR 0012's browser-plus-sender). The transport (PIX-9.13, ADR 0021) and pairing
-  (PIX-9.14) are built; the app's own requirements are written as its slices land; the old app's own viewer,
-  on-phone search, library file and LAN pairing are dropped.
+- **Phones:** the old app's own viewer, on-phone search, library file and LAN pairing are dropped (ADR 0022);
+  the phone app is section 10.
 - **Installing, starting and updating** (old ground rule 6, the tray and "Keep running in the background"):
   back in scope since ADR 0010 (the apps are for anyone); the form is decided (ADR 0013: server plus tray, one
   download per system); the details are ported when phase 3 packages homepix. The old rules are the starting point: Linux (glibc 2.34 floor, .deb and AppImage), Windows 10 and 11,

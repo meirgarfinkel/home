@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The ☰ menu: Settings, Use on your phone (on the computer itself), and what HomePix is doing (indexing,
 // unplugged drives, files that couldn't be read, or "Up to date"), as visible text. Nothing of this sits above
-// the library (the owner's choice).
+// the library (the owner's choice). In the HomePix app, also the app's own settings (sending from this phone),
+// which the app shows itself.
 import { Menu, Pebble } from "@home/design";
 import { Menu as MenuIcon } from "lucide-react";
 import type { IndexStatus, LastChange } from "../api.ts";
@@ -29,10 +30,14 @@ type Props = {
   onRedo?: () => void;
 };
 
+type AppBridge = { settings?: () => void };
+const app = () => (window as unknown as { HomePixApp?: AppBridge }).HomePixApp;
+
 export function AppMenu({ status, owner, change, onSettings, onPhone, onUndo, onRedo }: Props) {
   const actions = [
     { id: "settings", label: "Settings" },
     ...(owner ? [{ id: "phone", label: "Use on your phone" }] : []),
+    ...(typeof app()?.settings === "function" ? [{ id: "app", label: "Sending from this phone" }] : []),
   ];
   const lines = statusLines(status).map((label, i) => ({ id: `status-${i}`, label }));
   const changed = change
@@ -53,6 +58,7 @@ export function AppMenu({ status, owner, change, onSettings, onPhone, onUndo, on
       onAction={(id) => {
         if (id === "settings") onSettings();
         else if (id === "phone") onPhone();
+        else if (id === "app") app()?.settings?.();
         else if (id === "undo") onUndo?.();
         else if (id === "redo") onRedo?.();
       }}

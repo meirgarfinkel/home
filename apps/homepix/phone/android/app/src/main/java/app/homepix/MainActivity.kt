@@ -4,7 +4,10 @@ package app.homepix
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -55,6 +58,11 @@ private fun App() {
     var problem by remember { mutableStateOf<String?>(null) }
     var address by remember { mutableStateOf<String?>(null) }
     var asked by remember { mutableStateOf(prefs(context).getBoolean(ASKED_PHOTOS, false)) }
+    var settings by remember { mutableStateOf(false) }
+    val askPhotos = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        Sending.schedule(context) // (allowed or not: without photos, a run does nothing until they are)
+    }
+    LaunchedEffect(Unit) { Sending.schedule(context) } // (each time the app opens: today's rules, and a send now)
 
     LaunchedEffect(asked) {
         while (true) {
@@ -75,8 +83,17 @@ private fun App() {
 
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         val page = address
-        if (state == SetupState.Library && page != null) {
-            LibraryPage(CoreHolder.get(context), page)
+        val signOut = {
+            Sending.stop(context)
+            scope.launch { withContext(Dispatchers.IO) { runCatching { CoreHolder.get(context).signOut() } } }
+            address = null
+            settings = false
+        }
+        if (settings) {
+            BackHandler { settings = false }
+            AppSettingsScreen(context, onAskPhotos = { askPhotos.launch(photoPermissions()) }, onSignOut = { signOut() }, onDone = { settings = false })
+        } else if (state == SetupState.Library && page != null) {
+            LibraryPage(CoreHolder.get(context), page, onSettings = { settings = true })
         } else {
             SetupScreen(
                 state = state,
@@ -95,13 +112,11 @@ private fun App() {
                         }
                         .addOnFailureListener { problem = "The camera couldn't read a code. Try again." }
                 },
-                onSignOut = {
-                    scope.launch { withContext(Dispatchers.IO) { runCatching { CoreHolder.get(context).signOut() } } }
-                    address = null
-                },
+                onSignOut = { signOut() },
                 onPhotos = { yes ->
-                    prefs(context).edit { putBoolean(ASKED_PHOTOS, true).putBoolean("sending", yes) }
+                    prefs(context).edit { putBoolean(ASKED_PHOTOS, true).putBoolean(SENDING, yes) }
                     asked = true
+                    if (yes) askPhotos.launch(photoPermissions())
                 },
             )
         }

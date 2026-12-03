@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The library: the HomePix page itself, in a web view on the core's way in. The page's Share calls the app
-// (window.HomePixApp.share), which has the core fetch the original and opens Android's share menu.
+// (window.HomePixApp.share), which has the core fetch the original and opens Android's share menu; ☰'s Sending
+// from this phone calls window.HomePixApp.settings.
 package app.homepix
 
 import android.annotation.SuppressLint
@@ -26,7 +27,7 @@ import java.io.File
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun LibraryPage(core: Core, address: String, modifier: Modifier = Modifier) {
+fun LibraryPage(core: Core, address: String, onSettings: () -> Unit, modifier: Modifier = Modifier) {
     val activity = LocalActivity.current ?: return
     val web = remember {
         WebView(activity).apply {
@@ -40,7 +41,7 @@ fun LibraryPage(core: Core, address: String, modifier: Modifier = Modifier) {
                     return true
                 }
             }
-            addJavascriptInterface(Bridge(activity, core), "HomePixApp")
+            addJavascriptInterface(Bridge(activity, core, onSettings), "HomePixApp")
             loadUrl(address)
         }
     }
@@ -49,7 +50,11 @@ fun LibraryPage(core: Core, address: String, modifier: Modifier = Modifier) {
 }
 
 /** window.HomePixApp in the page. */
-private class Bridge(private val activity: Activity, private val core: Core) {
+private class Bridge(private val activity: Activity, private val core: Core, private val onSettings: () -> Unit) {
+    /** ☰ → Sending from this phone. */
+    @JavascriptInterface
+    fun settings() = activity.runOnUiThread(onSettings)
+
     @JavascriptInterface
     fun share(id: String) {
         Thread {
