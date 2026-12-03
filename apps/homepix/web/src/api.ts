@@ -131,3 +131,62 @@ export const deleteItem = (id: number) => post(`/api/item/${id}/delete`);
 export const lastChange = () => get<LastChange | null>("/api/changes/last");
 export const undoChange = () => post("/api/changes/undo");
 export const redoChange = () => post("/api/changes/redo");
+
+// --- imports (Settings) ---------------------------------------------------------------------------------
+
+export type ImportInfo = {
+  id: number;
+  name: string;
+  comesFrom: string | null; // its path today; null when its drive is unplugged
+  comesFromLabel: string;
+  goesInto: string; // "Pictures/iCloud"
+  goesIntoPath: string | null;
+  tidy: boolean;
+  emptyAfter: boolean;
+  askFirst: boolean;
+  paused: boolean;
+  checked: string | null; // "2026-12-03 10:42:00", the computer's local time
+  imported: string | null;
+  importedCount: number | null;
+  waiting: string | null; // why it can't run now
+  pending: number; // found, waiting for Review (ask first)
+};
+export type ImportSettings = {
+  name: string;
+  comesFrom: string | null; // null: unchanged
+  goesInto: string | null;
+  tidy: boolean;
+  emptyAfter: boolean;
+  askFirst: boolean;
+  confirmLeaveOut: boolean;
+};
+export type SaveResult = { ok: true; id: number } | { problem: string } | { confirm: string };
+export type ChooseResult =
+  | { result: "chosen"; path: string }
+  | { result: "cancelled" }
+  | { result: "unavailable"; message: string };
+export type ReviewFile = { path: string; goesTo: string; kind: "photo" | "video" };
+
+async function send<T>(path: string, method: string, body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  return (await response.json()) as T;
+}
+
+export const getImports = () => get<ImportInfo[]>("/api/imports");
+export const chooseFrom = () => send<ChooseResult>("/api/imports/pick-from", "POST");
+export const chooseInto = () => send<ChooseResult>("/api/imports/pick-into", "POST");
+export const saveImport = (id: number | null, s: ImportSettings) =>
+  id === null ? send<SaveResult>("/api/imports", "POST", s) : send<SaveResult>(`/api/imports/${id}`, "PUT", s);
+export const pauseImport = (id: number, paused: boolean) => send(`/api/imports/${id}/pause`, "POST", { paused });
+export const checkImport = (id: number) => send(`/api/imports/${id}/check`, "POST");
+export const removeImport = (id: number) => send(`/api/imports/${id}`, "DELETE");
+export const getReview = (id: number) => get<{ files: ReviewFile[] }>(`/api/imports/${id}/review`);
+export const reviewThumb = (id: number, path: string) =>
+  `/api/imports/${id}/review/thumb?path=${encodeURIComponent(path)}`;
+export const importReviewed = (id: number, unticked: string[]) =>
+  send(`/api/imports/${id}/review`, "POST", { unticked });
+export const cancelReview = (id: number) => send(`/api/imports/${id}/review/cancel`, "POST");

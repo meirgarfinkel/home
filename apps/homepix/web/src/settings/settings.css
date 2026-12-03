@@ -46,3 +46,65 @@
   padding-top: var(--ds-space-3);
   border-top: 1px solid var(--ds-color-layer-2);
 }
+
+.hp-folder-name > span {
+  display: block;
+}
+
+.hp-form {
+  display: grid;
+  gap: var(--ds-space-4);
+  max-height: 65vh; /* the dialog's own height has no limit: a phone scrolls the form */
+  overflow: auto;
+  padding: var(--ds-space-1); /* (room for the fields' focus rings) */
+}
+
+.hp-form p {
+  margin: 0;
+}
+
+.hp-form-folder {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  align-items: center;
+}
+
+.hp-form-label {
+  grid-column: 1 / -1;
+}
+
+.hp-form-path {
+  overflow-wrap: anywhere;
+  color: var(--ds-color-muted);
+}
+
+.hp-form-switch {
+  display: grid;
+  gap: var(--ds-space-1);
+}
+
+.hp-review {
+  display: grid;
+  padding: var(--ds-space-1);
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--ds-space-4);
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.hp-review-file {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.hp-review-file img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--ds-radius-field);
+}
+
+.hp-review-file .hp-muted {
+  overflow-wrap: anywhere;
+}
