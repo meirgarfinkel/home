@@ -8,6 +8,7 @@ from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 import segno
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -27,7 +28,7 @@ from .indexer import Indexer
 from .receive import Receiver
 
 log = logging.getLogger("homepix.server")
-TAILSCALE_DOWNLOAD = "https://tailscale.com/download"
+APP_DOWNLOAD = "https://github.com/meirgarfinkel/home/releases"  # (the HomePix phone app's APK)
 MONTH = re.compile(r"^(\d{4})-(\d{2})$")
 THUMB = re.compile(r"^([0-9a-f]{40})-(\d+)\.([a-z]+)$")
 FOREVER = "public, max-age=31536000, immutable"
@@ -122,17 +123,16 @@ def _who_and_phone(api: FastAPI, ctx: LaunchContext, codes: phones.Codes) -> Non
         }
 
     @api.get("/api/qr")
-    def qr(request: Request, which: Literal["tailscale", "address", "pair"] = Query(alias="for")) -> Response:
+    def qr(request: Request, which: Literal["app", "pair"] = Query(alias="for")) -> Response:
         owner_only(request)
-        if which == "tailscale":
-            target = TAILSCALE_DOWNLOAD
-        elif which == "pair":  # (a fresh code each time it's shown: the old one stops working)
-            target = phones.pair_link(ctx.tailnet_host() or "", codes.new()[0])
-        else:
+        if which == "app":
+            target = APP_DOWNLOAD
+        else:  # (a fresh code each time it's shown: the old one stops working)
             s = ctx.helper.status
-            if s.state != "ready" or not s.url:
+            host = urlsplit(s.url).hostname if s.state == "ready" and s.url else None
+            if not host:
                 raise HTTPException(409, "HomePix isn't on Tailscale yet.")
-            target = s.url
+            target = phones.pair_link(host, codes.new()[0])
         out = io.BytesIO()  # a standalone SVG file (with xmlns), so <img> can show it
         segno.make(target, error="m").save(out, kind="svg", scale=6, border=2)
         return Response(out.getvalue(), media_type="image/svg+xml")
