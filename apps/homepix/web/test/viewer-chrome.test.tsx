@@ -195,3 +195,33 @@ test("on the computer the day fades with the bar", () => {
   setup({ idle: true });
   expect(screen.getByText("Mar 4, 2026")).toHaveClass("is-hidden");
 });
+
+test("Share comes first in the menu where the phone can share, and opens the phone's share menu", async () => {
+  const bridge = { share: vi.fn() };
+  (window as unknown as { HomePixApp?: typeof bridge }).HomePixApp = bridge;
+  try {
+    setup({ owner: false });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Share", "Download", "Delete"]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Share" }));
+    expect(bridge.share).toHaveBeenCalledWith("8");
+  } finally {
+    delete (window as unknown as { HomePixApp?: unknown }).HomePixApp;
+  }
+});
+
+test("a share that fails says so", async () => {
+  vi.stubGlobal("navigator", { ...navigator, canShare: () => true, share: vi.fn() });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("no", { status: 500 })),
+  );
+  try {
+    setup({ owner: false });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Share" }));
+    expect(await screen.findByText("Couldn't share this photo.")).toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

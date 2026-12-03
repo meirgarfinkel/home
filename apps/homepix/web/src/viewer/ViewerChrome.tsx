@@ -7,9 +7,10 @@
 import { Bar, Menu, Pebble } from "@home/design";
 import { useGesture } from "@use-gesture/react";
 import { ArrowLeft, Info, Menu as MenuIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ItemInfo } from "../api.ts";
 import { length } from "../timeline/format.ts";
+import { canShare, share } from "./share.ts";
 import { dragOutcome } from "./zoom.ts";
 
 type Props = {
@@ -74,7 +75,14 @@ export function ViewerChrome(props: Props) {
 }
 
 function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: Props) {
+  const [said, setSaid] = useState<string | null>(null);
+  useEffect(() => {
+    if (!said) return;
+    const t = setTimeout(() => setSaid(null), 4000);
+    return () => clearTimeout(t);
+  }, [said]);
   const items = [
+    ...(canShare() ? [{ id: "share", label: "Share" }] : []),
     ...(owner
       ? [
           { id: "open", label: "Open in another app" },
@@ -85,22 +93,30 @@ function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: 
     { id: "delete", label: "Delete" },
   ];
   return (
-    <Menu
-      label="Photo menu"
-      trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
-      items={items}
-      onAction={(id) => {
-        if (id === "delete") onDelete();
-        else if (id === "open") onOpenElsewhere();
-        else if (id === "show") onShowInFolder();
-        else if (id === "download" && info) {
-          const a = document.createElement("a");
-          a.href = `/media/${info.id}/download`;
-          a.download = "";
-          a.click();
-        }
-      }}
-    />
+    <>
+      <Menu
+        label="Photo menu"
+        trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
+        items={items}
+        onAction={(id) => {
+          if (id === "share" && info) share(info).then(setSaid);
+          else if (id === "delete") onDelete();
+          else if (id === "open") onOpenElsewhere();
+          else if (id === "show") onShowInFolder();
+          else if (id === "download" && info) {
+            const a = document.createElement("a");
+            a.href = `/media/${info.id}/download`;
+            a.download = "";
+            a.click();
+          }
+        }}
+      />
+      {said && (
+        <p className="hp-viewer-said" role="status">
+          {said}
+        </p>
+      )}
+    </>
   );
 }
 

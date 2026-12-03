@@ -66,7 +66,9 @@ on the computer's side (PIX-9.13). Everything else here is still to build.
 - **PIX-2.8 Viewer:** full screen, zoom, previous/next. A video plays as soon as it's shown, with controls over
   its bottom that fade while it plays: play/pause, time, a bar to jump with, sound on/off (kept for the
   session). Click or Space/K/Enter plays or pauses, J and L jump 10 s, M mutes, double-click is full screen;
-  it stops on leaving it.
+  it stops on leaving it. Its menu has **Share** first wherever the phone can share: the phone's own share
+  menu with the original photo or video (in the HomePix app, through the app; in a phone's browser, the Web
+  Share API).
 - **PIX-2.9 Info panel:** date and where it came from, camera, size, dimensions, GPS, people, path.
 
 ## 3. Organizing (real folders only; no virtual albums)
@@ -190,6 +192,12 @@ into the library.
   then sends each over the tailnet, resuming a cut-off upload; a file is taken only once whole and checked.
   Only that phone (its tailnet login and device, with its token) can send, and only into its own folder
   (ADR 0021). Removing its automation unpairs it.
+- **PIX-9.14 Pairing a phone** (ADR 0022): Use on your phone shows "1. Get the HomePix app" and "2. Scan this
+  with the HomePix app", a QR holding the computer's tailnet address and a one-time code (good once, for 10
+  minutes; a new one each time it's shown). The app, signed in to the same Tailscale, sends the code back and
+  gets its token; the page then says "Paired with {name}. Its photos will arrive in your library." New import
+  automation asks first "Where do new photos come from? A phone / A folder on this computer"; a phone goes to
+  Use on your phone.
 
 ## v2 and later (not designed now, not ruled out)
 
@@ -203,9 +211,9 @@ search and video faces; star ratings; cloud sync; online sharing.
 
 ## Decided, not ported yet
 
-- **Phones:** decided in ADR 0012 (the browser shows the library; a small Android app only sends; iPhones
-  through a Comes from folder). The transport is settled (PIX-9.13, ADR 0021); the phone app's own
-  requirements (pairing, background sending) are written with part 2 from old sections 10–11; the viewer,
+- **Phones:** one HomePix app for Android and iPhone, Tailscale and the page inside, sending in the background
+  (ADR 0022, replacing ADR 0012's browser-plus-sender). The transport (PIX-9.13, ADR 0021) and pairing
+  (PIX-9.14) are built; the app's own requirements are written as its slices land; the old app's own viewer,
   on-phone search, library file and LAN pairing are dropped.
 - **Installing, starting and updating** (old ground rule 6, the tray and "Keep running in the background"):
   back in scope since ADR 0010 (the apps are for anyone); the form is decided (ADR 0013: server plus tray, one

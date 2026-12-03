@@ -169,4 +169,9 @@ the bytes on disk, checked against its SHA-256, renamed (never over anything) to
 `phone_api.py`: `POST /api/phone/have`, `PUT /api/phone/file/<sha256>`, only for the paired phone; the
 gatekeeper's `token_paths` lets them through without the page's `Origin`.
 
+**Pairing** (part 2, ADR 0022): `phones.Codes` keeps the one code shown now (in memory, 10 minutes, used once);
+`/api/qr?for=pair` makes a new one and draws `homepix://pair?host=<tailnet address>&code=<code>`. The app sends it
+to `POST /api/phone/pair` as `Bearer <code>` from its own tailnet device (`homepix-<phone name>`); the phone is
+named after that device. `/api/phone/paired` (the newest phone) lets Use on your phone say when it's paired.
+
 homedocs' schema is documented here when it's ported.
