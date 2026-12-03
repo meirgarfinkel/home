@@ -32,9 +32,20 @@
   justify-content: flex-end;
 }
 
-.hp-logo {
-  width: 22px;
-  height: 22px;
+.hp-home {
+  all: unset;
+  display: grid;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.hp-home img {
+  display: block;
+}
+
+.hp-home:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: 2px;
 }
 
 .hp-bar-title {

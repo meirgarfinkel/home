@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// HomePix's mark: the terracotta pebble (the tray icon's, accent.fill).
-export function Logo() {
+// HomePix's logo, the old homepix's as it is (assets/homepix-icon.svg, copied unchanged): a roof with a chimney
+// over a camera lens, on a dark circle. As a button it goes home.
+import logo from "./assets/homepix-icon.svg";
+
+export function HomeButton({ onPress }: { onPress: () => void }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="hp-logo">
-      <circle cx="12" cy="12" r="10" fill="var(--ds-color-accent-fill)" />
-    </svg>
+    <button type="button" className="hp-home" aria-label="HomePix" onClick={onPress}>
+      <img src={logo} alt="" width={40} height={40} />
+    </button>
   );
 }

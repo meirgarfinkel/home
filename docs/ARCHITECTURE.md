@@ -65,8 +65,8 @@ screens; `useTimeline` polls `/api/timeline` (every 2 s while indexing) and fetc
 (`/api/timeline/<YYYY-MM>`) as its rows come near. Grid size: − and + pebbles, Ctrl + wheel, Ctrl ±, pinch,
 remembered per device. The bar is HomePix, −, + and a ☰ menu holding Settings, Use on your phone (on the
 computer itself) and what HomePix is doing (indexing, unplugged drives, unreadable files, errors), not above
-the library (the owner's choice). Settings and Use on your phone are pages of their own whose bar is the logo (a
-pebble that goes home; a phone's own back works too), their title in the middle, and ☰. A tile is a light grey box until its thumbnail loads; a missing thumbnail is
+the library (the owner's choice). Settings and Use on your phone are pages of their own whose bar is the logo (the
+old homepix's, unchanged, `web/src/assets/homepix-icon.svg`; it goes home, and a phone's own back works too), their title in the middle, and ☰. A tile is a light grey box until its thumbnail loads; a missing thumbnail is
 asked for again every few seconds. The scrubber is the old homepix's, ported (the owner's choice): every year gets room
 for its label and the rest is shared by size, short lines between years, the current year in the accent, a
 bar as tall as what's on screen, click a year to go there, drag to follow live; the month shows only while

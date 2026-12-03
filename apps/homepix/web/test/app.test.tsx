@@ -54,7 +54,8 @@ test("a page of its own has the logo (home), its title and the menu in the bar, 
     await userEvent.click(await screen.findByRole("menuitem", { name: new RegExp(`^${title}`) }));
     const bar = await screen.findByRole("toolbar");
     expect(within(bar).getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
-    expect(within(bar).getByRole("button", { name: "HomePix" })).toBeInTheDocument();
+    const home = within(bar).getByRole("button", { name: "HomePix" });
+    expect(home.querySelector("img")?.getAttribute("src")).toMatch(/homepix-icon/); // the old homepix's logo, as it is
     expect(within(bar).queryByRole("button", { name: "Back" })).toBeNull();
     expect(within(bar).queryByText("HomePix")).toBeNull(); // (the logo alone, named for screen readers)
     expect(screen.getAllByRole("heading", { name: title })).toHaveLength(1);
