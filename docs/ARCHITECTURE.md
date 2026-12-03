@@ -71,7 +71,7 @@ asked for again every few seconds. The scrubber is the old homepix's, ported (th
 for its label and the rest is shared by size, short lines between years, the current year in the accent, a
 bar as tall as what's on screen, click a year to go there, drag to follow live; the month shows only while
 pressing (no hover tooltips). On touch screens (`pointer: coarse`) it's a small handle instead (`FastScroll.tsx`),
-flush with the screen's right edge: shown while scrolling, the month (clear of the thumb) only while dragging,
+a little in from the screen's right edge (clear of the phone's back gesture): shown while scrolling, the month (clear of the thumb) only while dragging,
 photos at full width. It keeps its own copy of the scroll position, so scrolling re-renders only it.
 The timeline, measured on 250,000 synthetic photos (`e2e/speed.spec.ts`): first screen about 0.3 s, a jump to the
 oldest year about 0.1 s, no blank tiles in a fast scroll.

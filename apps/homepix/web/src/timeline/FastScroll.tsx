@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The scrubber on touch screens (the owner's choice): no strip taking room from the photos, only a small oval
-// handle with up and down marks, flush against the screen's right edge. It shows while scrolling and fades
+// handle with up and down marks, a little in from the screen's right edge (clear of the phone's back gesture). It shows while scrolling and fades
 // soon after; dragging it moves through the timeline live, with the month beside the finger while dragging.
 // Positions go through the same year shares as the full scrubber.
 import { ChevronDown, ChevronUp } from "lucide-react";
