@@ -3,7 +3,7 @@
 import { Bar } from "@home/design";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getItem, getMe, type LastChange, lastChange, type Me, redoChange, undoChange } from "./api.ts";
-import { HomeButton } from "./Logo.tsx";
+import { HomeButton, logo } from "./Logo.tsx";
 import { Phone } from "./Phone.tsx";
 import { Settings } from "./settings/Settings.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
@@ -116,7 +116,7 @@ export function App() {
             <h1 className="hp-bar-title">{onPhone ? "Use on your phone" : "Settings"}</h1>
           </>
         ) : (
-          <span className="hp-name">HomePix</span>
+          <img className="hp-logo" src={logo} alt="HomePix" width={40} height={40} />
         )}
         <span className={aside ? "hp-bar-end hp-bar-side" : "hp-bar-end"}>
           {me && !aside && <SizeButtons cols={cols} onChange={setCols} />}

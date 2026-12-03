@@ -63,7 +63,7 @@ homepix's timeline (`apps/homepix/web/src/timeline/`): `layout.ts` turns months 
 heading, then tile rows) whose places are running totals; TanStack Virtual draws only rows within about 1.5
 screens; `useTimeline` polls `/api/timeline` (every 2 s while indexing) and fetches a month's compact list
 (`/api/timeline/<YYYY-MM>`) as its rows come near. Grid size: − and + pebbles, Ctrl + wheel, Ctrl ±, pinch,
-remembered per device. The bar is HomePix, −, + and a ☰ menu holding Settings, Use on your phone (on the
+remembered per device. The bar is the logo, −, + and a ☰ menu holding Settings, Use on your phone (on the
 computer itself) and what HomePix is doing (indexing, unplugged drives, unreadable files, errors), not above
 the library (the owner's choice). Settings and Use on your phone are pages of their own whose bar is the logo (the
 old homepix's, unchanged, `web/src/assets/homepix-icon.svg`; it goes home, and a phone's own back works too), their title in the middle, and ☰. A tile is a light grey box until its thumbnail loads; a missing thumbnail is

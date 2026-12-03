@@ -13,14 +13,14 @@ const empty = {
 
 afterEach(() => vi.unstubAllGlobals());
 
-test("the bar says HomePix, without the visitor's name or device, and no phone set-up", async () => {
+test("the bar shows the HomePix logo, without the visitor's name or device, and no phone set-up", async () => {
   mockApi({
     "/api/me": { kind: "tailnet", login: "zoe@example.com", name: "Zoë 李雷", device: "Zoë's Pixel" },
     "/api/timeline": empty,
   });
   render(<App />);
   const bar = await screen.findByRole("toolbar", { name: "HomePix" });
-  expect(bar).toHaveTextContent("HomePix");
+  expect(within(bar).getByRole("img", { name: "HomePix" })).toBeInTheDocument();
   expect(await screen.findByRole("button", { name: "Menu" })).toBeInTheDocument();
   expect(screen.queryByText(/Zoë/)).toBeNull();
   expect(screen.queryByRole("button", { name: "Use on your phone" })).toBeNull();
@@ -72,6 +72,14 @@ test("the owner's bar is just HomePix, the sizes and the menu", async () => {
   expect(within(bar).queryByRole("button", { name: "Add folder" })).toBeNull();
   expect(within(bar).queryByRole("button", { name: "Use on your phone" })).toBeNull();
   expect(within(bar).getByRole("button", { name: "Bigger tiles" })).toBeInTheDocument();
+});
+
+test("the library's bar shows the logo instead of the word HomePix", async () => {
+  mockApi({ "/api/me": { kind: "owner" }, "/api/timeline": empty });
+  render(<App />);
+  const bar = await screen.findByRole("toolbar", { name: "HomePix" });
+  expect(within(bar).getByRole("img", { name: "HomePix" }).getAttribute("src")).toMatch(/homepix-icon/);
+  expect(within(bar).queryByText("HomePix")).toBeNull();
 });
 
 test("the menu has Settings for everyone and Use on your phone for the owner", async () => {

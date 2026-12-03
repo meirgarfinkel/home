@@ -58,9 +58,8 @@
   text-overflow: ellipsis;
 }
 
-.hp-name {
-  font-weight: 600;
-  padding-inline: var(--ds-space-4);
+.hp-logo {
+  display: block;
 }
 
 .hp-card {
