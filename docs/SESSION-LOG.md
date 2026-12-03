@@ -543,3 +543,19 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner's checks (TODO, Now): slice 1 on the running server; the debug APK on the Android phone; the iPhone
   build on the Mac. Nothing is pushed yet. On their OK, merge `phase3/phone-app`, then `phase3/phone-core`, then
   `phase3/phone-android` (merge-approved, one PR each, in order).
+
+## 2026-12-03 — Part 2: the phone app, on the owner's phone and merged
+
+**Done**
+- The debug APK on the owner's Pixel 7. Found and fixed there: the app crashed at start (Tailscale had nowhere to
+  keep its logs); the library was blank (the web view loaded the page before it had a size, so `vh`/`dvh` were
+  0; and a reload stayed on the secret path); zoomed fully in and back out, part of a photo stayed black
+  (`will-change` only while moving now); the phone's viewer had no Share or Delete, now a bottom row of icons
+  alone (the owner: "bottom row like google photos, and only icons, no icon labels visible").
+- First sending run: 987 files on the phone, 1 new (the rest already in the library). It had waited for the
+  battery to pass ~20%.
+- The owner: "share and delete work, merge"; the three stacked branches merged as one, PR #19.
+
+**Next step**
+- The owner flagged the APK release: make a signing key (kept outside the repo), build a signed arm64 release
+  APK, and publish it on the releases page that "Get the HomePix app" points at. Then the iPhone build on the Mac.
