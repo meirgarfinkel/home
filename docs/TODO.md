@@ -4,7 +4,9 @@ Updated 2026-12-03.
 
 ## Now
 
-- Imports, slice 4: receiving from the phone (slices 1–3 merged, PRs #12, #14 and #15). Plan it first.
+- Imports, slice 4: receiving from the phone, built on `phase3/phone-receive` (plan
+  `docs/superpowers/plans/2026-12-03-homepix-phone-receive.md`); the owner's check next, then merge. Then part 2,
+  the phone app (pairing's screens, background sending).
 - Imports, deferred from the final review (2026-12-03): with ask-first and "Empty that folder" on, files already
   in the library go to the Trash only when a Review batch runs, and Review doesn't say so (nor that an update
   replaces a photo); the old app's rules and their done marker aren't one transaction; the old database's

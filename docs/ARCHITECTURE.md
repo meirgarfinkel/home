@@ -156,4 +156,16 @@ change at a time on its own thread, holding a lock the indexer also takes around
 library, so the two never interleave. Routes: `POST /api/item/<id>/delete`, `GET /api/changes/last`,
 `POST /api/changes/undo|redo` (for everyone the gatekeeper lets in, ADR 0015).
 
+**Imports** (slice 3): `imports.py` (what an import may be), `incoming.py` (what's new in a Comes from folder and
+the steps to bring it in) and `importer.py` (a thread: checked at start, listed every minute, fully every hour;
+each batch one change in the `changes.py` queue, indexed before it counts as done); routes under
+`/api/imports` (`imports_api.py`).
+
+**Receiving from the phone** (slice 4, ADR 0021): `phones.py` pairs a phone (a tailnet login and device plus a
+token, kept as its SHA-256 in `phones`) and gives it an import of its own, from `<data dir>/phones/<id>/` into
+`<first library folder>/<phone name>`. `receive.py` takes its files: `.receiving/<sha256>.part`, resumed from
+the bytes on disk, checked against its SHA-256, renamed (never over anything) to its path on the phone.
+`phone_api.py`: `POST /api/phone/have`, `PUT /api/phone/file/<sha256>`, only for the paired phone; the
+gatekeeper's `token_paths` lets them through without the page's `Origin`.
+
 homedocs' schema is documented here when it's ported.

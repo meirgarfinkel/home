@@ -11,7 +11,8 @@ decided but not yet written are listed at the end.
 Photo's motion still to come), PIX-2.9 (the info panel, without people yet), PIX-G3 and PIX-4.6 (every change to files journaled, undoable,
 recovered after a crash, to the system Trash, one at a time), PIX-4.4 (Delete in the computer's viewer, Undo
 and Redo in the ☰ menu; not yet on the phone, nor for many photos at once), and the parts of PIX-1.1 to 1.4,
-PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs. Everything else here is still to build.
+PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs; PIX-9 (import automations), and the phone's sending
+on the computer's side (PIX-9.13). Everything else here is still to build.
 
 ## Ground rules
 
@@ -176,6 +177,11 @@ into the library.
 - **PIX-9.11** The automation screen warns that emptying the folder also deletes there when the app filling it
   copies deletions back (iCloud for Windows does).
 - **PIX-9.12** Settings shows, per automation, when it last checked and last imported.
+- **PIX-9.13** A paired phone has an automation of its own ("Photos sent from Meir's phone"; Goes into a new
+  folder `<first library folder>/<phone name>`; always emptied). It asks which files are wanted (by SHA-256),
+  then sends each over the tailnet, resuming a cut-off upload; a file is taken only once whole and checked.
+  Only that phone (its tailnet login and device, with its token) can send, and only into its own folder
+  (ADR 0021). Removing its automation unpairs it.
 
 ## v2 and later (not designed now, not ruled out)
 
@@ -190,9 +196,9 @@ search and video faces; star ratings; cloud sync; online sharing.
 ## Decided, not ported yet
 
 - **Phones:** decided in ADR 0012 (the browser shows the library; a small Android app only sends; iPhones
-  through an Comes from folder). The sender requirements are ported from old sections 10–11 when the
-  sender's transport is settled in phase 2; the viewer, on-phone search, library file and LAN pairing are
-  dropped.
+  through a Comes from folder). The transport is settled (PIX-9.13, ADR 0021); the phone app's own
+  requirements (pairing, background sending) are written with part 2 from old sections 10–11; the viewer,
+  on-phone search, library file and LAN pairing are dropped.
 - **Installing, starting and updating** (old ground rule 6, the tray and "Keep running in the background"):
   back in scope since ADR 0010 (the apps are for anyone); the form is decided (ADR 0013: server plus tray, one
   download per system); the details are ported when phase 3 packages homepix. The old rules are the starting point: Linux (glibc 2.34 floor, .deb and AppImage), Windows 10 and 11,
