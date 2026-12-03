@@ -19,7 +19,7 @@ from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, visitor
 from home_core.launch import LaunchContext
 
-from . import drives, fileops, info, thumbs, views
+from . import drives, fileops, imports_api, info, thumbs, views
 from .changes import Changes
 from .db import Index
 from .importer import Importer
@@ -77,6 +77,7 @@ def create_app(
     _items(api, index)
     _media(api, index, views_dir or thumbs_dir.parent / "views", launcher or views.Launcher())
     _changes(api, index, changes)
+    imports_api.register(api, imports_api.Deps(index, indexer, importer, changes, pick, ctx.places.data_dir))
     _page(api, web_dir)
     return Gatekeeper(api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)
 

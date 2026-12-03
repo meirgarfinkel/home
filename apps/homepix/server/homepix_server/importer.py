@@ -33,6 +33,8 @@ class Importer:
         self.index, self.changes, self.indexer, self.data_dir = index, changes, indexer, data_dir
         self._pending: dict[int, incoming.Batch] = {}  # ask-first imports' finds, waiting for Review
         self._lock = threading.Lock()
+        self._checking = threading.Lock()  # one check at a time (the thread's, Check now's)
+        self._queued: int | None = None  # the last batch queued: the next check waits for it (no file twice)
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -75,6 +77,13 @@ class Importer:
     def check(self, now: float | None = None, should_stop=lambda: False) -> int | None:
         """Check every import that isn't paused: queue what the automatic ones found as one change (its ticket),
         keep what ask-first ones found for Review, and note each one's status. None when nothing is to be done."""
+        with self._checking:
+            if self._queued is not None:
+                self.changes.wait(self._queued)
+            self._queued = self._check(now, should_stop)
+            return self._queued
+
+    def _check(self, now, should_stop) -> int | None:
         auto = []
         for row in self.index.imports():
             if row.paused or should_stop():
