@@ -491,8 +491,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   home button ("Maybe put the app logo there that acts as a home button"); the logo is the old homepix's, copied
   unchanged ("Use the old homepix logo, don't change it at all"), also the page's icon and in the library's bar
   in place of the name; the viewer shows the day at the top, plain text ("No background, just plain text: Dec 2,
-  2026"). The owner: "Looks great". The tray icon is still the orange pebble: the old repo's guard blocks copying
-  `homepix-icon.png`; the owner can copy it (`! cp …`) and the tray then uses it.
+  2026"). The owner: "Looks great". The owner copied `homepix-icon.png` in (the old repo's guard blocks Claude
+  from copying out by shell); the tray icon is now that logo too.
 
 **Next step**
 - The owner's check of slice 4 (there's no phone app yet: the tests and `tests/phone_client.py` are the
