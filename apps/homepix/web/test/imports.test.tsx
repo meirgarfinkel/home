@@ -273,3 +273,15 @@ test("changing a phone's import has no step 1 and no Move photos", async () => {
   expect(within(dialog).queryByText(/Move photos instead of copying them/)).toBeNull();
   expect(within(dialog).getAllByRole("button", { name: "Choose another folder…" })).toHaveLength(1);
 });
+
+test("renamed by date greys out choosing another folder for where they go", async () => {
+  api({ "/api/imports": [], [SUGGEST]: suggestions() });
+  render(<Imports me={owner} onChanged={() => {}} />);
+  const dialog = await openNew();
+  await userEvent.click(await within(dialog).findByRole("radio", { name: /Renamed by date, into year folders/ }));
+  const [from, into] = within(dialog).getAllByRole("button", { name: "Choose another folder…" });
+  expect(into).toBeDisabled();
+  expect(from).not.toBeDisabled();
+  await userEvent.click(within(dialog).getByRole("radio", { name: /Into a new folder/ }));
+  expect(into).not.toBeDisabled();
+});

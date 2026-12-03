@@ -238,6 +238,7 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
           )}
           <span>
             <Button
+              isDisabled={into.kind === "years"} // (renamed by date: the year folders are made for it)
               onPress={() =>
                 choose(chooseInto, (p) => {
                   setChosenInto(p);
