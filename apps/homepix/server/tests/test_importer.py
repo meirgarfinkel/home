@@ -101,11 +101,14 @@ def test_unplugged_comes_from_or_goes_into_waits_and_forgets_nothing(home):
     drop(inbox, "a.jpg")
     inbox.rename(inbox.parent / "away")
     assert check(home) is None
-    assert index.import_(import_id).waiting == 'The "Comes from" folder isn\'t connected.'
+    assert index.import_(import_id).waiting == "The folder it imports from isn't connected. Is its drive plugged in?"
     (inbox.parent / "away").rename(inbox)
     (lib / "Imported").rmdir()
     assert check(home) is None
-    assert index.import_(import_id).waiting == 'The "Goes into" folder isn\'t connected.'
+    assert (
+        index.import_(import_id).waiting
+        == "The library folder it imports into isn't connected. Is its drive plugged in?"
+    )
     assert files(inbox) == ["a.jpg"] and seen(index) == []
     (lib / "Imported").mkdir()
     check(home)

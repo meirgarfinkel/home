@@ -105,12 +105,12 @@ def _row(d: Deps, body: ImportSettings, before: ImportRow | None) -> ImportRow |
     elif before is not None:
         comes = (before.from_drive, before.from_rel, before.from_label)
     else:
-        return 'Choose a "Comes from" folder that exists.'
+        return "Choose the folder new photos arrive in (step 1)."
     into = imports.place_in_library(d.index, Path(body.goesInto)) if body.goesInto is not None else None
     if into is None and body.goesInto is None and before is not None:
         into = (before.into_lib, before.into_rel)
     if into is None:
-        return 'Choose a "Goes into" folder inside your library.'
+        return "Choose where in your library they should go (step 2)."
     return ImportRow(
         id=before.id if before else None, name=body.name, from_drive=comes[0], from_rel=comes[1],
         from_label=comes[2], into_lib=into[0], into_rel=into[1], tidy=body.tidy, empty_after=body.emptyAfter or phone,
@@ -130,8 +130,8 @@ def save(d: Deps, request: Request, body: ImportSettings, before: ImportRow | No
         if not body.confirmLeaveOut:
             label = d.index.library(inside[0]).label
             return {
-                "confirm": f"That folder is inside {label}. HomePix will leave it out of the library, so its photos "
-                "show once they're imported."
+                "confirm": f"That folder is inside your library ({label}). HomePix will hide it from the library and "
+                "show its photos once they're imported."
             }
         with d.indexer.held:
             d.index.leave_out(*inside)
@@ -233,11 +233,11 @@ def register(api: FastAPI, d: Deps) -> None:
 
     @api.post("/api/imports/pick-from")
     def pick_from(request: Request) -> dict:
-        return choose(d, request, "Comes from")
+        return choose(d, request, "Choose the folder new photos arrive in")
 
     @api.post("/api/imports/pick-into")
     def pick_into(request: Request) -> dict:
-        return choose(d, request, "Goes into")
+        return choose(d, request, "Choose where in your library they go")
 
     @api.post("/api/imports")
     def new_import(request: Request, body: ImportSettings) -> dict:

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// New import / Edit import (the mockup import-form-v2, a folder's import): Name, Comes from and Goes into as paths
-// with Choose… (the computer's folder window; no dropdowns), and three switches with their lines. A problem is
-// said in the form; a Comes from inside the library asks before it's left out. Only on the computer.
+// Import from a folder / Change import: numbered steps saying what to do (the owner: instructive, no labels to
+// decode): the folder new photos arrive in (Comes from), where in the library they go (Goes into), a name (the
+// folder's, until one is typed); then three switches in plain words. Folders are chosen with the computer's
+// folder window, so this is the computer's only. A problem is said in the form; a folder inside the library asks
+// before it's hidden from it.
 import { Button, Dialog, Switch, TextField } from "@home/design";
 import { useState } from "react";
 import {
@@ -66,15 +68,22 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
     }
   };
 
-  const phone = editing?.phone ? editing : null; // a phone's import: no Comes from, always emptied
+  const phone = editing?.phone ? editing : null; // a phone's import: its photos are sent, and always moved
   const fromShown = comesFrom ?? (editing ? (editing.comesFrom ?? `${editing.comesFromLabel} (not connected)`) : "");
   const intoShown = goesInto ?? (editing ? (editing.goesIntoPath ?? `${editing.goesInto} (not connected)`) : "");
-  const library = (goesInto ?? editing?.goesIntoPath ?? editing?.goesInto ?? "").split("/").filter(Boolean);
   const year = new Date().getFullYear();
+  // the folder's name, until one is typed: one step less
+  const chosenFrom = (path: string) => {
+    setComesFrom(path);
+    if (!name.trim()) setName(path.split(/[\\/]/).filter(Boolean).pop() ?? "");
+  };
+  const n = phone ? 0 : 1; // (a phone's import has no folder to choose for it)
+  const intoStep = `${n + 1}. Where in your library should they go?`;
+  const nameStep = `${n + 2}. Name`;
 
   return (
     <Dialog
-      title={editing ? "Edit import" : "New import"}
+      title={editing ? "Change import" : "Import from a folder"}
       isOpen
       onOpenChange={(open) => !open && onClose()}
       actions={
@@ -82,62 +91,55 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
           <>
             <Button onPress={() => setConfirm(null)}>Cancel</Button>
             <Button variant="primary" onPress={() => save(true)}>
-              Leave out and save
+              Continue
             </Button>
           </>
         ) : (
           <>
-            {editing && <Button onPress={remove}>Remove</Button>}
+            {editing && <Button onPress={remove}>Remove import</Button>}
             <Button onPress={onClose}>Cancel</Button>
             <Button variant="primary" onPress={() => save(false)}>
-              Save
+              {editing ? "Save changes" : "Start importing"}
             </Button>
           </>
         )
       }
     >
       <div className="hp-form">
-        <p className="hp-muted">
-          {phone ? `Photos sent from ${phone.name}` : "Photos another app puts in a folder on this computer"}
-        </p>
-        <TextField label="Name" value={name} onChange={setName} />
+        {phone && <p className="hp-muted">Photos sent from {phone.name}</p>}
         {!phone && (
           <div className="hp-form-folder">
-            <span className="hp-form-label">Comes from · the folder the other app fills</span>
-            <span className="hp-form-path">{fromShown || "Not chosen yet"}</span>
-            <Button onPress={() => choose(chooseFrom, setComesFrom)}>Choose…</Button>
+            <span className="hp-form-label">1. Which folder do new photos arrive in?</span>
+            <span className="hp-form-path">{fromShown || "No folder chosen"}</span>
+            <Button onPress={() => choose(chooseFrom, chosenFrom)}>Choose folder…</Button>
           </div>
         )}
         <div className="hp-form-folder">
-          <span className="hp-form-label">Goes into · a folder in your library</span>
-          <span className="hp-form-path">{intoShown || "Not chosen yet"}</span>
-          <Button onPress={() => choose(chooseInto, setGoesInto)}>Choose…</Button>
+          <span className="hp-form-label">{intoStep}</span>
+          <span className="hp-form-path">{intoShown || "No folder chosen"}</span>
+          <Button onPress={() => choose(chooseInto, setGoesInto)}>Choose folder…</Button>
         </div>
+        <TextField label={nameStep} value={name} onChange={setName} />
         <Switch isSelected={tidy} onChange={setTidy}>
           <span className="hp-form-switch">
-            Rename and organize into year folders
+            Rename by date and sort into year folders
             <span className="hp-muted">
-              Named by the date taken, in {library.length ? `${library[library.length - 1]}/` : ""}
-              {year}/…
+              Like {year}/{year}_05_01_10_42_00.jpg
             </span>
           </span>
         </Switch>
         {!phone && (
           <Switch isSelected={emptyAfter} onChange={setEmptyAfter}>
             <span className="hp-form-switch">
-              Empty that folder after importing
+              Move photos instead of copying them
               <span className="hp-muted">
-                If the other app copies deletions back (iCloud for Windows does), emptying the folder also deletes them
-                there.
+                Turn off for iCloud or other syncing folders, or they'll be deleted there too.
               </span>
             </span>
           </Switch>
         )}
         <Switch isSelected={askFirst} onChange={setAskFirst}>
-          <span className="hp-form-switch">
-            Ask me before importing
-            <span className="hp-muted">Shows what's new to tick or untick before anything moves</span>
-          </span>
+          <span className="hp-form-switch">Let me choose which photos to import each time</span>
         </Switch>
         {said && <p className="hp-form-said">{said}</p>}
         {confirm && <p className="hp-form-said">{confirm}</p>}

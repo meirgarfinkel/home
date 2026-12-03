@@ -61,9 +61,11 @@ def test_new_import_is_listed(built):
 def test_a_problem_is_said_in_words(built):
     tmp, *_ = built
     with client(built) as c:
-        assert c.post("/api/imports", headers=LOCAL, json=body(tmp, name=" ")).json() == {"problem": "Give it a name."}
+        assert c.post("/api/imports", headers=LOCAL, json=body(tmp, name=" ")).json() == {
+            "problem": "Give it a name (step 3)."
+        }
         got = c.post("/api/imports", headers=LOCAL, json=body(tmp, goesInto=str(tmp / "Inbox"))).json()
-        assert got == {"problem": 'Choose a "Goes into" folder inside your library.'}
+        assert got == {"problem": "Choose where in your library they should go (step 2)."}
 
 
 def test_comes_from_inside_the_library_asks_then_leaves_it_out(built):
@@ -72,8 +74,8 @@ def test_comes_from_inside_the_library_asks_then_leaves_it_out(built):
     with client(built) as c:
         got = c.post("/api/imports", headers=LOCAL, json=body(tmp, comesFrom=str(lib / "Inbox"))).json()
         assert got == {
-            "confirm": "That folder is inside Pictures. HomePix will leave it out of the library, so its photos "
-            "show once they're imported."
+            "confirm": "That folder is inside your library (Pictures). HomePix will hide it from the library and "
+            "show its photos once they're imported."
         }
         assert index.imports() == []
         got = c.post("/api/imports", headers=LOCAL, json=body(tmp, comesFrom=str(lib / "Inbox"), confirmLeaveOut=True))
@@ -119,7 +121,7 @@ def test_choosing_folders(built):
             "path": str(tmp / "Inbox"),
         }
         c.post("/api/imports/pick-into", headers=LOCAL)
-    assert titles == ["Comes from", "Goes into"]
+    assert titles == ["Choose the folder new photos arrive in", "Choose where in your library they go"]
     with client(built, pick=lambda t: None) as c:
         assert c.post("/api/imports/pick-from", headers=LOCAL).json() == {"result": "cancelled"}
     with client(built, pick=lambda t: PickerUnavailable("No window.")) as c:

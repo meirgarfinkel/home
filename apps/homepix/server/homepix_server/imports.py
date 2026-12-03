@@ -37,9 +37,9 @@ def goes_into(index: Index, row: ImportRow) -> Path | None:
 def waiting(index: Index, row: ImportRow) -> str | None:
     """Why an import can't run just now (a drive unplugged, a folder gone), or None."""
     if comes_from(row) is None:
-        return 'The "Comes from" folder isn\'t connected.'
+        return "The folder it imports from isn't connected. Is its drive plugged in?"
     if goes_into(index, row) is None:
-        return 'The "Goes into" folder isn\'t connected.'
+        return "The library folder it imports into isn't connected. Is its drive plugged in?"
     return None
 
 
@@ -71,27 +71,27 @@ def place_in_library(index: Index, path: Path) -> tuple[int, str] | None:
 def problem(index: Index, row: ImportRow, data_dir: Path) -> str | None:
     """Why an import can't be saved as it is (a message to show), or None."""
     if not row.name.strip():
-        return "Give it a name."
+        return "Give it a name (step 3)."
     if row.phone:  # (its Comes from is the folder HomePix keeps for it, in its own data folder on purpose)
-        return None if index.library(row.into_lib) else 'Choose a "Goes into" folder inside your library.'
+        return None if index.library(row.into_lib) else "Choose where in your library they should go (step 2)."
     comes = comes_from(row)
     if comes is None:
-        return 'Choose a "Comes from" folder that exists.'
+        return "Choose the folder new photos arrive in (step 1)."
     comes, data = comes.resolve(), data_dir.resolve()
     if _within(comes, data) or _within(data, comes):
-        return "That's where HomePix keeps its own files."
+        return "That's where HomePix keeps its own files. Choose another folder."
     for lib in index.libraries():
         if lib.drive_id != row.from_drive:
             continue
         if lib.rel_root == row.from_rel:
-            return "That's a whole library folder. Choose a folder inside it, or one outside your library."
+            return "That's your library itself. Choose the folder new photos arrive in."
         if _inside(lib.rel_root, row.from_rel):
-            return 'The "Comes from" folder can\'t contain a library folder.'
+            return "That folder holds your library. Choose the folder new photos arrive in."
     for other in index.imports():
         if other.id == row.id or other.from_drive != row.from_drive:
             continue
         if _inside(row.from_rel, other.from_rel) or _inside(other.from_rel, row.from_rel):
             return f'"{other.name}" already imports from that folder.'
     if index.library(row.into_lib) is None:
-        return 'Choose a "Goes into" folder inside your library.'
+        return "Choose where in your library they should go (step 2)."
     return None

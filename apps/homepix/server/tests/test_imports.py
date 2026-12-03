@@ -42,26 +42,29 @@ def test_a_good_import_has_no_problem_and_its_folders(setup):
 
 def test_it_needs_a_name(setup):
     tmp, index, lib = setup
-    assert problem(setup, row(index, lib, tmp / "Inbox", name="  ")) == "Give it a name."
+    assert problem(setup, row(index, lib, tmp / "Inbox", name="  ")) == "Give it a name (step 3)."
 
 
 def test_comes_from_must_exist(setup):
     tmp, index, lib = setup
     r = row(index, lib, tmp / "Inbox")
     (tmp / "Inbox").rmdir()
-    assert problem(setup, r) == 'Choose a "Comes from" folder that exists.'
+    assert problem(setup, r) == "Choose the folder new photos arrive in (step 1)."
 
 
 def test_not_homepixs_own_folder(setup):
     tmp, index, lib = setup
-    assert problem(setup, row(index, lib, tmp / "data")) == "That's where HomePix keeps its own files."
-    assert problem(setup, row(index, lib, tmp)) == "That's where HomePix keeps its own files."
+    assert (
+        problem(setup, row(index, lib, tmp / "data"))
+        == "That's where HomePix keeps its own files. Choose another folder."
+    )
+    assert problem(setup, row(index, lib, tmp)) == "That's where HomePix keeps its own files. Choose another folder."
 
 
 def test_not_a_whole_library_folder(setup):
     tmp, index, lib = setup
     assert problem(setup, row(index, lib, tmp / "Pictures")) == (
-        "That's a whole library folder. Choose a folder inside it, or one outside your library."
+        "That's your library itself. Choose the folder new photos arrive in."
     )
 
 
@@ -70,7 +73,10 @@ def test_not_containing_a_library_folder(setup):
     (tmp / "Outer" / "Pics2").mkdir(parents=True)
     ref = drives.identify(tmp / "Outer" / "Pics2")
     index.add_library(ref.drive_id, ref.rel_root, "Pics2")
-    assert problem(setup, row(index, lib, tmp / "Outer")) == 'The "Comes from" folder can\'t contain a library folder.'
+    assert (
+        problem(setup, row(index, lib, tmp / "Outer"))
+        == "That folder holds your library. Choose the folder new photos arrive in."
+    )
 
 
 def test_no_two_imports_on_one_folder(setup):
@@ -85,16 +91,16 @@ def test_no_two_imports_on_one_folder(setup):
 
 def test_goes_into_must_be_in_the_library(setup):
     tmp, index, lib = setup
-    assert problem(setup, row(index, 999, tmp / "Inbox")) == 'Choose a "Goes into" folder inside your library.'
+    assert problem(setup, row(index, 999, tmp / "Inbox")) == "Choose where in your library they should go (step 2)."
 
 
 def test_waiting_says_which_folder_isnt_connected(setup):
     tmp, index, lib = setup
     r = row(index, lib, tmp / "Inbox")
     (tmp / "Pictures" / "Imported").rmdir()
-    assert imports.waiting(index, r) == 'The "Goes into" folder isn\'t connected.'
+    assert imports.waiting(index, r) == "The library folder it imports into isn't connected. Is its drive plugged in?"
     (tmp / "Inbox").rmdir()
-    assert imports.waiting(index, r) == 'The "Comes from" folder isn\'t connected.'
+    assert imports.waiting(index, r) == "The folder it imports from isn't connected. Is its drive plugged in?"
 
 
 def test_a_comes_from_inside_the_library_is_reported(setup):

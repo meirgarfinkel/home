@@ -22,7 +22,7 @@ test("an import shows in Settings with its folders and its line", async ({ page,
     await expect(page.getByText(`${comesFrom} → Pictures`)).toBeVisible();
     await expect(page.getByText(/^(Checked \d\d:\d\d|Not checked yet)$/)).toBeVisible();
     await page.getByRole("button", { name: "Edit" }).click();
-    await expect(page.getByRole("dialog", { name: "Edit import" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Change import" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
   } finally {
     await request.delete(`/api/imports/${id}`, { headers: ORIGIN });
