@@ -569,6 +569,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   1,500 seen last are held in memory, so scrolling back shows them at once with no request (the owner: "as i
   scroll up and down to spots that I've already been it has to reload ... everytime").
 
+- The owner: "much better, merge and release": `phase3/phone-thumbs` merged (PR #20) and released as
+  `homepix-android-0.2` (version code 2).
+
 **Next step**
-- The owner checks `phase3/phone-thumbs` on the phone (the debug APK is installed); on their OK, merge it and
-  release 0.2. Then the iPhone build on the Mac (`apps/homepix/phone/ios/README.md`). The owner should back up the release key.
+- The iPhone build on the Mac (`apps/homepix/phone/ios/README.md`). The owner should back up the release key.

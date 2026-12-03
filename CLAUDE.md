@@ -11,7 +11,7 @@ internet. They share one tactile design language and nothing else the user can s
 Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton) are done. Phase 3, homepix's
 screens: the timeline and the viewer are done; import automations are under way (slice 1, safe file changes,
 merged; slice 2, folder settings, merged; slice 3, imports, merged; slice 4, receiving from the phone, merged; part 2,
-the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.1); next, the iPhone build).
+the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.2); next, the iPhone build).
 
 ## Read at the start of every session, in this order
 
