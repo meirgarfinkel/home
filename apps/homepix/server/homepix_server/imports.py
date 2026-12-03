@@ -72,6 +72,8 @@ def problem(index: Index, row: ImportRow, data_dir: Path) -> str | None:
     """Why an import can't be saved as it is (a message to show), or None."""
     if not row.name.strip():
         return "Give it a name."
+    if row.phone:  # (its Comes from is the folder HomePix keeps for it, in its own data folder on purpose)
+        return None if index.library(row.into_lib) else 'Choose a "Goes into" folder inside your library.'
     comes = comes_from(row)
     if comes is None:
         return 'Choose a "Comes from" folder that exists.'

@@ -47,9 +47,13 @@ def _arriving(name: str) -> bool:
     return name.startswith(".") or any(fnmatch.fnmatch(name.lower(), p) for p in PART_FILES)
 
 
-def settled(folder: Path, now: float, should_stop=lambda: False) -> list[tuple[Path, os.stat_result]]:
+def settled(
+    folder: Path, now: float, should_stop=lambda: False, settle: float | None = None
+) -> list[tuple[Path, os.stat_result]]:
     """The photos and videos in a Comes from folder (and its folders) ready to be taken: not hidden, not still
-    arriving, not a cloud-only placeholder, and still for SETTLE seconds. Only lists; no file is read."""
+    arriving, not a cloud-only placeholder, and still for SETTLE seconds (settle: 0 for a phone's folder, where a
+    file only appears once it's whole). Only lists; no file is read."""
+    settle = SETTLE if settle is None else settle
     out = []
     for dirpath, dirnames, filenames in os.walk(folder):
         if should_stop():
@@ -66,10 +70,14 @@ def settled(folder: Path, now: float, should_stop=lambda: False) -> list[tuple[P
             # (a sync app gives a file its old time when it's done; its change time says when that was. A time
             # later than now, from a camera with its clock wrong, is left out: it would hold the file back)
             last = max((t for t in (st.st_mtime, st.st_ctime) if t <= now), default=now)
-            if getattr(st, "st_file_attributes", 0) & _CLOUD_ONLY or now - last < SETTLE:
+            if getattr(st, "st_file_attributes", 0) & _CLOUD_ONLY or now - last < settle:
                 continue
             out.append((p, st))
     return out
+
+
+def _settle(row: ImportRow) -> float | None:
+    return 0 if row.phone else None
 
 
 def looks(rows: list[ImportRow], now: float) -> tuple:
@@ -79,7 +87,7 @@ def looks(rows: list[ImportRow], now: float) -> tuple:
     for r in rows:
         folder = imports.comes_from(r)
         if folder is not None:
-            out += [(r.id, str(p), st.st_size, st.st_mtime) for p, st in settled(folder, now)]
+            out += [(r.id, str(p), st.st_size, st.st_mtime) for p, st in settled(folder, now, settle=_settle(r))]
     return tuple(out)
 
 
@@ -164,14 +172,14 @@ def _history(index: Index, sha: str):
     return ("unwanted", undone[0]) if len(undone) == len(rows) else "dealt"
 
 
-def _in_library(index: Index, places: fileops.Places, path: Path, size: int, sha: str) -> bool:
+def _in_library(index: Index, places: fileops.Places, fingerprint: str, size: int, sha: str) -> bool:
     """Is this content in the library already (a visible item, not counting left-out folders, where an import's
     own Comes from may be)?"""
     with index.lock:
         rows = index.db.execute(
             "SELECT id, library_id, rel_path FROM items WHERE fingerprint = ? AND size = ? AND error IS NULL "
             "AND hidden = 0",
-            (quick_hash(path, size), size),
+            (fingerprint, size),
         ).fetchall()
     for item_id, lib_id, rel in rows:
         where = places.path_of(lib_id, rel)
@@ -209,7 +217,7 @@ def check(index: Index, row: ImportRow, now: float | None = None, should_stop=la
             r[0]: (r[1], r[2])
             for r in index.db.execute("SELECT rel_path, size, mtime FROM import_seen WHERE import_id = ?", (row.id,))
         }
-    for path, st in settled(folder, time.time() if now is None else now, should_stop):
+    for path, st in settled(folder, time.time() if now is None else now, should_stop, _settle(row)):
         if should_stop():
             break
         rel = path.relative_to(folder).as_posix()
@@ -225,7 +233,9 @@ def check(index: Index, row: ImportRow, now: float | None = None, should_stop=la
         if isinstance(past, tuple):
             f.op_id = past[1]
             batch.unwanted.append(f)
-        elif past == "dealt" or sha in shas or _in_library(index, places, path, st.st_size, sha):
+        elif (
+            past == "dealt" or sha in shas or _in_library(index, places, quick_hash(path, st.st_size), st.st_size, sha)
+        ):
             batch.already.append(f)
         elif rel in seen and (prev := _came_in_as(index, places, row, rel)) and _same_photo(path, Path(prev)):
             shas.add(sha)
