@@ -440,7 +440,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner checked folder settings ("All good, could merge"); squash-merged as PR #14.
 - Branch `phase3/imports` from main; docs brought up to date (slice 2 merged).
 
+- Plan for slice 3 written: `docs/superpowers/plans/2026-12-03-homepix-imports.md` (9 tasks; the journal fix
+  first).
+
 **Next step**
-- Write the plan for slice 3, imports (`docs/superpowers/plans/`, from the spec's "Slice 3" and the old
-  homepix's `autoimport.py`), with the TODO's journal fix (paths kept per library, not absolute) folded in;
-  then the owner reviews the plan and picks how it's executed.
+- The owner reviews the plan and picks how it's executed (subagent-driven or native); then Task 1.
