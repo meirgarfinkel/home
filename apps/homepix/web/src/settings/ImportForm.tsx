@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// New import automation first asks where new photos come from: a phone goes to Use on your phone (pairing),
+// a folder on this computer to the steps. Change import automation goes straight to the steps.
 // New import automation / Change import automation, in numbered steps that say what to do (the owner: no labels
 // to decode, nothing to work out). 1. Name. 2. Which folder new photos arrive in: the photo-sync folders found on
 // this computer (iCloud, Dropbox, OneDrive), else a new folder named after it, chosen already. 3. Where they go:
@@ -39,6 +41,7 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
   const [askFirst, setAskFirst] = useState(editing?.askFirst ?? false);
   const [said, setSaid] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [asking, setAsking] = useState(!editing); // (Where do new photos come from?)
 
   // what's on this computer: the first found folder (or a new one) and the first library are chosen already
   useEffect(() => {
@@ -119,6 +122,30 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
   const year = new Date().getFullYear();
   const step = (n: number) => `${phone ? n - 1 : n}.`;
   const same = (a: From | Into | null, b: From | Into) => JSON.stringify(a) === JSON.stringify(b);
+
+  const toPhone = () => {
+    window.history.pushState(null, "", "/phone");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    onClose();
+  };
+
+  if (asking)
+    return (
+      <Dialog
+        title="New import automation"
+        isOpen
+        onOpenChange={(open) => !open && onClose()}
+        actions={<Button onPress={onClose}>Cancel</Button>}
+      >
+        <div className="hp-form">
+          <p className="hp-form-label">Where do new photos come from?</p>
+          <div className="hp-form-sources">
+            <Button onPress={toPhone}>A phone</Button>
+            <Button onPress={() => setAsking(false)}>A folder on this computer</Button>
+          </div>
+        </div>
+      </Dialog>
+    );
 
   return (
     <Dialog

@@ -112,8 +112,40 @@ const suggestions = (found = [icloud], libraries = [pictures]) => ({
 
 async function openNew() {
   await userEvent.click(await screen.findByRole("button", { name: "New import automation" }));
-  return screen.findByRole("dialog", { name: "New import automation" });
+  const dialog = await screen.findByRole("dialog", { name: "New import automation" });
+  await userEvent.click(within(dialog).getByRole("button", { name: /A folder on this computer/ }));
+  return dialog;
 }
+
+test("a new import automation asks first where new photos come from", async () => {
+  api({ "/api/imports": [], [SUGGEST]: suggestions() });
+  render(<Imports me={owner} onChanged={() => {}} />);
+  await userEvent.click(await screen.findByRole("button", { name: "New import automation" }));
+  const dialog = await screen.findByRole("dialog", { name: "New import automation" });
+  expect(within(dialog).getByText("Where do new photos come from?")).toBeInTheDocument();
+  expect(within(dialog).getByRole("button", { name: /A phone/ })).toBeInTheDocument();
+  expect(within(dialog).queryByRole("textbox", { name: "1. Name" })).toBeNull();
+  await userEvent.click(within(dialog).getByRole("button", { name: /A folder on this computer/ }));
+  expect(within(dialog).getByRole("textbox", { name: "1. Name" })).toBeInTheDocument();
+});
+
+test("A phone goes to Use on your phone", async () => {
+  api({ "/api/imports": [], [SUGGEST]: suggestions() });
+  const moved = vi.fn();
+  window.addEventListener("popstate", moved);
+  try {
+    render(<Imports me={owner} onChanged={() => {}} />);
+    await userEvent.click(await screen.findByRole("button", { name: "New import automation" }));
+    const dialog = await screen.findByRole("dialog", { name: "New import automation" });
+    await userEvent.click(within(dialog).getByRole("button", { name: /A phone/ }));
+    expect(window.location.pathname).toBe("/phone");
+    expect(moved).toHaveBeenCalled();
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  } finally {
+    window.removeEventListener("popstate", moved);
+    window.history.pushState(null, "", "/");
+  }
+});
 
 const sent = (calls: { path: string; method: string; body: unknown }[]) =>
   calls.find((c) => c.path === "/api/imports" && c.method === "POST")?.body;

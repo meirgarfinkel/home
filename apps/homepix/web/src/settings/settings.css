@@ -169,3 +169,14 @@
   color: var(--ds-color-accent-text);
   font-size: 0.9em;
 }
+
+/* New import automation's first question: two big choices, side by side when there's room. */
+.hp-form-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--ds-space-4);
+}
+
+.hp-form-sources > * {
+  min-height: 4rem;
+}
