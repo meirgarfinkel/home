@@ -493,6 +493,13 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   in place of the name; the viewer shows the day at the top, plain text ("No background, just plain text: Dec 2,
   2026"). The owner: "Looks great". The owner copied `homepix-icon.png` in (the old repo's guard blocks Claude
   from copying out by shell); the tray icon is now that logo too.
+- The import form, from the owner's checks ("not user friendly at all"; "a non-technical user will have trouble
+  deciding which folder"): "New import automation" in numbered steps; name first; Comes from chosen already
+  (photo-sync folders found on this computer, else a new folder `~/HomePix imports/<name>`, made on saving);
+  Goes into "<library>/<name>" or "Renamed by date, into year folders" (no folder to choose), the library asked
+  only when there's more than one; the move warning set apart as a warning. `GET /api/imports/suggest`. The
+  owner chose: "Found folders, else a new one", "Name first, smart default", phone set-up "Add it with part 2".
+  Suites: pytest 378, Vitest 158, Playwright 27.
 
 **Next step**
 - The owner's check of slice 4 (there's no phone app yet: the tests and `tests/phone_client.py` are the
