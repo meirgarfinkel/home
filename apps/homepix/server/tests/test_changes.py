@@ -230,6 +230,15 @@ def test_a_delete_the_trash_refused_isnt_reported_as_done(home, monkeypatch):
     assert last["canUndo"] is False and (lib / "0.jpg").exists()
 
 
+def test_a_failed_import_says_couldnt_import(home, tmp_path):
+    index, indexer, lib, changes = home
+    gone = [
+        {"action": "move", "src": str(tmp_path / "Inbox" / f"{i}.jpg"), "dst": str(lib / f"n{i}.jpg")} for i in (1, 2)
+    ]
+    changes.wait(changes.submit("import", "Imported 2 photos from Inbox", lambda: gone), 5)
+    assert changes.last()["summary"].startswith("Couldn't import 2 photos from Inbox: ")
+
+
 def test_recovery_leaves_a_change_on_an_absent_drive_for_later(tmp_path, monkeypatch):
     """At start (often before an external drive mounts), a change whose files are on a drive that isn't there is
     left to finish when it is, never decided as "not there"."""

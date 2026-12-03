@@ -22,6 +22,7 @@ from home_core.launch import LaunchContext
 from . import drives, fileops, info, thumbs, views
 from .changes import Changes
 from .db import Index
+from .importer import Importer
 from .indexer import Indexer
 
 log = logging.getLogger("homepix.server")
@@ -52,6 +53,7 @@ def create_app(
 ) -> ASGIApp:
     changes = Changes(index)
     indexer.held = changes.held  # the indexer waits while a change to files runs
+    importer = Importer(index, changes, indexer, ctx.places.data_dir)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -60,9 +62,12 @@ def create_app(
         changes.start()
         if run_indexer:
             indexer.start()
+            importer.start()
         try:
             yield
         finally:
+            if run_indexer:
+                importer.stop()  # (no new batch is queued while stopping)
             shut_down(indexer if run_indexer else None, changes)
 
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)

@@ -48,16 +48,17 @@ class Changes:
 
     def submit(self, kind: str, summary: str, plan: Callable[[], list[dict]]) -> int:
         """Queue a change; returns its ticket."""
-        return self._add(summary, lambda: fileops.run(self.index, kind, summary, plan()))
+        return self.add(summary, lambda: fileops.run(self.index, kind, summary, plan()))
 
     def undo(self) -> int:
         op = fileops.can_undo(self.index)
-        return self._add(f"Undo: {op['summary']}" if op else "Undo", lambda: fileops.undo(self.index))
+        return self.add(f"Undo: {op['summary']}" if op else "Undo", lambda: fileops.undo(self.index))
 
     def redo(self) -> int:
-        return self._add("Redo", lambda: fileops.redo(self.index))
+        return self.add("Redo", lambda: fileops.redo(self.index))
 
-    def _add(self, summary: str, work) -> int:
+    def add(self, summary: str, work) -> int:
+        """Queue any work that changes files (an import's batch); returns its ticket."""
         with self._lock:
             self._n += 1
             ticket = self._n
@@ -109,7 +110,7 @@ class Changes:
         if not did and why:  # nothing was done: say so, and why ("Deleted x.jpg" → "Couldn't delete x.jpg: …")
             reason = json.loads(why[0] or "{}").get("why", "")
             verb, _, rest = summary.partition(" ")
-            summary = f"Couldn't {verb[:-1].lower() if verb.endswith('d') else verb.lower()} {rest}: {reason}"
+            summary = f"Couldn't {_present(verb)} {rest}: {reason}"
         return {
             "summary": summary,
             "state": r[2],
@@ -134,3 +135,12 @@ class Changes:
                 finally:
                     job["state"] = "done"
                     job["done"].set()
+
+
+_VERBS = {"imported": "import", "cleared": "clear", "copied": "copy"}
+
+
+def _present(verb: str) -> str:
+    """ "Deleted" → "delete", "Imported" → "import" (for "Couldn't …")."""
+    v = verb.lower()
+    return _VERBS.get(v) or (v[:-1] if v.endswith("d") else v)
