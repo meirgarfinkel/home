@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The timeline (PIX-2.1, the Balanced design): month headings with counts, square unstyled tiles, newest
 // first. Only rows near the screen exist in the page (TanStack Virtual); their places are arithmetic.
+
 import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Me, MonthItems, TimelineData } from "../api.ts";
@@ -8,6 +9,7 @@ import { useTouch } from "../useTouch.ts";
 import { primeOpen } from "../viewer/sources.ts";
 import { FastScroll } from "./FastScroll.tsx";
 import { length, monthName, photos } from "./format.ts";
+import { keepThumb } from "./keptThumbs.ts";
 import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, revealOffset, tileSize } from "./layout.ts";
 import { Scrubber } from "./Scrubber.tsx";
 import type { useTimeline } from "./useTimeline.ts";
@@ -309,7 +311,9 @@ function Thumb({ src, alt }: { src: string; alt: string }) {
       src={attempt ? `${src}?try=${attempt}` : src}
       alt={alt}
       decoding="async"
+      fetchPriority="high"
       className={missing ? "is-missing" : undefined}
+      onLoad={(e) => keepThumb(e.currentTarget.src)}
       onError={() => setMissing(true)}
     />
   );
