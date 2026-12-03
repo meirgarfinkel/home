@@ -68,7 +68,6 @@ export function Settings({ me, onChanged }: Props) {
 
   return (
     <section className="hp-settings">
-      <h1>Settings</h1>
       <h2>Library folders</h2>
       {!onComputer && <p className="hp-muted">Choose folders on the computer</p>}
       {folders?.map((f) => (

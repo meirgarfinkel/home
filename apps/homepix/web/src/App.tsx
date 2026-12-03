@@ -106,10 +106,19 @@ export function App() {
   return (
     <div className="hp-page">
       <Bar label="HomePix">
-        <span className="hp-name">HomePix</span>
-        <span className="hp-bar-end">
+        {aside ? (
+          <>
+            {/* a page of its own: Back, its title in the middle, the menu (one header row, not two) */}
+            <span className="hp-bar-start">
+              <Button onPress={() => go("/")}>Back</Button>
+            </span>
+            <h1 className="hp-bar-title">{onPhone ? "Use on your phone" : "Settings"}</h1>
+          </>
+        ) : (
+          <span className="hp-name">HomePix</span>
+        )}
+        <span className={aside ? "hp-bar-end hp-bar-side" : "hp-bar-end"}>
           {me && !aside && <SizeButtons cols={cols} onChange={setCols} />}
-          {aside && <Button onPress={() => go("/")}>Back</Button>}
           {me && timeline.data && (
             <AppMenu
               status={timeline.data.status}

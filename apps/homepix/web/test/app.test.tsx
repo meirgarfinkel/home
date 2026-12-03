@@ -41,6 +41,26 @@ test("Settings in the menu opens the Settings page, and Back returns", async () 
   expect(screen.queryByRole("heading", { name: "Settings" })).toBeNull();
 });
 
+test("a page of its own has Back, its title and the menu in the bar, and no second heading", async () => {
+  mockApi({
+    "/api/me": { kind: "owner" },
+    "/api/timeline": empty,
+    "/api/libraries": [],
+    "/api/phone": { state: "starting", signInUrl: null, address: null, message: null },
+  });
+  render(<App />);
+  for (const title of ["Settings", "Use on your phone"]) {
+    await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: new RegExp(`^${title}`) }));
+    const bar = await screen.findByRole("toolbar");
+    expect(within(bar).getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Back" })).toBeInTheDocument();
+    expect(within(bar).queryByText("HomePix")).toBeNull();
+    expect(screen.getAllByRole("heading", { name: title })).toHaveLength(1);
+    await userEvent.click(within(bar).getByRole("button", { name: "Back" }));
+  }
+});
+
 test("the owner's bar is just HomePix, the sizes and the menu", async () => {
   mockApi({ "/api/me": { kind: "owner" }, "/api/timeline": empty });
   render(<App />);

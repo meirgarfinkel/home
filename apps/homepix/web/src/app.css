@@ -21,6 +21,27 @@
   gap: var(--ds-space-6);
 }
 
+/* A page of its own: Back and the menu take equal room on each side, so the title sits in the middle. */
+.hp-bar-start,
+.hp-bar-side {
+  flex: 1 1 0;
+  display: inline-flex;
+}
+
+.hp-bar-side {
+  justify-content: flex-end;
+}
+
+.hp-bar-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .hp-name {
   font-weight: 600;
   padding-inline: var(--ds-space-4);
@@ -81,7 +102,8 @@
 
   .hp-month,
   .hp-empty,
-  .hp-card {
+  .hp-card,
+  .hp-settings {
     padding-inline: var(--ds-space-5);
   }
 }

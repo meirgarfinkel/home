@@ -23,12 +23,7 @@ export function Phone() {
     };
   }, []);
 
-  return (
-    <section className="hp-card">
-      <h1>Use on your phone</h1>
-      {phone && <PhoneStep phone={phone} />}
-    </section>
-  );
+  return <section className="hp-card">{phone && <PhoneStep phone={phone} />}</section>;
 }
 
 function PhoneStep({ phone }: { phone: PhoneState }) {

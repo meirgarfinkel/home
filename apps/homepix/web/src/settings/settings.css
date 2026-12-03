@@ -4,6 +4,11 @@
   display: grid;
   gap: var(--ds-space-5);
   max-width: 52rem;
+  padding-bottom: var(--ds-space-7); /* (room under the last card when the page scrolls) */
+}
+
+.hp-settings h2:not(:first-child) {
+  margin-top: var(--ds-space-5); /* each part of the page set apart from the one before */
 }
 
 .hp-settings > :not(.hp-folder) {
