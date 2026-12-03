@@ -127,3 +127,37 @@ def test_a_websocket_from_the_apps_own_page_is_allowed():
     headers = {"Host": f"localhost:{PORT}", "Origin": f"http://localhost:{PORT}"}
     with websocket_app().websocket_connect("/ws", headers=headers) as ws:
         assert ws.receive_text() == "owner"
+
+
+# --- routes that carry their own token (the phone app has no page, so no Origin) ---------------------------
+
+
+def make_with_tokens():
+    routes = [Route("/api/phone/have", who, methods=["POST"]), Route("/api/x", who, methods=["POST"])]
+    app = Gatekeeper(
+        Starlette(routes=routes), secret=SECRET, port=lambda: PORT, tailnet_host=lambda: TAILNET,
+        token_paths=("/api/phone/",),
+    )  # fmt: skip
+    return TestClient(app, client=("127.0.0.1", 50000))
+
+
+BEARER = {"Authorization": "Bearer x"}
+
+
+def test_a_token_route_needs_no_origin():
+    r = make_with_tokens().post("/api/phone/have", headers=tailnet_headers() | BEARER)
+    assert r.status_code == 200
+    assert r.json()["kind"] == "tailnet"
+
+
+def test_a_token_route_without_a_token_still_needs_the_origin():
+    assert make_with_tokens().post("/api/phone/have", headers=tailnet_headers()).status_code == 403
+
+
+def test_other_routes_still_need_the_origin():
+    assert make_with_tokens().post("/api/x", headers=tailnet_headers() | BEARER).status_code == 403
+
+
+def test_a_token_route_still_needs_the_secret():
+    headers = tailnet_headers(secret="guess") | BEARER
+    assert make_with_tokens().post("/api/phone/have", headers=headers).status_code == 403
