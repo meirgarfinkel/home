@@ -131,6 +131,18 @@ class Batch:
         videos = sum(1 for f, _ in self.imports if f.path.suffix.lower() in VIDEO_EXTS)
         return len(self.imports) - videos, videos
 
+    def as_found(self) -> "Batch":
+        """The same, leaving out files changed (or gone) since they were found: they're looked at again next
+        time, so what's remembered is always what was imported."""
+        b = replace(
+            self,
+            imports=[(f, d) for f, d in self.imports if _unchanged(f)],
+            updates=[(f, d) for f, d in self.updates if _unchanged(f)],
+            already=[f for f in self.already if _unchanged(f)],
+        )
+        b.steps = _steps(b)
+        return b
+
     def without(self, paths) -> "Batch":
         """The same, leaving out some files to import (unticked in Review): left where they are, offered again."""
         out = {path_key(p) for p in paths}
@@ -283,14 +295,29 @@ def _destinations(index: Index, row: ImportRow, files: list[Incoming]) -> list[t
 
 
 def _steps(batch: Batch) -> list[dict]:
+    """The batch's steps. Each one for a file from Comes from carries what's remembered of it once it's done
+    (`before.seen`), so what finished is remembered from the journal, even after a crash."""
     action = "move" if batch.row.empty_after else "copy"
+
+    def step(act, f, dst):
+        seen = {"import": batch.row.id, "rel": f.rel, "size": f.size, "mtime": f.mtime, "sha256": f.sha256}
+        return {"action": act, "src": str(f.path), "dst": dst, "before": {"seen": seen}}
+
     steps = []
     for f, prev in batch.updates:  # the old version goes to the Trash first, making room
-        steps += [{"action": "trash", "src": prev, "dst": None}, {"action": action, "src": str(f.path), "dst": prev}]
-    steps += [{"action": action, "src": str(f.path), "dst": dst} for f, dst in batch.imports]
+        steps += [{"action": "trash", "src": prev, "dst": None}, step(action, f, prev)]
+    steps += [step(action, f, dst) for f, dst in batch.imports]
     if batch.row.empty_after:
-        steps += [{"action": "trash", "src": str(f.path), "dst": None} for f in batch.already]
+        steps += [step("trash", f, None) for f in batch.already]
     return fileops.with_sidecars(steps)
+
+
+def _unchanged(f: Incoming) -> bool:
+    try:
+        st = os.stat(f.path)
+    except OSError:
+        return False
+    return st.st_size == f.size and abs(st.st_mtime - f.mtime) < 1e-3
 
 
 def summary(batches: list[Batch]) -> str:

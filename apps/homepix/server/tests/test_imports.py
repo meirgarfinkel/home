@@ -36,7 +36,7 @@ def test_a_good_import_has_no_problem_and_its_folders(setup):
     assert problem(setup, r) is None
     assert imports.comes_from(r) == tmp / "Inbox"
     assert imports.goes_into(index, r) == tmp / "Pictures" / "Imported"
-    assert imports.goes_into(index, replace(r, tidy=True)) == tmp / "Pictures"
+    assert imports.goes_into(index, replace(r, tidy=True)) == tmp / "Pictures" / "Imported"  # (its year folders)
     assert imports.waiting(index, r) is None
 
 

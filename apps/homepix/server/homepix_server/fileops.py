@@ -61,6 +61,12 @@ def _steps(db, where: str, args) -> list[dict]:
     return rows
 
 
+def finished_steps(index: Index, op_id: int) -> list[dict]:
+    """An operation's finished steps, their paths where their drives are now."""
+    with index.lock:
+        return _steps(index.db, "op_id = ? AND done = ? ORDER BY seq", (op_id, FINISHED))
+
+
 def where_now(path: str | None, ref: str | None, found: dict | None = None) -> str | None:
     """A step's path today: its folder found again by drive (the drive may be mounted elsewhere now); the path
     as written when there's no ref or the folder isn't found."""
@@ -418,8 +424,8 @@ def _journal(index, places, kind, summary, steps, undoes) -> int:
         known: dict = {}
         for seq, s in enumerate(steps):
             before = s.get("before")
-            if s["action"] == "trash" and before is None:
-                before = {"snapshot": _snapshot(db, places.where(s["src"]))}
+            if s["action"] == "trash" and "snapshot" not in (before or {}):
+                before = {**(before or {}), "snapshot": _snapshot(db, places.where(s["src"]))}
             db.execute(
                 "INSERT INTO op_steps (op_id, seq, action, src, dst, before, src_ref, dst_ref) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

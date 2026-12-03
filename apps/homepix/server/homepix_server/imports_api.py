@@ -131,12 +131,14 @@ def save(d: Deps, request: Request, body: ImportSettings, before: ImportRow | No
         with d.indexer.held:
             d.index.leave_out(*inside)
     import_id = d.index.save_import(row)
+    d.importer.cancel_review(import_id)  # (what it found is looked at afresh, as it's set up now)
     d.importer.check_now()
     return {"ok": True, "id": import_id}
 
 
 def pause(d: Deps, import_id: int, paused: bool) -> dict:
     d.index.save_import(replace(known(d, import_id), paused=paused))
+    d.importer.cancel_review(import_id)
     if not paused:
         d.importer.check_now()
     return {"ok": True}

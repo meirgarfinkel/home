@@ -149,7 +149,8 @@ into the library.
 
 - **PIX-9.1** Import automations in Settings: new, edit, pause, remove; as many as wanted.
 - **PIX-9.2** Each automation: Name; **Rename and organize into year folders** (off by default; same rules as
-  the organizer; Goes into becomes a choice of library folder); **Comes from** (not a whole library folder,
+  the organizer, into the Goes into folder's year folders; with Goes into the library folder itself, that's
+  `<library>/<year>/`); **Comes from** (not a whole library folder,
   not containing one; no two automations on one folder; one inside the library is added to excluded folders
   after a confirmation, and its photos never count as already in the library or as duplicates); **Goes into**
   (any folder in the library; files keep their names); **Empty that folder after importing** (on

@@ -25,11 +25,10 @@ def comes_from(row: ImportRow) -> Path | None:
 
 
 def goes_into(index: Index, row: ImportRow) -> Path | None:
-    """Where files go today (with tidy: the library folder, whose year folders they go into); None when it
-    isn't connected."""
+    """Where files go today (with tidy: into its year folders); None when it isn't connected."""
     lib = index.library(row.into_lib)
     root = drives.locate(lib.drive_id, lib.rel_root) if lib else None
-    if root is None or row.tidy or not row.into_rel:
+    if root is None or not row.into_rel:
         return root
     folder = root.joinpath(*row.into_rel.split("/"))
     return folder if folder.is_dir() else None

@@ -161,3 +161,84 @@ def test_the_status_line_says_imported_and_undo_names_it(home):
     assert (last["summary"], last["canUndo"]) == ("Imported 2 photos from Inbox", True)
     row = index.import_(import_id)
     assert row.imported_count == 2 and row.imported is not None and row.checked is not None
+
+
+def test_a_crash_partway_through_copies_is_remembered_from_the_journal(home, monkeypatch):
+    index, changes, importer, import_id, lib, inbox = home
+    from homepix_server import fileops, incoming
+
+    index.save_import(replace(index.import_(import_id), empty_after=False))
+    drop(inbox, "a.jpg", "b.jpg")
+    batch = incoming.check(index, index.import_(import_id), time.time() + LATER)
+    real, n = fileops.copy_file, {"i": 0}
+
+    def dying(*a, **k):
+        n["i"] += 1
+        if n["i"] == 2:
+            raise KeyboardInterrupt  # the computer goes off here
+        return real(*a, **k)
+
+    monkeypatch.setattr(fileops, "copy_file", dying)
+    with changes.held, pytest.raises(KeyboardInterrupt):
+        importer.run_batches([batch])
+    monkeypatch.setattr(fileops, "copy_file", real)
+    fileops.recover(index)
+    check(home)
+    assert files(lib / "Imported") == ["a.jpg", "b.jpg"]  # a.jpg not again as a_1.jpg
+
+
+def test_a_batch_whose_import_was_paused_or_changed_since_is_not_done(home):
+    index, changes, importer, import_id, lib, inbox = home
+    from homepix_server import incoming
+
+    drop(inbox, "a.jpg")
+    batch = incoming.check(index, index.import_(import_id), time.time() + LATER)
+    index.save_import(replace(index.import_(import_id), paused=True))
+    with changes.held:
+        importer.run_batches([batch])
+    index.save_import(replace(index.import_(import_id), paused=False, into_rel=""))
+    with changes.held:
+        importer.run_batches([batch])
+    assert files(inbox) == ["a.jpg"] and seen(index) == []
+
+
+def test_a_review_waiting_when_ask_first_is_turned_off_is_dropped(home):
+    index, changes, importer, import_id, lib, inbox = home
+    index.save_import(replace(index.import_(import_id), ask_first=True, empty_after=False))
+    drop(inbox, "a.jpg")
+    check(home)
+    index.save_import(replace(index.import_(import_id), ask_first=False))
+    check(home)
+    assert importer.pending(import_id) is None
+    assert importer.run_review(import_id, []) is None
+    assert files(lib / "Imported") == ["a.jpg"]
+
+
+def test_a_check_waits_for_a_queued_review(home):
+    index, changes, importer, import_id, lib, inbox = home
+    index.save_import(replace(index.import_(import_id), ask_first=True, empty_after=False))
+    drop(inbox, "a.jpg")
+    check(home)
+    with changes.held:  # another change is running: the review's waits its turn
+        ticket = importer.run_review(import_id, [])
+        checking = threading.Thread(target=importer.check, kwargs={"now": time.time() + LATER})
+        checking.start()
+    changes.wait(ticket, 30)
+    checking.join(30)
+    assert importer.pending(import_id) is None
+    assert files(lib / "Imported") == ["a.jpg"]
+
+
+def test_a_file_changed_after_it_was_found_waits_for_the_next_check(home):
+    index, changes, importer, import_id, lib, inbox = home
+    from homepix_server import incoming
+
+    drop(inbox, "a.jpg")
+    batch = incoming.check(index, index.import_(import_id), time.time() + LATER)
+    (inbox / "a.jpg").unlink()
+    drop(inbox, "a.jpg")  # other content, same name
+    with changes.held:
+        importer.run_batches([batch])
+    assert files(inbox) == ["a.jpg"] and seen(index) == []
+    check(home)
+    assert files(lib / "Imported") == ["a.jpg"] and len(seen(index)) == 1

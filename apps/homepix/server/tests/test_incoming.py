@@ -105,7 +105,8 @@ def test_tidy_names_by_date_and_undated_go_to_unsorted(home):
     photo(inbox / "IMG_0001.jpg", when=None, seed=22)
     b = check(home, tidy=True)
     goes = sorted(Path(d).relative_to(lib).as_posix() for _, d in b.imports)
-    assert goes == ["2024/2024_05_01_10_00_00.jpg", "2024/2024_05_01_10_00_00_1.jpg", "Unsorted/IMG_0001.jpg"]
+    assert goes == ["Imported/2024/2024_05_01_10_00_00.jpg", "Imported/2024/2024_05_01_10_00_00_1.jpg",
+                    "Imported/Unsorted/IMG_0001.jpg"]  # fmt: skip
 
 
 def _came_in(home, rel_in_inbox, rel_in_lib):
