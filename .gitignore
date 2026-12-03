@@ -24,3 +24,11 @@ apps/homepix/server/tests/e2e-library/
 # Claude Code: personal, never committed
 .claude/settings.local.json
 CLAUDE.local.md
+
+# the phone app's builds
+apps/homepix/phone/android/.gradle/
+apps/homepix/phone/android/local.properties
+apps/homepix/phone/android/app/libs/
+apps/homepix/phone/android/**/build/
+apps/homepix/phone/ios/HomePix/Frameworks/
+apps/homepix/phone/ios/HomePix.xcodeproj/

@@ -61,6 +61,18 @@ pnpm --filter @home/homepix-web build
 uv run python -m homepix_server                      # http://localhost:47250
 ```
 
+homepix's phone app (`apps/homepix/phone/`: the Go core, the Android app; the iPhone app is built on a Mac, see
+its README). One-time set-up: Java 17 comes from mise; the Android SDK lives in `~/.cache/android-sdk`
+(`ANDROID_HOME`, set by mise): unzip Google's command-line tools into `cmdline-tools/latest` there, then
+`sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "ndk;29.0.14206865"` (it needs the
+network outside the sandbox); `go install golang.org/x/mobile/cmd/{gomobile,gobind}@latest`.
+
+```bash
+(cd apps/homepix/phone/core && go test ./...)        # the core, against a fake computer
+apps/homepix/phone/android/build-core.sh            # the core into app/libs/homepixcore.aar (~2 min)
+(cd apps/homepix/phone/android && ./gradlew test assembleDebug)   # the app's tests and app-debug.apk
+```
+
 Formatting is automatic (ADR 0018): the pre-commit hook formats what you commit (ruff, Biome, gofmt).
 
 ```bash

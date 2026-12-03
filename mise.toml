@@ -1,3 +1,8 @@
 [tools]
 node = "24"
 go = "1.27"
+java = "temurin-17" # (the phone app's Android build)
+
+[env]
+# The Android SDK, for the phone app (apps/homepix/phone/android): kept in the cache, installed as CLAUDE.md says
+ANDROID_HOME = "{{env.HOME}}/.cache/android-sdk"
