@@ -8,6 +8,8 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -42,7 +44,16 @@ fun LibraryPage(core: Core, address: String, onSettings: () -> Unit, modifier: M
                 }
             }
             addJavascriptInterface(Bridge(activity, core, onSettings), "HomePixApp")
-            loadUrl(address)
+            // Full size before the page loads: loaded while it has no size yet, the web view gives the page's
+            // screen-height units (vh, dvh) as 0, and the page collapses to nothing.
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+                override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                    if (b - t <= 0) return
+                    removeOnLayoutChangeListener(this)
+                    loadUrl(address)
+                }
+            })
         }
     }
     BackHandler { if (web.canGoBack()) web.goBack() else activity.finish() }

@@ -112,3 +112,20 @@ func TestTailscaleLogsHaveAFolder(t *testing.T) {
 		t.Fatalf("HOME %q", os.Getenv("HOME"))
 	}
 }
+
+// Opening the address again (the app reloads the page) still lands on the page's own paths: the page doesn't know
+// the secret path, and showed nothing there.
+func TestOpeningTheAddressAgainLandsOnThePage(t *testing.T) {
+	_, addr, _, _ := pagedCore(t, ok)
+	view := webView(t)
+	for i := 0; i < 2; i++ {
+		resp, err := view.Get(addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.Request.URL.Path != "/" {
+			t.Fatalf("visit %d ended at %s", i+1, resp.Request.URL.Path)
+		}
+	}
+}

@@ -131,8 +131,9 @@ func (c *Core) forwarder(p *pageServer) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		if viaPath && r.Method == http.MethodGet && !viaCookie {
-			// the web view's first visit: keep the secret as a cookie, and show the page at its own paths
+		if viaPath && r.Method == http.MethodGet {
+			// the web view opening the address (first or again): keep the secret as a cookie, and show the page at
+			// its own paths (it doesn't know the secret path)
 			http.SetCookie(w, &http.Cookie{Name: pageCookie, Value: p.secret, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 			to := "/" + strings.TrimPrefix(r.URL.Path, prefix)
 			if r.URL.RawQuery != "" {
