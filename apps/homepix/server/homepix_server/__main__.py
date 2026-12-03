@@ -5,7 +5,7 @@
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from home_core.launch import AT_LOGIN, run_app
 
@@ -16,14 +16,13 @@ from .indexer import Indexer
 
 PORT = 47250
 WEB_DIR = Path(__file__).resolve().parents[2] / "web" / "dist"
-ACCENT = (173, 85, 43, 255)  # accent.fill, docs/DESIGN-SYSTEM.md
+ICON = Path(__file__).with_name("homepix-icon.png")  # the old homepix's logo, copied unchanged
 
 
 def make_icon() -> Image.Image:
-    """The tray icon: a terracotta pebble."""
-    icon = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    ImageDraw.Draw(icon).ellipse((4, 4, 60, 60), fill=ACCENT)
-    return icon
+    """The tray icon: HomePix's logo (a roof with a chimney over a camera lens, on a dark circle)."""
+    with Image.open(ICON) as im:
+        return im.convert("RGBA")
 
 
 def make_server(ctx):

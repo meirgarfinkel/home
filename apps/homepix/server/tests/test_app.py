@@ -147,12 +147,15 @@ def test_an_unbuilt_page_says_so(tmp_path):
     assert "HomePix's web page isn't built" in r.text
 
 
-def test_the_tray_icon_is_a_square_image():
-    from homepix_server.__main__ import make_icon
+def test_the_tray_icon_is_the_homepix_logo():
+    from PIL import Image
+
+    from homepix_server.__main__ import ICON, make_icon
 
     icon = make_icon()
-    assert icon.size == (64, 64)
-    assert icon.mode == "RGBA"
+    assert ICON.name == "homepix-icon.png"
+    assert icon.mode == "RGBA" and icon.size[0] == icon.size[1]
+    assert icon.tobytes() == Image.open(ICON).convert("RGBA").tobytes()  # the old homepix's, as it is
 
 
 def test_main_knows_a_start_at_login(monkeypatch):
