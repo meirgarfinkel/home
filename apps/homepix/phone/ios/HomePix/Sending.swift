@@ -62,7 +62,7 @@ enum Sending {
     static var networkAllowed: Bool { allowed(path.currentPath) }
 
     private static func allowed(_ p: NWPath) -> Bool {
-        networkAllowed(satisfied: p.status == .satisfied, expensive: p.isExpensive, constrained: p.isConstrained, mobileData: mobileData)
+        HomePix.networkAllowed(satisfied: p.status == .satisfied, expensive: p.isExpensive, constrained: p.isConstrained, mobileData: mobileData)
     }
 
     private static var isExpired: Bool { lock.lock(); defer { lock.unlock() }; return expired }
