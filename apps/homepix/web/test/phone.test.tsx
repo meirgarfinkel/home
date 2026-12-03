@@ -43,10 +43,12 @@ test("when ready it shows getting the app, then the pairing code to scan with it
 
 test("once the phone has paired it says so, and shows a fresh code", async () => {
   let paired: unknown = { id: 2, name: "old phone" }; // (paired before the page opened: not this one)
+  let asked = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const body = String(input) === "/api/phone" ? ready : paired;
+      if (String(input) === "/api/phone/paired") asked++;
       return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
     }),
   );
@@ -55,6 +57,8 @@ test("once the phone has paired it says so, and shows a fresh code", async () =>
     render(<Phone />);
     const qr = await screen.findByRole("img", { name: "QR code: pair this phone" });
     const before = qr.getAttribute("src");
+    await vi.waitFor(() => expect(asked).toBeGreaterThan(0)); // (the page has seen the phone paired before)
+    await vi.advanceTimersByTimeAsync(50); // (and handled its answer)
     expect(screen.queryByText(/Paired with/)).toBeNull();
     paired = { id: 3, name: "pixel" };
     await vi.advanceTimersByTimeAsync(2500);
