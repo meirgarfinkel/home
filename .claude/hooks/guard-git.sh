@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# PreToolUse guard (Bash) for this repo. Enforces two hard rules from CLAUDE.md mechanically; exit 2 blocks.
+# PreToolUse guard (Bash) for this repo. Enforces three rules from CLAUDE.md mechanically; exit 2 blocks.
 #   1. Work on branches, never on main: no commit while on main, no push to main.
 #   2. Squash-merge only once every check passes: `gh pr merge` is blocked unless `gh pr checks` is all green.
 #      GitHub can't enforce this here (branch protection needs Pro on a private repo), so this hook does.
+#   3. Before a merge, the status docs are looked at (the owner, 2026-12-03: "require a check if it should change",
+#      not a change): when the PR leaves any of them unchanged, or one still says it's waiting, the merge is held
+#      once with the list; after looking, merge again with the comment `# docs-status: checked`.
 set -uo pipefail
 input=$(cat)
 cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
@@ -34,6 +37,22 @@ fi
 
 if [[ "$cmd" =~ $re_merge ]]; then
   pr=$(grep -oE 'gh[[:space:]]+pr[[:space:]]+merge[[:space:]]+[^-[:space:]][^[:space:]]*' <<<"$cmd" | awk '{print $4}')
+  if ! [[ "$cmd" == *"# docs-status: checked"* ]]; then
+    status_docs=(CLAUDE.md docs/TODO.md docs/ROADMAP.md docs/SESSION-LOG.md)
+    changed=$(gh pr diff ${pr:+"$pr"} --name-only 2>/dev/null)
+    untouched=""
+    for f in "${status_docs[@]}"; do grep -qxF "$f" <<<"$changed" || untouched+="  - $f"$'\n'; done
+    grep -q '^docs/superpowers/specs/' <<<"$changed" || untouched+="  - the spec this work built (its Status: line)"$'\n'
+    waiting=$(grep -nE "waiting for the owner|Status: proposed" CLAUDE.md docs/ROADMAP.md docs/superpowers/specs/*.md 2>/dev/null)
+    if [[ -n "$untouched" || -n "$waiting" ]]; then
+      block "look at the status docs before merging. Unchanged in this PR:
+${untouched:-  (none)
+}Still saying it's waiting:
+${waiting:-  (none)}
+If this work changes what they say, update them on the branch and push. If not (a small fix), merge again with
+the comment: gh pr merge ${pr} --squash --delete-branch  # docs-status: checked"
+    fi
+  fi
   out=$(gh pr checks ${pr:+"$pr"} 2>&1); rc=$?
   case $rc in
     0) exit 0 ;;

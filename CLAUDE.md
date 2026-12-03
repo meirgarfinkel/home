@@ -101,7 +101,8 @@ pnpm --filter @home/homepix-web exec playwright test # the page in a browser, re
 
 - Code questions (where is X defined, who calls it, what type) go to the language servers (Pyright, TypeScript,
   gopls) before grep-then-read. Broad searches go to an Explore subagent, which returns only what it found.
-- Hooks enforce the git rules: no commit or push on main, no `gh pr merge` unless every check passes.
+- Hooks enforce the git rules: no commit or push on main, no `gh pr merge` unless every check passes, and a
+  merge is held once to look at the status docs (`# docs-status: checked` once they're looked at).
 - Project skills: `merge-approved` (the PR flow above), `end-session` (TODO and SESSION-LOG).
 - New work follows superpowers: brainstorm, spec in `docs/superpowers/specs/`, plan in
   `docs/superpowers/plans/`, then execute with tests first. Small fixes skip straight to the fix.

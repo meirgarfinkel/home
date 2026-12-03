@@ -500,6 +500,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   only when there's more than one; the move warning set apart as a warning. `GET /api/imports/suggest`. The
   owner chose: "Found folders, else a new one", "Name first, smart default", phone set-up "Add it with part 2".
   Suites: pytest 378, Vitest 158, Playwright 27.
+- After the merge: the specs' `Status:` lines brought up to date (PR #17). Then, the owner asking how to keep the
+  status docs current ("dont make change required ... just require a check if it should change"): the
+  `merge-approved` skill's first step is now deciding each status doc; `guard-git.sh` holds a merge once when
+  a status doc is unchanged or still says it's waiting, and lets it go with `# docs-status: checked` (ADR 0020).
 
 **Next step**
 - Merged as PR #16 (the owner: "merge it"). Next: part 2, the phone app (pairing's screens, background
