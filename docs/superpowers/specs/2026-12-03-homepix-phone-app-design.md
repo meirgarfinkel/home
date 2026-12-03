@@ -3,7 +3,8 @@
 Date: 2026-12-03. Status: approved by the owner (2026-12-03, "Approved, write the plan"); built (plan
 `docs/superpowers/plans/2026-12-03-homepix-phone-app.md`) and merged (PR #19); checked on Android by the owner
 ("share and delete work, merge"); the signed APK released
-(homepix-android-0.3); the iPhone build is still to do.
+(homepix-android-0.3); the iPhone app built
+on GitHub's Macs (the owner's Mac is too old for current Xcode) and installed with Sideloadly, checked by the owner.
 
 Part 2 of the imports design (`2026-11-29-phase3-imports-design.md`). Part 1, everything on the computer, is
 merged (PRs #12, #14, #15, #16): a paired phone already has its two sending routes and its own import
@@ -185,7 +186,7 @@ off, mobile data, what was sent last and any problem in words, sign out.
 7. The pairing code works once, for 10 minutes; another device on the tailnet without a token can't send
    (ADR 0021's tests still pass).
 8. The core's tests run on Linux in CI (sending against a fake computer, the page's forwarding, pairing); the
-   Android app builds in CI; the iPhone app is built by hand on the Mac.
+   Android app builds in CI; so does the iPhone app (an unsigned .ipa, which Sideloadly signs and installs).
 
 ## Calls made in writing this (not yet the owner's)
 

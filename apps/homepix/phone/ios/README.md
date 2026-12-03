@@ -7,7 +7,18 @@ sending; it's built into `HomePix/Frameworks/Homepixcore.xcframework` here.
 It's installed from Xcode on a Mac with a free Apple ID: only on your own iPhone, and reinstalled every 7 days
 (a free account's apps stop opening after that; Run again from Xcode).
 
-## Build and install (on the Mac)
+## Install without Xcode (any Mac, or Windows)
+
+GitHub builds the app on every change to `apps/homepix/phone/` (`.github/workflows/phone-ios.yml`: the core, the
+unit tests on a simulator, an unsigned `HomePix.ipa`). Releases named `homepix-ios-*` carry it.
+
+1. Install Sideloadly (<https://sideloadly.io>); on a Mac, Control-click it → Open the first time.
+2. Plug in the iPhone, drag `HomePix.ipa` into Sideloadly, enter your Apple ID, Start.
+3. On the iPhone: Settings → General → VPN & Device Management → your Apple ID → Trust; Settings → Privacy &
+   Security → Developer Mode → on.
+4. A free Apple ID's signature lasts 7 days: install the same file again before then (sign-in and pairing stay).
+
+## Build and install with Xcode (a Mac new enough for current Xcode)
 
 One-time:
 

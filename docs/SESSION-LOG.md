@@ -577,5 +577,14 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   scrubber handle sits 10 px in from the edge as a whole pill (it fought the phone's back gesture; the owner:
   "better, move slightly closer to wall"). "merge and release": PR #21, released as `homepix-android-0.3`.
 
+- Android 0.3 released. The owner's Mac is a Monterey-era MacBook Air: no current Xcode. The owner chose the free
+  path ("Free"): the `phone-ios` workflow builds the iPhone app on GitHub's Macs (12 unit tests pass; two compile
+  fixes: gomobile's text-or-error calls take an error pointer in Swift, a name clash) into an unsigned
+  `HomePix.ipa` (without the core's static-library copy, which Sideloadly couldn't sign), released as the
+  prerelease `homepix-ios-0.1`; the owner installed it with Sideloadly: "It actually works really well". On a
+  phone a video's controls now sit above Share and Delete, and the page reaches the iPhone's bottom edge.
+  Merged as PR #22 ("everything looks good").
+
 **Next step**
-- The iPhone build on the Mac (`apps/homepix/phone/ios/README.md`). The owner should back up the release key.
+- The owner asked "faces? search?": choose the next piece of phase 3 (the roadmap has people/faces, PIX-2.3,
+  next), then brainstorm it.
