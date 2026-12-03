@@ -174,4 +174,9 @@ gatekeeper's `token_paths` lets them through without the page's `Origin`.
 to `POST /api/phone/pair` as `Bearer <code>` from its own tailnet device (`homepix-<phone name>`); the phone is
 named after that device. `/api/phone/paired` (the newest phone) lets Use on your phone say when it's paired.
 
+**The phone app's core** (`apps/homepix/phone/core`, Go, ADR 0022): `tsnet` with the phone as its own device
+(`homepix-<phone name>`, state in the app's private folder); `Pair` sends the scanned code to
+`/api/phone/pair` and keeps the computer's address and token in `paired.json` (0600). On Android the app hands
+it the network interfaces (`SetInterfaces`), which Android 11+ won't let Go list.
+
 homedocs' schema is documented here when it's ported.

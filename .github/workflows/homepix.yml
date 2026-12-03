@@ -37,6 +37,20 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
 
+  phone-core:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/homepix/phone/core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: apps/homepix/phone/core/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+
   python:
     runs-on: ubuntu-24.04
     steps:
