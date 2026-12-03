@@ -19,11 +19,12 @@ from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, visitor
 from home_core.launch import LaunchContext
 
-from . import drives, fileops, imports_api, info, thumbs, views
+from . import drives, fileops, imports_api, info, phone_api, thumbs, views
 from .changes import Changes
 from .db import Index
 from .importer import Importer
 from .indexer import Indexer
+from .receive import Receiver
 
 log = logging.getLogger("homepix.server")
 TAILSCALE_DOWNLOAD = "https://tailscale.com/download"
@@ -78,8 +79,11 @@ def create_app(
     _media(api, index, views_dir or thumbs_dir.parent / "views", launcher or views.Launcher())
     _changes(api, index, changes)
     imports_api.register(api, imports_api.Deps(index, indexer, importer, changes, pick, ctx.places.data_dir))
+    phone_api.register(api, index, Receiver(index, ctx.places.data_dir), importer)
     _page(api, web_dir)
-    return Gatekeeper(api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)
+    return Gatekeeper(
+        api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host, token_paths=(phone_api.PATHS,)
+    )
 
 
 def shut_down(indexer: Indexer | None, changes: Changes) -> None:
