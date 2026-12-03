@@ -1,6 +1,6 @@
 # Phase 3, first slice: homepix's timeline
 
-Date: 2026-11-28. Status: proposed, waiting for the owner's approval.
+Date: 2026-11-28. Status: approved by the owner, built and merged (PR #6).
 
 ## Why
 

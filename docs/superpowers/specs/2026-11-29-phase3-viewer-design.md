@@ -1,6 +1,6 @@
 # Phase 3, second slice: homepix's viewer
 
-Date: 2026-11-29. Status: proposed, waiting for the owner's approval.
+Date: 2026-11-29. Status: approved by the owner, built and merged (PR #9).
 
 ## Why
 

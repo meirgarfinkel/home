@@ -1,6 +1,6 @@
 # Phase 3: homepix import automations (the computer side)
 
-Date: 2026-11-29. Status: approved by the owner (2026-11-29).
+Date: 2026-11-29. Status: approved by the owner (2026-11-29); part 1 built and merged in four slices (PRs #12, #14, #15, #16); part 2, the phone app, next.
 
 ## Why
 
