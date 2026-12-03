@@ -11,6 +11,9 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -34,12 +37,17 @@ type pageServer struct {
 	srv    *http.Server
 	prefix string // "/<secret>/"
 	secret string
+	thumbs *thumbCache // the library's thumbnails, kept on the phone
 	addr   string
 }
 
 const pageCookie = "homepix_page"
 
-func (p *pageServer) close() { _ = p.srv.Close() }
+// close frees the port at once: closed before Serve has taken the listener, the server alone would leave it open.
+func (p *pageServer) close() {
+	_ = p.srv.Close()
+	_ = p.ln.Close()
+}
 
 // PageAddress is the address the app's web view loads: http://127.0.0.1:<port>/<secret>/.
 func (c *Core) PageAddress() (string, error) {
@@ -53,12 +61,13 @@ func (c *Core) PageAddress() (string, error) {
 	}
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := listenPage(c.stateDir)
 	if err != nil {
 		return "", err
 	}
 	secret := hex.EncodeToString(b)
 	p := &pageServer{ln: ln, prefix: "/" + secret + "/", secret: secret}
+	p.thumbs = &thumbCache{dir: filepath.Join(c.stateDir, "thumbs"), limit: thumbLimit}
 	p.addr = "http://" + ln.Addr().String() + p.prefix
 	p.srv = &http.Server{Handler: c.forwarder(p), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = p.srv.Serve(ln) }()
@@ -110,6 +119,7 @@ func (c *Core) forwarder(p *pageServer) http.Handler {
 			}
 		},
 		ModifyResponse: func(resp *http.Response) error {
+			p.thumbs.keep(resp)
 			if loc := resp.Header.Get("Location"); loc != "" {
 				if u, err := url.Parse(loc); err == nil && u.Host != "" && u.Host == c.computer() {
 					u.Scheme, u.Host = "", ""
@@ -142,6 +152,28 @@ func (c *Core) forwarder(p *pageServer) http.Handler {
 			http.Redirect(w, r, to, http.StatusFound)
 			return
 		}
+		if p.thumbs.serve(w, r) {
+			return
+		}
 		proxy.ServeHTTP(w, r)
 	})
+}
+
+// listenPage listens on the port the page had last time when it's free: the web view keeps what it downloaded
+// (the thumbnails, a year each) per address, so a new port at each start of the app downloaded them all again.
+func listenPage(stateDir string) (net.Listener, error) {
+	file := filepath.Join(stateDir, "page-port")
+	if b, err := os.ReadFile(file); err == nil {
+		if port, err := strconv.Atoi(strings.TrimSpace(string(b))); err == nil && port > 0 && port < 65536 {
+			if ln, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port)); err == nil {
+				return ln, nil
+			}
+		}
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return nil, err
+	}
+	_ = os.WriteFile(file, []byte(strconv.Itoa(ln.Addr().(*net.TCPAddr).Port)), 0o600)
+	return ln, nil
 }

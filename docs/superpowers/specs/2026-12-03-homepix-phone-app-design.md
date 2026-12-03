@@ -3,7 +3,7 @@
 Date: 2026-12-03. Status: approved by the owner (2026-12-03, "Approved, write the plan"); built (plan
 `docs/superpowers/plans/2026-12-03-homepix-phone-app.md`) and merged (PR #19); checked on Android by the owner
 ("share and delete work, merge"); the signed APK released
-(homepix-android-0.1); the iPhone build is still to do.
+(homepix-android-0.2); the iPhone build is still to do.
 
 Part 2 of the imports design (`2026-11-29-phase3-imports-design.md`). Part 1, everything on the computer, is
 merged (PRs #12, #14, #15, #16): a paired phone already has its two sending routes and its own import
