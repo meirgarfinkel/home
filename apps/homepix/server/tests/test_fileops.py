@@ -552,3 +552,59 @@ def test_undo_into_a_left_out_folder_keeps_the_photo_hidden(home):
     assert index.item_at(lib_id, "2015/a.jpg") is None  # hidden, like the rest of its folder
     assert index.hidden_count(lib_id, "2015") == 1
     assert index.months() == [(202405, 1)]
+
+
+def _moving_drive(tmp_path, monkeypatch):
+    """A fake removable drive whose mount point the test can change; its library holds a.jpg, indexed."""
+    from homepix_server import drives
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
+    mount = {"at": tmp_path / "m1"}
+
+    def identify(path):
+        p = Path(os.path.abspath(path))
+        rel = p.relative_to(mount["at"]).as_posix() if p != mount["at"] else ""
+        return drives.DriveRef("uuid:fake", rel, mount["at"], p.name)
+
+    def locate(drive_id, rel):
+        folder = mount["at"] / rel if rel else mount["at"]
+        return folder if drive_id == "uuid:fake" and folder.is_dir() else None
+
+    monkeypatch.setattr(drives, "identify", identify)
+    monkeypatch.setattr(drives, "locate", locate)
+    lib = tmp_path / "m1" / "lib"
+    write_photo(lib / "a.jpg", dt.datetime(2024, 5, 1, 10), random.Random(1), size=(64, 48))
+    index = Index(tmp_path / "data" / "index.db")
+    indexer = Indexer(index, tmp_path / "data" / "thumbs")
+    indexer.add_folder(lib)
+    indexer.run_pass()
+    return index, lib, mount
+
+
+def _remount(tmp_path, mount):
+    (tmp_path / "m1").rename(tmp_path / "m2")
+    mount["at"] = tmp_path / "m2"
+
+
+def test_undo_after_the_drive_comes_back_elsewhere(tmp_path, monkeypatch):
+    """A removable drive unplugged and plugged back in at another mount point: Undo still finds its files."""
+    index, lib, mount = _moving_drive(tmp_path, monkeypatch)
+    fo.run(index, "rename", "Renamed a.jpg", fo.plan_moves([(str(lib / "a.jpg"), str(lib / "b.jpg"))]))
+    _remount(tmp_path, mount)
+    fo.undo(index)
+    assert (tmp_path / "m2" / "lib" / "a.jpg").is_file()
+    assert not (tmp_path / "m2" / "lib" / "b.jpg").exists()
+    assert fo.can_undo(index) is None
+
+
+def test_undo_of_a_trash_after_the_drive_comes_back_elsewhere(tmp_path, monkeypatch):
+    index, lib, mount = _moving_drive(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        fo.trashcan, "trash_for", lambda path: (fo.trashcan._with_subfolders(Path(mount["at"]) / ".Trash-test"), None)
+    )
+    fo.run(index, "trash", "Deleted a.jpg", fo.plan_trash([str(lib / "a.jpg")]))
+    assert not (lib / "a.jpg").exists()
+    _remount(tmp_path, mount)
+    fo.undo(index)
+    assert (tmp_path / "m2" / "lib" / "a.jpg").is_file()
+    assert index.count(index.libraries()[0].id) == 1

@@ -14,8 +14,9 @@ How a file is never lost:
 - A trashed photo's row is kept in its step (`before`), and put back when it's restored: undo brings it back
   to the timeline without reading the file again (its thumbnails and previews are kept by fingerprint).
 
-Paths in steps are absolute. A path inside a library folder is that library's item; one outside every library
-is a plain file (moved, but not indexed).
+Paths in steps are absolute, and each also has its folder by drive (src_ref, dst_ref): when a drive comes back
+at another mount point, the steps are read at its new place (where_now). A path inside a library folder is that
+library's item; one outside every library is a plain file (moved, but not indexed).
 
 Steps (op_steps.action): move, copy, trash, restore. op_steps.done: 0 planned, 1 under way (a move's file is at
 its hidden name; a Trash name is reserved), 2 finished, 3 skipped (why: in `after`). An operation's state:
@@ -34,7 +35,7 @@ from .db import COLUMNS, Index, apply_left_out
 from .safefs import copy_file, free_name, move_file, path_key, rename_noreplace
 
 PLANNED, UNDER_WAY, FINISHED, SKIPPED = 0, 1, 2, 3
-STEP = "id, op_id, seq, action, src, dst, done, before, after"
+STEP = "id, op_id, seq, action, src, dst, done, before, after, src_ref, dst_ref"
 ROW = [c.strip() for c in COLUMNS.split(",")]
 
 
@@ -48,8 +49,41 @@ def _hidden(path: str, op_id: int, seq: int, what: str) -> str:
 
 
 def _steps(db, where: str, args) -> list[dict]:
+    """The steps, their paths where their drives are now."""
     names = [c.strip() for c in STEP.split(",")]
-    return [dict(zip(names, r, strict=True)) for r in db.execute(f"SELECT {STEP} FROM op_steps WHERE {where}", args)]
+    rows = [dict(zip(names, r, strict=True)) for r in db.execute(f"SELECT {STEP} FROM op_steps WHERE {where}", args)]
+    found: dict = {}
+    for r in rows:
+        r["src"] = where_now(r["src"], r["src_ref"], found)
+        r["dst"] = where_now(r["dst"], r["dst_ref"], found)
+    return rows
+
+
+def where_now(path: str | None, ref: str | None, found: dict | None = None) -> str | None:
+    """A step's path today: its folder found again by drive (the drive may be mounted elsewhere now); the path
+    as written when there's no ref or the drive isn't found."""
+    if path is None or ref is None:
+        return path
+    key = tuple(json.loads(ref))
+    found = {} if found is None else found
+    if key not in found:
+        found[key] = drives.locate(*key)
+    folder = found[key]
+    return os.path.join(str(folder), os.path.basename(path)) if folder is not None else path
+
+
+def _ref(path: str | None, known: dict) -> str | None:
+    """A path's folder by drive (JSON), for where_now; None when it can't be told."""
+    if path is None:
+        return None
+    folder = os.path.dirname(os.path.abspath(path))
+    if folder not in known:
+        try:
+            r = drives.identify(Path(folder))
+            known[folder] = json.dumps([r.drive_id, r.rel_root])
+        except (OSError, ValueError):
+            known[folder] = None
+    return known[folder]
 
 
 def _op(db, op_id) -> dict | None:
@@ -158,11 +192,13 @@ def _mark_finished(db, places, step, dst=None):
     """The step's file is where it should be: update the index and mark it finished, together."""
     step = dict(step)
     if dst is not None:
+        if step.get("dst_ref") is None or os.path.dirname(dst) != os.path.dirname(step["dst"] or ""):
+            step["dst_ref"] = _ref(dst, {})
         step["dst"] = dst
     after = _update_index(db, places, step)
     db.execute(
-        "UPDATE op_steps SET done = ?, dst = ?, after = ? WHERE id = ?",
-        (FINISHED, step["dst"], json.dumps(after), step["id"]),
+        "UPDATE op_steps SET done = ?, dst = ?, after = ?, dst_ref = ? WHERE id = ?",
+        (FINISHED, step["dst"], json.dumps(after), step.get("dst_ref"), step["id"]),
     )
 
 
@@ -171,6 +207,8 @@ def _mark_skipped(db, step, why: str):
 
 
 def _update_step(db, step, **fields):
+    if fields.get("dst") is not None and "dst_ref" not in fields:  # (a Trash name, a free name: by drive too)
+        fields["dst_ref"] = _ref(fields["dst"], {})
     db.execute(
         f"UPDATE op_steps SET {', '.join(f'{k} = ?' for k in fields)} WHERE id = ?", (*fields.values(), step["id"])
     )
@@ -357,13 +395,24 @@ def _journal(index, places, kind, summary, steps, undoes) -> int:
             "INSERT INTO ops (kind, summary, started, state, undoes) VALUES (?, ?, ?, 'running', ?)",
             (kind, summary, _now(), undoes),
         ).lastrowid
+        known: dict = {}
         for seq, s in enumerate(steps):
             before = s.get("before")
             if s["action"] == "trash" and before is None:
                 before = {"snapshot": _snapshot(db, places.where(s["src"]))}
             db.execute(
-                "INSERT INTO op_steps (op_id, seq, action, src, dst, before) VALUES (?, ?, ?, ?, ?, ?)",
-                (op_id, seq, s["action"], s["src"], s["dst"], json.dumps(before) if before else None),
+                "INSERT INTO op_steps (op_id, seq, action, src, dst, before, src_ref, dst_ref) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    op_id,
+                    seq,
+                    s["action"],
+                    s["src"],
+                    s["dst"],
+                    json.dumps(before) if before else None,
+                    _ref(s["src"], known),
+                    _ref(s["dst"], known),
+                ),  # fmt: skip
             )
     return op_id
 

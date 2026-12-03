@@ -18,8 +18,6 @@ Updated 2026-12-03.
   reserving and recording; two quick Undos both labelled after the newest; `Changes._jobs` never pruned; the
   viewer's Delete ignores `done: false` and shows nothing on a network error; a restored Live Photo can point
   at the wrong movie if its name was taken meanwhile.
-- Before imports (slice 3): journal paths are absolute, so an Undo after an external drive comes back under
-  another mount point skips everything; store (library, path) in steps or rebase paths when run.
 - Delete on the phone (the phone's viewer has only its back arrow, by the owner's design: where should Delete
   go there?), and Delete for many photos at once.
 

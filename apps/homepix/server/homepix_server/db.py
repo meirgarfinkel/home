@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = 3
+VERSION = 4
 
 SCHEMA = """
 CREATE TABLE libraries (
@@ -86,6 +86,13 @@ CREATE INDEX items_timeline ON items (month DESC, taken DESC, id DESC) WHERE err
 """
 
 
+IMPORTS = """
+-- where each step's files are, by drive: a drive plugged back in at another mount point is still found
+ALTER TABLE op_steps ADD COLUMN src_ref TEXT;  -- JSON [drive_id, the folder's path inside the drive]
+ALTER TABLE op_steps ADD COLUMN dst_ref TEXT;
+"""
+
+
 def apply_left_out(db: sqlite3.Connection, library_id: int, rel_path: str | None = None) -> None:
     """Recompute `hidden` for one item (or the whole library): hidden when it's inside a left-out folder. Whole
     folder names only: leaving out 2015 doesn't hide 2015-trip."""
@@ -107,11 +114,13 @@ def open_db(path: Path) -> sqlite3.Connection:
     db.execute("PRAGMA synchronous=NORMAL")
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version == 0:
-        db.executescript(f"BEGIN; {SCHEMA} {FOLDERS} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {SCHEMA} {FOLDERS} {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
     elif version == 1:  # before the journal of changes to files
-        db.executescript(f"BEGIN; {JOURNAL} {FOLDERS} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {JOURNAL} {FOLDERS} {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
     elif version == 2:  # before left-out folders
-        db.executescript(f"BEGIN; {FOLDERS} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {FOLDERS} {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
+    elif version == 3:  # before imports
+        db.executescript(f"BEGIN; {IMPORTS} PRAGMA user_version={VERSION}; COMMIT;")
     elif version != VERSION:
         raise RuntimeError(f"homepix's index is version {version}; this homepix reads version {VERSION}.")
     return db

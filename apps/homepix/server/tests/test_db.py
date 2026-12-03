@@ -95,7 +95,7 @@ def test_an_index_from_before_the_journal_is_brought_up_to_date_keeping_everythi
     )
     old.close()
     index = dbmod.Index(path)
-    assert index.db.execute("PRAGMA user_version").fetchone()[0] == dbmod.VERSION == 3
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == dbmod.VERSION == 4
     assert index.db.execute("SELECT rel_path FROM items").fetchall() == [("a.jpg",)]
     assert index.db.execute("SELECT COUNT(*) FROM ops").fetchone()[0] == 0
 
@@ -173,7 +173,7 @@ def test_version_2_index_is_migrated(tmp_path):
     )
     old.close()
     index = Index(path)
-    assert index.db.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert index.db.execute("PRAGMA user_version").fetchone()[0] == 4
     assert index.months() == [(202001, 1)]
     assert index.left_out(1) == []
 
