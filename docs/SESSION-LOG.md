@@ -378,3 +378,58 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   imports slice 1 (`phase3/safe-file-changes`), the owner's check, PR and squash-merge, then slice 2 (folder
   settings). Branch `quick/remove-folder` (Remove a folder from the library) also waits for the owner's check.
 
+## 2026-12-02 — Tests rerun after the sandbox fix; a damaged pnpm store
+
+**Done**
+- Between sessions: slice 1 (safe file changes) merged (PR #12); Remove folder built quickly on branch
+  `quick/remove-folder` at the owner's request (untested).
+- After the owner's sandbox fix, every suite passes inside the sandbox: Go, pytest and ruff, both Vitest suites,
+  the design typecheck, the design page in a browser (63) and homepix in a browser (27, 1 skipped).
+- homepix's browser tests at first didn't start: Playwright's `babelBundle.js` in the pnpm store had two flipped
+  bits (its content no longer matched its hash). Removed from the store and fetched again; the store and all
+  of `node_modules` now match their hashes. Earlier and later runs of `pnpm store status` named other packages
+  (react, react-aria) whose files then checked out fine: likely this machine's memory. The owner is testing it
+  (the kernel's start-up memory test, `memtest=17`, then memtest86+ if needed).
+- Inside the sandbox, `pnpm lint` fails only on the sandbox's stand-in files in the repo root (`.claude/*`,
+  `.bashrc` and the like, shown as `/dev/null`), and `pnpm install` can't run its `git config` step
+  (`.git/config` is locked there). Neither happens outside the sandbox.
+
+**Next step**
+- The owner's RAM check. Then test Remove folder, the owner's check, PR and squash-merge; then slice 2 (folder
+  settings).
+- After the restart, the kernel's memory test found bad RAM. Testing sticks one by one: only two sticks passed;
+  any third or fourth stick (three different ones) failed, so the old computer's board was at fault. The owner
+  moved the system disk and the Quadro to another OptiPlex 7060; its memory test is clean (40 GB). The pool's
+  disks are not connected yet.
+- Merged the Claude Code setup (PR #13); rebased `quick/remove-folder` on it.
+- Remove folder, tested: it now asks first (the folder's name and photo count; the files stay; Add folder brings
+  them back) and says so if it fails. Found and fixed: removing a folder while it was being indexed stopped
+  indexing with an error (its next batch had no folder to belong to); the pass now just drops it. After a
+  removal a new pass runs, so the status stops mentioning the folder.
+
+**Next step**
+- The owner's check of Remove folder; then PR and squash-merge; then slice 2 (folder settings).
+
+## 2026-12-03 — Phase 3, imports slice 2: folder settings (with Remove folder)
+
+**Done**
+- Hardware: the old OptiPlex's board failed with more than two RAM sticks; everything moved to another OptiPlex
+  7060 (memory test clean, 40 GB). `tank` is a two-disk mirror; its scrub repaired some data and left 4
+  permanent errors, which the owner chose not to chase now ("not interested in doing that now"). The photos are
+  also copied to a 512 GB SSD.
+- Sandbox: the conflicting AppArmor profile `bwrap-userns-restrict` was moved to `/root/`; sandboxed commands
+  work again without prompts.
+- Claude Code setup merged (PR #13). Remove folder folded into slice 2 (the owner: "Merged into one, native").
+- Slice 2 built on branch `phase3/folder-settings` from `docs/superpowers/plans/2026-12-03-homepix-folder-settings.md`:
+  left-out folders in the index (index version 3, hidden at once, never read, kept until Bring back), the
+  folders API (Remove and Bring back for anyone, Add and Leave out a folder… on the computer only), the old
+  homepix's excluded folders carried over once per library folder (its settings.json only read), and ☰ →
+  Settings (the ☰ menu now has Settings and Use on your phone; Add folder and Remove moved into Settings).
+- Final whole-branch review: fixed three findings with tests (a visible clip could pair with a left-out photo
+  and vanish; the unreadable count included left-out folders; Remove then Add again skipped the carry-over).
+  The rest are in TODO. All suites pass (pytest 260, web 139, design 145, browser 28).
+
+**Next step**
+- The owner's check: on the computer, ☰ → Settings, leave out a folder and see its photos go and come back with
+  Bring back, Remove and Add again; on the phone, "Choose folders on the computer" instead of those buttons
+  (and whether showing each folder's full path there is fine). Then PR and squash-merge; then slice 3, imports.

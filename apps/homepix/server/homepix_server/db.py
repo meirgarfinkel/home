@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = 2
+VERSION = 3
 
 SCHEMA = """
 CREATE TABLE libraries (
@@ -72,6 +72,32 @@ CREATE INDEX op_steps_op ON op_steps (op_id, seq);
 """
 SCHEMA += JOURNAL
 
+FOLDERS = """
+-- left-out folders (Settings): their items stay, hidden, so Bring back is instant
+ALTER TABLE items ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE left_out (
+    library_id INTEGER NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
+    rel_dir TEXT NOT NULL,          -- a folder inside the library, '/' separators
+    PRIMARY KEY (library_id, rel_dir)
+);
+CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+DROP INDEX items_timeline;
+CREATE INDEX items_timeline ON items (month DESC, taken DESC, id DESC) WHERE error IS NULL AND hidden = 0;
+"""
+
+
+def apply_left_out(db: sqlite3.Connection, library_id: int, rel_path: str | None = None) -> None:
+    """Recompute `hidden` for one item (or the whole library): hidden when it's inside a left-out folder. Whole
+    folder names only: leaving out 2015 doesn't hide 2015-trip."""
+    under = (
+        "EXISTS (SELECT 1 FROM left_out l WHERE l.library_id = items.library_id AND "
+        "substr(items.rel_path, 1, length(l.rel_dir) + 1) = l.rel_dir || '/')"
+    )
+    if rel_path is None:
+        db.execute(f"UPDATE items SET hidden = {under} WHERE library_id = ?", (library_id,))
+    else:
+        db.execute(f"UPDATE items SET hidden = {under} WHERE library_id = ? AND rel_path = ?", (library_id, rel_path))
+
 
 def open_db(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -81,9 +107,11 @@ def open_db(path: Path) -> sqlite3.Connection:
     db.execute("PRAGMA synchronous=NORMAL")
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version == 0:
-        db.executescript(f"BEGIN; {SCHEMA} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {SCHEMA} {FOLDERS} PRAGMA user_version={VERSION}; COMMIT;")
     elif version == 1:  # before the journal of changes to files
-        db.executescript(f"BEGIN; {JOURNAL} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {JOURNAL} {FOLDERS} PRAGMA user_version={VERSION}; COMMIT;")
+    elif version == 2:  # before left-out folders
+        db.executescript(f"BEGIN; {FOLDERS} PRAGMA user_version={VERSION}; COMMIT;")
     elif version != VERSION:
         raise RuntimeError(f"homepix's index is version {version}; this homepix reads version {VERSION}.")
     return db
@@ -189,6 +217,13 @@ class Index:
             )
         return cur.lastrowid
 
+    def remove_library(self, library_id: int) -> None:
+        """Forget a library folder and its items (their rows go with it). No file is touched."""
+        with self.tx() as db:
+            db.execute("DELETE FROM libraries WHERE id = ?", (library_id,))
+            # its id may be given to the next folder added: that one hasn't had the old app's folders yet
+            db.execute("DELETE FROM kv WHERE key = ?", (f"oldapp-left-out:{library_id}",))
+
     def libraries(self) -> list[Library]:
         with self.lock:
             rows = self.db.execute("SELECT id, drive_id, rel_root, label FROM libraries ORDER BY id").fetchall()
@@ -214,6 +249,8 @@ class Index:
                 f"ON CONFLICT (library_id, rel_path) DO UPDATE SET {updates}",
                 values,
             )
+            for r in rows:
+                apply_left_out(db, library_id, r.rel_path)
 
     def remove(self, library_id: int, rel_paths: list[str]) -> None:
         if not rel_paths:
@@ -227,7 +264,7 @@ class Index:
         with self.lock:
             if self._months is None:
                 self._months = self.db.execute(
-                    "SELECT month, COUNT(*) FROM items WHERE error IS NULL AND month IS NOT NULL "
+                    "SELECT month, COUNT(*) FROM items WHERE error IS NULL AND hidden = 0 AND month IS NOT NULL "
                     "GROUP BY month ORDER BY month DESC"
                 ).fetchall()
             return list(self._months)
@@ -236,7 +273,7 @@ class Index:
         with self.lock:
             rows = self.db.execute(
                 "SELECT id, kind, duration, fingerprint, width, height FROM items INDEXED BY items_timeline "
-                "WHERE month = ? AND error IS NULL ORDER BY month DESC, taken DESC, id DESC",
+                "WHERE month = ? AND error IS NULL AND hidden = 0 ORDER BY month DESC, taken DESC, id DESC",
                 (month,),
             ).fetchall()
         out = MonthItems()
@@ -263,7 +300,7 @@ class Index:
         with self.lock:
             clips = self.db.execute(
                 "SELECT rel_path, taken FROM items WHERE library_id = ? AND kind = 'video' AND error IS NULL "
-                "AND taken_source = 'video' AND duration IS NOT NULL AND duration <= ?",
+                "AND hidden = 0 AND taken_source = 'video' AND duration IS NOT NULL AND duration <= ?",
                 (library_id, MOTION_MAX),
             ).fetchall()
         pairs = []
@@ -275,7 +312,7 @@ class Index:
             with self.lock:
                 photo = self.db.execute(
                     "SELECT rel_path FROM items WHERE library_id = ? AND kind = 'photo' AND error IS NULL "
-                    f"AND taken_source = 'exif' AND movie_rel_path IS NULL AND month IN ({in_months}) "
+                    f"AND hidden = 0 AND taken_source = 'exif' AND movie_rel_path IS NULL AND month IN ({in_months}) "
                     "AND taken BETWEEN ? AND ? ORDER BY abs(julianday(taken) - julianday(?)) LIMIT 1",
                     (library_id, *months, low, high, taken),
                 ).fetchone()
@@ -312,7 +349,7 @@ class Index:
         with self.lock:
             r = self.db.execute(
                 "SELECT id, library_id, rel_path, kind, size, fingerprint, taken, taken_source, duration, width, "
-                "height, movie_rel_path FROM items WHERE id = ? AND error IS NULL",
+                "height, movie_rel_path FROM items WHERE id = ? AND error IS NULL AND hidden = 0",
                 (item_id,),
             ).fetchone()
         return ItemRef(*r) if r else None
@@ -327,9 +364,64 @@ class Index:
     def count(self, library_id: int) -> int:
         with self.lock:
             return self.db.execute(
-                "SELECT COUNT(*) FROM items WHERE library_id = ? AND error IS NULL", (library_id,)
+                "SELECT COUNT(*) FROM items WHERE library_id = ? AND error IS NULL AND hidden = 0", (library_id,)
             ).fetchone()[0]
 
     def unreadable_count(self) -> int:
         with self.lock:
-            return self.db.execute("SELECT COUNT(*) FROM items WHERE error IS NOT NULL").fetchone()[0]
+            return self.db.execute("SELECT COUNT(*) FROM items WHERE error IS NOT NULL AND hidden = 0").fetchone()[0]
+
+    # --- left-out folders (Settings) ---------------------------------------------------------------------
+
+    def left_out(self, library_id: int) -> list[str]:
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT rel_dir FROM left_out WHERE library_id = ? ORDER BY rel_dir", (library_id,)
+            ).fetchall()
+        return [r[0] for r in rows]
+
+    def leave_out(self, library_id: int, rel_dir: str) -> str:
+        """Leave a folder inside a library out: its items are hidden at once (not forgotten). "already" when it,
+        or a folder it's in, is left out; left-out folders inside it are replaced by it."""
+        rel_dir = rel_dir.strip("/")
+        if not rel_dir:
+            raise ValueError("A folder inside the library, not the library itself.")
+        current = self.left_out(library_id)
+        if any(rel_dir == d or rel_dir.startswith(d + "/") for d in current):
+            return "already"
+        with self.tx() as db:
+            db.executemany(
+                "DELETE FROM left_out WHERE library_id = ? AND rel_dir = ?",
+                [(library_id, d) for d in current if d.startswith(rel_dir + "/")],
+            )
+            db.execute("INSERT INTO left_out (library_id, rel_dir) VALUES (?, ?)", (library_id, rel_dir))
+            apply_left_out(db, library_id)
+        return "left-out"
+
+    def bring_back(self, library_id: int, rel_dir: str) -> bool:
+        """Show a left-out folder's items again (no reading: they were kept). False when it wasn't left out."""
+        with self.tx() as db:
+            gone = db.execute(
+                "DELETE FROM left_out WHERE library_id = ? AND rel_dir = ?", (library_id, rel_dir)
+            ).rowcount
+            if gone:
+                apply_left_out(db, library_id)
+        return bool(gone)
+
+    def hidden_count(self, library_id: int, rel_dir: str) -> int:
+        with self.lock:
+            return self.db.execute(
+                "SELECT COUNT(*) FROM items WHERE library_id = ? AND hidden = 1 AND error IS NULL "
+                "AND substr(rel_path, 1, length(?) + 1) = ? || '/'",
+                (library_id, rel_dir, rel_dir),
+            ).fetchone()[0]
+
+    def get_kv(self, key: str) -> str | None:
+        with self.lock:
+            r = self.db.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()
+        return r[0] if r else None
+
+    def set_kv(self, key: str, value: str) -> None:
+        with self.tx() as db:
+            db.execute("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = ?",
+                       (key, value, value))  # fmt: skip

@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
 
-from . import drives, thumbs, views
+from . import drives, oldapp, thumbs, views
 from .db import READ_ERROR, Index, ItemRow
 from .media import dates, scan
 from .media.fingerprint import quick_hash
@@ -58,8 +58,9 @@ class DriveGone(Exception):
 
 
 class Indexer:
-    def __init__(self, index: Index, thumbs_dir: Path, views_dir: Path | None = None):
+    def __init__(self, index: Index, thumbs_dir: Path, views_dir: Path | None = None, old_settings: Path | None = None):
         self.index = index
+        self.old_settings = old_settings  # the old homepix's settings.json: its left-out folders carry over
         self.thumbs_dir = thumbs_dir
         self.views_dir = views_dir or thumbs_dir.parent / "views"  # (as the server's)
         # held while a library is scanned and its index updated; a change to files holds it too (changes.py),
@@ -112,6 +113,8 @@ class Indexer:
             self.index.add_library(ref.drive_id, ref.rel_root, ref.label)
         except Exception:  # added a moment ago by another request
             return AddResult("already", ref.label)
+        if self.old_settings is not None:
+            oldapp.carry_over_left_out(self.index, self.old_settings)
         self._set(state="indexing", done=0, total=0, scanning=ref.label, message=None)
         self.rescan()
         return AddResult("added", ref.label)
@@ -166,10 +169,13 @@ class Indexer:
 
     def _plan_library(self, library_id: int, root: Path, found: scan.ScanResult) -> dict:
         """What vanished goes from the index (under the held lock, with the scan); returns what's to read."""
+        left = self.index.left_out(library_id)
+        inside_left = lambda r: any(r.startswith(d + "/") for d in left)  # noqa: E731
         groups = scan.group(sorted(found.files), found.sidecars)
         known = self.index.known(library_id)
         movies = self.index.movies(library_id)
         rel = {g.main: Path(g.main).relative_to(root).as_posix() for g in groups}
+        groups = [g for g in groups if not inside_left(rel[g.main])]  # left out: not read (Settings)
         present = set(rel.values()) | {Path(g.movie).relative_to(root).as_posix() for g in groups if g.movie}
 
         todo = []
@@ -183,9 +189,13 @@ class Indexer:
                 todo.append(g)
 
         unreadable = list(found.unreadable)
-        vanished = [r for r in known if r not in present and not any((root / r).is_relative_to(u) for u in unreadable)]
+        vanished = [
+            r
+            for r in known
+            if r not in present and not inside_left(r) and not any((root / r).is_relative_to(u) for u in unreadable)
+        ]
         self.index.remove(library_id, vanished)
-        self.index.clear_movies(library_id, [m for m in movies if m not in present])
+        self.index.clear_movies(library_id, [m for m in movies if m not in present and not inside_left(m)])
         return {"library_id": library_id, "root": root, "found": found, "groups": groups, "known": known,
                 "movies": movies, "rel": rel, "todo": todo}  # fmt: skip
 
@@ -202,10 +212,14 @@ class Indexer:
             batch = todo[start : start + BATCH]
             rows = [self._read(g, rel[g.main], found.files[g.main], root) for g in batch]
             with self.held:
+                if self.index.library(library_id) is None:
+                    return None  # removed meanwhile (Remove in the menu): nothing more to do for it
                 keep = [row for g, row in zip(batch, rows, strict=True) if _unchanged(g.main, found.files[g.main])]
                 self.index.upsert(library_id, keep)
             self._set(state="indexing", done=min(start + BATCH, len(todo)), total=len(todo))
         with self.held:
+            if self.index.library(library_id) is None:
+                return None
             self.index.link_motion(library_id)
         just_read = {g.main for g in todo}
         rest = [g for g in groups if g.main not in just_read]

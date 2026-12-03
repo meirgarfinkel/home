@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Settings: the library's folders (add, remove, leave a folder out, bring it back).
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
+import type { Me } from "../src/api.ts";
+import { Settings } from "../src/settings/Settings.tsx";
+import { mockApi } from "./fetch.ts";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const owner: Me = { kind: "owner" };
+const visitor: Me = { kind: "tailnet", login: "zoe@example.com", name: "Zoe", device: "pixel" };
+const pictures = {
+  id: 1,
+  label: "Pictures",
+  path: "/home/x/Pictures",
+  online: true,
+  count: 1234,
+  leftOut: [{ path: "2015", count: 12 }],
+};
+const calls = (fetchMock: ReturnType<typeof mockApi>, path: string) =>
+  fetchMock.mock.calls.filter(([p]) => String(p) === path);
+
+test("the owner sees each folder with its place, count and left-out folders", async () => {
+  mockApi({ "/api/libraries": [pictures] });
+  render(<Settings me={owner} onChanged={() => {}} />);
+  expect(await screen.findByRole("heading", { name: "Library folders" })).toBeInTheDocument();
+  expect(screen.getByText("Pictures")).toBeInTheDocument();
+  expect(screen.getByText("/home/x/Pictures · 1,234 photos")).toBeInTheDocument();
+  expect(screen.getByText("Left out: 2015 · 12 photos")).toBeInTheDocument();
+  for (const name of ["Leave out a folder…", "Remove", "Bring back", "Add folder"])
+    expect(screen.getByRole("button", { name })).toBeInTheDocument();
+  expect(screen.queryByText("Choose folders on the computer")).toBeNull();
+});
+
+test("a visitor sees Choose folders on the computer instead of the folder buttons", async () => {
+  mockApi({ "/api/libraries": [pictures] });
+  render(<Settings me={visitor} onChanged={() => {}} />);
+  expect(await screen.findByText("Choose folders on the computer")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Add folder" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Leave out a folder…" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Bring back" })).toBeInTheDocument();
+});
+
+test("an unplugged folder says Not connected", async () => {
+  mockApi({ "/api/libraries": [{ ...pictures, path: null, online: false, leftOut: [] }] });
+  render(<Settings me={owner} onChanged={() => {}} />);
+  expect(await screen.findByText("Not connected · 1,234 photos")).toBeInTheDocument();
+});
+
+test("Bring back sends the folder and reloads", async () => {
+  const onChanged = vi.fn();
+  const fetchMock = mockApi({ "/api/libraries": [pictures], "/api/libraries/1/bring-back": { ok: true } });
+  render(<Settings me={owner} onChanged={onChanged} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Bring back" }));
+  const sent = calls(fetchMock, "/api/libraries/1/bring-back");
+  expect(sent).toHaveLength(1);
+  const init = (sent[0] as unknown as [string, RequestInit])[1];
+  expect(JSON.parse(String(init.body))).toEqual({ path: "2015" });
+  await vi.waitFor(() => expect(onChanged).toHaveBeenCalled());
+  expect(calls(fetchMock, "/api/libraries").length).toBeGreaterThan(1);
+});
+
+test("Leave out a folder… explains a folder outside", async () => {
+  mockApi({ "/api/libraries": [pictures], "/api/libraries/1/leave-out": { result: "outside", label: "Desktop" } });
+  render(<Settings me={owner} onChanged={() => {}} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Leave out a folder…" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("Choose a folder inside Pictures.")).toBeInTheDocument();
+});
+
+test("Add folder explains a folder it can't add", async () => {
+  mockApi({ "/api/libraries": [pictures], "/api/libraries/pick": { result: "overlaps", label: "Pictures" } });
+  render(<Settings me={owner} onChanged={() => {}} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Add folder" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("That folder overlaps Pictures, which is already in HomePix.")).toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("Remove asks first, and Cancel keeps the folder", async () => {
+  const fetchMock = mockApi({ "/api/libraries": [pictures] });
+  render(<Settings me={owner} onChanged={() => {}} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+  const dialog = await screen.findByRole("dialog", { name: "Remove “Pictures”?" });
+  expect(dialog).toHaveTextContent("HomePix will forget this folder and its 1,234 photos.");
+  expect(dialog).toHaveTextContent("The files stay where they are");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(calls(fetchMock, "/api/libraries/1/remove")).toHaveLength(0);
+});
+
+test("Remove, once confirmed, removes the folder", async () => {
+  const onChanged = vi.fn();
+  const fetchMock = mockApi({ "/api/libraries": [pictures], "/api/libraries/1/remove": { ok: true } });
+  render(<Settings me={owner} onChanged={onChanged} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+  const dialog = await screen.findByRole("dialog", { name: "Remove “Pictures”?" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+  expect(calls(fetchMock, "/api/libraries/1/remove")).toHaveLength(1);
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(onChanged).toHaveBeenCalled();
+});
+
+test("Remove says so when it didn't work", async () => {
+  mockApi({ "/api/libraries": [pictures] });
+  render(<Settings me={owner} onChanged={() => {}} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+  const dialog = await screen.findByRole("dialog", { name: "Remove “Pictures”?" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+  expect(await within(dialog).findByText("HomePix couldn't remove the folder. Try again.")).toBeInTheDocument();
+});

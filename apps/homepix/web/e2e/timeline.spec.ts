@@ -56,3 +56,17 @@ test("no hover tooltips anywhere", async ({ page }) => {
   await expect(page.locator(".hp-tile").first()).toBeVisible();
   expect(await page.locator("[title]").count()).toBe(0);
 });
+
+test("☰ → Settings shows the library folder and its count; Back returns", async ({ page }) => {
+  const { items, library } = info() as Info & { library: string };
+  await page.goto("/");
+  await page.getByRole("toolbar", { name: "HomePix" }).getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole("heading", { name: "Library folders" })).toBeVisible();
+  await expect(page.getByText(library.split("/").pop()!, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${library} · ${items} photos`)).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator(".hp-tile").first()).toBeVisible();
+});

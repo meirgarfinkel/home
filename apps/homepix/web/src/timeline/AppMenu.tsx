@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The ☰ menu: Add folder and Use on your phone (on the computer itself), and what HomePix is doing (indexing,
+// The ☰ menu: Settings, Use on your phone (on the computer itself), and what HomePix is doing (indexing,
 // unplugged drives, files that couldn't be read, or "Up to date"), as visible text. Nothing of this sits above
 // the library (the owner's choice).
 import { Menu, Pebble } from "@home/design";
@@ -23,19 +23,17 @@ type Props = {
   status: IndexStatus;
   owner: boolean;
   change?: LastChange | null; // the last change to files, shown with Undo (or Redo)
-  onAdd: () => void;
+  onSettings: () => void;
   onPhone: () => void;
   onUndo?: () => void;
   onRedo?: () => void;
 };
 
-export function AppMenu({ status, owner, change, onAdd, onPhone, onUndo, onRedo }: Props) {
-  const actions = owner
-    ? [
-        { id: "add", label: "Add folder" },
-        { id: "phone", label: "Use on your phone" },
-      ]
-    : [];
+export function AppMenu({ status, owner, change, onSettings, onPhone, onUndo, onRedo }: Props) {
+  const actions = [
+    { id: "settings", label: "Settings" },
+    ...(owner ? [{ id: "phone", label: "Use on your phone" }] : []),
+  ];
   const lines = statusLines(status).map((label, i) => ({ id: `status-${i}`, label }));
   const changed = change
     ? [
@@ -53,7 +51,7 @@ export function AppMenu({ status, owner, change, onAdd, onPhone, onUndo, onRedo 
       trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
       items={[...actions, ...changed, ...lines]}
       onAction={(id) => {
-        if (id === "add") onAdd();
+        if (id === "settings") onSettings();
         else if (id === "phone") onPhone();
         else if (id === "undo") onUndo?.();
         else if (id === "redo") onRedo?.();

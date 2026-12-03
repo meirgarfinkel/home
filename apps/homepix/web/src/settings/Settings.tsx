@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Settings (☰ → Settings, on the computer and the phone): the library's folders. Add, and Leave out a folder…,
+// need the computer's own folder window, so elsewhere they're replaced by words; Remove and Bring back work
+// from anywhere. Nothing here touches a file: HomePix only forgets, hides or shows.
+import { Button, Dialog } from "@home/design";
+import { useCallback, useEffect, useState } from "react";
+import { bringBack, getLibraries, type LibraryFolder, leaveOut, type Me, pickFolder, removeLibrary } from "../api.ts";
+import { addFolderMessage } from "../timeline/addFolder.ts";
+import { photos } from "../timeline/format.ts";
+import { leaveOutMessage } from "./leaveOut.ts";
+import "./settings.css";
+
+type Props = { me: Me; onChanged: () => void }; // onChanged: the timeline has something new to show
+
+export function Settings({ me, onChanged }: Props) {
+  const onComputer = me.kind === "owner";
+  const [folders, setFolders] = useState<LibraryFolder[] | null>(null);
+  const reload = useCallback(() => {
+    getLibraries()
+      .then(setFolders)
+      .catch(() => {});
+  }, []);
+  useEffect(() => reload(), [reload]);
+  const changed = () => {
+    reload();
+    onChanged();
+  };
+
+  const [said, setSaid] = useState<{ title: string; text: string } | null>(null);
+  const addFolder = async () => {
+    try {
+      const r = await pickFolder();
+      if (r.result === "added") changed();
+      const text = addFolderMessage(r);
+      if (text) setSaid({ title: "Add folder", text });
+    } catch {
+      setSaid({ title: "Add folder", text: "HomePix couldn't open the folder window." });
+    }
+  };
+  const leaveOutIn = async (folder: LibraryFolder) => {
+    try {
+      const r = await leaveOut(folder.id);
+      if (r.result === "left-out") changed();
+      const text = leaveOutMessage(r, folder.label);
+      if (text) setSaid({ title: "Leave out a folder", text });
+    } catch {
+      setSaid({ title: "Leave out a folder", text: "HomePix couldn't open the folder window." });
+    }
+  };
+  const bringBackIn = (folder: LibraryFolder, path: string) =>
+    bringBack(folder.id, path)
+      .then(changed)
+      .catch(() => setSaid({ title: "Bring back", text: "HomePix couldn't bring that folder back. Try again." }));
+
+  // Remove asks first (adding a big folder again means reading it all again); the files themselves stay
+  const [removing, setRemoving] = useState<{ folder: LibraryFolder; failed: boolean } | null>(null);
+  const confirmRemove = async () => {
+    if (!removing) return;
+    try {
+      await removeLibrary(removing.folder.id);
+      setRemoving(null);
+      changed();
+    } catch {
+      setRemoving({ ...removing, failed: true });
+    }
+  };
+
+  return (
+    <section className="hp-settings">
+      <h1>Settings</h1>
+      <h2>Library folders</h2>
+      {!onComputer && <p className="hp-muted">Choose folders on the computer</p>}
+      {folders?.map((f) => (
+        <div className="hp-folder" key={f.id}>
+          <div className="hp-folder-row">
+            <span className="hp-folder-name">
+              <strong>{f.label}</strong>
+              <span className="hp-muted">
+                {f.path ?? "Not connected"} · {photos(f.count)}
+              </span>
+            </span>
+            {onComputer && <Button onPress={() => leaveOutIn(f)}>Leave out a folder…</Button>}
+            <Button onPress={() => setRemoving({ folder: f, failed: false })}>Remove</Button>
+          </div>
+          {f.leftOut.map((l) => (
+            <div className="hp-folder-row hp-folder-left" key={l.path}>
+              <span className="hp-folder-name">
+                Left out: {l.path} · {photos(l.count)}
+              </span>
+              <Button onPress={() => bringBackIn(f, l.path)}>Bring back</Button>
+            </div>
+          ))}
+        </div>
+      ))}
+      {onComputer && <Button onPress={addFolder}>Add folder</Button>}
+      <Dialog
+        title={said?.title ?? ""}
+        isOpen={said !== null}
+        onOpenChange={(open) => !open && setSaid(null)}
+        actions={
+          <Button variant="primary" onPress={() => setSaid(null)}>
+            OK
+          </Button>
+        }
+      >
+        {said?.text}
+      </Dialog>
+      <Dialog
+        title={removing ? `Remove “${removing.folder.label}”?` : ""}
+        isOpen={removing !== null}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        actions={
+          <>
+            <Button onPress={() => setRemoving(null)}>Cancel</Button>
+            <Button variant="primary" onPress={confirmRemove}>
+              Remove
+            </Button>
+          </>
+        }
+      >
+        {removing && (
+          <>
+            <p>
+              HomePix will forget this folder and its {photos(removing.folder.count)}. The files stay where they are;
+              Add folder brings them back.
+            </p>
+            {removing.failed && <p>HomePix couldn't remove the folder. Try again.</p>}
+          </>
+        )}
+      </Dialog>
+    </section>
+  );
+}

@@ -305,3 +305,47 @@ def test_a_hidden_folder_is_never_added(setup):
     lib, info, index, indexer = setup
     assert indexer.add_folder(lib / ".private").result == "hidden"
     assert index.libraries() == []
+
+
+def test_a_folder_removed_while_being_read_is_forgotten_without_an_error(setup, monkeypatch):
+    lib, info, index, indexer = setup
+    indexer.add_folder(lib)
+    real = indexer._read
+    calls = {"n": 0}
+
+    def remove_midway(g, rel, st, root):
+        calls["n"] += 1
+        if calls["n"] == 5:
+            with indexer.held:  # as the Remove request does
+                index.remove_library(index.libraries()[0].id)
+        return real(g, rel, st, root)
+
+    monkeypatch.setattr(indexer, "_read", remove_midway)
+    indexer.run_pass()
+    assert index.libraries() == []
+    assert sum(c for _, c in index.months()) == 0
+    assert indexer.status.state == "idle"
+
+
+def test_a_left_out_folder_is_not_read_and_not_forgotten(setup):
+    lib, info, index, indexer = setup
+    indexer.add_folder(lib)
+    indexer.run_pass()
+    lib_id = index.libraries()[0].id
+    year = sorted(p.name for p in lib.iterdir() if p.is_dir() and not p.name.startswith("."))[0]
+    old = sorted((lib / year).rglob("*.jpg"))[0]
+    index.leave_out(lib_id, year)
+    hidden = index.hidden_count(lib_id, year)
+    assert hidden > 0
+    write_photo(lib / year / "NEW_1.jpg", dt.datetime(2011, 6, 1, 12, 0, 0), random.Random(99), size=(64, 48))
+    old.unlink()
+    indexer.run_pass()
+    rel = lambda p: p.relative_to(lib).as_posix()  # noqa: E731
+    known = index.known(lib_id)
+    assert f"{year}/NEW_1.jpg" not in known  # nothing read there
+    assert rel(old) in known  # nothing forgotten
+    assert index.hidden_count(lib_id, year) == hidden
+    assert index.bring_back(lib_id, year)
+    indexer.run_pass()
+    assert index.item_at(lib_id, f"{year}/NEW_1.jpg") is not None
+    assert index.item_at(lib_id, rel(old)) is None

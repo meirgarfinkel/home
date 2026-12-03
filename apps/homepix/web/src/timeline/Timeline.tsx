@@ -83,7 +83,7 @@ function EmptyState({ me }: { me: Me }) {
       <h1>Your photos will appear here</h1>
       <p className="hp-muted">
         {me.kind === "owner"
-          ? "Add the folders where your photos and videos are, with Add folder in the menu (☰). HomePix only reads them."
+          ? "Add the folders where your photos and videos are, with Add folder in Settings (☰ → Settings). HomePix only reads them."
           : "Add folders on the computer HomePix runs on."}
       </p>
     </section>

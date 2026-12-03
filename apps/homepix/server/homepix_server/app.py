@@ -12,6 +12,7 @@ from typing import Literal
 import segno
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse, Response
+from pydantic import BaseModel
 from starlette.types import ASGIApp
 
 from home_core.folders import PickerUnavailable, pick_folder
@@ -182,14 +183,75 @@ def _libraries(api: FastAPI, index: Index, indexer: Indexer, pick: Picker) -> No
 
     @api.get("/api/libraries")
     def libraries() -> list[dict]:
-        return [
-            {
-                "label": lib.label,
-                "online": drives.locate(lib.drive_id, lib.rel_root) is not None,
+        out = []
+        for lib in index.libraries():
+            where = drives.locate(lib.drive_id, lib.rel_root)
+            out.append({
+                "id": lib.id, "label": lib.label, "path": str(where) if where else None, "online": where is not None,
                 "count": index.count(lib.id),
-            }
-            for lib in index.libraries()
-        ]
+                "leftOut": [{"path": d, "count": index.hidden_count(lib.id, d)} for d in index.left_out(lib.id)],
+            })  # fmt: skip
+        return out
+
+    def known_library(library_id: int):
+        lib = index.library(library_id)
+        if lib is None:
+            raise HTTPException(404, "No such folder.")
+        return lib
+
+    @api.post("/api/libraries/{library_id}/remove")
+    def remove_library(library_id: int) -> dict:
+        """The opposite of Add folder: HomePix forgets the folder and its photos. Nothing on disk is touched.
+        From anywhere the gatekeeper lets in, like Delete (the spec's 8a)."""
+        known_library(library_id)
+        with indexer.held:  # not in the middle of an indexing pass
+            index.remove_library(library_id)
+        indexer.rescan()  # a fresh pass: the status (offline folders, counts) stops mentioning it
+        return {"ok": True}
+
+    @api.post("/api/libraries/{library_id}/leave-out")
+    def leave_out(request: Request, library_id: int) -> dict:
+        """Leave out a folder inside this library folder (chosen in the computer's folder window)."""
+        owner_only(request)
+        lib = known_library(library_id)
+        chosen = pick("Leave out a folder")
+        if isinstance(chosen, PickerUnavailable):
+            return {"result": "unavailable", "message": chosen.reason}
+        if chosen is None:
+            return {"result": "cancelled"}
+        rel_dir = _inside_library(lib, chosen)
+        if rel_dir is None:
+            return {"result": "outside", "label": chosen.name}
+        with indexer.held:
+            result = index.leave_out(library_id, rel_dir)
+        return {"result": result, "label": chosen.name}
+
+    class BringBack(BaseModel):
+        path: str
+
+    @api.post("/api/libraries/{library_id}/bring-back")
+    def bring_back(library_id: int, body: BringBack) -> dict:
+        known_library(library_id)
+        with indexer.held:
+            if not index.bring_back(library_id, body.path):
+                raise HTTPException(404, "That folder isn't left out.")
+        indexer.rescan()  # what arrived there meanwhile is read now
+        return {"ok": True}
+
+
+def _inside_library(lib, chosen: Path) -> str | None:
+    """The chosen folder's place inside the library folder ('2015/trip'), or None when it isn't inside it."""
+    try:
+        ref = drives.identify(chosen)
+    except OSError:
+        return None
+    if ref.drive_id != lib.drive_id:
+        return None
+    if not lib.rel_root:
+        return ref.rel_root or None
+    if not ref.rel_root.startswith(lib.rel_root + "/"):
+        return None
+    return ref.rel_root[len(lib.rel_root) + 1 :]
 
 
 def _items(api: FastAPI, index: Index) -> None:

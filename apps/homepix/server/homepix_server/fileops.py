@@ -30,7 +30,7 @@ from pathlib import Path
 
 from . import drives
 from . import trash as trashcan
-from .db import COLUMNS, Index
+from .db import COLUMNS, Index, apply_left_out
 from .safefs import copy_file, free_name, move_file, path_key, rename_noreplace
 
 PLANNED, UNDER_WAY, FINISHED, SKIPPED = 0, 1, 2, 3
@@ -93,6 +93,7 @@ def _move_row(db, a, b) -> int:
     n = db.execute(
         "UPDATE items SET library_id = ?, rel_path = ? WHERE library_id = ? AND rel_path = ?", (*b, *a)
     ).rowcount
+    apply_left_out(db, *b)  # into (or out of) a left-out folder
     if a[0] == b[0]:  # a Live Photo's movie that moved
         db.execute("UPDATE items SET movie_rel_path = ? WHERE library_id = ? AND movie_rel_path = ?", (b[1], *a))
     return n
@@ -125,6 +126,7 @@ def _put(db, b, snap: dict):
         f"ON CONFLICT (library_id, rel_path) DO UPDATE SET {', '.join(f'{c} = excluded.{c}' for c in ROW[1:])}",
         (b[0], *(row[c] for c in cols)),
     )
+    apply_left_out(db, *b)
 
 
 def _update_index(db, places: Places, step) -> dict:

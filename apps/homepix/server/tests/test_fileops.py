@@ -539,3 +539,16 @@ def test_trash_takes_a_live_photos_movie_and_undo_brings_it_back(home, tmp_path)
     back = index.item_at(lib_id, "IMG_5.HEIC")
     assert back.kind == "live" and back.movie_rel_path == "IMG_5.MOV"
     assert index.db.execute("SELECT COUNT(*) FROM items").fetchone()[0] == 1  # still one item
+
+
+def test_undo_into_a_left_out_folder_keeps_the_photo_hidden(home):
+    index, _, lib = home
+    make(home, ["2015/a.jpg", "2016/b.jpg"])
+    lib_id = index.libraries()[0].id
+    fo.run(index, "trash", "Deleted a.jpg", fo.plan_trash([str(lib / "2015/a.jpg")]))
+    index.leave_out(lib_id, "2015")
+    fo.undo(index)
+    assert (lib / "2015/a.jpg").is_file()
+    assert index.item_at(lib_id, "2015/a.jpg") is None  # hidden, like the rest of its folder
+    assert index.hidden_count(lib_id, "2015") == 1
+    assert index.months() == [(202405, 1)]
