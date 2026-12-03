@@ -36,6 +36,7 @@ from .safefs import copy_file, free_name, move_file, path_key, rename_noreplace
 
 PLANNED, UNDER_WAY, FINISHED, SKIPPED = 0, 1, 2, 3
 STEP = "id, op_id, seq, action, src, dst, done, before, after, src_ref, dst_ref"
+AWAY = "its drive isn't connected"
 ROW = [c.strip() for c in COLUMNS.split(",")]
 
 
@@ -54,22 +55,41 @@ def _steps(db, where: str, args) -> list[dict]:
     rows = [dict(zip(names, r, strict=True)) for r in db.execute(f"SELECT {STEP} FROM op_steps WHERE {where}", args)]
     found: dict = {}
     for r in rows:
-        r["src"] = where_now(r["src"], r["src_ref"], found)
-        r["dst"] = where_now(r["dst"], r["dst_ref"], found)
+        r["src"], src_away = _where_now(r["src"], r["src_ref"], found)
+        r["dst"], dst_away = _where_now(r["dst"], r["dst_ref"], found)
+        r["away"] = src_away or dst_away
     return rows
 
 
 def where_now(path: str | None, ref: str | None, found: dict | None = None) -> str | None:
     """A step's path today: its folder found again by drive (the drive may be mounted elsewhere now); the path
-    as written when there's no ref or the drive isn't found."""
+    as written when there's no ref or the folder isn't found."""
+    return _where_now(path, ref, {} if found is None else found)[0]
+
+
+def _where_now(path: str | None, ref: str | None, found: dict) -> tuple[str | None, bool]:
+    """(where_now, away): away when the step's drive isn't connected. Its folder may just be gone (an emptied
+    year folder): then the path as written is still on that drive. But if what's at the written place now is
+    another drive (another card in the same reader, or the empty mount point), the step must not touch it."""
     if path is None or ref is None:
-        return path
+        return path, False
     key = tuple(json.loads(ref))
-    found = {} if found is None else found
     if key not in found:
-        found[key] = drives.locate(*key)
-    folder = found[key]
-    return os.path.join(str(folder), os.path.basename(path)) if folder is not None else path
+        folder = drives.locate(*key)
+        found[key] = (str(folder), False) if folder is not None else (None, _another_drive(path, key[0]))
+    folder, away = found[key]
+    return (os.path.join(folder, os.path.basename(path)) if folder is not None else path), away
+
+
+def _another_drive(path: str, drive_id: str) -> bool:
+    """Is the nearest folder that exists above path on a drive other than drive_id?"""
+    here = Path(os.path.abspath(path)).parent
+    while not here.is_dir() and here != here.parent:
+        here = here.parent
+    try:
+        return drives.identify(here).drive_id != drive_id
+    except OSError:
+        return True
 
 
 def _ref(path: str | None, known: dict) -> str | None:
@@ -425,9 +445,13 @@ class _Op:
         self.report = progress or (lambda done, total: None)
         self.should_stop = should_stop or (lambda: False)
         with index.lock:
-            self.rows = _steps(index.db, "op_id = ? ORDER BY seq", (op_id,))
+            rows = _steps(index.db, "op_id = ? ORDER BY seq", (op_id,))
         self.result = Result(op_id)
         self.done = 0
+        self.rows = [r for r in rows if not r["away"]]
+        for r in rows:
+            if r["away"]:
+                self.skipped(r, AWAY)
 
     def stopping(self) -> bool:
         if self.result.stopped or self.should_stop():
@@ -662,9 +686,9 @@ def recover(index: Index) -> list[str]:
 
 
 def _absent(r) -> bool:
-    """The step's file is somewhere that isn't there now (an unplugged drive): its folder is missing."""
+    """The step's file is somewhere that isn't there now (an unplugged drive, or another one in its place)."""
     src_folder = os.path.dirname(r["src"] or "")
-    return bool(src_folder) and not os.path.isdir(src_folder)
+    return r["away"] or (bool(src_folder) and not os.path.isdir(src_folder))
 
 
 def _recover_step(db, places, op_id, r, started: bool) -> int:
@@ -744,6 +768,8 @@ def inverse(index: Index, op_id: int) -> list[dict]:
     with index.lock:
         rows = _steps(index.db, "op_id = ? AND done = ? ORDER BY seq DESC", (op_id, FINISHED))
     for r in rows:
+        if r["away"]:  # (left as it is: said in the result, see _undo)
+            continue
         if r["action"] == "move":
             out.append(("move", r["dst"], r["src"], None))
         elif r["action"] in ("copy", "restore"):
@@ -797,11 +823,19 @@ def can_redo(index: Index) -> dict | None:
         return _op(index.db, r[0]) if r else None
 
 
+def _away(index: Index, op_id: int) -> list[tuple[str, str]]:
+    """The finished steps Undo or Redo left as they are, their drive not connected."""
+    with index.lock:
+        rows = _steps(index.db, "op_id = ? AND done = ? ORDER BY seq", (op_id, FINISHED))
+    return [(r["dst"] or r["src"], AWAY) for r in rows if r["away"]]
+
+
 def undo(index: Index, progress=None) -> Result | None:
     op = can_undo(index)
     if op is None:
         return None
     result = run(index, "undo", f"Undo: {op['summary']}", inverse(index, op["id"]), progress, undoes=op["id"])
+    result.skipped += _away(index, op["id"])
     with index.tx() as db:
         db.execute("UPDATE ops SET state = 'undone' WHERE id = ?", (op["id"],))
     return result
@@ -815,6 +849,7 @@ def redo(index: Index, progress=None) -> Result | None:
         original = _op(index.db, u["undoes"])
     summary = original["summary"] if original else "Redo"
     result = run(index, "redo", summary, inverse(index, u["id"]), progress, undoes=u["id"])
+    result.skipped += _away(index, u["id"])
     with index.tx() as db:
         db.execute("UPDATE ops SET state = 'undone' WHERE id = ?", (u["id"],))
     return result
