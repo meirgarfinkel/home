@@ -532,8 +532,12 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   SDK in `~/.cache/android-sdk`, gomobile; CLAUDE.md), the Android app (setup, the library, Share, ☰ → Sending
   from this phone, background sending; `phone-android` CI builds the APK), and the iPhone app's code with its
   README (not compiled here: syntax-checked, its pure logic run on Linux).
-- Suites: go test -race ok; pytest 388 passed (2 skipped); Vitest 173; Playwright 30 (1 skipped); Android 12
-  unit tests, lint clean, debug APK builds.
+- A second fresh review (the apps and the core's fixes) found jobs stopping each other's runs on Android,
+  Android 14's selected photos lost in the background, iPhone files sharing a place re-read every run, the
+  iPhone sending past Wi-Fi or its background time, and its state in iCloud backups; all fixed (tests where they
+  run here). Minors in TODO.
+- Suites: go test -race ok; pytest 388 passed (2 skipped); Vitest 173; Playwright 30 (1 skipped); Android 17
+  unit tests, lint clean, debug APK builds; Swift syntax-checked, its pure logic run on Linux.
 
 **Next step**
 - The owner's checks (TODO, Now): slice 1 on the running server; the debug APK on the Android phone; the iPhone
