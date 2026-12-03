@@ -43,7 +43,11 @@ type pageServer struct {
 
 const pageCookie = "homepix_page"
 
-func (p *pageServer) close() { _ = p.srv.Close() }
+// close frees the port at once: closed before Serve has taken the listener, the server alone would leave it open.
+func (p *pageServer) close() {
+	_ = p.srv.Close()
+	_ = p.ln.Close()
+}
 
 // PageAddress is the address the app's web view loads: http://127.0.0.1:<port>/<secret>/.
 func (c *Core) PageAddress() (string, error) {
