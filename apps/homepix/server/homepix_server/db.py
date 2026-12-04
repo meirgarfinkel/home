@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = 6
+VERSION = 7
 
 SCHEMA = """
 CREATE TABLE libraries (
@@ -167,6 +167,12 @@ CREATE INDEX faces_fingerprint ON faces (fingerprint);
 CREATE INDEX faces_person ON faces (person_id) WHERE person_id IS NOT NULL;
 """
 
+# Finding faces (the people design): each face's size where it was read, and which photos were read for faces.
+FACES_READ = """
+ALTER TABLE faces ADD COLUMN px REAL;   -- the face's size in the pixels it was read from
+CREATE TABLE faces_read (fingerprint TEXT PRIMARY KEY) WITHOUT ROWID;
+"""
+
 
 def apply_left_out(db: sqlite3.Connection, library_id: int, rel_path: str | None = None) -> None:
     """Recompute `hidden` for one item (or the whole library): hidden when it's inside a left-out folder. Whole
@@ -190,7 +196,7 @@ def open_db(path: Path) -> sqlite3.Connection:
     version = db.execute("PRAGMA user_version").fetchone()[0]
     # what each older version lacks: 1 the journal of changes to files, 2 left-out folders, 3 imports, 4 phones,
     # 5 search
-    upgrades = [JOURNAL, FOLDERS, IMPORTS, PHONES, SEARCH]
+    upgrades = [JOURNAL, FOLDERS, IMPORTS, PHONES, SEARCH, FACES_READ]
     if version == 0:
         db.executescript(f"BEGIN; {SCHEMA} {' '.join(upgrades[1:])} PRAGMA user_version={VERSION}; COMMIT;")
     elif 1 <= version < VERSION:
@@ -221,6 +227,7 @@ class FaceRow:
     locked: int
     hidden: int
     not_person: int | None
+    px: float | None = None  # the face's size in the pixels it was read from
 
 
 @dataclass(frozen=True)
@@ -349,6 +356,7 @@ class Index:
         self._vectors_changed = 0
         self._progress: tuple[int, int] | None = None  # reading_progress, kept up to date as photos are read
         self._nothing_unread = False  # every photo is read: the reader needn't look again until items change
+        self._faces_changed = 0  # bumped whenever faces are added or change (recognizing looks again)
 
     @contextmanager
     def tx(self, *, items: bool = True) -> Iterator[sqlite3.Connection]:
@@ -762,6 +770,41 @@ class Index:
                 f"INSERT INTO faces ({', '.join(names)}) VALUES ({', '.join('?' * len(names))})",
                 [tuple(getattr(r, n) for n in names) for r in rows],
             )
+
+    def unread_for_faces(self, limit: int) -> list[tuple[int, str]]:
+        """Photos (and Live Photos) not yet read for faces, readable and not left out, newest first, once per
+        fingerprint: (an item id to reach the file by, the fingerprint)."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT id, fingerprint FROM items INDEXED BY items_timeline WHERE error IS NULL AND hidden = 0 "
+                "AND kind IN ('photo', 'live') "
+                "AND NOT EXISTS (SELECT 1 FROM faces_read r WHERE r.fingerprint = items.fingerprint) "
+                "ORDER BY month DESC, taken DESC, id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        out: dict[str, int] = {}
+        for item_id, fp in rows:
+            out.setdefault(fp, item_id)
+        return [(item_id, fp) for fp, item_id in out.items()]
+
+    def put_faces(self, fingerprint: str, faces: list[FaceRow]) -> None:
+        """A photo's faces, found: added, and the photo marked read (even with none), in one transaction."""
+        names = [f.name for f in fields(FaceRow)]
+        with self.tx(items=False) as db:
+            db.executemany(
+                f"INSERT INTO faces ({', '.join(names)}) VALUES ({', '.join('?' * len(names))})",
+                [tuple(getattr(r, n) for n in names) for r in faces],
+            )
+            db.execute("INSERT OR IGNORE INTO faces_read (fingerprint) VALUES (?)", (fingerprint,))
+            if faces:
+                self._faces_changed += 1
+
+    def faces_changed(self) -> int:
+        return self._faces_changed
+
+    def faces_were_changed(self) -> None:
+        """Faces were written straight into the table (in a transaction of the caller's)."""
+        self._faces_changed += 1
 
     def search_candidates(self, person_ids: list[int], where: str, args: list) -> list[Candidate]:
         """Readable items not left out, with every one of these people in them (a face not hidden), that

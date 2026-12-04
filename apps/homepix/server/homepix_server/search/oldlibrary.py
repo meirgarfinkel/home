@@ -94,3 +94,51 @@ def _bring_in_one(index: Index, path, key: str) -> ImportCount:
         count.readings, count.people, count.faces, count.unmatched,
     )  # fmt: skip
     return count
+
+
+def bring_in_face_marks(index: Index) -> dict[int, int]:
+    """For each library folder not done yet: which of its photos the old homepix already read for faces (so
+    they aren't read again), and each face's size where it was read (the recognizing rules use it). Once per
+    folder, after bring_in; an unplugged folder is left for later. Library id -> photos marked read."""
+    out: dict[int, int] = {}
+    for lib in index.libraries():
+        key = f"oldapp-faces:{lib.id}"
+        if index.get_kv(key) == "done" or index.get_kv(f"oldapp-search:{lib.id}") != "done":
+            continue
+        root = drives.locate(lib.drive_id, lib.rel_root)
+        if root is None:
+            continue
+        old = root / ".homepix" / "library.db"
+        try:
+            if old.is_file():
+                out[lib.id] = _face_marks(index, old, key)
+                continue
+        except sqlite3.Error as e:
+            log.warning("couldn't read the old homepix's face marks in %s: %s", old, e)
+            continue
+        index.set_kv(key, "done")
+    return out
+
+
+def _face_marks(index: Index, path, key: str) -> int:
+    old = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        read = [r[0] for r in old.execute("SELECT qhash FROM photos WHERE faces_done = 1 AND qhash IS NOT NULL")]
+        sizes = old.execute(
+            "SELECT p.qhash, f.x, f.y, f.w, f.h, f.px FROM faces f JOIN photos p ON p.id = f.photo_id "
+            "WHERE f.px IS NOT NULL"
+        ).fetchall()
+    finally:
+        old.close()
+    with index.tx(items=False) as db:
+        known = {r[0] for r in db.execute("SELECT DISTINCT fingerprint FROM items")}
+        marks = [(q,) for q in read if q in known]
+        db.executemany("INSERT OR IGNORE INTO faces_read (fingerprint) VALUES (?)", marks)
+        db.executemany(
+            "UPDATE faces SET px = ? WHERE fingerprint = ? AND x = ? AND y = ? AND w = ? AND h = ?",
+            [(float(px), q, x, y, w, h) for q, x, y, w, h, px in sizes if q in known],
+        )
+        db.execute("INSERT INTO kv (key, value) VALUES (?, 'done') ON CONFLICT (key) DO UPDATE SET value = 'done'",
+                   (key,))  # fmt: skip
+    log.info("the old homepix had read %d of these photos for faces", len(marks))
+    return len(marks)
