@@ -1,23 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // HomePix's page: the timeline (phase 3), Settings, and on the computer itself, Use on your phone.
 import { Bar } from "@home/design";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getItem, getMe, type LastChange, lastChange, type Me, redoChange, undoChange } from "./api.ts";
 import { HomeButton, logo } from "./Logo.tsx";
 import { Phone } from "./Phone.tsx";
+import { SearchBox } from "./search/SearchBox.tsx";
+import { SearchPage } from "./search/SearchPage.tsx";
+import { useSearch } from "./search/useSearch.ts";
 import { Settings } from "./settings/Settings.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
 import { SizeButtons } from "./timeline/SizeButtons.tsx";
 import { TimelineView } from "./timeline/Timeline.tsx";
 import { useCols } from "./timeline/useCols.ts";
 import { useTimeline } from "./timeline/useTimeline.ts";
+import { useTouch } from "./useTouch.ts";
 import type { Place } from "./viewer/useItems.ts";
 import { Viewer } from "./viewer/Viewer.tsx";
 
-function usePath(): [string, (path: string, state?: unknown) => void] {
-  const [path, setPath] = useState(window.location.pathname);
+const here = () => window.location.pathname + window.location.search;
+
+/** Where the page is: the path, and the address's query (a search's words). */
+function usePath(): [string, URLSearchParams, (path: string, state?: unknown) => void] {
+  const [loc, setPath] = useState(here);
   useEffect(() => {
-    const onPop = () => setPath(window.location.pathname);
+    const onPop = () => setPath(here());
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -25,14 +32,29 @@ function usePath(): [string, (path: string, state?: unknown) => void] {
     window.history.pushState(state, "", next);
     setPath(next);
   }, []);
-  return [path, go];
+  const at = loc.indexOf("?");
+  const params = useMemo(() => new URLSearchParams(at < 0 ? "" : loc.slice(at)), [loc, at]);
+  return [at < 0 ? loc : loc.slice(0, at), params, go];
 }
 
 export function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
-  const [path, go] = usePath();
+  const [path, params, go] = usePath();
   const timeline = useTimeline();
+  const touch = useTouch();
+  const [fieldOpen, setFieldOpen] = useState(false); // the search field, open (on a phone: in − and +'s place)
+  // A search (/search?q=...): its results, also walked by the viewer opened from them.
+  const onSearch = path === "/search";
+  const searchQ = onSearch
+    ? params.get("q") || null
+    : path.startsWith("/photo/")
+      ? ((window.history.state as { search?: string } | null)?.search ?? null)
+      : null;
+  const found = useSearch(searchQ, timeline.data?.thumbs);
+  // (the same words again: asked again, so a search HomePix didn't answer can be retried)
+  const searchFor = (q: string) =>
+    onSearch && q === searchQ ? found.refresh() : go(`/search?q=${encodeURIComponent(q)}`);
   useEffect(() => {
     getMe()
       .then(setMe)
@@ -68,17 +90,21 @@ export function App() {
   }, [photoId, go]);
   const openPhoto = (p: Place) => {
     opened.current = true;
-    go(`/photo/${p.id}`, { month: p.month });
+    go(`/photo/${p.id}`, onSearch && searchQ ? { month: p.month, search: searchQ } : { month: p.month });
   };
   const moveTo = (p: Place) => {
-    window.history.replaceState({ month: p.month }, "", `/photo/${p.id}`);
+    window.history.replaceState(
+      searchQ ? { month: p.month, search: searchQ } : { month: p.month },
+      "",
+      `/photo/${p.id}`,
+    );
     setViewing(p);
   };
   const closePhoto = () => {
     if (opened.current) {
       opened.current = false;
       window.history.back();
-    } else go("/");
+    } else go(searchQ ? `/search?q=${encodeURIComponent(searchQ)}` : "/");
   };
 
   // The last change to files (shown in the menu with Undo): after each one made here, and every 15 s.
@@ -116,10 +142,26 @@ export function App() {
             <h1 className="hp-bar-title">{onPhone ? "Use on your phone" : "Settings"}</h1>
           </>
         ) : (
-          <img className="hp-logo" src={logo} alt="HomePix" width={40} height={40} />
+          <>
+            {onSearch ? (
+              <HomeButton onPress={() => go("/")} />
+            ) : (
+              <img className="hp-logo" src={logo} alt="HomePix" width={40} height={40} />
+            )}
+            {me && (
+              <SearchBox
+                touch={touch}
+                value={onSearch ? (searchQ ?? "") : ""}
+                onSearch={searchFor}
+                onOpen={setFieldOpen}
+                onEmpty={() => onSearch && go("/")}
+              />
+            )}
+          </>
         )}
         <span className={aside ? "hp-bar-end hp-bar-side" : "hp-bar-end"}>
-          {me && !aside && <SizeButtons cols={cols} onChange={setCols} />}
+          {/* (on a phone the open search field takes their room: pinching sizes the grid) */}
+          {me && !aside && !(touch && fieldOpen) && <SizeButtons cols={cols} onChange={setCols} />}
           {me && timeline.data && (
             <AppMenu
               status={timeline.data.status}
@@ -139,6 +181,17 @@ export function App() {
           <Phone />
         ) : onSettings ? (
           <Settings me={me} onChanged={timeline.refresh} />
+        ) : onSearch && searchQ ? (
+          <SearchPage
+            me={me}
+            cols={cols}
+            found={found}
+            q={searchQ}
+            onSearch={searchFor}
+            onOpen={openPhoto}
+            covered={!!viewing}
+            reveal={reveal}
+          />
         ) : (
           <TimelineView
             me={me}
@@ -149,10 +202,10 @@ export function App() {
             reveal={reveal}
           />
         ))}
-      {me && viewing && timeline.data && (
+      {me && viewing && timeline.data && (!searchQ || found.data) && (
         <Viewer
           owner={me.kind === "owner"}
-          timeline={timeline}
+          timeline={searchQ ? found : timeline}
           at={viewing}
           onGo={moveTo}
           onClose={closePhoto}

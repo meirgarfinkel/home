@@ -7,7 +7,8 @@ has a number; a requirement is done when a test shows it.
 Removed in the port, because the tailnet replaces it: phone pairing over the home network. Requirements
 decided but not yet written are listed at the end.
 
-**Built so far** (phase 3): PIX-2.1 (timeline and scrubber), PIX-2.8 (the viewer; faces on photos and a Live
+**Built so far** (phase 3): PIX-2.1 (timeline and scrubber), PIX-2.4 and PIX-7.1 (search by people, the taken
+date and description, in one box; people are those the old homepix named, until faces come), PIX-2.8 (the viewer; faces on photos and a Live
 Photo's motion still to come), PIX-2.9 (the info panel, without people yet), PIX-G3 and PIX-4.6 (every change to files journaled, undoable,
 recovered after a crash, to the system Trash, one at a time), PIX-4.4 (Delete in the computer's viewer, Undo
 and Redo in the ☰ menu; on a phone, Share and Delete in a row of icons along the viewer's bottom; not yet for

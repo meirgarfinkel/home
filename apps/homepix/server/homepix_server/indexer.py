@@ -12,6 +12,7 @@ Hidden folders are never added (a library's own hidden folders are never entered
 import logging
 import os
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
@@ -66,6 +67,7 @@ class Indexer:
         # held while a library is scanned and its index updated; a change to files holds it too (changes.py),
         # so the two never interleave (a file mid-move would look deleted)
         self.held = threading.Lock()
+        self.on_pass: Callable[[], None] | None = None  # after each pass (new thumbnails: search reads them)
         self._status = IndexStatus(unreadable=index.unreadable_count())
         self._lock = threading.Lock()
         self._wake = threading.Event()
@@ -150,6 +152,8 @@ class Indexer:
             wait = RESCAN_EVERY
             try:
                 self.run_pass()
+                if self.on_pass:
+                    self.on_pass()
             except Exception as e:  # never stop indexing for good; say so, and try again soon
                 log.exception("indexing failed")
                 self._set(state="error", scanning=None, message=f"Indexing stopped: {e}. Trying again shortly.")

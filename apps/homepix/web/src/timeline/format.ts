@@ -3,6 +3,9 @@
 
 export const number = (n: number) => n.toLocaleString("en-US");
 
+/** Whether a group's key is a month ("2026-05"), not a search's own group ("matches", "undated"). */
+export const isMonth = (key: string) => /^\d{4}-\d\d$/.test(key);
+
 export function monthName(month: string): string {
   const [y, m] = month.split("-").map(Number);
   return `${new Date(y!, m! - 1, 1).toLocaleString("en-US", { month: "long" })} ${y}`;

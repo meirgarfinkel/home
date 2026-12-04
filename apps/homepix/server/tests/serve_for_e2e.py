@@ -15,8 +15,10 @@ import json
 import os
 import shutil
 import sys
+import zlib
 from pathlib import Path
 
+import numpy as np
 import uvicorn
 from platformdirs import user_cache_dir
 
@@ -28,6 +30,8 @@ from homepix_server.__main__ import WEB_DIR  # noqa: E402
 from homepix_server.app import create_app  # noqa: E402
 from homepix_server.db import Index  # noqa: E402
 from homepix_server.indexer import Indexer  # noqa: E402
+from homepix_server.search.engine import Search  # noqa: E402
+from homepix_server.search.reader import Reader  # noqa: E402
 
 
 def _photolike(path, seed):
@@ -63,6 +67,54 @@ else:
 # its own Trash, in its data folder: a test's Delete never reaches the owner's Trash
 os.environ["XDG_DATA_HOME"] = str(Path(os.environ["HOME_DATA_DIR"]) / "share")
 
+
+# Search, without the real model (CI hasn't its files): a phrase's reading is one number set, chosen by the
+# phrase; a photo's is random, a little like nothing in particular. Two photos are planted as "boat".
+def _slot(text: str) -> int:
+    return zlib.crc32(text.encode()) % 512
+
+
+class FakeText:
+    def phrase(self, text):
+        v = np.zeros(512, np.float32)
+        v[_slot(text)] = 1
+        return v
+
+
+class FakeImage:
+    def embed(self, img):
+        rng = np.random.default_rng(zlib.crc32(img.tobytes()[:4096]))
+        v = rng.standard_normal(512).astype(np.float32) * 0.03
+        v[_slot("boat")] = rng.uniform(-0.01, 0.01)
+        return v
+
+
+def _seed_search(index: Index) -> dict:
+    """Ann Lee in three photos, two photos of a "boat" (one of them with Ann); every other photo read."""
+    from homepix_server.db import FaceRow
+
+    cands = [c for c in index.search_candidates([], "kind = 'photo'", []) if c.taken_source == "exif"]
+    ann = index.person_id("Ann Lee")
+    index.add_faces([FaceRow(c.fingerprint, 0, 0, 1, 1, 1, None, ann, 0, 0, None) for c in cands[2:5]])
+    boats = {cands[2].fingerprint, cands[8].fingerprint}
+    rng = np.random.default_rng(5)
+    pairs = []
+    for c in index.search_candidates([], "1", []):
+        v = rng.standard_normal(512).astype(np.float32) * 0.03
+        v[_slot("boat")] = 0.5 if c.fingerprint in boats else rng.uniform(-0.01, 0.01)
+        pairs.append((c.fingerprint, v.astype(np.float16).tobytes()))
+    index.put_vectors(pairs)
+    day = cands[3].taken[:10]
+    return {
+        "person": "Ann Lee",
+        "ann": [c.id for c in cands[2:5]],
+        "boats": [cands[2].id, cands[8].id],
+        "ann_boat": cands[2].id,
+        "day": day,
+        "on_day": [c.id for c in index.search_candidates([], "substr(taken, 1, 10) = ?", [day])],
+    }
+
+
 helper = Helper([sys.executable, str(FAKE), "emit:" + NEEDS_LOGIN, "wait"], {}, app_name="homepix")
 ctx = LaunchContext(places=Places("homepix"), helper=helper, secret="e2e-secret", port=PORT, tailnet_host=lambda: None)
 index = Index(ctx.places.data_dir / "index.db")
@@ -87,6 +139,7 @@ if MODE == "small":
             _photolike(library / "Big" / f"BIG_{i}.jpg", i)
     indexer.add_folder(library)
     indexer.run_pass()
+    search_info = _seed_search(index)
     ids = {index.item(i).rel_path: (i, index.item(i).kind) for m, _ in index.months() for i in index.month_items(m).ids}
     if out := os.environ.get("E2E_INFO"):
         Path(out).write_text(
@@ -99,11 +152,15 @@ if MODE == "small":
                     "videos": [i for i, k in ids.values() if k == "video"],
                     "library": str(library),
                     "trash": str(Path(os.environ["XDG_DATA_HOME"]) / "Trash" / "files"),
+                    "search": search_info,
                 }
             )
         )
 
-app = create_app(ctx, WEB_DIR, index=index, indexer=indexer, thumbs_dir=indexer.thumbs_dir, run_indexer=True)
+app = create_app(
+    ctx, WEB_DIR, index=index, indexer=indexer, thumbs_dir=indexer.thumbs_dir, run_indexer=True,
+    search=Search(index, FakeText), reader=Reader(index, indexer.thumbs_dir, FakeImage),
+)  # fmt: skip
 helper.start()
 try:
     uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")  # returns when stopped (SIGTERM, Ctrl+C)

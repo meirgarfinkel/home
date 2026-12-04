@@ -12,6 +12,7 @@
 
 .hp-page .ds-bar {
   flex: none;
+  flex-wrap: nowrap; /* one line, always: the search field gives way (the owner) */
 }
 
 .hp-bar-end {

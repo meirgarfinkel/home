@@ -6,7 +6,7 @@
 // hover: no hover tooltips). For the keyboard it's a slider: arrows move a month, Page Up / Page Down a year,
 // Home / End the ends.
 import { type KeyboardEvent, type PointerEvent, useMemo, useRef, useState } from "react";
-import { monthName } from "./format.ts";
+import { isMonth, monthName } from "./format.ts";
 import { type MonthCount, monthAt, offsetOf, type Row, totalHeight } from "./layout.ts";
 import "./scrubber.css";
 
@@ -84,9 +84,10 @@ type Props = {
   viewport: number; // how much of the timeline is on screen
   atEnd: boolean; // scrolled to the very bottom
   scrollTo: (offset: number) => void;
+  name?: (key: string) => string; // a group's name while dragging (search's own groups have theirs)
 };
 
-export function Scrubber({ rows, months, height, offset, viewport, atEnd, scrollTo }: Props) {
+export function Scrubber({ rows, months, height, offset, viewport, atEnd, scrollTo, name = monthName }: Props) {
   const total = totalHeight(rows) || 1;
   const rail = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ y: number; month: string } | null>(null);
@@ -95,6 +96,7 @@ export function Scrubber({ rows, months, height, offset, viewport, atEnd, scroll
   const years = useMemo(() => {
     const out: { year: string; month: string; start: number }[] = [];
     for (const { month } of months) {
+      if (!isMonth(month)) continue; // (a search's "No date" at the end: no year of its own)
       const year = month.slice(0, 4);
       if (out.at(-1)?.year !== year) out.push({ year, month, start: offsetOf(rows, month) });
     }
@@ -191,7 +193,7 @@ export function Scrubber({ rows, months, height, offset, viewport, atEnd, scroll
       aria-valuemin={0}
       aria-valuemax={Math.max(0, months.length - 1)}
       aria-valuenow={index}
-      aria-valuetext={current ? monthName(current) : undefined}
+      aria-valuetext={current ? name(current) : undefined}
       onKeyDown={onKey}
       onPointerDown={onDown}
       onPointerMove={onMove}
@@ -216,7 +218,7 @@ export function Scrubber({ rows, months, height, offset, viewport, atEnd, scroll
       {(drag?.y ?? hover) !== null && <span className="hp-scrubber__line" style={{ top: drag?.y ?? hover ?? 0 }} />}
       {drag && (
         <span className="hp-scrubber__month" style={{ top: drag.y }}>
-          {monthName(drag.month)}
+          {name(drag.month)}
         </span>
       )}
     </div>

@@ -14,7 +14,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
-VERSION = 5
+import numpy as np
+
+VERSION = 6
 
 SCHEMA = """
 CREATE TABLE libraries (
@@ -145,6 +147,27 @@ CREATE TABLE phones (
 """
 
 
+SEARCH = """
+-- search (the search design): what each photo looks like to the search model, people, and faces; all kept
+-- by fingerprint, so a moved or renamed photo keeps them
+CREATE TABLE search_vectors (fingerprint TEXT PRIMARY KEY, vec BLOB NOT NULL);  -- 512 float16, unit length
+CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+CREATE TABLE faces (
+    id INTEGER PRIMARY KEY,
+    fingerprint TEXT NOT NULL,
+    x REAL, y REAL, w REAL, h REAL,  -- the box, as the old homepix kept it
+    score REAL,
+    emb BLOB,                        -- the face's recognition reading
+    person_id INTEGER REFERENCES people(id) ON DELETE SET NULL,
+    locked INTEGER NOT NULL DEFAULT 0,
+    hidden INTEGER NOT NULL DEFAULT 0,
+    not_person INTEGER               -- "not this person"
+);
+CREATE INDEX faces_fingerprint ON faces (fingerprint);
+CREATE INDEX faces_person ON faces (person_id) WHERE person_id IS NOT NULL;
+"""
+
+
 def apply_left_out(db: sqlite3.Connection, library_id: int, rel_path: str | None = None) -> None:
     """Recompute `hidden` for one item (or the whole library): hidden when it's inside a left-out folder. Whole
     folder names only: leaving out 2015 doesn't hide 2015-trip."""
@@ -165,16 +188,13 @@ def open_db(path: Path) -> sqlite3.Connection:
     db.execute("PRAGMA foreign_keys=ON")
     db.execute("PRAGMA synchronous=NORMAL")
     version = db.execute("PRAGMA user_version").fetchone()[0]
+    # what each older version lacks: 1 the journal of changes to files, 2 left-out folders, 3 imports, 4 phones,
+    # 5 search
+    upgrades = [JOURNAL, FOLDERS, IMPORTS, PHONES, SEARCH]
     if version == 0:
-        db.executescript(f"BEGIN; {SCHEMA} {FOLDERS} {IMPORTS} {PHONES} PRAGMA user_version={VERSION}; COMMIT;")
-    elif version == 1:  # before the journal of changes to files
-        db.executescript(f"BEGIN; {JOURNAL} {FOLDERS} {IMPORTS} {PHONES} PRAGMA user_version={VERSION}; COMMIT;")
-    elif version == 2:  # before left-out folders
-        db.executescript(f"BEGIN; {FOLDERS} {IMPORTS} {PHONES} PRAGMA user_version={VERSION}; COMMIT;")
-    elif version == 3:  # before imports
-        db.executescript(f"BEGIN; {IMPORTS} {PHONES} PRAGMA user_version={VERSION}; COMMIT;")
-    elif version == 4:  # before phones
-        db.executescript(f"BEGIN; {PHONES} PRAGMA user_version={VERSION}; COMMIT;")
+        db.executescript(f"BEGIN; {SCHEMA} {' '.join(upgrades[1:])} PRAGMA user_version={VERSION}; COMMIT;")
+    elif 1 <= version < VERSION:
+        db.executescript(f"BEGIN; {' '.join(upgrades[version - 1 :])} PRAGMA user_version={VERSION}; COMMIT;")
     elif version != VERSION:
         raise RuntimeError(f"homepix's index is version {version}; this homepix reads version {VERSION}.")
     return db
@@ -186,6 +206,32 @@ class Library:
     drive_id: str
     rel_root: str
     label: str
+
+
+@dataclass(frozen=True)
+class FaceRow:
+    fingerprint: str
+    x: float
+    y: float
+    w: float
+    h: float
+    score: float | None
+    emb: bytes | None
+    person_id: int | None
+    locked: int
+    hidden: int
+    not_person: int | None
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """An item a search may find."""
+
+    id: int
+    fingerprint: str
+    taken: str | None
+    taken_source: str | None
+    month: int | None
 
 
 @dataclass(frozen=True)
@@ -300,10 +346,14 @@ class Index:
         self.db = open_db(path)
         self.lock = threading.RLock()
         self._months: list[tuple[int, int]] | None = None
+        self._vectors_changed = 0
+        self._progress: tuple[int, int] | None = None  # reading_progress, kept up to date as photos are read
+        self._nothing_unread = False  # every photo is read: the reader needn't look again until items change
 
     @contextmanager
-    def tx(self) -> Iterator[sqlite3.Connection]:
-        """One transaction: committed, or rolled back on any error, so the connection is never left open."""
+    def tx(self, *, items: bool = True) -> Iterator[sqlite3.Connection]:
+        """One transaction: committed, or rolled back on any error, so the connection is never left open.
+        items=False: it changes no item (search's readings, people, faces), so the months' counts stay."""
         with self.lock:
             self.db.execute("BEGIN")
             try:
@@ -312,7 +362,10 @@ class Index:
                 self.db.execute("ROLLBACK")
                 raise
             self.db.execute("COMMIT")
-            self._months = None
+            if items:
+                self._months = None
+                self._progress = None
+                self._nothing_unread = False
 
     def add_library(self, drive_id: str, rel_root: str, label: str) -> int:
         with self.tx() as db:
@@ -327,6 +380,7 @@ class Index:
             db.execute("DELETE FROM libraries WHERE id = ?", (library_id,))
             # its id may be given to the next folder added: that one hasn't had the old app's folders yet
             db.execute("DELETE FROM kv WHERE key = ?", (f"oldapp-left-out:{library_id}",))
+            db.execute("DELETE FROM kv WHERE key = ?", (f"oldapp-search:{library_id}",))
 
     def libraries(self) -> list[Library]:
         with self.lock:
@@ -612,3 +666,137 @@ class Index:
         with self.tx() as db:
             db.execute("UPDATE items SET sha256 = ? WHERE id = ?", (sha, item_id))
         return sha
+
+    # --- search --------------------------------------------------------------------------------------------
+
+    def put_vectors(self, pairs: list[tuple[str, bytes]]) -> None:
+        """Keep what photos look like to the search model (fingerprint, 512 float16 bytes); replaces. Each row
+        written gets a new rowid, so search takes in only what's new (vectors_since)."""
+        if not pairs:
+            return
+        fps = list(dict.fromkeys(fp for fp, _ in pairs))
+        with self.tx(items=False) as db:
+            new = 0  # photos read for the first time (counted in chunks: SQLite takes so many values at once)
+            for i in range(0, len(fps), 500):
+                chunk = fps[i : i + 500]
+                marks = ", ".join("?" * len(chunk))
+                new += db.execute(
+                    "SELECT count(*) FROM items WHERE error IS NULL AND hidden = 0 "
+                    f"AND fingerprint IN ({marks}) "
+                    f"AND fingerprint NOT IN (SELECT fingerprint FROM search_vectors WHERE fingerprint IN ({marks}))",
+                    chunk + chunk,
+                ).fetchone()[0]
+            db.executemany("INSERT OR REPLACE INTO search_vectors (fingerprint, vec) VALUES (?, ?)", pairs)
+            if self._progress is not None:
+                self._progress = (self._progress[0] + new, self._progress[1])
+            self._vectors_changed += 1
+
+    def vectors_changed(self) -> int:
+        return self._vectors_changed
+
+    def vectors_were_changed(self) -> None:
+        """Readings were written straight into the table (in a transaction of the caller's)."""
+        self._vectors_changed += 1
+        self._progress = None
+
+    def vectors(self) -> tuple[list[str], np.ndarray]:
+        """Every reading kept: the fingerprints, and an (n, 512) float16 matrix in the same order."""
+        fps, mat, _ = self.vectors_since(0)
+        return fps, mat
+
+    def vectors_since(self, rowid: int) -> tuple[list[str], np.ndarray, int]:
+        """The readings written after `rowid` (0: all), and the last rowid, to ask from next time."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT rowid, fingerprint, vec FROM search_vectors WHERE rowid > ? ORDER BY rowid", (rowid,)
+            ).fetchall()
+        if not rows:
+            return [], np.zeros((0, 512), np.float16), rowid
+        mat = np.frombuffer(b"".join(r[2] for r in rows), np.float16).reshape(len(rows), 512)
+        return [r[1] for r in rows], mat, rows[-1][0]
+
+    def unread_fingerprints(self, limit: int) -> list[str]:
+        """Photos not yet read for search (readable, not left out), newest first. (Walks the timeline's own
+        index and stops at `limit`; once nothing is left it isn't asked again until items change.)"""
+        with self.lock:
+            if self._nothing_unread:
+                return []
+            rows = self.db.execute(
+                "SELECT fingerprint FROM items INDEXED BY items_timeline WHERE error IS NULL AND hidden = 0 "
+                "AND NOT EXISTS (SELECT 1 FROM search_vectors v WHERE v.fingerprint = items.fingerprint) "
+                "ORDER BY month DESC, taken DESC, id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            self._nothing_unread = not rows
+        return list(dict.fromkeys(r[0] for r in rows))  # (a photo in two places is read once)
+
+    def reading_progress(self) -> tuple[int, int]:
+        """(photos read for search, all photos), counting readable ones not left out. Counted once, then kept
+        up to date as photos are read (asked at every search)."""
+        with self.lock:
+            if self._progress is not None:
+                return self._progress
+            total = self.db.execute("SELECT count(*) FROM items WHERE error IS NULL AND hidden = 0").fetchone()[0]
+            done = self.db.execute(
+                "SELECT count(*) FROM items WHERE error IS NULL AND hidden = 0 "
+                "AND fingerprint IN (SELECT fingerprint FROM search_vectors)"
+            ).fetchone()[0]
+            self._progress = (done, total)
+        return done, total
+
+    def person_id(self, name: str) -> int:
+        with self.tx(items=False) as db:
+            db.execute("INSERT INTO people (name) VALUES (?) ON CONFLICT (name) DO NOTHING", (name,))
+            return db.execute("SELECT id FROM people WHERE name = ?", (name,)).fetchone()[0]
+
+    def people(self) -> list[tuple[int, str]]:
+        with self.lock:
+            return [tuple(r) for r in self.db.execute("SELECT id, name FROM people ORDER BY name")]
+
+    def add_faces(self, rows: list[FaceRow]) -> None:
+        if not rows:
+            return
+        names = [f.name for f in fields(FaceRow)]
+        with self.tx(items=False) as db:
+            db.executemany(
+                f"INSERT INTO faces ({', '.join(names)}) VALUES ({', '.join('?' * len(names))})",
+                [tuple(getattr(r, n) for n in names) for r in rows],
+            )
+
+    def search_candidates(self, person_ids: list[int], where: str, args: list) -> list[Candidate]:
+        """Readable items not left out, with every one of these people in them (a face not hidden), that
+        meet `where` (a condition on items)."""
+        # (each person's photos as a set: an EXISTS per item walked all of that person's faces for every photo,
+        # minutes in a real library)
+        people = "".join(
+            " AND items.fingerprint IN (SELECT fingerprint FROM faces WHERE person_id = ? AND hidden = 0)"
+            for _ in person_ids
+        )
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT id, fingerprint, taken, taken_source, month FROM items "
+                f"WHERE error IS NULL AND hidden = 0 AND ({where}){people} ORDER BY taken DESC, id DESC",
+                [*args, *person_ids],
+            ).fetchall()
+        return [Candidate(*r) for r in rows]
+
+    def items_in_order(self, ids: list[int]) -> MonthItems:
+        """These items in the timeline's shape, in the order given."""
+        by_id = {}
+        with self.lock:
+            for start in range(0, len(ids), 900):
+                part = ids[start : start + 900]
+                for r in self.db.execute(
+                    "SELECT id, kind, duration, fingerprint, width, height FROM items "
+                    f"WHERE id IN ({', '.join('?' * len(part))})",
+                    part,
+                ):
+                    by_id[r[0]] = r
+        rows = [by_id[i] for i in ids if i in by_id]
+        out = MonthItems()
+        out.ids = [r[0] for r in rows]
+        out.kinds = "".join(KIND_LETTER[r[1]] for r in rows)
+        out.durations = {r[0]: r[2] for r in rows if r[1] == "video" and r[2] is not None}
+        out.fingerprints = [r[3] for r in rows]
+        out.shapes = [n for r in rows for n in (r[4] or 1, r[5] or 1)]
+        return out

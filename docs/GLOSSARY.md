@@ -26,6 +26,7 @@ meaning there unless noted.
 | **index**, **indexing** | Reading library folders into the database: dates, thumbnails, search vectors, faces. Never changes a file |
 | **fingerprint** | A file's quick content hash (size plus first and last 64 KB; `qhash` in the code). Photos are tracked by it, not by path |
 | **timeline** | Every photo by date, newest first, grouped by month |
+| **search reading** | What a photo looks like to the search model: 512 numbers, read from its 256 px thumbnail (`search_vectors` in the index). A search's words get one too, and the closest photos match |
 | **face** | One detected face in a photo, with its box and face print |
 | **person** | A named person; faces are assigned to people |
 | **group** | Unnamed look-alike faces shown together in "Who is this?" (homepix's word; use it rather than "face cluster") |

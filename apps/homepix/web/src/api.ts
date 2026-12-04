@@ -200,3 +200,19 @@ export const reviewThumb = (id: number, path: string) =>
 export const importReviewed = (id: number, unticked: string[]) =>
   send(`/api/imports/${id}/review`, "POST", { unticked });
 export const cancelReview = (id: number) => send(`/api/imports/${id}/review/cancel`, "POST");
+
+// --- search (the search design) ------------------------------------------------------------------------------
+
+/** A group of photos found: "matches", "related", "guessed", "undated" or a month "YYYY-MM", in the
+ * timeline's shape, so the page shows and walks it as it does a month. */
+export type SearchGroup = MonthItems & { key: string; title: string | null };
+export type SearchResult = {
+  parts: string[]; // how the search was read: names, the date, the description in quotes
+  which: { word: string; names: string[] }[]; // a first name more than one person has
+  groups: SearchGroup[];
+  total: number;
+  reading: { done: number; total: number }; // photos read for search so far
+  problem: string | null;
+  nothing: string | null;
+};
+export const search = (q: string) => get<SearchResult>(`/api/search?q=${encodeURIComponent(q)}`);

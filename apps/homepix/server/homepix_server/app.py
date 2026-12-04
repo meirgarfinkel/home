@@ -26,6 +26,11 @@ from .db import Index
 from .importer import Importer
 from .indexer import Indexer
 from .receive import Receiver
+from .search import api as search_api
+from .search import oldlibrary
+from .search.engine import Search
+from .search.model import ImageModel, TextModel
+from .search.reader import Reader
 
 log = logging.getLogger("homepix.server")
 APP_DOWNLOAD = "https://github.com/meirgarfinkel/home/releases"  # (the HomePix phone app's APK)
@@ -52,10 +57,25 @@ def create_app(
     run_indexer: bool = False,
     views_dir: Path | None = None,
     launcher: views.Launcher | None = None,
+    search: Search | None = None,
+    reader: Reader | None = None,
 ) -> ASGIApp:
+    models = ctx.places.data_dir / "models"  # the search model's files (shared with the old homepix)
+    search = search or Search(index, lambda: TextModel(models))
+    if reader is None and run_indexer:
+        reader = Reader(index, thumbs_dir, lambda: ImageModel(models))
     changes = Changes(index)
     indexer.held = changes.held  # the indexer waits while a change to files runs
     importer = Importer(index, changes, indexer, ctx.places.data_dir)
+
+    def after_pass() -> None:
+        # what the old homepix knew about each library folder: brought in once its photos are indexed (so none
+        # of its faces are missed), then search reads the new thumbnails
+        oldlibrary.bring_in(index)
+        if reader and run_indexer:
+            reader.wake()
+
+    indexer.on_pass = after_pass
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -65,11 +85,15 @@ def create_app(
         if run_indexer:
             indexer.start()
             importer.start()
+            if reader:  # photos are read for search in the background, woken after each indexing pass
+                reader.start()
         try:
             yield
         finally:
             if run_indexer:
                 importer.stop()  # (no new batch is queued while stopping)
+                if reader:
+                    reader.stop()
             shut_down(indexer if run_indexer else None, changes)
 
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -83,6 +107,7 @@ def create_app(
     imports_api.register(api, imports_api.Deps(index, indexer, importer, changes, pick, ctx.places.data_dir))
     phone_api.register(api, index, Receiver(index, ctx.places.data_dir), importer)
     phone_api.register_pairing(api, index, ctx.places.data_dir, codes, ctx.tailnet_host)
+    search_api.register(api, index, search)
     _page(api, web_dir)
     return Gatekeeper(
         api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host, token_paths=(phone_api.PATHS,)

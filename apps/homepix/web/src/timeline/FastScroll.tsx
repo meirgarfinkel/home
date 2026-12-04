@@ -5,7 +5,7 @@
 // Positions go through the same year shares as the full scrubber.
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
-import { monthName } from "./format.ts";
+import { isMonth, monthName } from "./format.ts";
 import { type MonthCount, monthAt, offsetOf, type Row, totalHeight } from "./layout.ts";
 import { fromBar, toBar, yearBounds } from "./Scrubber.tsx";
 import "./fastscroll.css";
@@ -21,9 +21,10 @@ type Props = {
   viewport: number;
   atEnd: boolean;
   scrollTo: (offset: number) => void;
+  name?: (key: string) => string; // a group's name while dragging (search's own groups have theirs)
 };
 
-export function FastScroll({ rows, months, height, offset, viewport, atEnd, scrollTo }: Props) {
+export function FastScroll({ rows, months, height, offset, viewport, atEnd, scrollTo, name = monthName }: Props) {
   const total = totalHeight(rows) || 1;
   const area = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ y: number; month: string } | null>(null);
@@ -44,6 +45,7 @@ export function FastScroll({ rows, months, height, offset, viewport, atEnd, scro
   const years = useMemo(() => {
     const out: { year: string; start: number }[] = [];
     for (const { month } of months) {
+      if (!isMonth(month)) continue; // (a search's "No date" at the end: no year of its own)
       const year = month.slice(0, 4);
       if (out.at(-1)?.year !== year) out.push({ year, start: offsetOf(rows, month) });
     }
@@ -78,7 +80,7 @@ export function FastScroll({ rows, months, height, offset, viewport, atEnd, scro
     <div ref={area} className="hp-fastscroll" style={{ height }}>
       {drag && (
         <span className="hp-fastscroll__month" style={{ top: drag.y + HANDLE / 2 }}>
-          {monthName(drag.month)}
+          {name(drag.month)}
         </span>
       )}
       <div
@@ -94,7 +96,7 @@ export function FastScroll({ rows, months, height, offset, viewport, atEnd, scro
           0,
           months.findIndex((m) => m.month === current),
         )}
-        aria-valuetext={current ? monthName(current) : undefined}
+        aria-valuetext={current ? name(current) : undefined}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={end}
