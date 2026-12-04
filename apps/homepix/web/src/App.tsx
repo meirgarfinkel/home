@@ -151,7 +151,8 @@ export function App() {
           </>
         )}
         <span className={aside ? "hp-bar-end hp-bar-side" : "hp-bar-end"}>
-          {me && !aside && <SizeButtons cols={cols} onChange={setCols} />}
+          {/* (on a phone's results the field needs the room: pinching sizes the grid there) */}
+          {me && !aside && !(touch && onSearch) && <SizeButtons cols={cols} onChange={setCols} />}
           {me && timeline.data && (
             <AppMenu
               status={timeline.data.status}

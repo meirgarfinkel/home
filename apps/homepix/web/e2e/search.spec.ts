@@ -64,4 +64,15 @@ test.describe("on a phone", () => {
     await field.press("Enter");
     await expect.poll(async () => (await tileIds(page)).sort()).toEqual([...info().ann].sort());
   });
+  test("the bar stays one line with the field open", async ({ page }) => {
+    await page.goto("/search?q=boat");
+    const tops = await Promise.all(
+      [
+        page.getByRole("button", { name: "HomePix" }),
+        page.getByRole("searchbox"),
+        page.getByRole("button", { name: "Menu" }),
+      ].map(async (el) => (await el.boundingBox())?.y ?? -1),
+    );
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(10);
+  });
 });

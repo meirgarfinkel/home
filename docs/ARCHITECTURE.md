@@ -112,10 +112,11 @@ about 0.18 s after the tap and the sharp image about 0.1 s later.
 
 homepix's search (`apps/homepix/web/src/search/`, ADR 0023): a search field in the bar (on a phone, a search icon
 that opens it) goes to `/search?q=...`. `useSearch` gives the results in `useTimeline`'s shape, each group a
-"month", so the timeline's grid shows them (with the groups' own headings and no scrubber) and the viewer walks
+"month", so the timeline's grid shows them (with the groups' own headings; the scrubber when they're in date order, people and dates alone, not
+best match first) and the viewer walks
 them; a photo opened from results carries the search in its history state, so Back returns to them. Above the
 grid, how the search was read ("Ann Lee · 2026 · "boat" · 3 photos"), "Which Meir?" for a shared first name, and
-"Still reading N of M photos for search" while photos are being read.
+"Still reading N of M photos for search" while photos are being read. The bar stays one line; on a phone's results the − and + give the field their room (pinching sizes the grid).
 
 ## Data
 

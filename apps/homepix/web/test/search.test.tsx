@@ -173,3 +173,26 @@ test("a slow answer to an earlier search doesn't replace a later one's", async (
   expect(screen.queryByText('"boat" · 2 photos')).not.toBeInTheDocument();
   expect(screen.getByText('"beach" · 2 photos')).toBeInTheDocument();
 });
+
+test("a search by people or dates has the scrubber, as the library does", async () => {
+  const months = result({
+    parts: ["Ann Lee"],
+    groups: [
+      { key: "2026-05", title: null, ids: [1], kinds: "p", durations: {}, fingerprints: ["aa"], shapes: [] },
+      { key: "2025-03", title: null, ids: [2], kinds: "p", durations: {}, fingerprints: ["bb"], shapes: [] },
+      { key: "undated", title: "No date", ids: [3], kinds: "p", durations: {}, fingerprints: ["cc"], shapes: [] },
+    ],
+    total: 3,
+  });
+  openAt("ann lee", { [q("ann lee")]: months });
+  render(<App />);
+  expect(await screen.findByRole("slider", { name: "Jump to a date" })).toBeInTheDocument();
+  expect(screen.getByText("2025")).toBeInTheDocument();
+});
+
+test("a search by description, best first, has no scrubber (its order isn't by date)", async () => {
+  openAt("boat", { [q("boat")]: { ...result(), parts: ['"boat"'] } });
+  render(<App />);
+  await screen.findByText('"boat" · 2 photos');
+  expect(screen.queryByRole("slider", { name: "Jump to a date" })).not.toBeInTheDocument();
+});

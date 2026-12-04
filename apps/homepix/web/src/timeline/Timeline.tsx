@@ -8,7 +8,7 @@ import type { Me, MonthItems, TimelineData } from "../api.ts";
 import { useTouch } from "../useTouch.ts";
 import { primeOpen } from "../viewer/sources.ts";
 import { FastScroll } from "./FastScroll.tsx";
-import { length, monthName, photos } from "./format.ts";
+import { isMonth, length, monthName, photos } from "./format.ts";
 import { keepThumb } from "./keptThumbs.ts";
 import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, revealOffset, tileSize } from "./layout.ts";
 import { Scrubber } from "./Scrubber.tsx";
@@ -69,7 +69,7 @@ export function TimelineView({
   onOpen?: Opener;
   covered?: boolean; // the viewer is over it: out of reach of keys, focus and screen readers
   reveal?: { id: number; month: string } | null; // the viewer closed on this photo: show it, and focus it
-  heading?: Heading; // groups that aren't (all) months: their headings, and no scrubber
+  heading?: Heading; // groups that aren't (all) months: their headings (the scrubber only when in date order)
 }) {
   const { data, items, want } = timeline;
   if (!data) return null;
@@ -186,8 +186,9 @@ function Grid({ data, cols, items, want, onOpen, reveal, heading }: GridProps) {
           ))}
         </div>
       </div>
-      {!heading && (
+      {(!heading || isMonth(data.months[0]?.month ?? "")) && (
         <LiveScrubber
+          name={heading ? (key) => heading(key) ?? monthName(key) : monthName}
           touch={touch}
           scroller={scroller}
           rows={rows}
@@ -202,6 +203,7 @@ function Grid({ data, cols, items, want, onOpen, reveal, heading }: GridProps) {
 
 /** The scrubber with its own copy of the scroll position, so scrolling re-renders only the scrubber. */
 function LiveScrubber({
+  name,
   touch,
   scroller,
   rows,
@@ -209,6 +211,7 @@ function LiveScrubber({
   height,
   scrollTo,
 }: {
+  name: (key: string) => string;
   touch: boolean;
   scroller: RefObject<HTMLDivElement | null>;
   rows: Row[];
@@ -240,7 +243,7 @@ function LiveScrubber({
     };
   }, [scroller, height]);
   const Shown = touch ? FastScroll : Scrubber;
-  return <Shown rows={rows} months={months} height={height} {...place} scrollTo={scrollTo} />;
+  return <Shown rows={rows} months={months} height={height} {...place} scrollTo={scrollTo} name={name} />;
 }
 
 const KIND_NAME: Record<string, string> = { p: "Photo", v: "Video", l: "Live Photo" };
