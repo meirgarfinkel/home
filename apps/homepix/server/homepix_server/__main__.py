@@ -3,7 +3,6 @@
 `--at-login`, so a start at login stays quietly in the tray."""
 
 import sys
-import threading
 from pathlib import Path
 
 from PIL import Image
@@ -14,7 +13,6 @@ from . import oldapp
 from .app import create_app
 from .db import Index
 from .indexer import Indexer
-from .search import oldlibrary
 
 PORT = 47250
 WEB_DIR = Path(__file__).resolve().parents[2] / "web" / "dist"
@@ -35,8 +33,6 @@ def make_server(ctx):
     oldapp.carry_over_left_out(index, old_settings)
     oldapp.carry_over_imports(index, old_settings, ctx.places.data_dir / "homepix.db")
     indexer = Indexer(index, thumbs_dir, old_settings=old_settings)
-    # what the old homepix knew about each library folder (people, faces, search readings): once, in the background
-    threading.Thread(target=oldlibrary.bring_in, args=(index,), name="old-search", daemon=True).start()
     return create_app(ctx, WEB_DIR, index=index, indexer=indexer, thumbs_dir=thumbs_dir, run_indexer=True)
 
 

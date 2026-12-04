@@ -202,10 +202,10 @@ def _people(tokens: list[str], names: list[str]) -> tuple[list[str], list[Which]
             None,
         )
         if hit is None and tokens[i] not in FILLER and tokens[i] != "|":
-            # a first name (or a one-word name) alone
-            alike = sorted({n for n, ws in split if _word_is(tokens[i], ws[0])})
-            exact = sorted({n for n, ws in split if tokens[i] == ws[0]})
-            alike = exact or alike
+            # a one-word name typed whole, else a first name alone: exactly (one letter off would turn ordinary
+            # words into people: "sand" into Sandy)
+            whole = [n for n, ws in split if ws == [tokens[i]]]
+            alike = whole[:1] or sorted({n for n, ws in split if tokens[i] == ws[0]})
             if len(alike) == 1:
                 hit = (alike[0], 1)
             elif len(alike) > 1:

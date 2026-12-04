@@ -27,6 +27,7 @@ from .importer import Importer
 from .indexer import Indexer
 from .receive import Receiver
 from .search import api as search_api
+from .search import oldlibrary
 from .search.engine import Search
 from .search.model import ImageModel, TextModel
 from .search.reader import Reader
@@ -67,6 +68,15 @@ def create_app(
     indexer.held = changes.held  # the indexer waits while a change to files runs
     importer = Importer(index, changes, indexer, ctx.places.data_dir)
 
+    def after_pass() -> None:
+        # what the old homepix knew about each library folder: brought in once its photos are indexed (so none
+        # of its faces are missed), then search reads the new thumbnails
+        oldlibrary.bring_in(index)
+        if reader and run_indexer:
+            reader.wake()
+
+    indexer.on_pass = after_pass
+
     @asynccontextmanager
     async def lifespan(_app):
         for note in fileops.recover(index):  # finish what a crash interrupted, before anything else runs
@@ -76,7 +86,6 @@ def create_app(
             indexer.start()
             importer.start()
             if reader:  # photos are read for search in the background, woken after each indexing pass
-                indexer.on_pass = reader.wake
                 reader.start()
         try:
             yield

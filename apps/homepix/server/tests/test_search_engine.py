@@ -209,3 +209,25 @@ def _timed(search):
     start = time.perf_counter()
     search.run("boat", TODAY)
     return time.perf_counter() - start
+
+
+def test_only_filler_finds_nothing_and_says_what_to_type(tmp_path):
+    lib = Lib(tmp_path)
+    lib.add()
+    found = lib.search().run("photos of the", TODAY)
+    assert found.groups == [] and found.nothing == "Type a name, a date or what's in the photo."
+
+
+def test_a_missing_model_is_not_tried_again_at_every_search(tmp_path):
+    lib = Lib(tmp_path)
+    lib.add()
+    tries = []
+
+    def missing():
+        tries.append(1)
+        raise ModelMissing("no network")
+
+    search = Search(lib.index, missing)
+    search.run("boat", TODAY)
+    search.run("beach", TODAY)
+    assert len(tries) == 1

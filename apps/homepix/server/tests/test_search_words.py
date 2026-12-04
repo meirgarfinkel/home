@@ -129,3 +129,14 @@ def test_sql_for_a_range():
 def test_nothing_typed_reads_as_nothing():
     r = read("   ", NAMES, TODAY)
     assert r.people == [] and r.dates is None and r.words == "" and r.parts == []
+
+
+def test_a_one_word_name_typed_whole_is_that_person():
+    assert read("meir", ["Meir", "Meir Cohen"], TODAY).people == ["Meir"]
+
+
+def test_ordinary_words_one_letter_from_a_first_name_stay_words():
+    names = ["Mandy Stone", "Sandy Lee"]
+    r = read("candy", names, TODAY)
+    assert r.people == [] and r.which == [] and r.words == "candy"
+    assert read("sand at the beach", names, TODAY).words == "sand beach"

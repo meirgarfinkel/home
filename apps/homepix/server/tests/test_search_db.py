@@ -135,3 +135,24 @@ def test_a_person_with_many_faces_is_found_quickly_in_a_big_library(tmp_path):
     found = index.search_candidates([ann], "1", [])
     assert len(found) == 5_000
     assert time.perf_counter() - start < 0.5
+
+
+def test_progress_and_unread_stay_right_as_photos_come_and_are_read(tmp_path):
+    index, lib = library(tmp_path, row("a.jpg", "2026-03-02 10:00:00", fp="f1"))
+    assert index.reading_progress() == (0, 1)
+    index.put_vectors([("f1", vec(1))])
+    assert index.reading_progress() == (1, 1) and index.unread_fingerprints(10) == []
+    index.upsert(lib, [row("b.jpg", "2026-03-03 10:00:00", fp="f2")])
+    assert index.reading_progress() == (1, 2) and index.unread_fingerprints(10) == ["f2"]
+    index.put_vectors([("f2", vec(2)), ("f2", vec(3))])
+    assert index.reading_progress() == (2, 2)
+
+
+def test_new_readings_come_in_without_reloading_the_rest(tmp_path):
+    index, _ = library(tmp_path, row("a.jpg", "2026-03-02 10:00:00", fp="f1"))
+    index.put_vectors([("f1", vec(1))])
+    fps, mat, last = index.vectors_since(0)
+    assert fps == ["f1"] and last > 0
+    index.put_vectors([("f2", vec(2)), ("f1", vec(3))])
+    fps2, mat2, last2 = index.vectors_since(last)
+    assert sorted(fps2) == ["f1", "f2"] and last2 > last

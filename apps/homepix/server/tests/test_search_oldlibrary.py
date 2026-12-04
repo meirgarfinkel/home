@@ -109,3 +109,43 @@ def test_an_unplugged_library_is_left_for_next_time(tmp_path):
     lib = index.add_library(f"mount:{tmp_path}/unplugged", "Pictures", "Pictures")
     assert bring_in(index) == {}
     assert index.get_kv(f"oldapp-search:{lib}") is None
+
+
+def test_not_this_person_is_mapped_to_the_new_person(tmp_path):
+    index = Index(tmp_path / "index.db")
+    _, old = library_folder(tmp_path, index, "Pictures", row("a.jpg", "2026-03-02 10:00:00", fp="q1"))
+    old_library_db(old, [(1, "q1", None)], [(3, "Bo Ray"), (7, "Ann Lee")], [(1, None)])
+    db = sqlite3.connect(old)
+    db.execute("UPDATE faces SET not_person = 7")
+    db.commit()
+    db.close()
+    bring_in(index)
+    assert index.db.execute("SELECT not_person FROM faces").fetchone()[0] == index.person_id("Ann Lee")
+
+
+def test_the_old_library_is_brought_in_after_the_indexers_pass(tmp_path, monkeypatch):
+    from synthetic import make_library
+    from test_api_timeline import PORT, TAILNET, StubHelper
+
+    from home_core.helper import HelperStatus
+    from home_core.launch import LaunchContext
+    from home_core.places import Places
+    from homepix_server.app import create_app
+    from homepix_server.indexer import Indexer
+
+    monkeypatch.setenv("HOME_DATA_DIR", str(tmp_path / "data"))
+    make_library(tmp_path / "Pictures", 5, seed=3)
+    index = Index(tmp_path / "index.db")
+    indexer = Indexer(index, tmp_path / "thumbs")
+    ctx = LaunchContext(
+        places=Places("homepix"), helper=StubHelper(HelperStatus("ready", url=f"https://{TAILNET}")),
+        secret="s", port=PORT, tailnet_host=lambda: TAILNET,
+    )  # fmt: skip
+    create_app(ctx, None, index=index, indexer=indexer, thumbs_dir=indexer.thumbs_dir)
+    indexer.add_folder(tmp_path / "Pictures")
+    fp = None
+    indexer.run_pass()
+    fp = index.search_candidates([], "1", [])[0].fingerprint
+    old_library_db(tmp_path / "Pictures" / ".homepix" / "library.db", [(1, fp, None)], [(7, "Ann Lee")], [(1, 7)])
+    indexer.on_pass()
+    assert [c.fingerprint for c in index.search_candidates([index.person_id("Ann Lee")], "1", [])] == [fp]

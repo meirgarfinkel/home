@@ -28,8 +28,9 @@ class ImportCount:
 
 
 def bring_in(index: Index) -> dict[int, ImportCount]:
-    """For each library folder not done yet: bring in its old database, if it has one, and mark it done. A
-    folder whose drive is unplugged is left for the next start."""
+    """For each library folder not done yet: bring in its old database, if it has one, and mark it done. Called
+    after each indexing pass (so its photos are in the index); a folder whose drive is unplugged is left for
+    the next pass."""
     out = {}
     for lib in index.libraries():
         key = f"oldapp-search:{lib.id}"
@@ -41,7 +42,8 @@ def bring_in(index: Index) -> dict[int, ImportCount]:
         old = root.joinpath(*OLD_DB)
         if old.is_file():
             try:
-                out[lib.id] = _bring_in_one(index, old)
+                out[lib.id] = _bring_in_one(index, old, key)
+                continue
             except sqlite3.Error as e:  # (tried again at the next start)
                 log.warning("couldn't read the old homepix's %s: %s", old, e)
                 continue
@@ -49,7 +51,7 @@ def bring_in(index: Index) -> dict[int, ImportCount]:
     return out
 
 
-def _bring_in_one(index: Index, path) -> ImportCount:
+def _bring_in_one(index: Index, path, key: str) -> ImportCount:
     old = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
         photos = old.execute("SELECT id, qhash, clip FROM photos").fetchall()
@@ -73,7 +75,7 @@ def _bring_in_one(index: Index, path) -> ImportCount:
             db.execute("INSERT INTO people (name) VALUES (?) ON CONFLICT (name) DO NOTHING", (name,))
             person[old_id] = db.execute("SELECT id FROM people WHERE name = ?", (name,)).fetchone()[0]
         rows = [
-            (fingerprint[f[0]], *f[1:7], person.get(f[7]), f[8] or 0, f[9] or 0, f[10])
+            (fingerprint[f[0]], *f[1:7], person.get(f[7]), f[8] or 0, f[9] or 0, person.get(f[10]))
             for f in faces
             if f[0] in fingerprint
         ]
@@ -82,6 +84,9 @@ def _bring_in_one(index: Index, path) -> ImportCount:
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             rows,
         )
+        # done, in the same transaction: a crash can't bring the faces in twice
+        db.execute("INSERT INTO kv (key, value) VALUES (?, 'done') ON CONFLICT (key) DO UPDATE SET value = 'done'",
+                   (key,))  # fmt: skip
     index.vectors_were_changed()
     count = ImportCount(len(readings), len(people), len(rows), len(photos) - len(fingerprint))
     log.info(

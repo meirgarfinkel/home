@@ -347,6 +347,8 @@ class Index:
         self.lock = threading.RLock()
         self._months: list[tuple[int, int]] | None = None
         self._vectors_changed = 0
+        self._progress: tuple[int, int] | None = None  # reading_progress, kept up to date as photos are read
+        self._nothing_unread = False  # every photo is read: the reader needn't look again until items change
 
     @contextmanager
     def tx(self, *, items: bool = True) -> Iterator[sqlite3.Connection]:
@@ -362,6 +364,8 @@ class Index:
             self.db.execute("COMMIT")
             if items:
                 self._months = None
+                self._progress = None
+                self._nothing_unread = False
 
     def add_library(self, drive_id: str, rel_root: str, label: str) -> int:
         with self.tx() as db:
@@ -666,15 +670,25 @@ class Index:
     # --- search --------------------------------------------------------------------------------------------
 
     def put_vectors(self, pairs: list[tuple[str, bytes]]) -> None:
-        """Keep what photos look like to the search model (fingerprint, 512 float16 bytes); replaces."""
+        """Keep what photos look like to the search model (fingerprint, 512 float16 bytes); replaces. Each row
+        written gets a new rowid, so search takes in only what's new (vectors_since)."""
         if not pairs:
             return
+        fps = list(dict.fromkeys(fp for fp, _ in pairs))
         with self.tx(items=False) as db:
-            db.executemany(
-                "INSERT INTO search_vectors (fingerprint, vec) VALUES (?, ?) "
-                "ON CONFLICT (fingerprint) DO UPDATE SET vec = excluded.vec",
-                pairs,
-            )
+            new = 0  # photos read for the first time (counted in chunks: SQLite takes so many values at once)
+            for i in range(0, len(fps), 500):
+                chunk = fps[i : i + 500]
+                marks = ", ".join("?" * len(chunk))
+                new += db.execute(
+                    "SELECT count(*) FROM items WHERE error IS NULL AND hidden = 0 "
+                    f"AND fingerprint IN ({marks}) "
+                    f"AND fingerprint NOT IN (SELECT fingerprint FROM search_vectors WHERE fingerprint IN ({marks}))",
+                    chunk + chunk,
+                ).fetchone()[0]
+            db.executemany("INSERT OR REPLACE INTO search_vectors (fingerprint, vec) VALUES (?, ?)", pairs)
+            if self._progress is not None:
+                self._progress = (self._progress[0] + new, self._progress[1])
             self._vectors_changed += 1
 
     def vectors_changed(self) -> int:
@@ -683,36 +697,51 @@ class Index:
     def vectors_were_changed(self) -> None:
         """Readings were written straight into the table (in a transaction of the caller's)."""
         self._vectors_changed += 1
+        self._progress = None
 
     def vectors(self) -> tuple[list[str], np.ndarray]:
         """Every reading kept: the fingerprints, and an (n, 512) float16 matrix in the same order."""
+        fps, mat, _ = self.vectors_since(0)
+        return fps, mat
+
+    def vectors_since(self, rowid: int) -> tuple[list[str], np.ndarray, int]:
+        """The readings written after `rowid` (0: all), and the last rowid, to ask from next time."""
         with self.lock:
-            rows = self.db.execute("SELECT fingerprint, vec FROM search_vectors").fetchall()
+            rows = self.db.execute(
+                "SELECT rowid, fingerprint, vec FROM search_vectors WHERE rowid > ? ORDER BY rowid", (rowid,)
+            ).fetchall()
         if not rows:
-            return [], np.zeros((0, 512), np.float16)
-        mat = np.frombuffer(b"".join(r[1] for r in rows), np.float16).reshape(len(rows), 512)
-        return [r[0] for r in rows], mat
+            return [], np.zeros((0, 512), np.float16), rowid
+        mat = np.frombuffer(b"".join(r[2] for r in rows), np.float16).reshape(len(rows), 512)
+        return [r[1] for r in rows], mat, rows[-1][0]
 
     def unread_fingerprints(self, limit: int) -> list[str]:
         """Photos not yet read for search (readable, not left out), newest first. (Walks the timeline's own
-        index and stops at `limit`: quick even in a library of 250,000.)"""
+        index and stops at `limit`; once nothing is left it isn't asked again until items change.)"""
         with self.lock:
+            if self._nothing_unread:
+                return []
             rows = self.db.execute(
                 "SELECT fingerprint FROM items INDEXED BY items_timeline WHERE error IS NULL AND hidden = 0 "
                 "AND NOT EXISTS (SELECT 1 FROM search_vectors v WHERE v.fingerprint = items.fingerprint) "
                 "ORDER BY month DESC, taken DESC, id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
+            self._nothing_unread = not rows
         return list(dict.fromkeys(r[0] for r in rows))  # (a photo in two places is read once)
 
     def reading_progress(self) -> tuple[int, int]:
-        """(photos read for search, all photos), counting readable ones not left out."""
+        """(photos read for search, all photos), counting readable ones not left out. Counted once, then kept
+        up to date as photos are read (asked at every search)."""
         with self.lock:
+            if self._progress is not None:
+                return self._progress
             total = self.db.execute("SELECT count(*) FROM items WHERE error IS NULL AND hidden = 0").fetchone()[0]
             done = self.db.execute(
                 "SELECT count(*) FROM items WHERE error IS NULL AND hidden = 0 "
                 "AND fingerprint IN (SELECT fingerprint FROM search_vectors)"
             ).fetchone()[0]
+            self._progress = (done, total)
         return done, total
 
     def person_id(self, name: str) -> int:

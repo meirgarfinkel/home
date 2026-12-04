@@ -12,6 +12,7 @@ new ones are written."""
 
 import datetime as dt
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -27,6 +28,8 @@ MAX_NEAR = 8
 CHUNK = 32_768  # readings scored at a time (float16 → float32 a chunk at a time keeps memory bounded)
 GUESSED = "file-modified"
 GUESSED_TITLE = "Date guessed from when the file changed"
+EMPTY = "Type a name, a date or what's in the photo."
+RETRY_MODEL = 600.0  # seconds before a missing search model is tried again (not at every search)
 
 
 @dataclass(frozen=True)
@@ -52,11 +55,13 @@ class Search:
         self.index = index
         self._make_text = text_model
         self._text = None
+        self._missing: tuple[float, ModelMissing] | None = None  # when the model last couldn't be had, and why
         self._lock = threading.Lock()
         self._version = -1
-        self._fps: list[str] = []
-        self._row: dict[str, int] = {}
-        self._mat = np.zeros((0, 512), np.float16)
+        self._last = 0  # the last reading's rowid taken in
+        self._fps: list[str] = []  # every reading taken in, in order (a re-read photo's old one stays, unused)
+        self._row: dict[str, int] = {}  # a photo's current reading's place
+        self._mats: list[np.ndarray] = []  # the readings, in pieces as they came (joined when there are many)
 
     def run(self, text: str, today: dt.date | None = None) -> Found:
         people = {name: pid for pid, name in self.index.people()}
@@ -70,6 +75,8 @@ class Search:
 
         if r.which:
             return done([])
+        if not r.parts:  # only filler ("photos of the"): not the whole library
+            return Found([], [], [], 0, reading, None, EMPTY)
         person_ids = [people[n] for n in r.people]
         where, args = r.dates.sql() if r.dates else ("1", [])
         if not r.words:
@@ -102,11 +109,12 @@ class Search:
         fps, row, scores = self._scores(phrase)
         if not fps:
             return []
-        if len(scores) < 8:  # too few to tell what's typical: everything scored is a match
+        counted = scores[~np.isnan(scores)]
+        if len(counted) < 8:  # too few to tell what's typical: everything scored is a match
             clear = near = -np.inf
         else:
-            typical = float(np.median(scores))
-            spread = max(1.4826 * float(np.median(np.abs(scores - typical))), 0.005)
+            typical = float(np.median(counted))
+            spread = max(1.4826 * float(np.median(np.abs(counted - typical))), 0.005)
             clear, near = typical + CLEAR * spread, typical + NEAR * spread
         if person_ids or r.dates:
             cands = self.index.search_candidates(person_ids, where, args)
@@ -141,23 +149,40 @@ class Search:
         return [g for g in groups if g.ids]
 
     def _scores(self, phrase: np.ndarray) -> tuple[list[str], dict[str, int], np.ndarray]:
+        """Every reading's score for the phrase. New readings are taken in as they're written (not all of them
+        again), so searching while photos are being read stays quick."""
         with self._lock:
             version = self.index.vectors_changed()
             if version != self._version:
-                self._fps, self._mat = self.index.vectors()
-                self._row = {fp: i for i, fp in enumerate(self._fps)}
+                fps, mat, self._last = self.index.vectors_since(self._last)
+                for i, fp in enumerate(fps, start=len(self._fps)):
+                    self._row[fp] = i
+                self._fps = self._fps + fps
+                if len(fps):
+                    self._mats.append(mat)
+                if len(self._mats) > 16:
+                    self._mats = [np.concatenate(self._mats)]
                 self._version = version
-            fps, row, mat = self._fps, self._row, self._mat
+            fps, row, mats = self._fps, self._row, list(self._mats)
         q = np.asarray(phrase, np.float32)
-        scores = np.empty(len(fps), np.float32)
-        for start in range(0, len(fps), CHUNK):
-            scores[start : start + CHUNK] = mat[start : start + CHUNK].astype(np.float32) @ q
+        parts = [m[start : start + CHUNK].astype(np.float32) @ q for m in mats for start in range(0, len(m), CHUNK)]
+        scores = np.concatenate(parts) if parts else np.zeros(0, np.float32)
+        if len(row) < len(fps):  # (a re-read photo's old reading doesn't count towards what's typical)
+            current = np.zeros(len(fps), bool)
+            current[list(row.values())] = True
+            scores = np.where(current, scores, np.nan)
         return fps, row, scores
 
     def _text_model(self):
         with self._lock:
             if self._text is None:
-                self._text = self._make_text()
+                if self._missing and time.monotonic() - self._missing[0] < RETRY_MODEL:
+                    raise self._missing[1]
+                try:
+                    self._text = self._make_text()
+                except ModelMissing as e:
+                    self._missing = (time.monotonic(), e)
+                    raise
             return self._text
 
 
