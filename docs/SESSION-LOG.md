@@ -630,3 +630,21 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   photos and faces, naming with the follow-up, rename, merge, forget, all in Undo/Redo), then build it. Ask the
   owner to confirm the iPhone no longer zooms the page.
 
+## 2026-12-04 — Phase 3: people, slice 2 (the People pages)
+
+**Done**
+- The owner: "Looks good, proceed" (to building slice 2 from the spec). Plan
+  `docs/superpowers/plans/2026-12-04-homepix-people-2-pages.md`, on `phase3/people-pages`: the old app's naming
+  ported (`people/naming.py`, each change a `people` step in the journal, in Undo/Redo), what the pages show
+  (`people/pages.py`), face pictures (`people/pictures.py`), the API (`people/api.py`); the page: ☰ → People,
+  Who is this? with the follow-up, a person's photos (viewer walks them), their faces (Not Ann, Someone else…,
+  No one I know, Most like ticked), Rename, Same person as, Forget.
+- Measured on the real index (counts only): the People page 2.7 s when Who is this?'s 1,012 groups must be
+  worked out again (after a change), 0.16 s otherwise.
+- Found by the browser test and fixed: after Undo, Who is this? kept the undone group hidden.
+
+**Next step**
+- The final whole-branch review of slice 2, its fixes, then the owner's check on the phone (☰ → People: Who is
+  this?, naming, Undo; a person's photos and faces; Rename, Same person as, Forget). Merge on their approval, then
+  slice 3 (faces in the viewer). Ask the owner too whether the iPhone still zooms the whole page.
+
