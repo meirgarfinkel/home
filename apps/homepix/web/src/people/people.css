@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The People pages: round faces with names, face grids to tick, the name field. */
+
+.hp-people {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.hp-people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: var(--ds-space-6);
+  padding: var(--ds-space-5) 0;
+}
+
+.hp-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-2);
+  color: inherit;
+  text-decoration: none;
+  text-align: center;
+  border-radius: var(--ds-radius-row);
+  padding: var(--ds-space-3);
+}
+
+.hp-person:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+}
+
+.hp-person-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hp-person-count {
+  color: var(--ds-color-muted);
+  font-size: 0.9em;
+}
+
+.hp-face {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--ds-radius-field);
+  background: var(--ds-color-well);
+}
+
+.hp-face--round {
+  width: 6rem;
+  border-radius: 50%;
+}
+
+.hp-face--who::before {
+  content: "?";
+}
+
+.hp-face--who {
+  display: grid;
+  place-items: center;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--ds-color-accent-text);
+}
+
+.hp-people-note {
+  margin: var(--ds-space-5) 0;
+}
+
+.hp-person-actions,
+.hp-name-matches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-4);
+}
+
+.hp-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+}

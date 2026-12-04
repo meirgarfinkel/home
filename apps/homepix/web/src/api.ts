@@ -216,3 +216,43 @@ export type SearchResult = {
   nothing: string | null;
 };
 export const search = (q: string) => get<SearchResult>(`/api/search?q=${encodeURIComponent(q)}`);
+
+// --- people (the people design) ------------------------------------------------------------------------------
+
+/** A face: its box in its photo (fractions), who it is, and an item to open its photo by. */
+export type Face = {
+  id: number;
+  item: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  person: number | null;
+  name: string | null;
+};
+export type Person = { id: number; name: string; photos: number; face: Face | null };
+/** who: how many groups of faces to ask about (null: none at all). */
+export type PeopleList = { who: number | null; people: Person[] };
+/** A group of look-alikes to ask about: someone new, or it might be (or looks like) someone named. */
+export type WhoGroup = { tier: "new" | "maybe" | "known"; like: string | null; faces: Face[] };
+export type PersonPhotos = { name: string; groups: SearchGroup[]; total: number };
+type Done = { ok: boolean; done: boolean };
+
+export const facePicture = (id: number) => `/api/faces/${id}/picture`;
+export const getPeople = () => get<PeopleList>("/api/people");
+export const getWho = () => get<{ groups: WhoGroup[]; names: string[] }>("/api/people/who");
+export const getFollowUp = (name: string) =>
+  get<{ faces: Face[] }>(`/api/people/follow-up?name=${encodeURIComponent(name)}`);
+export const getPersonFaces = (id: number) => get<{ name: string; faces: Face[] }>(`/api/people/${id}/faces`);
+export const getPersonPhotos = (id: number) => get<PersonPhotos>(`/api/people/${id}/photos`);
+export const likeTicked = (faces: number[], to: number[]) =>
+  send<{ faces: number[] }>("/api/people/like", "POST", { faces, to });
+export const nameFaces = (faces: number[], name: string) => send<Done>("/api/people/name", "POST", { faces, name });
+export const notThem = (faces: number[], person: number | null) =>
+  send<Done>("/api/people/not", "POST", { faces, person });
+export const confirmFaces = (yes: number[], no: number[], name: string) =>
+  send<Done>("/api/people/confirm", "POST", { yes, no, name });
+export const hideFaces = (faces: number[]) => send<Done>("/api/people/hide", "POST", { faces });
+export const renamePerson = (id: number, name: string) => send<Done>(`/api/people/${id}/rename`, "POST", { name });
+export const mergePerson = (id: number, into: number) => send<Done>(`/api/people/${id}/merge`, "POST", { into });
+export const forgetPerson = (id: number) => send<Done>(`/api/people/${id}/forget`, "POST");

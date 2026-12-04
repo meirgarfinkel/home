@@ -2,11 +2,24 @@
 // HomePix's page: the timeline (phase 3), Settings, and on the computer itself, Use on your phone.
 import { Bar } from "@home/design";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getItem, getMe, type LastChange, lastChange, type Me, redoChange, undoChange } from "./api.ts";
+import {
+  getItem,
+  getMe,
+  getPersonPhotos,
+  type LastChange,
+  lastChange,
+  type Me,
+  redoChange,
+  undoChange,
+} from "./api.ts";
 import { HomeButton, logo } from "./Logo.tsx";
+import { PeoplePage } from "./people/PeoplePage.tsx";
+import { PersonPage } from "./people/PersonPage.tsx";
+import "./people/people.css";
 import { Phone } from "./Phone.tsx";
 import { SearchBox } from "./search/SearchBox.tsx";
 import { SearchPage } from "./search/SearchPage.tsx";
+import { useGroups } from "./search/useGroups.ts";
 import { useSearch } from "./search/useSearch.ts";
 import { Settings } from "./settings/Settings.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
@@ -52,6 +65,15 @@ export function App() {
       ? ((window.history.state as { search?: string } | null)?.search ?? null)
       : null;
   const found = useSearch(searchQ, timeline.data?.thumbs);
+  // Someone's photos (/person/<id>): also walked by the viewer opened from them.
+  const personPage = /^\/person\/(\d+)$/.exec(path)?.[1];
+  const personKey =
+    personPage ??
+    (path.startsWith("/photo/") ? ((window.history.state as { person?: string } | null)?.person ?? null) : null);
+  const theirs = useGroups(personKey, (k) => getPersonPhotos(Number(k)), timeline.data?.thumbs);
+  // where the viewer goes back to, and what it walks
+  const listPath = searchQ ? `/search?q=${encodeURIComponent(searchQ)}` : personKey ? `/person/${personKey}` : "/";
+  const walking = searchQ ? found : personKey ? theirs : timeline;
   // (the same words again: asked again, so a search HomePix didn't answer can be retried)
   const searchFor = (q: string) =>
     onSearch && q === searchQ ? found.refresh() : go(`/search?q=${encodeURIComponent(q)}`);
@@ -90,11 +112,15 @@ export function App() {
   }, [photoId, go]);
   const openPhoto = (p: Place) => {
     opened.current = true;
-    go(`/photo/${p.id}`, onSearch && searchQ ? { month: p.month, search: searchQ } : { month: p.month });
+    go(`/photo/${p.id}`, {
+      month: p.month,
+      ...(searchQ ? { search: searchQ } : {}),
+      ...(personKey ? { person: personKey } : {}),
+    });
   };
   const moveTo = (p: Place) => {
     window.history.replaceState(
-      searchQ ? { month: p.month, search: searchQ } : { month: p.month },
+      { month: p.month, ...(searchQ ? { search: searchQ } : {}), ...(personKey ? { person: personKey } : {}) },
       "",
       `/photo/${p.id}`,
     );
@@ -104,7 +130,7 @@ export function App() {
     if (opened.current) {
       opened.current = false;
       window.history.back();
-    } else go(searchQ ? `/search?q=${encodeURIComponent(searchQ)}` : "/");
+    } else go(listPath);
   };
 
   // The last change to files (shown in the menu with Undo): after each one made here, and every 15 s.
@@ -119,17 +145,31 @@ export function App() {
     const timer = setInterval(reloadChange, 15000);
     return () => clearInterval(timer);
   }, [reloadChange]);
-  const afterChange = (done: Promise<void>) =>
+  // (people pages ask again after each change, Undo and Redo included)
+  const [version, setVersion] = useState(0);
+  const afterChange = (done: Promise<unknown>) =>
     done
+      .then(() => {})
       .catch(() => {})
       .finally(() => {
         timeline.refresh();
         reloadChange();
+        setVersion((v) => v + 1);
+        if (personKey) theirs.refresh();
       });
 
   const onPhone = me?.kind === "owner" && path === "/phone";
   const onSettings = path === "/settings";
-  const aside = onPhone || onSettings; // a page of its own, with the logo as home
+  const onPeople = path === "/people";
+  const onPerson = !!personPage;
+  const aside = onPhone || onSettings || onPeople || onPerson; // a page of its own, with the logo as home
+  const title = onPhone
+    ? "Use on your phone"
+    : onSettings
+      ? "Settings"
+      : onPeople
+        ? "People"
+        : (theirs.result?.name ?? "");
   return (
     <div className="hp-page">
       <Bar label="HomePix">
@@ -139,7 +179,7 @@ export function App() {
             <span className="hp-bar-start">
               <HomeButton onPress={() => go("/")} />
             </span>
-            <h1 className="hp-bar-title">{onPhone ? "Use on your phone" : "Settings"}</h1>
+            <h1 className="hp-bar-title">{title}</h1>
           </>
         ) : (
           <>
@@ -161,7 +201,7 @@ export function App() {
         )}
         <span className={aside ? "hp-bar-end hp-bar-side" : "hp-bar-end"}>
           {/* (on a phone the open search field takes their room: pinching sizes the grid) */}
-          {me && !aside && !(touch && fieldOpen) && <SizeButtons cols={cols} onChange={setCols} />}
+          {me && (!aside || onPerson) && !(touch && fieldOpen) && <SizeButtons cols={cols} onChange={setCols} />}
           {me && timeline.data && (
             <AppMenu
               status={timeline.data.status}
@@ -169,6 +209,7 @@ export function App() {
               change={change}
               onSettings={() => go("/settings")}
               onPhone={() => go("/phone")}
+              onPeople={() => go("/people")}
               onUndo={() => afterChange(undoChange())}
               onRedo={() => afterChange(redoChange())}
             />
@@ -181,6 +222,21 @@ export function App() {
           <Phone />
         ) : onSettings ? (
           <Settings me={me} onChanged={timeline.refresh} />
+        ) : onPeople ? (
+          <PeoplePage version={version} go={go} />
+        ) : onPerson ? (
+          <PersonPage
+            me={me}
+            id={Number(personPage)}
+            cols={cols}
+            found={theirs}
+            version={version}
+            go={go}
+            changed={afterChange}
+            onOpen={openPhoto}
+            covered={!!viewing}
+            reveal={reveal}
+          />
         ) : onSearch && searchQ ? (
           <SearchPage
             me={me}
@@ -202,10 +258,10 @@ export function App() {
             reveal={reveal}
           />
         ))}
-      {me && viewing && timeline.data && (!searchQ || found.data) && (
+      {me && viewing && timeline.data && walking.data && (
         <Viewer
           owner={me.kind === "owner"}
-          timeline={searchQ ? found : timeline}
+          timeline={walking}
           at={viewing}
           onGo={moveTo}
           onClose={closePhoto}
