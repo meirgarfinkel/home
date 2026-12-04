@@ -9,7 +9,7 @@ Updated 2026-12-03.
   uninstalled first (different keys).
 - The phone app is merged (PR #19). Checked by the owner on a Pixel 7: setup, the library, Share and Delete in
   the viewer's bottom row, the first sending run. Still to check: a new photo arriving within minutes, sending
-  surviving airplane mode; the iPhone app built on the Mac (`apps/homepix/phone/ios/README.md`).
+  surviving airplane mode; on the iPhone, sending in the background.
 - The phone app, deferred from the final review (2026-12-03): the pairing refusal tests don't check that no
   phone was made; a non-ASCII Bearer code answers 500 (not 403); a pairing that fails (no library folder yet)
   still uses up the code; every load of the pairing QR replaces the code, so two open tabs (or a cross-site
