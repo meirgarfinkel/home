@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The search box in the bar (the search design). On the computer, a field; on a phone, a search icon (named for
+// screen readers, no tooltip) that opens the field. Enter searches.
+import { SearchField } from "@home/design";
+import { Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import "./search.css";
+
+type Props = { touch: boolean; value: string; onSearch: (q: string) => void };
+
+export function SearchBox({ touch, value, onSearch }: Props) {
+  const [text, setText] = useState(value);
+  const [open, setOpen] = useState(!touch || value !== "");
+  useEffect(() => {
+    setText(value);
+    if (value) setOpen(true);
+  }, [value]);
+  if (!open) {
+    return (
+      <button type="button" className="hp-search-icon" aria-label="Search" onClick={() => setOpen(true)}>
+        <Search aria-hidden="true" />
+      </button>
+    );
+  }
+  return (
+    <div className="hp-searchbox">
+      <SearchField
+        label="Search"
+        placeholder="People, dates, things"
+        value={text}
+        onChange={setText}
+        autoFocus={touch && value === ""}
+        onSubmit={(q) => q.trim() && onSearch(q.trim())}
+        onClear={() => touch && setOpen(false)}
+      />
+    </div>
+  );
+}

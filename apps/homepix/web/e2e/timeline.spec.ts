@@ -54,7 +54,8 @@ test("the scrubber jumps to the oldest year", async ({ page }) => {
 test("no hover tooltips anywhere", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".hp-tile").first()).toBeVisible();
-  expect(await page.locator("[title]").count()).toBe(0);
+  // (an empty title, as React Aria gives the search field so the browser shows none, is no tooltip)
+  expect(await page.locator('[title]:not([title=""])').count()).toBe(0);
 });
 
 test("☰ → Settings shows the library folder and its count; Back returns", async ({ page }) => {

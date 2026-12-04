@@ -51,6 +51,9 @@ type Timeline = ReturnType<typeof useTimeline>;
 
 type Opener = (place: { id: number; month: string }) => void;
 
+/** A group's heading when the groups aren't months (search results): its title, or null for none. */
+type Heading = (key: string) => string | null;
+
 export function TimelineView({
   me,
   cols,
@@ -58,6 +61,7 @@ export function TimelineView({
   onOpen,
   covered = false,
   reveal = null,
+  heading,
 }: {
   me: Me;
   cols: number;
@@ -65,6 +69,7 @@ export function TimelineView({
   onOpen?: Opener;
   covered?: boolean; // the viewer is over it: out of reach of keys, focus and screen readers
   reveal?: { id: number; month: string } | null; // the viewer closed on this photo: show it, and focus it
+  heading?: Heading; // groups that aren't (all) months: their headings, and no scrubber
 }) {
   const { data, items, want } = timeline;
   if (!data) return null;
@@ -73,7 +78,7 @@ export function TimelineView({
       {data.months.length === 0 ? (
         <EmptyState me={me} />
       ) : (
-        <Grid data={data} cols={cols} items={items} want={want} onOpen={onOpen} reveal={reveal} />
+        <Grid data={data} cols={cols} items={items} want={want} onOpen={onOpen} reveal={reveal} heading={heading} />
       )}
     </div>
   );
@@ -99,9 +104,10 @@ type GridProps = {
   cols: number;
   items: (month: string) => MonthItems | undefined;
   want: (months: string[]) => void;
+  heading?: Heading;
 };
 
-function Grid({ data, cols, items, want, onOpen, reveal }: GridProps) {
+function Grid({ data, cols, items, want, onOpen, reveal, heading }: GridProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const touch = useTouch();
   const { width, height } = useSize(scroller);
@@ -174,19 +180,22 @@ function Grid({ data, cols, items, want, onOpen, reveal }: GridProps) {
                 size={size}
                 ext={data.thumbs.format}
                 onOpen={onOpen}
+                heading={heading}
               />
             </div>
           ))}
         </div>
       </div>
-      <LiveScrubber
-        touch={touch}
-        scroller={scroller}
-        rows={rows}
-        months={data.months}
-        height={height}
-        scrollTo={(o) => virtualizer.scrollToOffset(o)}
-      />
+      {!heading && (
+        <LiveScrubber
+          touch={touch}
+          scroller={scroller}
+          rows={rows}
+          months={data.months}
+          height={height}
+          scrollTo={(o) => virtualizer.scrollToOffset(o)}
+        />
+      )}
     </div>
   );
 }
@@ -244,10 +253,14 @@ type RowProps = {
   tile: number;
   size: number;
   ext: string;
+  heading?: Heading;
 };
 
-function RowView({ row, count, items, tile, size, ext, onOpen }: RowProps) {
-  if (row.kind === "head") return <MonthHead month={row.month} count={count} />;
+function RowView({ row, count, items, tile, size, ext, onOpen, heading }: RowProps) {
+  if (row.kind === "head") {
+    const title = heading ? heading(row.month) : monthName(row.month);
+    return <MonthHead title={title} count={count} />;
+  }
   const month = items(row.month);
   const cells = [];
   for (let i = row.first; i < row.first + row.count; i++) {
@@ -282,10 +295,10 @@ function RowView({ row, count, items, tile, size, ext, onOpen }: RowProps) {
   return <div className="hp-tiles">{cells}</div>;
 }
 
-function MonthHead({ month, count }: { month: string; count: number }) {
+function MonthHead({ title, count }: { title: string | null; count: number }) {
   return (
     <div className="hp-month">
-      <h2>{monthName(month)}</h2>
+      {title && <h2>{title}</h2>}
       <span className="hp-muted">{photos(count)}</span>
     </div>
   );

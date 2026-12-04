@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The search box in the bar: the field's name is for screen readers (the icon and placeholder say it). */
+.hp-searchbox {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.hp-searchbox .ds-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.hp-search-icon {
+  all: unset;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ds-radius-round);
+  color: var(--ds-color-ink);
+  cursor: pointer;
+}
+
+.hp-search-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.hp-search-icon:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+}
+
+/* The results page: how the search was read, then the grid. */
+.hp-search-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-5);
+}
+
+.hp-search-line,
+.hp-search-note {
+  margin: 0;
+}
+
+.hp-search-which {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-5);
+}

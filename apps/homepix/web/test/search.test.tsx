@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
+import { App } from "../src/App.tsx";
+import type { SearchResult } from "../src/api.ts";
+import { SearchBox } from "../src/search/SearchBox.tsx";
+import { mockApi } from "./fetch.ts";
+
+const timeline = {
+  months: [{ month: "2026-05", count: 2 }],
+  status: { state: "idle", done: 0, total: 0, offline: [], unreadable: 0 },
+  thumbs: { format: "webp", sizes: [256, 640] },
+};
+
+function result(over: Partial<SearchResult> = {}): SearchResult {
+  return {
+    parts: ["Ann Lee", "2026", '"boat"'],
+    which: [],
+    groups: [
+      { key: "matches", title: null, ids: [1, 2], kinds: "pp", durations: {}, fingerprints: ["aa", "bb"], shapes: [] },
+    ],
+    total: 2,
+    reading: { done: 10, total: 10 },
+    problem: null,
+    nothing: null,
+    ...over,
+  };
+}
+
+const q = (text: string) => `/api/search?q=${encodeURIComponent(text)}`;
+
+function openAt(text: string, routes: Record<string, unknown>) {
+  window.history.pushState(null, "", `/search?q=${encodeURIComponent(text)}`);
+  return mockApi({ "/api/me": { kind: "owner" }, "/api/timeline": timeline, ...routes });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.pushState(null, "", "/");
+});
+
+test("the line says how the search was read", async () => {
+  openAt("ann lee boat 2026", { [q("ann lee boat 2026")]: result() });
+  render(<App />);
+  expect(await screen.findByText('Ann Lee · 2026 · "boat" · 2 photos')).toBeInTheDocument();
+});
+
+test("one photo is a photo", async () => {
+  const one = result({ total: 1 });
+  openAt("boat", { [q("boat")]: { ...one, parts: ['"boat"'] } });
+  render(<App />);
+  expect(await screen.findByText('"boat" · 1 photo')).toBeInTheDocument();
+});
+
+test("a shared first name asks which, and a tap searches that name", async () => {
+  const which = result({ which: [{ word: "meir", names: ["Meir Cohen", "Meir Garfinkel"] }], groups: [], total: 0 });
+  const fetchMock = openAt("meir on a boat", {
+    [q("meir on a boat")]: which,
+    [q("Meir Cohen on a boat")]: result(),
+  });
+  render(<App />);
+  expect(await screen.findByText("Which Meir?")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Meir Cohen" }));
+  expect(new URLSearchParams(window.location.search).get("q")).toBe("Meir Cohen on a boat");
+  expect(fetchMock).toHaveBeenCalledWith(q("Meir Cohen on a boat"));
+});
+
+test("while reading it says how many are left", async () => {
+  openAt("boat", { [q("boat")]: result({ reading: { done: 54878, total: 60678 } }) });
+  render(<App />);
+  expect(await screen.findByText("Still reading 5,800 of 60,678 photos for search")).toBeInTheDocument();
+});
+
+test("nothing found says so", async () => {
+  const none = result({ groups: [], total: 0, nothing: "No photos of Ann Lee in 1990." });
+  openAt("ann lee 1990", { [q("ann lee 1990")]: none });
+  render(<App />);
+  expect(await screen.findByText("No photos of Ann Lee in 1990.")).toBeInTheDocument();
+});
+
+test("a problem is said as given", async () => {
+  const problem = "Search by description isn't ready yet: couldn't download clip_text.onnx (no network)";
+  openAt("boat", { [q("boat")]: result({ groups: [], total: 0, problem }) });
+  render(<App />);
+  expect(await screen.findByText(problem)).toBeInTheDocument();
+});
+
+test("Possibly related has its heading", async () => {
+  const related = result({
+    groups: [
+      ...result().groups,
+      { key: "related", title: "Possibly related", ids: [3], kinds: "p", durations: {}, fingerprints: ["cc"] },
+    ],
+    total: 3,
+  });
+  openAt("boat", { [q("boat")]: related });
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Possibly related" })).toBeInTheDocument();
+});
+
+test("typing a search on the computer goes to its results", async () => {
+  mockApi({ "/api/me": { kind: "owner" }, "/api/timeline": timeline, [q("boat")]: result() });
+  render(<App />);
+  const field = await screen.findByRole("searchbox", { name: "Search" });
+  await userEvent.type(field, "boat{Enter}");
+  expect(window.location.pathname).toBe("/search");
+  expect(new URLSearchParams(window.location.search).get("q")).toBe("boat");
+  expect(await screen.findByText('Ann Lee · 2026 · "boat" · 2 photos')).toBeInTheDocument();
+});
+
+test("on a phone the search icon opens the field", async () => {
+  const go = vi.fn();
+  render(<SearchBox touch value="" onSearch={go} />);
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  const icon = screen.getByRole("button", { name: "Search" });
+  expect(icon).not.toHaveAttribute("title");
+  await userEvent.click(icon);
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "beach{Enter}");
+  expect(go).toHaveBeenCalledWith("beach");
+});

@@ -140,7 +140,8 @@ test("no tooltips in the menus", async () => {
   render(<App />);
   await screen.findByRole("dialog", { name: "Photo" });
   await openMenu("Photo menu");
-  expect(document.querySelectorAll("[title]")).toHaveLength(0);
+  // (an empty title, as React Aria gives a field so the browser shows none, is no tooltip)
+  expect(document.querySelectorAll('[title]:not([title=""])')).toHaveLength(0);
 });
 
 test("a Delete the computer couldn't do says why, and stays on the photo", async () => {
