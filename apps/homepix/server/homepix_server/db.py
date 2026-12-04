@@ -770,6 +770,7 @@ class Index:
                 f"INSERT INTO faces ({', '.join(names)}) VALUES ({', '.join('?' * len(names))})",
                 [tuple(getattr(r, n) for n in names) for r in rows],
             )
+            self._faces_changed += 1
 
     def unread_for_faces(self, limit: int) -> list[tuple[int, str]]:
         """Photos (and Live Photos) not yet read for faces, readable and not left out, newest first, once per

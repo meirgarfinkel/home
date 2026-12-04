@@ -1,0 +1,240 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from homepix's core/people.py (GPL-3.0, same author): recognizing, unchanged in its rules; faces are
+# kept by fingerprint here, so "once per photo" is once per fingerprint.
+"""Recognizing: unnamed faces that clearly match someone named become them. What's needed is read from the
+index in one go, worked out without holding it, and written in one short transaction (only to faces still
+unnamed and not locked, so a naming meanwhile wins)."""
+
+import numpy as np
+
+from ..db import Index
+from .rules import (
+    ASSIGN_MARGIN,
+    ASSIGN_MIN_PX,
+    ASSIGN_SIM,
+    NOT_THEM_OTHERS,
+    RECOGNIZE_K,
+    SMALL_ASSIGN_MARGIN,
+    SMALL_ASSIGN_SIM,
+    unit_vectors,
+)
+
+
+class Stopped(Exception):
+    """should_stop() said to stop partway."""
+
+
+COLUMNS = ("id", "fingerprint", "x", "y", "w", "h", "score", "emb", "person_id", "locked", "not_person", "px")
+
+
+def from_blob(b: bytes) -> np.ndarray:
+    return np.frombuffer(b, dtype=np.float16).astype(np.float32)
+
+
+def load_faces(db, where="1=1", params=(), should_stop=lambda: False):
+    """(rows as dicts, their face prints as unit vectors). The caller holds the index's lock. Raises Stopped
+    if should_stop() says to (checked every few thousand faces)."""
+    cur = db.execute(f"SELECT {', '.join('f.' + c for c in COLUMNS)} FROM faces f WHERE {where}", params)
+    rows = []
+    while batch := cur.fetchmany(4000):
+        if should_stop():
+            raise Stopped
+        rows += [dict(zip(COLUMNS, r, strict=True)) for r in batch]
+    embs = np.stack([from_blob(r["emb"]) for r in rows]) if rows else np.zeros((0, 128), np.float32)
+    return rows, unit_vectors(embs)
+
+
+PAGE = 4000  # faces read at a time, letting go of the index between pages (the timeline stays quick)
+
+
+def load_faces_paged(index: Index, where="1=1", params=(), should_stop=lambda: False):
+    """load_faces, a page at a time, holding the index's lock only while each page is read."""
+    rows, last = [], 0
+    while True:
+        if should_stop():
+            raise Stopped
+        with index.lock:
+            page = index.db.execute(
+                f"SELECT {', '.join('f.' + c for c in COLUMNS)} FROM faces f WHERE ({where}) AND f.id > ? "
+                "ORDER BY f.id LIMIT ?",
+                (*params, last, PAGE),
+            ).fetchall()
+        if not page:
+            break
+        rows += [dict(zip(COLUMNS, r, strict=True)) for r in page]
+        last = page[-1][0]
+    embs = np.stack([from_blob(r["emb"]) for r in rows]) if rows else np.zeros((0, 128), np.float32)
+    return rows, unit_vectors(embs)
+
+
+REFERENCES = "f.person_id IS NOT NULL AND f.locked = 1 AND f.hidden = 0"
+
+
+def reference_faces(db):
+    """The faces someone named (not those recognized by themselves): what recognizing compares with, so a wrong
+    match is never a reason for more. Their people ids and prints."""
+    rows, embs = load_faces(db, REFERENCES)
+    return np.array([r["person_id"] for r in rows], dtype=np.int64), embs
+
+
+def likeness_to(embs, owners, refs, people, should_stop=lambda: False):
+    """How alike each face is to each of people: on average, to the RECOGNIZE_K most like it of the faces they
+    were named on. A faces × people array."""
+    sims = np.empty((len(embs), len(people)), np.float32)
+    order = np.argsort(owners, kind="stable")  # each person's named faces side by side: one slice each
+    owners, refs = owners[order], refs[order]
+    spans = [(np.searchsorted(owners, p, "left"), np.searchsorted(owners, p, "right")) for p in people]
+    for start in range(0, len(embs), 2048):  # (a block at a time: faces × named faces can be big)
+        if should_stop():
+            raise Stopped
+        block = embs[start : start + 2048] @ refs.T
+        for j, (a, b) in enumerate(spans):
+            k = min(RECOGNIZE_K, b - a)
+            sims[start : start + 2048, j] = -np.partition(-block[:, a:b], k - 1, axis=1)[:, :k].mean(axis=1)
+    return sims
+
+
+def _train_classifier(pos, *negs, l2=1e-3, steps=15):
+    """A line between face prints that are someone (pos) and ones that aren't (negs, sets that each weigh the
+    same, and all of them as much as pos): logistic regression by Newton's method. (w, b): e @ w + b > 0 is pos."""
+    negs = [n for n in negs if len(n)]
+    neg = np.vstack(negs)
+    x = np.hstack([np.vstack([pos, neg]), np.ones((len(pos) + len(neg), 1), np.float32)]).astype(np.float64)
+    y = np.r_[np.ones(len(pos)), np.zeros(len(neg))]
+    weight = np.r_[np.full(len(pos), 0.5 / len(pos)), *(np.full(len(n), 0.5 / len(negs) / len(n)) for n in negs)]
+    ridge = l2 * np.eye(x.shape[1])
+    ridge[-1, -1] = 0  # (not the bias)
+    w = np.zeros(x.shape[1])
+    for _ in range(steps):
+        p = 1 / (1 + np.exp(-np.clip(x @ w, -30, 30)))
+        grad = x.T @ (weight * (p - y)) + ridge @ w
+        hess = (x * (weight * p * (1 - p))[:, None]).T @ x + ridge
+        w -= np.linalg.solve(hess, grad)
+    return w[:-1].astype(np.float32), np.float32(w[-1])
+
+
+_models: dict = {}  # (index, person id) -> (what it learned from, model): learned again only when that changes
+
+
+def not_them_model(key, pid, nots, owners, refs):
+    """What someone's "Not them" marks taught (nots: those faces' prints): a line between the faces they were
+    named on and the faces they aren't (those marks, and the other people's named faces most like them). None
+    until there's a mark."""
+    pos = refs[owners == pid]
+    if not len(nots) or len(pos) < 2:
+        return None
+    others = refs[owners != pid]
+    if len(others):
+        likeness = others @ unit_vectors(pos.mean(axis=0))
+        others = others[np.argsort(-likeness)[:NOT_THEM_OTHERS]]
+    learned = (len(pos), pos.sum(axis=0).tobytes(), nots.sum(axis=0).tobytes(), len(nots), len(others))
+    if (key, pid) not in _models or _models[(key, pid)][0] != learned:
+        _models[(key, pid)] = (learned, _train_classifier(pos, nots, others))
+    return _models[(key, pid)][1]
+
+
+def marks(db, pid) -> np.ndarray:
+    """The prints of the faces marked "Not them" for someone. The caller holds the index's lock."""
+    rows = db.execute("SELECT emb FROM faces WHERE not_person = ? ORDER BY id", (pid,)).fetchall()
+    return unit_vectors(np.stack([from_blob(r[0]) for r in rows])) if rows else np.zeros((0, 128), np.float32)
+
+
+_assigned: dict = {}  # index -> faces_state() after auto_assign last ran on it (in this run of the app)
+
+
+def forget_state() -> None:
+    _assigned.clear()
+    _models.clear()
+
+
+def faces_state(index: Index) -> tuple:
+    """Changes whenever a face is added or removed, or who it is, its lock, hidden or "not them" changes."""
+    with index.lock:
+        return tuple(
+            index.db.execute(
+                "SELECT COUNT(*), MAX(id), TOTAL(id * COALESCE(person_id, 0)), TOTAL(id * locked), "
+                "TOTAL(id * hidden), TOTAL(id * COALESCE(not_person, 0)) FROM faces"
+            ).fetchone()
+        )
+
+
+def auto_assign_if_changed(index: Index, should_stop=lambda: False) -> int:
+    """auto_assign, skipped when no face or name changed since it last ran (it would give the same answer)."""
+    key = id(index)
+    if _assigned.get(key) == faces_state(index):
+        return 0
+    tagged = auto_assign(index, should_stop=should_stop)
+    if not should_stop():  # (stopped partway: it runs again next time)
+        _assigned[key] = faces_state(index)
+    return tagged
+
+
+def auto_assign(index: Index, write: bool = True, should_stop=lambda: False):
+    """Name unnamed faces that clearly match someone named: on average as alike as ASSIGN_SIM to the
+    RECOGNIZE_K most alike of the faces they were named on, ASSIGN_MARGIN more than to anyone else (a face
+    under ASSIGN_MIN_PX: SMALL_ASSIGN_SIM and SMALL_ASSIGN_MARGIN), not marked "Not them", and not on the wrong
+    side of what those marks taught. How many; with write=False, the [(person id, face id)] it would name."""
+    try:
+        return _auto_assign(index, write, should_stop)
+    except Stopped:
+        return 0 if write else []
+
+
+def _auto_assign(index, write, should_stop):
+    named, refs = load_faces_paged(index, REFERENCES, (), should_stop)
+    owners = np.array([r["person_id"] for r in named], dtype=np.int64)
+    people = sorted(set(owners.tolist()))
+    if not people:
+        return 0 if write else []
+    rows, embs = load_faces_paged(index, "f.person_id IS NULL AND f.locked = 0 AND f.hidden = 0", (), should_stop)
+    with index.lock:
+        marked = index.db.execute("SELECT not_person, emb FROM faces WHERE not_person IS NOT NULL").fetchall()
+        taken = {
+            tuple(r) for r in index.db.execute("SELECT fingerprint, person_id FROM faces WHERE person_id IS NOT NULL")
+        }
+    if not rows:
+        return 0 if write else []
+    by_person: dict[int, list] = {}
+    for pid, emb in marked:  # (all the marks in one read, not one scan per person)
+        by_person.setdefault(pid, []).append(from_blob(emb))
+    empty = np.zeros((0, 128), np.float32)
+    nots = {pid: unit_vectors(np.stack(by_person[pid])) if pid in by_person else empty for pid in people}
+    sims = likeness_to(embs, owners, refs, people, should_stop)
+    order = np.argsort(-sims, axis=1)
+    best = sims[np.arange(len(rows)), order[:, 0]]
+    second = sims[np.arange(len(rows)), order[:, 1]] if len(people) > 1 else np.full(len(rows), -1.0)
+    small = np.array([r["px"] is not None and r["px"] < ASSIGN_MIN_PX for r in rows])
+    ok = np.where(
+        small,
+        (best >= SMALL_ASSIGN_SIM) & (best - second >= SMALL_ASSIGN_MARGIN),
+        (best >= ASSIGN_SIM) & (best - second >= ASSIGN_MARGIN),
+    )
+    ok &= np.array([r["not_person"] != people[j] for r, j in zip(rows, order[:, 0], strict=True)])
+    for j in set(order[ok, 0].tolist()):  # what "Not them" taught can still say no
+        if should_stop():
+            raise Stopped
+        model = not_them_model(id(index), people[j], nots[people[j]], owners, refs)
+        if model is not None:
+            mine = np.flatnonzero(ok & (order[:, 0] == j))
+            ok[mine[embs[mine] @ model[0] + model[1] < 0]] = False
+    if should_stop():
+        raise Stopped
+    updates = []
+    for i in sorted(range(len(rows)), key=lambda i: -best[i]):  # most confident first
+        pid = people[order[i, 0]]
+        key = (rows[i]["fingerprint"], pid)
+        if ok[i] and key not in taken:
+            taken.add(key)  # one person once per photo
+            updates.append((pid, rows[i]["id"]))
+    if not write:
+        return updates
+    with index.tx(items=False) as db:
+        before = db.total_changes
+        db.executemany(
+            "UPDATE faces SET person_id = ? WHERE id = ? AND person_id IS NULL AND locked = 0 AND hidden = 0",
+            updates,
+        )
+        done = db.total_changes - before
+    if done:
+        index.faces_were_changed()
+    return done
