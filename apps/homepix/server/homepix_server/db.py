@@ -737,9 +737,10 @@ class Index:
     def search_candidates(self, person_ids: list[int], where: str, args: list) -> list[Candidate]:
         """Readable items not left out, with every one of these people in them (a face not hidden), that
         meet `where` (a condition on items)."""
+        # (each person's photos as a set: an EXISTS per item walked all of that person's faces for every photo,
+        # minutes in a real library)
         people = "".join(
-            " AND EXISTS (SELECT 1 FROM faces f WHERE f.fingerprint = items.fingerprint "
-            "AND f.person_id = ? AND f.hidden = 0)"
+            " AND items.fingerprint IN (SELECT fingerprint FROM faces WHERE person_id = ? AND hidden = 0)"
             for _ in person_ids
         )
         with self.lock:

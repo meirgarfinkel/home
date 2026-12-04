@@ -122,3 +122,16 @@ def test_readings_and_faces_leave_the_months_counted(tmp_path):
     index.put_vectors([("f1", vec(1))])
     index.add_faces([face("f1", index.person_id("Ann"))])
     assert index._months is not None
+
+
+def test_a_person_with_many_faces_is_found_quickly_in_a_big_library(tmp_path):
+    import time
+
+    index, lib = library(tmp_path)
+    index.upsert(lib, [row(f"p{i}.jpg", "2025-06-01 10:00:00", fp=f"f{i:06d}") for i in range(20_000)])
+    ann = index.person_id("Ann")
+    index.add_faces([face(f"f{i:06d}", ann) for i in range(0, 20_000, 4)])
+    start = time.perf_counter()
+    found = index.search_candidates([ann], "1", [])
+    assert len(found) == 5_000
+    assert time.perf_counter() - start < 0.5
