@@ -28,3 +28,16 @@ def test_putting_faces_marks_the_photo_read(tmp_path):
     assert index.unread_for_faces(10) == []
     assert index.db.execute("SELECT fingerprint, px FROM faces").fetchall() == [("f1", 120.0)]
     assert index.faces_changed() > before
+
+
+def test_once_every_photo_is_read_the_index_isnt_searched_again_until_photos_change(tmp_path):
+    index, lib = library(tmp_path, row("a.jpg", "2026-03-02 10:00:00", fp="f1"))
+    index.put_faces("f1", [])
+    assert index.unread_for_faces(10, [lib]) == []
+    asked = []
+    index.db.set_trace_callback(asked.append)
+    assert index.unread_for_faces(10, [lib]) == []
+    index.db.set_trace_callback(None)
+    assert not any("faces_read" in q for q in asked)
+    index.upsert(lib, [row("b.jpg", "2026-03-03 10:00:00", fp="f2")])
+    assert [fp for _, fp in index.unread_for_faces(10, [lib])] == ["f2"]

@@ -357,6 +357,7 @@ class Index:
         self._progress: tuple[int, int] | None = None  # reading_progress, kept up to date as photos are read
         self._nothing_unread = False  # every photo is read: the reader needn't look again until items change
         self._faces_changed = 0  # bumped whenever faces are added or change (recognizing looks again)
+        self._faces_all_read: tuple | None = None  # the libraries found fully read for faces (until items change)
 
     @contextmanager
     def tx(self, *, items: bool = True) -> Iterator[sqlite3.Connection]:
@@ -374,6 +375,7 @@ class Index:
                 self._months = None
                 self._progress = None
                 self._nothing_unread = False
+                self._faces_all_read = None
 
     def add_library(self, drive_id: str, rel_root: str, label: str) -> int:
         with self.tx() as db:
@@ -772,17 +774,24 @@ class Index:
             )
             self._faces_changed += 1
 
-    def unread_for_faces(self, limit: int) -> list[tuple[int, str]]:
+    def unread_for_faces(self, limit: int, libraries: list[int] | None = None) -> list[tuple[int, str]]:
         """Photos (and Live Photos) not yet read for faces, readable and not left out, newest first, once per
-        fingerprint: (an item id to reach the file by, the fingerprint)."""
+        fingerprint: (an item id to reach the file by, the fingerprint). Only in `libraries` if given (those
+        plugged in). Once they're all read, not asked again until items change."""
+        key = None if libraries is None else tuple(sorted(libraries))
+        only = "" if libraries is None else f"AND library_id IN ({', '.join(str(int(i)) for i in libraries)}) "
         with self.lock:
+            if self._faces_all_read is not None and self._faces_all_read == (key,):
+                return []
             rows = self.db.execute(
                 "SELECT id, fingerprint FROM items INDEXED BY items_timeline WHERE error IS NULL AND hidden = 0 "
-                "AND kind IN ('photo', 'live') "
+                f"AND kind IN ('photo', 'live') {only}"
                 "AND NOT EXISTS (SELECT 1 FROM faces_read r WHERE r.fingerprint = items.fingerprint) "
                 "ORDER BY month DESC, taken DESC, id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
+            if not rows:
+                self._faces_all_read = (key,)
         out: dict[str, int] = {}
         for item_id, fp in rows:
             out.setdefault(fp, item_id)
