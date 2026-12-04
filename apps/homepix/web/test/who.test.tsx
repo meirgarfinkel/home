@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test, vi } from "vitest";
+import { App } from "../src/App.tsx";
+import { mockApi } from "./fetch.ts";
+
+const timeline = {
+  months: [{ month: "2026-05", count: 2 }],
+  status: { state: "idle", done: 0, total: 0, offline: [], unreadable: 0 },
+  thumbs: { format: "webp", sizes: [256, 640] },
+};
+const face = (id: number, person: number | null = null, name: string | null = null) => ({
+  id,
+  item: 100 + id,
+  x: 0.1,
+  y: 0.1,
+  w: 0.2,
+  h: 0.2,
+  person,
+  name,
+});
+const who = {
+  groups: [
+    { tier: "new", like: null, faces: [face(1), face(2), face(3)] },
+    { tier: "known", like: "Ann", faces: [face(4), face(5)] },
+  ],
+  names: ["Ann", "Bob"],
+};
+const done = { ok: true, done: true };
+
+function sent(fetch: ReturnType<typeof mockApi>, path: string): unknown {
+  const call = fetch.mock.calls.find((c) => String(c[0]) === path) as unknown as [string, RequestInit] | undefined;
+  return call ? JSON.parse(String(call[1].body)) : undefined;
+}
+
+function openAt(path: string, routes: Record<string, unknown> = {}) {
+  window.history.pushState(null, "", path);
+  return mockApi({
+    "/api/me": { kind: "owner" },
+    "/api/timeline": timeline,
+    "/api/people": { who: 2, people: [{ id: 1, name: "Ann", photos: 3, face: null }] },
+    "/api/people/who": who,
+    "/api/changes/last": null,
+    "/api/people/name": done,
+    "/api/people/confirm": done,
+    "/api/people/hide": done,
+    "/api/people/not": done,
+    ...routes,
+  });
+}
+
+const tile = (n: number) => screen.getByRole("button", { name: `Face ${n}` });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.pushState(null, "", "/");
+});
+
+test("one group at a time, nothing ticked; ticked faces are named with Enter", async () => {
+  const fetch = openAt("/who", { "/api/people/follow-up?name=Carol": { faces: [] } });
+  render(<App />);
+  await screen.findByText(/Someone new\? Tick the faces of one person and type their name\. 1 more group after this\./);
+  expect(screen.getAllByRole("button", { name: /^Face \d$/ })).toHaveLength(3);
+  expect(tile(1).getAttribute("aria-pressed")).toBe("false");
+  await userEvent.click(tile(1));
+  await userEvent.click(tile(3));
+  expect(screen.getByRole("button", { name: "Name 2 faces" })).toBeTruthy();
+  await userEvent.type(screen.getByRole("textbox", { name: "Their name" }), "Carol{Enter}");
+  await waitFor(() => expect(sent(fetch, "/api/people/name")).toEqual({ faces: [1, 3], name: "Carol" }));
+});
+
+test("a group that looks like someone has their name filled in", async () => {
+  openAt("/who");
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
+  expect(await screen.findByText(/Looks like Ann\./)).toBeTruthy();
+  expect((screen.getByRole("textbox", { name: "Their name" }) as HTMLInputElement).value).toBe("Ann");
+});
+
+test("after naming, the follow-up: Is this Carol?; No pictures of Carol here says the rest aren't", async () => {
+  const fetch = openAt("/who", { "/api/people/follow-up?name=Carol": { faces: [face(7), face(8)] } });
+  render(<App />);
+  await screen.findByText(/Someone new\?/);
+  await userEvent.click(tile(1));
+  await userEvent.type(screen.getByRole("textbox", { name: "Their name" }), "Carol{Enter}");
+  expect(await screen.findByRole("heading", { name: "Is this Carol?" })).toBeTruthy();
+  expect(screen.getByText("Tick the ones that are Carol, then press Enter.")).toBeTruthy();
+  await userEvent.click(tile(2));
+  await userEvent.click(screen.getByRole("button", { name: "No pictures of Carol here" }));
+  await waitFor(() => expect(sent(fetch, "/api/people/confirm")).toEqual({ yes: [8], no: [7], name: "Carol" }));
+});
+
+test("No one I know hides the ticked, or the whole group when none is", async () => {
+  const fetch = openAt("/who");
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "No one I know" }));
+  await waitFor(() => expect(sent(fetch, "/api/people/hide")).toEqual({ faces: [1, 2, 3] }));
+});
+
+test("someone's faces: Not Ann on the ticked", async () => {
+  const fetch = openAt("/person/1/faces", {
+    "/api/people/1/faces": { name: "Ann", faces: [face(4, 1, "Ann"), face(5, 1, "Ann")] },
+  });
+  render(<App />);
+  expect(await screen.findByText("2 faces. Tick the faces that aren't them.")).toBeTruthy();
+  await userEvent.click(tile(2));
+  await userEvent.click(screen.getByRole("button", { name: "Not Ann" }));
+  await waitFor(() => expect(sent(fetch, "/api/people/not")).toEqual({ faces: [5], person: 1 }));
+});

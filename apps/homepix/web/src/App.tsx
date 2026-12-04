@@ -3,6 +3,7 @@
 import { Bar } from "@home/design";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  type Face,
   getItem,
   getMe,
   getPersonPhotos,
@@ -13,8 +14,10 @@ import {
   undoChange,
 } from "./api.ts";
 import { HomeButton, logo } from "./Logo.tsx";
+import { FacesPage } from "./people/FacesPage.tsx";
 import { PeoplePage } from "./people/PeoplePage.tsx";
 import { PersonPage } from "./people/PersonPage.tsx";
+import { WhoPage } from "./people/WhoPage.tsx";
 import "./people/people.css";
 import { Phone } from "./Phone.tsx";
 import { SearchBox } from "./search/SearchBox.tsx";
@@ -147,6 +150,7 @@ export function App() {
   }, [reloadChange]);
   // (people pages ask again after each change, Undo and Redo included)
   const [version, setVersion] = useState(0);
+  const [facesName, setFacesName] = useState("");
   const afterChange = (done: Promise<unknown>) =>
     done
       .then(() => {})
@@ -159,17 +163,29 @@ export function App() {
       });
 
   const onPhone = me?.kind === "owner" && path === "/phone";
+  // a face's photo, from the people pages: Back comes back to them
+  const openFace = (face: Face) => {
+    opened.current = true;
+    go(`/photo/${face.item}`);
+  };
   const onSettings = path === "/settings";
   const onPeople = path === "/people";
   const onPerson = !!personPage;
-  const aside = onPhone || onSettings || onPeople || onPerson; // a page of its own, with the logo as home
+  const onWho = path === "/who";
+  const facesOf = /^\/person\/(\d+)\/faces$/.exec(path)?.[1];
+  // a page of its own, with the logo as home
+  const aside = onPhone || onSettings || onPeople || onPerson || onWho || !!facesOf;
   const title = onPhone
     ? "Use on your phone"
     : onSettings
       ? "Settings"
       : onPeople
         ? "People"
-        : (theirs.result?.name ?? "");
+        : onWho
+          ? "Who is this?"
+          : facesOf
+            ? `${facesName}'s faces`
+            : (theirs.result?.name ?? "");
   return (
     <div className="hp-page">
       <Bar label="HomePix">
@@ -224,6 +240,16 @@ export function App() {
           <Settings me={me} onChanged={timeline.refresh} />
         ) : onPeople ? (
           <PeoplePage version={version} go={go} />
+        ) : onWho ? (
+          <WhoPage version={version} changed={afterChange} onOpen={openFace} />
+        ) : facesOf ? (
+          <FacesPage
+            id={Number(facesOf)}
+            version={version}
+            changed={afterChange}
+            onOpen={openFace}
+            onName={setFacesName}
+          />
         ) : onPerson ? (
           <PersonPage
             me={me}

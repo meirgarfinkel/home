@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Who is this? (the old homepix's): one group of unnamed look-alike faces at a time, none ticked to start with, so
+// a face is only named once it's been tapped. Right after a group is named, the faces that might be that person
+// too come once, and after them those recognized as them that are least like them ("Is this Ann?"); then the
+// groups again, the people in the most photos first.
+import { Button } from "@home/design";
+import { useEffect, useMemo, useState } from "react";
+import {
+  confirmFaces,
+  type Face,
+  getFollowUp,
+  getWho,
+  hideFaces,
+  likeTicked,
+  nameFaces,
+  type WhoGroup,
+} from "../api.ts";
+import { FaceGrid, toggled } from "./FaceGrid.tsx";
+import { NameField } from "./NameField.tsx";
+
+type Props = {
+  version: number;
+  changed: (done: Promise<unknown>) => Promise<void>;
+  onOpen: (face: Face) => void;
+};
+
+const NO_ONE = "No one I know";
+const plural = (n: number) => `${n.toLocaleString()} face${n === 1 ? "" : "s"}`;
+
+export function WhoPage({ version, changed, onOpen }: Props) {
+  const [data, setData] = useState<{ groups: WhoGroup[]; names: string[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [gone, setGone] = useState<Set<number>>(new Set()); // faces dealt with here (before the groups come again)
+  const [skipped, setSkipped] = useState<Set<number>>(new Set()); // the clearest face of each group skipped
+  const [follow, setFollow] = useState<{ name: string; faces: Face[] } | null>(null);
+  const [waitingFor, setWaitingFor] = useState<string | null>(null);
+  const [ticked, setTicked] = useState<Set<number>>(new Set());
+  const [order, setOrder] = useState<number[] | null>(null); // "Most like ticked"
+  const [typed, setTyped] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    void version;
+    getWho()
+      .then((d) => {
+        if (!live) return;
+        setData(d);
+        setGone(new Set()); // (the groups as they are now: after an Undo, faces dealt with here are back)
+      })
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [version]);
+
+  const groups = useMemo(
+    () =>
+      (data?.groups ?? [])
+        .map((g) => ({ ...g, faces: g.faces.filter((f) => !gone.has(f.id)) }))
+        .filter((g) => g.faces.length >= 2),
+    [data, gone],
+  );
+  let waiting = groups.filter((g) => !skipped.has(g.faces[0]!.id));
+  if (!waiting.length && skipped.size && groups.length) waiting = groups; // every group was skipped: again
+  const group = follow || waitingFor ? null : (waiting[0] ?? null);
+  const shownBase = follow ? follow.faces : waitingFor ? [] : (group?.faces ?? []);
+  const shown = order ? order.map((id) => shownBase.find((f) => f.id === id)).filter((f): f is Face => !!f) : shownBase;
+  const key = shownBase.map((f) => f.id).join(",");
+
+  // a new group: nothing ticked; one that looks like someone has their name filled in (only the ticked are named)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new group only
+  useEffect(() => {
+    setTicked(new Set());
+    setOrder(null);
+    if (follow) setTyped(follow.name);
+    else if (group?.tier === "known" && group.like) setTyped(group.like);
+  }, [key]);
+
+  const next = () => {
+    setTyped("");
+    setTicked(new Set());
+    setOrder(null);
+  };
+  const drop = (ids: number[]) => setGone((g) => new Set([...g, ...ids]));
+
+  const name = typed.trim();
+  const tickedIds = shown.filter((f) => ticked.has(f.id)).map((f) => f.id);
+
+  const nameTicked = () => {
+    if (!tickedIds.length || !name) return;
+    drop(tickedIds);
+    next();
+    if (follow) {
+      setFollow(null);
+      void changed(nameFaces(tickedIds, name));
+      return;
+    }
+    setWaitingFor(name);
+    void changed(nameFaces(tickedIds, name))
+      .then(() => getFollowUp(name))
+      .then((r) => setFollow(r.faces.length ? { name, faces: r.faces } : null))
+      .catch(() => setFollow(null))
+      .finally(() => setWaitingFor(null));
+  };
+  const restArentThem = () => {
+    if (!follow) return;
+    const who = name || follow.name;
+    const no = shown.filter((f) => !ticked.has(f.id)).map((f) => f.id);
+    setFollow(null);
+    next();
+    void changed(confirmFaces(tickedIds, no, who));
+  };
+  const skip = () => {
+    if (follow) setFollow(null);
+    else if (group) setSkipped((s) => new Set([...s, group.faces[0]!.id]));
+    next();
+  };
+  const noOne = () => {
+    const ids = tickedIds.length ? tickedIds : shown.map((f) => f.id);
+    drop(ids);
+    if (follow) setFollow(null);
+    next();
+    void changed(hideFaces(ids));
+  };
+  const mostLike = () => {
+    likeTicked(
+      shown.map((f) => f.id),
+      tickedIds,
+    )
+      .then((r) => setOrder(r.faces))
+      .catch(() => {});
+  };
+
+  if (failed) return <p className="hp-people-note">HomePix isn't answering. Try again in a moment.</p>;
+  if (!data) return <p className="hp-people-note">Looking for faces to ask about…</p>;
+  const left = waiting.length;
+  const after =
+    left > 1 ? `${(left - 1).toLocaleString()} more group${left !== 2 ? "s" : ""} after this` : "the last group";
+  const seems =
+    group?.tier === "new"
+      ? "Someone new? "
+      : group?.tier === "maybe"
+        ? `Might be ${group.like}. `
+        : group?.tier === "known"
+          ? `Looks like ${group.like}. `
+          : "";
+  const n = tickedIds.length;
+  return (
+    <div className="hp-people">
+      {follow ? (
+        <>
+          <h2 className="hp-people-title">{`Is this ${follow.name}?`}</h2>
+          <p className="hp-people-hint">{`Tick the ones that are ${follow.name}, then press Enter.`}</p>
+        </>
+      ) : (
+        <>
+          {!group && !waitingFor && <h2 className="hp-people-title">No one to ask about</h2>}
+          {group && (
+            <p className="hp-people-hint">
+              {`${seems}Tick the faces of one person and type their name. ${after.charAt(0).toUpperCase()}${after.slice(1)}.`}
+            </p>
+          )}
+        </>
+      )}
+      {shown.length > 0 && (
+        <div className="hp-people-controls">
+          <NameField names={data.names} value={typed} onChange={setTyped} onEnter={nameTicked} />
+          <div className="hp-person-actions">
+            <Button variant="primary" isDisabled={!n || !name} onPress={nameTicked}>
+              {n ? `Name ${plural(n)}` : "Name them"}
+            </Button>
+            {follow && (
+              <Button isDisabled={n >= shown.length || !name} onPress={restArentThem}>
+                {`No pictures of ${follow.name} here`}
+              </Button>
+            )}
+            <Button isDisabled={!n || n >= shown.length} onPress={mostLike}>
+              Most like ticked
+            </Button>
+            <Button onPress={skip}>Skip</Button>
+            <Button onPress={noOne}>{NO_ONE}</Button>
+          </div>
+        </div>
+      )}
+      <FaceGrid
+        faces={shown}
+        ticked={ticked}
+        onToggle={(id) => setTicked((t) => toggled(t, id))}
+        onOpen={onOpen}
+        empty={
+          waitingFor
+            ? `Looking for faces that might be ${waitingFor} too…`
+            : "Everyone's been named, or there's no one to ask about yet."
+        }
+      />
+    </div>
+  );
+}

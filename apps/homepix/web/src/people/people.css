@@ -82,3 +82,60 @@
   flex-direction: column;
   gap: var(--ds-space-4);
 }
+
+.hp-people-title {
+  margin: var(--ds-space-4) 0 0;
+  font-size: 1.25rem;
+}
+
+.hp-people-hint {
+  margin: var(--ds-space-4) 0;
+}
+
+.hp-people-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+  margin-bottom: var(--ds-space-5);
+}
+
+.hp-face-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--ds-space-3);
+  padding-bottom: var(--ds-space-6);
+}
+
+.hp-face-tile {
+  all: unset;
+  position: relative;
+  display: block;
+  cursor: pointer;
+  border-radius: var(--ds-radius-field);
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.hp-face-tile:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: 2px;
+}
+
+.hp-face-tile--ticked .hp-face {
+  outline: 3px solid var(--ds-color-accent-fill);
+  outline-offset: -3px;
+}
+
+.hp-face-tick {
+  position: absolute;
+  top: var(--ds-space-2);
+  right: var(--ds-space-2);
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--ds-color-accent-fill);
+  color: var(--ds-color-accent-on-fill);
+  font-weight: 700;
+}
