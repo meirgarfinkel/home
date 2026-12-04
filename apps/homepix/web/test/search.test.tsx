@@ -196,3 +196,22 @@ test("a search by description, best first, has no scrubber (its order isn't by d
   await screen.findByText('"boat" · 2 photos');
   expect(screen.queryByRole("slider", { name: "Jump to a date" })).not.toBeInTheDocument();
 });
+
+test("✕ on a search goes back to the whole library", async () => {
+  openAt("boat", { [q("boat")]: { ...result(), parts: ['"boat"'] } });
+  render(<App />);
+  await screen.findByText('"boat" · 2 photos');
+  await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+  expect(window.location.pathname).toBe("/");
+  expect(screen.queryByText('"boat" · 2 photos')).not.toBeInTheDocument();
+});
+
+test("erasing a search's words goes back to the whole library", async () => {
+  openAt("boat", { [q("boat")]: { ...result(), parts: ['"boat"'] } });
+  render(<App />);
+  await screen.findByText('"boat" · 2 photos');
+  await userEvent.type(screen.getByRole("searchbox"), "{Backspace}{Backspace}{Backspace}");
+  expect(window.location.pathname).toBe("/search");
+  await userEvent.type(screen.getByRole("searchbox"), "{Backspace}");
+  expect(window.location.pathname).toBe("/");
+});

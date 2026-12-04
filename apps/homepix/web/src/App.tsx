@@ -154,6 +154,7 @@ export function App() {
                 value={onSearch ? (searchQ ?? "") : ""}
                 onSearch={searchFor}
                 onOpen={setFieldOpen}
+                onEmpty={() => onSearch && go("/")}
               />
             )}
           </>
