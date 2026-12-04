@@ -610,3 +610,23 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Choose the next piece of phase 3 with the owner: people (faces, PIX-2.3: faces in new photos, naming, the
   People page) is next on the roadmap.
 
+## 2026-12-04 — Phase 3: people, slice 1 (faces in new photos)
+
+**Done**
+- The owner on people: "Let's just port in what exists, it was 90% of what I wanted." Spec
+  `docs/superpowers/specs/2026-12-04-homepix-people-design.md` (three slices), ADR 0024 (the old models through
+  OpenCV). Slice 1, plan `docs/superpowers/plans/2026-12-04-homepix-people-1-faces.md`: the old finder, rules and
+  recognizing ported (`people/`), a background face reader, the old app's read marks and face sizes brought in.
+  On the real library: index version 7, every new photo read, 219 new faces, 1,103 more faces recognized.
+- Final review (fresh reviewer): an unplugged drive held up the others; the reader could start before the old
+  marks (duplicate faces; checked: none happened); transient errors marked photos read; the unread check held the
+  index 0.45 s; recognizing ran every batch. All fixed with tests.
+- The owner on the iPhone: the whole page zoomed on a pinch. Now the viewport can't be scaled and iPhone gesture
+  events are stopped (the grid's and viewer's pinches are their own).
+- "Yes merge part 1": merged as PR #24.
+
+**Next step**
+- People slice 2, the People pages: write its plan from the spec (People page with Who is this?, a person's
+  photos and faces, naming with the follow-up, rename, merge, forget, all in Undo/Redo), then build it. Ask the
+  owner to confirm the iPhone no longer zooms the page.
+

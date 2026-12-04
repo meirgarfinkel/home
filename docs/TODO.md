@@ -5,8 +5,14 @@ Updated 2026-12-04.
 ## Now
 
 - People (spec `docs/superpowers/specs/2026-12-04-homepix-people-design.md`, ADR 0024), on `phase3/people`. Slice 1,
-  faces in new photos (plan `docs/superpowers/plans/2026-12-04-homepix-people-1-faces.md`), is built and running on
-  the real library (all new photos read; 1,103 more faces recognized). Next: slice 2, the People pages.
+  faces in new photos (plan `docs/superpowers/plans/2026-12-04-homepix-people-1-faces.md`), is merged (PR #24) and
+  ran on the real library (all new photos read; 1,103 more faces recognized). Next: slice 2, the People pages.
+  Deferred from slice 1's final review: faces are decoded with `load_photo`'s 0.95 draft (slightly unlike the old
+  app's decode); recognizing's one-person-per-photo check is read before its write; "Not them" marks are read
+  without ORDER BY (needless retraining); an old database without `faces_done`/`px` is retried and warned about at
+  every pass and its folder never read for faces; a corrupt model file raises `cv2.error`, not `ModelMissing`; no
+  test upgrades a v6 index that already has faces.
+- The page no longer zooms as a whole on a phone (the owner, on the iPhone); still to confirm on the iPhone.
 
 - Search is merged (PR #23). Deferred from its final review: date phrasings not read ("dec 2025 to 2026", day
   ranges "may 4 to may 10 2026", "may-july 2026"; "kids may play" read as every May, "2001 space odyssey" as the
