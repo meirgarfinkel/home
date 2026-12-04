@@ -6,11 +6,12 @@ import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import "./search.css";
 
-type Props = { touch: boolean; value: string; onSearch: (q: string) => void };
+type Props = { touch: boolean; value: string; onSearch: (q: string) => void; onOpen?: (open: boolean) => void };
 
-export function SearchBox({ touch, value, onSearch }: Props) {
+export function SearchBox({ touch, value, onSearch, onOpen }: Props) {
   const [text, setText] = useState(value);
   const [open, setOpen] = useState(!touch || value !== "");
+  useEffect(() => onOpen?.(open), [open, onOpen]); // (on a phone, the open field takes − and +'s place)
   useEffect(() => {
     setText(value);
     if (value) setOpen(true);
@@ -32,6 +33,7 @@ export function SearchBox({ touch, value, onSearch }: Props) {
         autoFocus={touch && value === ""}
         onSubmit={(q) => q.trim() && onSearch(q.trim())}
         onClear={() => touch && setOpen(false)}
+        onBlur={() => touch && !text.trim() && !value && setOpen(false)} // (left empty: the icon again, − and + back)
       />
     </div>
   );

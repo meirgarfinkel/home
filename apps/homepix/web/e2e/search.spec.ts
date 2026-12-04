@@ -64,6 +64,20 @@ test.describe("on a phone", () => {
     await field.press("Enter");
     await expect.poll(async () => (await tileIds(page)).sort()).toEqual([...info().ann].sort());
   });
+  test("the opened field takes the place of − and +, and gives it back when closed", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Smaller tiles" })).toBeVisible();
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect(page.getByRole("searchbox")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Smaller tiles" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Bigger tiles" })).toHaveCount(0);
+    await page.getByRole("searchbox").blur(); // left empty
+    await expect(page.getByRole("button", { name: "Smaller tiles" })).toBeVisible();
+    await page.getByRole("button", { name: "Search" }).click();
+    await page.getByRole("searchbox").fill("boat");
+    await page.getByRole("button", { name: "Clear search" }).click();
+    await expect(page.getByRole("button", { name: "Smaller tiles" })).toBeVisible();
+  });
   test("the bar stays one line with the field open", async ({ page }) => {
     await page.goto("/search?q=boat");
     const tops = await Promise.all(

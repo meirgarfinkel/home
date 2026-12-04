@@ -43,6 +43,7 @@ export function App() {
   const [path, params, go] = usePath();
   const timeline = useTimeline();
   const touch = useTouch();
+  const [fieldOpen, setFieldOpen] = useState(false); // the search field, open (on a phone: in − and +'s place)
   // A search (/search?q=...): its results, also walked by the viewer opened from them.
   const onSearch = path === "/search";
   const searchQ = onSearch
@@ -147,12 +148,19 @@ export function App() {
             ) : (
               <img className="hp-logo" src={logo} alt="HomePix" width={40} height={40} />
             )}
-            {me && <SearchBox touch={touch} value={onSearch ? (searchQ ?? "") : ""} onSearch={searchFor} />}
+            {me && (
+              <SearchBox
+                touch={touch}
+                value={onSearch ? (searchQ ?? "") : ""}
+                onSearch={searchFor}
+                onOpen={setFieldOpen}
+              />
+            )}
           </>
         )}
         <span className={aside ? "hp-bar-end hp-bar-side" : "hp-bar-end"}>
-          {/* (on a phone's results the field needs the room: pinching sizes the grid there) */}
-          {me && !aside && !(touch && onSearch) && <SizeButtons cols={cols} onChange={setCols} />}
+          {/* (on a phone the open search field takes their room: pinching sizes the grid) */}
+          {me && !aside && !(touch && fieldOpen) && <SizeButtons cols={cols} onChange={setCols} />}
           {me && timeline.data && (
             <AppMenu
               status={timeline.data.status}

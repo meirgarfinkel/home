@@ -116,7 +116,8 @@ that opens it) goes to `/search?q=...`. `useSearch` gives the results in `useTim
 best match first) and the viewer walks
 them; a photo opened from results carries the search in its history state, so Back returns to them. Above the
 grid, how the search was read ("Ann Lee · 2026 · "boat" · 3 photos"), "Which Meir?" for a shared first name, and
-"Still reading N of M photos for search" while photos are being read. The bar stays one line; on a phone's results the − and + give the field their room (pinching sizes the grid).
+"Still reading N of M photos for search" while photos are being read. The bar stays one line; on a phone the open field takes the − and +'s place (logo, field, ☰; pinching sizes the
+grid), and they come back when it's closed or left empty.
 
 ## Data
 
