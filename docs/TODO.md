@@ -1,8 +1,12 @@
 # TODO
 
-Updated 2026-12-03.
+Updated 2026-12-04.
 
 ## Now
+
+- Search (spec `docs/superpowers/specs/2026-12-04-homepix-search-design.md`, ADR 0023) is built on
+  `phase3/search`: the owner's check on the real library (the import's log line: readings, people, faces; then
+  searches of their own), then the PR.
 
 - The owner: back up the release key (`~/.config/homepix/release.keystore` and `release.properties`): without it
   no later release can update the app on a phone. Installing the release over the debug app needs the debug app
