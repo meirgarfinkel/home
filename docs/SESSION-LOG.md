@@ -588,3 +588,25 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The owner asked "faces? search?": choose the next piece of phase 3 (the roadmap has people/faces, PIX-2.3,
   next), then brainstorm it.
+
+## 2026-12-04 — Phase 3: search
+
+**Done**
+- Search (PIX-2.4, PIX-7.1), from the owner's words: "Meir Garfinkel and Yedida Garfinkel on a boat in 2026",
+  "may 4, 2026", stand-in dates as regular dates. Spec `docs/superpowers/specs/2026-12-04-homepix-search-design.md`
+  (approach 1, "bring the old app's data in once"), plan `docs/superpowers/plans/2026-12-04-homepix-search.md`,
+  ADR 0023. On the real index: 57 people, 75,115 faces and the old app's readings brought in; the rest read from
+  thumbnails (60,687 searchable).
+- Final review (fresh reviewer): a person search walked every face per photo (minutes, the app stalled: the owner
+  saw no photos); fixed (each person's photos as a set, 0.14 s). Also: exact first names, filler-only searches,
+  the model retried every 10 minutes, the old library brought in after an indexing pass, readings taken in as
+  they come.
+- From the owner on the phone: "Searching…" and retries (it looked stuck); the scrubber on results in date
+  order; the bar one line, the open field in − and +'s place ("logo, search bar, menu"); ✕ or erasing the words
+  goes back to the library. "Works great": merged as PR #23.
+- The owner learned page changes reach the phone without an app update: in-app updates "good for now".
+
+**Next step**
+- Choose the next piece of phase 3 with the owner: people (faces, PIX-2.3: faces in new photos, naming, the
+  People page) is next on the roadmap.
+

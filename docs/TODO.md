@@ -4,9 +4,14 @@ Updated 2026-12-04.
 
 ## Now
 
-- Search (spec `docs/superpowers/specs/2026-12-04-homepix-search-design.md`, ADR 0023) is built on
-  `phase3/search`: the owner's check on the real library (the import's log line: readings, people, faces; then
-  searches of their own), then the PR.
+- Search is merged (PR #23). Deferred from its final review: date phrasings not read ("dec 2025 to 2026", day
+  ranges "may 4 to may 10 2026", "may-july 2026"; "kids may play" read as every May, "2001 space odyssey" as the
+  year 2001); the search route reads items on the event loop (make it a plain `def`); a missing image model shows
+  as "No photos of …" rather than its problem; results group by month, the spec says day; a reloaded viewer's
+  photo may have moved group. "beach" gives 2,845 clear matches: the match bar may be too generous (watch the
+  owner's searches). Description results have no scrubber (not in date order); a plain drag handle is an option.
+- In-app updates for the phone app (the owner asked, 2026-12-04; then: "I didn't realize I can already use new
+  features without updating, so it's good for now"): not needed yet.
 
 - The owner: back up the release key (`~/.config/homepix/release.keystore` and `release.properties`): without it
   no later release can update the app on a phone. Installing the release over the debug app needs the debug app

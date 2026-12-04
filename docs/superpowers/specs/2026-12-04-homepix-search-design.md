@@ -1,6 +1,6 @@
 # homepix search: people, dates and descriptions in one box
 
-Status: built on `phase3/search` (plan `docs/superpowers/plans/2026-12-04-homepix-search.md`); waiting for the owner's check on the real library.
+Status: built and merged (PR #23; plan `docs/superpowers/plans/2026-12-04-homepix-search.md`).
 
 Requirements: PIX-2.4 (search results), PIX-7.1 (search by description); it starts PIX-7.3 (faces) by bringing
 in the old app's people.
