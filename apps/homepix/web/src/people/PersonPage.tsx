@@ -34,7 +34,10 @@ export function PersonPage({ me, id, cols, found, version, go, changed, onOpen, 
     const to = typed.trim();
     if (!to || to === name) return close();
     close();
-    void changed(renamePerson(id, to));
+    const done = renamePerson(id, to);
+    void changed(done);
+    // (someone else's name merges the two: on to them)
+    done.then((r) => r.person !== id && go(`/person/${r.person}`)).catch(() => {});
   };
   const r = found.result;
   return (

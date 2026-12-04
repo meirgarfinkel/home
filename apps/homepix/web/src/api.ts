@@ -253,6 +253,7 @@ export const notThem = (faces: number[], person: number | null) =>
 export const confirmFaces = (yes: number[], no: number[], name: string) =>
   send<Done>("/api/people/confirm", "POST", { yes, no, name });
 export const hideFaces = (faces: number[]) => send<Done>("/api/people/hide", "POST", { faces });
-export const renamePerson = (id: number, name: string) => send<Done>(`/api/people/${id}/rename`, "POST", { name });
+export const renamePerson = (id: number, name: string) =>
+  send<Done & { person: number }>(`/api/people/${id}/rename`, "POST", { name });
 export const mergePerson = (id: number, into: number) => send<Done>(`/api/people/${id}/merge`, "POST", { into });
 export const forgetPerson = (id: number) => send<Done>(`/api/people/${id}/forget`, "POST");

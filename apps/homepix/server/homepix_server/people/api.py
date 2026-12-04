@@ -147,8 +147,10 @@ def _changing(api: FastAPI, index: Index, changes: Changes) -> None:
     def rename(pid: int, body: NewName) -> dict:
         old, new = name_of(pid), a_name(body.name)
         other = naming.person_id(index, new)
-        summary = f"{old} and {new} are one person now" if other not in (None, pid) else f"Renamed {old} to {new}"
-        return change(summary, lambda: naming.plan_rename(index, pid, new))
+        merged = other not in (None, pid)
+        summary = f"{old} and {new} are one person now" if merged else f"Renamed {old} to {new}"
+        # (a name someone else has merges the two: the page goes on to them)
+        return {**change(summary, lambda: naming.plan_rename(index, pid, new)), "person": other if merged else pid}
 
     @api.post("/api/people/{pid}/merge")
     def merge(pid: int, body: Into) -> dict:

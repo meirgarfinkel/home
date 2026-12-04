@@ -129,3 +129,13 @@ def test_mistakes_are_said(server):
     assert client.get("/api/people/9999/faces", headers=OWNER).status_code == 404
     assert client.post("/api/people/9999/forget", headers=OWNER).status_code == 404
     assert client.post("/api/people/name", json={"faces": [1], "name": "X"}, headers=OUTSIDER).status_code == 403
+
+
+def test_renaming_to_someone_elses_name_says_who_they_are_now(server):
+    client, index, _, new = server
+    client.post("/api/people/name", json={"faces": new, "name": "Bob"}, headers=OWNER)
+    bob, ann = index.person_id("Bob"), index.person_id("Ann")
+    got = client.post(f"/api/people/{bob}/rename", json={"name": "Ann"}, headers=OWNER).json()
+    assert got["person"] == ann
+    got = client.post(f"/api/people/{ann}/rename", json={"name": "Annie"}, headers=OWNER).json()
+    assert got["person"] == ann

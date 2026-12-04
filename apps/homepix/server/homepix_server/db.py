@@ -174,6 +174,29 @@ CREATE TABLE faces_read (fingerprint TEXT PRIMARY KEY) WITHOUT ROWID;
 """
 
 
+def next_person_id(db: sqlite3.Connection) -> int:
+    """An id for a new person that no one has had, ever: a forgotten person's id is never given again (Undo
+    brings them back at it). Taken in the caller's transaction."""
+    last = db.execute("SELECT value FROM kv WHERE key = 'people-last-id'").fetchone()
+    pid = max(db.execute("SELECT COALESCE(MAX(id), 0) FROM people").fetchone()[0], int(last[0]) if last else 0) + 1
+    db.execute(
+        "INSERT INTO kv (key, value) VALUES ('people-last-id', ?) "
+        "ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        (str(pid),),
+    )
+    return pid
+
+
+def add_person(db: sqlite3.Connection, name: str) -> int:
+    """Someone's id by name, added (with an id no one has had) if they're new. In the caller's transaction."""
+    r = db.execute("SELECT id FROM people WHERE name = ?", (name,)).fetchone()
+    if r:
+        return r[0]
+    pid = next_person_id(db)
+    db.execute("INSERT INTO people (id, name) VALUES (?, ?)", (pid, name))
+    return pid
+
+
 def apply_left_out(db: sqlite3.Connection, library_id: int, rel_path: str | None = None) -> None:
     """Recompute `hidden` for one item (or the whole library): hidden when it's inside a left-out folder. Whole
     folder names only: leaving out 2015 doesn't hide 2015-trip."""
@@ -756,8 +779,12 @@ class Index:
 
     def person_id(self, name: str) -> int:
         with self.tx(items=False) as db:
-            db.execute("INSERT INTO people (name) VALUES (?) ON CONFLICT (name) DO NOTHING", (name,))
-            return db.execute("SELECT id FROM people WHERE name = ?", (name,)).fetchone()[0]
+            return add_person(db, name)
+
+    def new_person_id(self) -> int:
+        """An id no one has had (see next_person_id)."""
+        with self.tx(items=False) as db:
+            return next_person_id(db)
 
     def people(self) -> list[tuple[int, str]]:
         with self.lock:

@@ -108,3 +108,38 @@ test("someone's faces: Not Ann on the ticked", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Not Ann" }));
   await waitFor(() => expect(sent(fetch, "/api/people/not")).toEqual({ faces: [5], person: 1 }));
 });
+
+test("Skip goes round the groups again once every one was skipped", async () => {
+  openAt("/who");
+  render(<App />);
+  await screen.findByText(/Someone new\?/);
+  for (const expected of [/Looks like Ann\./, /Someone new\?/, /Looks like Ann\./]) {
+    await userEvent.click(screen.getByRole("button", { name: "Skip" }));
+    expect(await screen.findByText(expected)).toBeTruthy();
+  }
+});
+
+test("a tap on a name offered names the ticked faces", async () => {
+  const fetch = openAt("/who", { "/api/people/follow-up?name=Bob": { faces: [] } });
+  render(<App />);
+  await screen.findByText(/Someone new\?/);
+  await userEvent.click(tile(2));
+  await userEvent.type(screen.getByRole("textbox", { name: "Their name" }), "Bo");
+  await userEvent.click(screen.getByRole("button", { name: "Bob" }));
+  await waitFor(() => expect(sent(fetch, "/api/people/name")).toEqual({ faces: [2], name: "Bob" }));
+});
+
+test("a face's photo opens over the page, which is as it was on coming back", async () => {
+  openAt("/who", {
+    "/api/people/follow-up?name=Carol": { faces: [face(7), face(8)] },
+    "/api/item/107": { id: 107, taken: "2026-05-01 10:00:00", kind: "photo" },
+  });
+  render(<App />);
+  await screen.findByText(/Someone new\?/);
+  await userEvent.click(tile(1));
+  await userEvent.type(screen.getByRole("textbox", { name: "Their name" }), "Carol{Enter}");
+  await screen.findByRole("heading", { name: "Is this Carol?" });
+  await userEvent.dblClick(tile(1));
+  expect(window.location.pathname).toBe("/photo/107");
+  expect(screen.getByRole("heading", { name: "Is this Carol?" })).toBeTruthy();
+});

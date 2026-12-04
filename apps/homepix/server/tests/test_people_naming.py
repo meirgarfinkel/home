@@ -182,3 +182,28 @@ def test_the_reader_never_overwrites_a_naming(tmp_path, monkeypatch):
     monkeypatch.setattr(recognize, "likeness_to", named_meanwhile)
     recognize.auto_assign(index)
     assert names(index)[face] == "Bob"
+
+
+def test_a_forgotten_persons_id_is_never_given_again(tmp_path):
+    index = index_at(tmp_path)
+    faces = ann_like(index)
+    do(index, naming.plan_name(index, faces, "Bob"))
+    bob = naming.person_id(index, "Bob")
+    do(index, naming.plan_forget(index, bob))
+    dan = index.person_id("Dan")  # (a person brought in from an old library meanwhile)
+    assert dan != bob
+    fileops.undo(index)
+    assert dict(index.db.execute("SELECT id, name FROM people")) == {bob: "Bob", dan: "Dan"}
+
+
+def test_undo_never_renames_someone_else(tmp_path):
+    index = index_at(tmp_path)
+    faces = ann_like(index)
+    do(index, naming.plan_name(index, faces, "Bob"))
+    bob = naming.person_id(index, "Bob")
+    do(index, naming.plan_forget(index, bob))
+    with index.tx(items=False) as db:  # someone else at Bob's old id, however it came about
+        db.execute("INSERT INTO people (id, name) VALUES (?, 'Dan')", (bob,))
+    fileops.undo(index)
+    assert dict(index.db.execute("SELECT id, name FROM people")) == {bob: "Dan"}
+    assert all(names(index)[f] is None for f in faces)

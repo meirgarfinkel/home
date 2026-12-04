@@ -12,7 +12,7 @@ import sqlite3
 from dataclasses import dataclass
 
 from .. import drives
-from ..db import Index
+from ..db import Index, add_person
 
 log = logging.getLogger(__name__)
 
@@ -72,8 +72,7 @@ def _bring_in_one(index: Index, path, key: str) -> ImportCount:
         )
         person = {}
         for old_id, name in people:
-            db.execute("INSERT INTO people (name) VALUES (?) ON CONFLICT (name) DO NOTHING", (name,))
-            person[old_id] = db.execute("SELECT id FROM people WHERE name = ?", (name,)).fetchone()[0]
+            person[old_id] = add_person(db, name)
         rows = [
             (fingerprint[f[0]], *f[1:7], person.get(f[7]), f[8] or 0, f[9] or 0, person.get(f[10]))
             for f in faces

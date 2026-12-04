@@ -90,10 +90,16 @@ def _as_step(index: Index, faces: dict, people: dict) -> dict | None:
     }
 
 
-def apply(db, state: dict) -> None:
+def apply(db, state: dict, before: dict | None = None) -> None:
     """Set the values a change (or its undoing) leaves, in the caller's transaction: people first, so faces can
-    point at them, and those that go last, once no face does."""
+    point at them, and those that go last, once no face does. before: the state it expects to find; someone else
+    where a person is to come back (at an id that was free) stops it, rather than renaming them."""
+    was = (before or {}).get("people", {})
     for pid, name in state.get("people", {}).items():
+        if name is not None and pid in was and was[pid] is None:
+            there = db.execute("SELECT name FROM people WHERE id = ?", (int(pid),)).fetchone()
+            if there is not None and there[0] != name:
+                raise ValueError(f"{there[0]} has {name}'s place now")
         if name is not None:
             db.execute(
                 "INSERT INTO people (id, name) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name",
@@ -121,8 +127,7 @@ def _new_person(index: Index, name: str) -> tuple[int, dict]:
     pid = person_id(index, name)
     if pid is not None:
         return pid, {}
-    with index.lock:
-        pid = (index.db.execute("SELECT MAX(id) FROM people").fetchone()[0] or 0) + 1
+    pid = index.new_person_id()  # (never a forgotten person's: Undo may bring them back at theirs)
     return pid, {pid: name.strip()}
 
 

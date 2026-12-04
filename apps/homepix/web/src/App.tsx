@@ -166,13 +166,15 @@ export function App() {
   // a face's photo, from the people pages: Back comes back to them
   const openFace = (face: Face) => {
     opened.current = true;
-    go(`/photo/${face.item}`);
+    go(`/photo/${face.item}`, { from: path });
   };
   const onSettings = path === "/settings";
   const onPeople = path === "/people";
   const onPerson = !!personPage;
-  const onWho = path === "/who";
-  const facesOf = /^\/person\/(\d+)\/faces$/.exec(path)?.[1];
+  // the people page a face's photo was opened from stays under the viewer, as it was
+  const under = path.startsWith("/photo/") ? ((window.history.state as { from?: string } | null)?.from ?? "") : "";
+  const onWho = path === "/who" || under === "/who";
+  const facesOf = /^\/person\/(\d+)\/faces$/.exec(path)?.[1] ?? /^\/person\/(\d+)\/faces$/.exec(under)?.[1];
   // a page of its own, with the logo as home
   const aside = onPhone || onSettings || onPeople || onPerson || onWho || !!facesOf;
   const title = onPhone

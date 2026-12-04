@@ -60,8 +60,10 @@ export function WhoPage({ version, changed, onOpen }: Props) {
         .filter((g) => g.faces.length >= 2),
     [data, gone],
   );
+  // a group is skipped while its clearest face was in one skipped (so it stays skipped when worked out again)
   let waiting = groups.filter((g) => !skipped.has(g.faces[0]!.id));
-  if (!waiting.length && skipped.size && groups.length) waiting = groups; // every group was skipped: again
+  const allSkipped = !waiting.length && groups.length > 0;
+  if (allSkipped) waiting = groups; // every group was skipped: round again
   const group = follow || waitingFor ? null : (waiting[0] ?? null);
   const shownBase = follow ? follow.faces : waitingFor ? [] : (group?.faces ?? []);
   const shown = order ? order.map((id) => shownBase.find((f) => f.id === id)).filter((f): f is Face => !!f) : shownBase;
@@ -86,7 +88,8 @@ export function WhoPage({ version, changed, onOpen }: Props) {
   const name = typed.trim();
   const tickedIds = shown.filter((f) => ticked.has(f.id)).map((f) => f.id);
 
-  const nameTicked = () => {
+  const nameTicked = (picked?: string) => {
+    const name = (picked ?? typed).trim();
     if (!tickedIds.length || !name) return;
     drop(tickedIds);
     next();
@@ -112,7 +115,10 @@ export function WhoPage({ version, changed, onOpen }: Props) {
   };
   const skip = () => {
     if (follow) setFollow(null);
-    else if (group) setSkipped((s) => new Set([...s, group.faces[0]!.id]));
+    else if (group) {
+      const ids = group.faces.map((f) => f.id);
+      setSkipped((s) => new Set(allSkipped ? ids : [...s, ...ids]));
+    }
     next();
   };
   const noOne = () => {
@@ -164,9 +170,15 @@ export function WhoPage({ version, changed, onOpen }: Props) {
       )}
       {shown.length > 0 && (
         <div className="hp-people-controls">
-          <NameField names={data.names} value={typed} onChange={setTyped} onEnter={nameTicked} />
+          <NameField
+            names={data.names}
+            value={typed}
+            onChange={setTyped}
+            onEnter={() => nameTicked()}
+            onPick={(picked) => nameTicked(picked)}
+          />
           <div className="hp-person-actions">
-            <Button variant="primary" isDisabled={!n || !name} onPress={nameTicked}>
+            <Button variant="primary" isDisabled={!n || !name} onPress={() => nameTicked()}>
               {n ? `Name ${plural(n)}` : "Name them"}
             </Button>
             {follow && (

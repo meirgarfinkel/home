@@ -212,7 +212,8 @@ def _update_index(db, places: Places, step) -> dict:
         if snap and b is not None and _snapshot(db, b) is None:
             _put(db, b, snap)
     elif action == "people":  # only the index changes: committed with being marked finished
-        naming.apply(db, json.loads(step["before"])["new"])
+        change = json.loads(step["before"])
+        naming.apply(db, change["new"], change["old"])
     else:
         raise ValueError(f"unknown step {action}")
     return {}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "../src/App.tsx";
@@ -131,4 +131,17 @@ test("Same person as lists everyone else", async () => {
   expect(within(dialog).queryByRole("button", { name: "Ann" })).toBeNull();
   await userEvent.click(within(dialog).getByRole("button", { name: "Bob" }));
   expect(sent(fetch, "/api/people/1/merge")).toEqual({ into: 2 });
+});
+
+test("renaming to someone else's name goes on to them", async () => {
+  openAt("/person/1", {
+    "/api/people/1/rename": { ok: true, done: true, person: 2 },
+    "/api/people/2/photos": { ...annPhotos, name: "Bob" },
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "Rename…" }));
+  const field = within(await screen.findByRole("dialog")).getByRole("textbox", { name: "Their name" });
+  await userEvent.clear(field);
+  await userEvent.type(field, "Bob{Enter}");
+  await waitFor(() => expect(window.location.pathname).toBe("/person/2"));
 });
