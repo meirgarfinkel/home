@@ -136,7 +136,8 @@ once, by search):
 - Months and their counts are kept in memory and refreshed when the index changes (not when only search data
   does).
 - `search_vectors` (fingerprint, 512 float16), `people` (name), `faces` (fingerprint, box, recognition reading,
-  person, locked, hidden, not this person): search's, kept by fingerprint (ADR 0023).
+  person, locked, hidden, not this person, its size where it was read): search's and people's, kept by
+  fingerprint (ADR 0023); `faces_read` (fingerprint): photos read for faces.
 
 **Indexing** (`indexer.py`, one background thread, read-only on the library): at start-up, after Add folder,
 and every 10 minutes. Hidden folders and files (names starting with `.`) are never entered or read, and links
@@ -228,4 +229,13 @@ checked; the old app's copies are used where they are). `words.py` reads a searc
 memory, judged against the whole library (clear: median + 2 spreads; possibly related: + 1, at most 8; a date
 guessed from the file in its own group last). `GET /api/search?q=` (`api.py`), for everyone the gatekeeper lets
 in. Measured: 60,000 readings scored in well under 200 ms.
+
+**People** (`people/`, ADR 0024; the people design, slice 1): `finder.py` is the old app's face finder (YuNet and
+SFace through OpenCV, the old pinned model files), `rules.py` its numbers unchanged, `recognize.py` its
+recognizing (`auto_assign`: faces read a page at a time, worked out without holding the index, written in one
+short transaction that a naming meanwhile wins). `reader.py` (a thread at low priority, woken after each
+indexing pass) reads every photo and Live Photo not in `faces_read`, newest first, from the original at 1,024 px,
+then recognizes. A photo on an unplugged drive waits for the next pass; one that can't be decoded is marked read.
+After each pass `oldlibrary.bring_in_face_marks` brings in, once per library folder, which photos the old app
+had read and each face's size.
 

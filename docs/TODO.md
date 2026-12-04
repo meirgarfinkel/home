@@ -4,6 +4,10 @@ Updated 2026-12-04.
 
 ## Now
 
+- People (spec `docs/superpowers/specs/2026-12-04-homepix-people-design.md`, ADR 0024), on `phase3/people`. Slice 1,
+  faces in new photos (plan `docs/superpowers/plans/2026-12-04-homepix-people-1-faces.md`), is built and running on
+  the real library (all new photos read; 1,103 more faces recognized). Next: slice 2, the People pages.
+
 - Search is merged (PR #23). Deferred from its final review: date phrasings not read ("dec 2025 to 2026", day
   ranges "may 4 to may 10 2026", "may-july 2026"; "kids may play" read as every May, "2001 space odyssey" as the
   year 2001); the search route reads items on the event loop (make it a plain `def`); a missing image model shows
