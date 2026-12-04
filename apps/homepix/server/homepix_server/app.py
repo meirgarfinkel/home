@@ -25,6 +25,8 @@ from .changes import Changes
 from .db import Index
 from .importer import Importer
 from .indexer import Indexer
+from .people.finder import Finder
+from .people.reader import FaceReader
 from .receive import Receiver
 from .search import api as search_api
 from .search import oldlibrary
@@ -59,11 +61,14 @@ def create_app(
     launcher: views.Launcher | None = None,
     search: Search | None = None,
     reader: Reader | None = None,
+    faces: FaceReader | None = None,
 ) -> ASGIApp:
     models = ctx.places.data_dir / "models"  # the search model's files (shared with the old homepix)
     search = search or Search(index, lambda: TextModel(models))
     if reader is None and run_indexer:
         reader = Reader(index, thumbs_dir, lambda: ImageModel(models))
+    if faces is None and run_indexer:
+        faces = FaceReader(index, lambda: Finder(models))
     changes = Changes(index)
     indexer.held = changes.held  # the indexer waits while a change to files runs
     importer = Importer(index, changes, indexer, ctx.places.data_dir)
@@ -72,8 +77,11 @@ def create_app(
         # what the old homepix knew about each library folder: brought in once its photos are indexed (so none
         # of its faces are missed), then search reads the new thumbnails
         oldlibrary.bring_in(index)
+        oldlibrary.bring_in_face_marks(index)  # (which photos it read for faces: not read again)
         if reader and run_indexer:
             reader.wake()
+        if faces and run_indexer:
+            faces.wake()
 
     indexer.on_pass = after_pass
 
@@ -87,6 +95,8 @@ def create_app(
             importer.start()
             if reader:  # photos are read for search in the background, woken after each indexing pass
                 reader.start()
+            if faces:  # and for faces
+                faces.start()
         try:
             yield
         finally:
@@ -94,6 +104,8 @@ def create_app(
                 importer.stop()  # (no new batch is queued while stopping)
                 if reader:
                     reader.stop()
+                if faces:
+                    faces.stop()
             shut_down(indexer if run_indexer else None, changes)
 
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
