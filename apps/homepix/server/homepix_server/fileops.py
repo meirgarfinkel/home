@@ -18,9 +18,10 @@ Paths in steps are absolute, and each also has its folder by drive (src_ref, dst
 at another mount point, the steps are read at its new place (where_now). A path inside a library folder is that
 library's item; one outside every library is a plain file (moved, but not indexed).
 
-Steps (op_steps.action): move, copy, trash, restore. op_steps.done: 0 planned, 1 under way (a move's file is at
-its hidden name; a Trash name is reserved), 2 finished, 3 skipped (why: in `after`). An operation's state:
-running, done, interrupted (stopped or crashed partway: what finished stays finished and can be undone), undone.
+Steps (op_steps.action): move, copy, trash, restore, and people (who's who: only the index changes, see
+people/naming). op_steps.done: 0 planned, 1 under way (a move's file is at its hidden name; a Trash name is
+reserved), 2 finished, 3 skipped (why: in `after`). An operation's state: running, done, interrupted (stopped or
+crashed partway: what finished stays finished and can be undone), undone.
 """
 
 import datetime as dt
@@ -32,6 +33,7 @@ from pathlib import Path
 from . import drives
 from . import trash as trashcan
 from .db import COLUMNS, Index, apply_left_out
+from .people import naming
 from .safefs import copy_file, free_name, move_file, path_key, rename_noreplace
 
 PLANNED, UNDER_WAY, FINISHED, SKIPPED = 0, 1, 2, 3
@@ -209,6 +211,8 @@ def _update_index(db, places: Places, step) -> dict:
         snap = json.loads(step["before"] or "{}").get("snapshot")
         if snap and b is not None and _snapshot(db, b) is None:
             _put(db, b, snap)
+    elif action == "people":  # only the index changes: committed with being marked finished
+        naming.apply(db, json.loads(step["before"])["new"])
     else:
         raise ValueError(f"unknown step {action}")
     return {}
@@ -478,6 +482,8 @@ class _Op:
         except Exception as e:
             self.skipped(step, f"done, but the library couldn't be brought up to date: {e}")
             return False
+        if step["action"] == "people":
+            self.index.faces_were_changed()  # (recognizing looks again)
         self.result.finished += 1
         self.done += 1
         self.report(self.done, len(self.rows))
@@ -624,6 +630,8 @@ class _Op:
             with self.index.tx() as db:
                 dst = _free_destination(db, r, r["dst"])
             trashcan.restore(r["src"], dst)
+        elif action == "people":  # (done in the index, as it's marked finished)
+            dst = None
         else:
             raise ValueError(f"unknown step {action}")
         return dst
@@ -783,6 +791,9 @@ def inverse(index: Index, op_id: int) -> list[dict]:
         elif r["action"] == "trash":
             before = json.loads(r["before"] or "{}")
             out.append(("restore", r["dst"], r["src"], {"snapshot": before.get("snapshot")}))
+        elif r["action"] == "people":
+            before = json.loads(r["before"])
+            out.append(("people", None, None, {"old": before["new"], "new": before["old"]}))
     moves = plan_moves(
         [(s, d) for a, s, d, _ in out if a == "move"],  # (trash making room goes first)
         freed=[s for a, s, _, _ in out if a == "trash"],
@@ -791,7 +802,9 @@ def inverse(index: Index, op_id: int) -> list[dict]:
     vacated = {path_key(m["src"]) for m in moves} - {path_key(m["dst"]) for m in moves}
     others, taken = [], {}
     for a, s, d, before in out:
-        if a == "trash":
+        if a == "people":
+            others.append({"action": "people", "src": None, "dst": None, "before": before})
+        elif a == "trash":
             others.append({"action": "trash", "src": s, "dst": None})
         elif a == "restore":
             folder = os.path.dirname(d)
