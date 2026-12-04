@@ -29,13 +29,15 @@ def test_a_fresh_index_and_a_version_5_one_both_have_the_search_tables(tmp_path)
     db = open_db(tmp_path / "a.db")
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert {"search_vectors", "people", "faces"} <= tables
-    assert db.execute("PRAGMA user_version").fetchone()[0] == 6
-    db.executescript("DROP TABLE faces; DROP TABLE people; DROP TABLE search_vectors; PRAGMA user_version=5;")
+    assert db.execute("PRAGMA user_version").fetchone()[0] == 7
+    db.executescript(
+        "DROP TABLE faces_read; DROP TABLE faces; DROP TABLE people; DROP TABLE search_vectors; PRAGMA user_version=5;"
+    )
     db.close()
     again = open_db(tmp_path / "a.db")
     tables = {r[0] for r in again.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert {"search_vectors", "people", "faces"} <= tables
-    assert again.execute("PRAGMA user_version").fetchone()[0] == 6
+    assert again.execute("PRAGMA user_version").fetchone()[0] == 7
 
 
 def test_vectors_are_kept_by_fingerprint_so_a_moved_photo_keeps_them(tmp_path):

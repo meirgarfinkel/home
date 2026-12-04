@@ -30,6 +30,7 @@ from homepix_server.__main__ import WEB_DIR  # noqa: E402
 from homepix_server.app import create_app  # noqa: E402
 from homepix_server.db import Index  # noqa: E402
 from homepix_server.indexer import Indexer  # noqa: E402
+from homepix_server.people.reader import FaceReader  # noqa: E402
 from homepix_server.search.engine import Search  # noqa: E402
 from homepix_server.search.reader import Reader  # noqa: E402
 
@@ -72,6 +73,13 @@ os.environ["XDG_DATA_HOME"] = str(Path(os.environ["HOME_DATA_DIR"]) / "share")
 # phrase; a photo's is random, a little like nothing in particular. Two photos are planted as "boat".
 def _slot(text: str) -> int:
     return zlib.crc32(text.encode()) % 512
+
+
+class NoFaces:
+    """The face finder for synthetic photos: no faces (no model downloads in tests)."""
+
+    def find(self, img, path):
+        return []
 
 
 class FakeText:
@@ -160,6 +168,7 @@ if MODE == "small":
 app = create_app(
     ctx, WEB_DIR, index=index, indexer=indexer, thumbs_dir=indexer.thumbs_dir, run_indexer=True,
     search=Search(index, FakeText), reader=Reader(index, indexer.thumbs_dir, FakeImage),
+    faces=FaceReader(index, NoFaces),
 )  # fmt: skip
 helper.start()
 try:

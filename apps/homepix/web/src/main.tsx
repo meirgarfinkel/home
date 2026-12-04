@@ -4,6 +4,8 @@ import "./app.css";
 import { applyTheme } from "@home/design";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { stopPageZoom } from "./pageZoom.ts";
 
 applyTheme("system");
+stopPageZoom(document);
 createRoot(document.getElementById("root")!).render(<App />);

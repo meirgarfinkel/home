@@ -17,6 +17,7 @@ from .tokens import ClipTokenizer
 
 SIZE = 256  # what the model looks at: a 256 px square (the thumbnails' small size)
 
+GH = "https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/"
 HF = "https://huggingface.co/Xenova/mobileclip_s0/resolve/757d59c9c6870a76a4b0306f05f5061bca15c39f/"
 MODELS = {
     # local name: (url, size in bytes, sha256)
@@ -34,6 +35,17 @@ MODELS = {
         HF + "tokenizer.json",
         2_224_081,
         "72ed5c96db5729294468543e4bc75fce14ca63f58e37300290189ba1c1e52b85",
+    ),
+    # finding and telling faces apart (people/finder.py): OpenCV's YuNet and SFace, pinned as the old homepix
+    "face_detect.onnx": (
+        GH + "face_detection_yunet/face_detection_yunet_2023mar.onnx",
+        232_589,
+        "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+    ),
+    "face_embed.onnx": (
+        GH + "face_recognition_sface/face_recognition_sface_2021dec.onnx",
+        38_696_353,
+        "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
     ),
 }
 

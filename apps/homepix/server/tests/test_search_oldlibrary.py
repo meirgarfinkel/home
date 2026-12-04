@@ -7,7 +7,7 @@ import numpy as np
 from test_db import row
 
 from homepix_server.db import Index
-from homepix_server.search.oldlibrary import ImportCount, bring_in
+from homepix_server.search.oldlibrary import ImportCount, bring_in, bring_in_face_marks
 
 OLD_SCHEMA = """
 CREATE TABLE photos (id INTEGER PRIMARY KEY, path TEXT, size INTEGER, mtime REAL, qhash TEXT, kind TEXT, taken TEXT,
@@ -149,3 +149,21 @@ def test_the_old_library_is_brought_in_after_the_indexers_pass(tmp_path, monkeyp
     old_library_db(tmp_path / "Pictures" / ".homepix" / "library.db", [(1, fp, None)], [(7, "Ann Lee")], [(1, 7)])
     indexer.on_pass()
     assert [c.fingerprint for c in index.search_candidates([index.person_id("Ann Lee")], "1", [])] == [fp]
+
+
+def test_the_old_apps_read_marks_and_face_sizes_come_in_once(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib, old = library_folder(
+        tmp_path, index, "Pictures",
+        row("a.jpg", "2026-03-02 10:00:00", fp="q1"), row("b.jpg", "2026-03-03 10:00:00", fp="q2"),
+    )  # fmt: skip
+    old_library_db(old, [(1, "q1", None), (2, "q2", None)], [(7, "Ann Lee")], [(1, 7)])
+    db = sqlite3.connect(old)
+    db.executescript("UPDATE photos SET faces_done = (id = 1); UPDATE faces SET px = 140.5;")
+    db.commit()
+    db.close()
+    bring_in(index)
+    assert bring_in_face_marks(index) == {lib: 1}
+    assert [fp for _, fp in index.unread_for_faces(10)] == ["q2"]
+    assert index.db.execute("SELECT px FROM faces").fetchall() == [(140.5,)]
+    assert bring_in_face_marks(index) == {}
