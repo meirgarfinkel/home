@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Bringing in what the old homepix knew about a library folder: its people, faces and search readings."""
+
+import sqlite3
+
+import numpy as np
+from test_db import row
+
+from homepix_server.db import Index
+from homepix_server.search.oldlibrary import ImportCount, bring_in
+
+OLD_SCHEMA = """
+CREATE TABLE photos (id INTEGER PRIMARY KEY, path TEXT, size INTEGER, mtime REAL, qhash TEXT, kind TEXT, taken TEXT,
+    taken_source TEXT, moment TEXT, duration REAL, clip BLOB, faces_done INTEGER, error TEXT, error_reader TEXT,
+    keywords TEXT, description TEXT, details_done INTEGER, sha256 TEXT, phash TEXT, width INTEGER, height INTEGER);
+CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT);
+CREATE TABLE faces (id INTEGER PRIMARY KEY, photo_id INTEGER, x REAL, y REAL, w REAL, h REAL, score REAL, emb BLOB,
+    px BLOB, person_id INTEGER, locked INTEGER, hidden INTEGER, not_person INTEGER);
+"""
+
+
+def clip(seed: int) -> bytes:
+    v = np.random.default_rng(seed).standard_normal(512).astype(np.float32)
+    return (v / np.linalg.norm(v)).astype(np.float16).tobytes()
+
+
+def old_library_db(path, photos, people, faces):
+    """photos: (id, qhash, clip or None); people: (id, name); faces: (photo_id, person_id or None)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path)
+    db.executescript(OLD_SCHEMA)
+    db.executemany("INSERT INTO photos (id, path, qhash, clip) VALUES (?, ?, ?, ?)",
+                   [(i, f"/old/{i}.jpg", q, c) for i, q, c in photos])  # fmt: skip
+    db.executemany("INSERT INTO people (id, name) VALUES (?, ?)", people)
+    db.executemany(
+        "INSERT INTO faces (photo_id, x, y, w, h, score, emb, person_id, locked, hidden, not_person) "
+        "VALUES (?, 0.1, 0.2, 0.3, 0.4, 0.9, ?, ?, 0, 0, NULL)",
+        [(p, b"\x00" * 16, who) for p, who in faces],
+    )
+    db.commit()
+    db.close()
+
+
+def library_folder(tmp_path, index, name, *rows):
+    (tmp_path / name).mkdir(exist_ok=True)
+    lib = index.add_library(f"mount:{tmp_path}", name, name)
+    index.upsert(lib, list(rows))
+    return lib, tmp_path / name / ".homepix" / "library.db"
+
+
+def test_readings_people_and_faces_come_in_by_fingerprint(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib, old = library_folder(tmp_path, index, "Pictures", row("a.jpg", "2026-03-02 10:00:00", fp="q1"))
+    old_library_db(old, [(1, "q1", clip(1))], [(7, "Ann Lee")], [(1, 7), (1, None)])
+    assert bring_in(index) == {lib: ImportCount(readings=1, people=1, faces=2, unmatched=0)}
+    assert index.vectors()[0] == ["q1"]
+    ann = index.person_id("Ann Lee")
+    assert [c.fingerprint for c in index.search_candidates([ann], "1", [])] == ["q1"]
+    assert index.db.execute("SELECT count(*), count(person_id), count(emb) FROM faces").fetchone() == (2, 1, 2)
+
+
+def test_photos_not_in_the_new_index_are_skipped_and_counted(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib, old = library_folder(tmp_path, index, "Pictures", row("a.jpg", "2026-03-02 10:00:00", fp="q1"))
+    old_library_db(old, [(1, "q1", clip(1)), (2, "gone", clip(2))], [(7, "Ann Lee")], [(2, 7)])
+    assert bring_in(index) == {lib: ImportCount(readings=1, people=1, faces=0, unmatched=1)}
+
+
+def test_it_runs_once_per_library_folder(tmp_path):
+    index = Index(tmp_path / "index.db")
+    _, old = library_folder(tmp_path, index, "Pictures", row("a.jpg", "2026-03-02 10:00:00", fp="q1"))
+    old_library_db(old, [(1, "q1", clip(1))], [(7, "Ann Lee")], [(1, 7)])
+    bring_in(index)
+    assert bring_in(index) == {}
+    assert index.db.execute("SELECT count(*) FROM faces").fetchone()[0] == 1
+
+
+def test_the_same_name_in_two_library_folders_is_one_person(tmp_path):
+    index = Index(tmp_path / "index.db")
+    _, old1 = library_folder(tmp_path, index, "One", row("a.jpg", "2026-03-02 10:00:00", fp="q1"))
+    _, old2 = library_folder(tmp_path, index, "Two", row("b.jpg", "2026-03-03 10:00:00", fp="q2"))
+    old_library_db(old1, [(1, "q1", None)], [(7, "Ann Lee")], [(1, 7)])
+    old_library_db(old2, [(1, "q2", None)], [(3, "Ann Lee")], [(1, 3)])
+    bring_in(index)
+    assert [name for _, name in index.people()] == ["Ann Lee"]
+    ann = index.person_id("Ann Lee")
+    assert {c.fingerprint for c in index.search_candidates([ann], "1", [])} == {"q1", "q2"}
+
+
+def test_the_old_file_is_not_changed(tmp_path):
+    index = Index(tmp_path / "index.db")
+    _, old = library_folder(tmp_path, index, "Pictures", row("a.jpg", "2026-03-02 10:00:00", fp="q1"))
+    old_library_db(old, [(1, "q1", clip(1))], [(7, "Ann Lee")], [(1, 7)])
+    before = (old.read_bytes(), old.stat().st_mtime_ns)
+    bring_in(index)
+    assert (old.read_bytes(), old.stat().st_mtime_ns) == before
+    assert sorted(p.name for p in old.parent.iterdir()) == ["library.db"]
+
+
+def test_a_library_without_an_old_database_is_marked_done(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib, _ = library_folder(tmp_path, index, "Pictures", row("a.jpg", "2026-03-02 10:00:00", fp="q1"))
+    assert bring_in(index) == {}
+    assert index.get_kv(f"oldapp-search:{lib}") == "done"
+
+
+def test_an_unplugged_library_is_left_for_next_time(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib = index.add_library(f"mount:{tmp_path}/unplugged", "Pictures", "Pictures")
+    assert bring_in(index) == {}
+    assert index.get_kv(f"oldapp-search:{lib}") is None

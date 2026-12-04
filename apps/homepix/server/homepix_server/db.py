@@ -678,6 +678,10 @@ class Index:
     def vectors_changed(self) -> int:
         return self._vectors_changed
 
+    def vectors_were_changed(self) -> None:
+        """Readings were written straight into the table (in a transaction of the caller's)."""
+        self._vectors_changed += 1
+
     def vectors(self) -> tuple[list[str], np.ndarray]:
         """Every reading kept: the fingerprints, and an (n, 512) float16 matrix in the same order."""
         with self.lock:
