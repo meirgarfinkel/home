@@ -21,7 +21,7 @@ type Props = {
 export function SearchPage({ me, cols, found, q, onSearch, onOpen, covered, reveal }: Props) {
   const r = found.result;
   if (found.failed) return <p className="hp-search-note">HomePix isn't answering. Try again in a moment.</p>;
-  if (!r) return null;
+  if (!r) return <p className="hp-search-note">Searching…</p>;
   const left = r.reading.total - r.reading.done;
   const monthly = (key: string) => /^\d{4}-\d{2}$/.test(key);
   return (

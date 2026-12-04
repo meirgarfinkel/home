@@ -51,7 +51,9 @@ export function App() {
       ? ((window.history.state as { search?: string } | null)?.search ?? null)
       : null;
   const found = useSearch(searchQ, timeline.data?.thumbs);
-  const searchFor = (q: string) => go(`/search?q=${encodeURIComponent(q)}`);
+  // (the same words again: asked again, so a search HomePix didn't answer can be retried)
+  const searchFor = (q: string) =>
+    onSearch && q === searchQ ? found.refresh() : go(`/search?q=${encodeURIComponent(q)}`);
   useEffect(() => {
     getMe()
       .then(setMe)

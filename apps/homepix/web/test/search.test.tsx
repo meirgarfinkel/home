@@ -119,3 +119,57 @@ test("on a phone the search icon opens the field", async () => {
   await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "beach{Enter}");
   expect(go).toHaveBeenCalledWith("beach");
 });
+
+/** The page's API from a table, with the search answered by `answer` (a promise per call). */
+function stubSearch(answer: (path: string, n: number) => Promise<Response>) {
+  const base = { "/api/me": { kind: "owner" }, "/api/timeline": timeline } as Record<string, unknown>;
+  let n = 0;
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const path = String(input);
+    if (path.startsWith("/api/search")) return answer(path, n++);
+    if (!(path in base)) return new Response("not found", { status: 404 });
+    return new Response(JSON.stringify(base[path]), { headers: { "Content-Type": "application/json" } });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+
+test("while the answer is on its way it says it's searching", async () => {
+  window.history.pushState(null, "", "/search?q=boat");
+  stubSearch(() => new Promise(() => {}));
+  render(<App />);
+  expect(await screen.findByText("Searching…")).toBeInTheDocument();
+});
+
+test("after HomePix didn't answer, searching the same words again tries again", async () => {
+  window.history.pushState(null, "", "/search?q=boat");
+  stubSearch(async (_, n) =>
+    n === 0 ? new Response("down", { status: 502 }) : json({ ...result(), parts: ['"boat"'] }),
+  );
+  render(<App />);
+  expect(await screen.findByText("HomePix isn't answering. Try again in a moment.")).toBeInTheDocument();
+  await userEvent.type(screen.getByRole("searchbox"), "{Enter}");
+  expect(await screen.findByText('"boat" · 2 photos')).toBeInTheDocument();
+});
+
+test("a slow answer to an earlier search doesn't replace a later one's", async () => {
+  window.history.pushState(null, "", "/search?q=boat");
+  let slow: (r: Response) => void = () => {};
+  stubSearch((path) =>
+    path === q("boat")
+      ? new Promise((resolve) => {
+          slow = resolve;
+        })
+      : Promise.resolve(json({ ...result(), parts: ['"beach"'] })),
+  );
+  render(<App />);
+  const box = await screen.findByRole("searchbox");
+  await userEvent.clear(box);
+  await userEvent.type(box, "beach{Enter}");
+  expect(await screen.findByText('"beach" · 2 photos')).toBeInTheDocument();
+  slow(json({ ...result(), parts: ['"boat"'] }));
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByText('"boat" · 2 photos')).not.toBeInTheDocument();
+  expect(screen.getByText('"beach" · 2 photos')).toBeInTheDocument();
+});
