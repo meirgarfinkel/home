@@ -59,7 +59,7 @@ def _bring_in_one(index: Index, path) -> ImportCount:
         ).fetchall()
     finally:
         old.close()
-    with index.tx() as db:
+    with index.tx(items=False) as db:
         known = {r[0] for r in db.execute("SELECT DISTINCT fingerprint FROM items")}
         fingerprint = {pid: q for pid, q, _ in photos if q in known}
         readings = [(q, c) for pid, q, c in photos if q in known and c is not None]

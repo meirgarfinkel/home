@@ -349,8 +349,9 @@ class Index:
         self._vectors_changed = 0
 
     @contextmanager
-    def tx(self) -> Iterator[sqlite3.Connection]:
-        """One transaction: committed, or rolled back on any error, so the connection is never left open."""
+    def tx(self, *, items: bool = True) -> Iterator[sqlite3.Connection]:
+        """One transaction: committed, or rolled back on any error, so the connection is never left open.
+        items=False: it changes no item (search's readings, people, faces), so the months' counts stay."""
         with self.lock:
             self.db.execute("BEGIN")
             try:
@@ -359,7 +360,8 @@ class Index:
                 self.db.execute("ROLLBACK")
                 raise
             self.db.execute("COMMIT")
-            self._months = None
+            if items:
+                self._months = None
 
     def add_library(self, drive_id: str, rel_root: str, label: str) -> int:
         with self.tx() as db:
@@ -667,7 +669,7 @@ class Index:
         """Keep what photos look like to the search model (fingerprint, 512 float16 bytes); replaces."""
         if not pairs:
             return
-        with self.tx() as db:
+        with self.tx(items=False) as db:
             db.executemany(
                 "INSERT INTO search_vectors (fingerprint, vec) VALUES (?, ?) "
                 "ON CONFLICT (fingerprint) DO UPDATE SET vec = excluded.vec",
@@ -692,28 +694,29 @@ class Index:
         return [r[0] for r in rows], mat
 
     def unread_fingerprints(self, limit: int) -> list[str]:
-        """Photos not yet read for search (readable, not left out), newest first."""
+        """Photos not yet read for search (readable, not left out), newest first. (Walks the timeline's own
+        index and stops at `limit`: quick even in a library of 250,000.)"""
         with self.lock:
             rows = self.db.execute(
-                "SELECT fingerprint FROM items WHERE error IS NULL AND hidden = 0 AND NOT EXISTS "
-                "(SELECT 1 FROM search_vectors v WHERE v.fingerprint = items.fingerprint) "
-                "GROUP BY fingerprint ORDER BY max(taken) DESC LIMIT ?",
+                "SELECT fingerprint FROM items INDEXED BY items_timeline WHERE error IS NULL AND hidden = 0 "
+                "AND NOT EXISTS (SELECT 1 FROM search_vectors v WHERE v.fingerprint = items.fingerprint) "
+                "ORDER BY month DESC, taken DESC, id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
-        return [r[0] for r in rows]
+        return list(dict.fromkeys(r[0] for r in rows))  # (a photo in two places is read once)
 
     def reading_progress(self) -> tuple[int, int]:
         """(photos read for search, all photos), counting readable ones not left out."""
         with self.lock:
-            done, total = self.db.execute(
-                "SELECT count(v.fingerprint), count(*) FROM items "
-                "LEFT JOIN search_vectors v ON v.fingerprint = items.fingerprint "
-                "WHERE error IS NULL AND hidden = 0"
-            ).fetchone()
+            total = self.db.execute("SELECT count(*) FROM items WHERE error IS NULL AND hidden = 0").fetchone()[0]
+            done = self.db.execute(
+                "SELECT count(*) FROM items WHERE error IS NULL AND hidden = 0 "
+                "AND fingerprint IN (SELECT fingerprint FROM search_vectors)"
+            ).fetchone()[0]
         return done, total
 
     def person_id(self, name: str) -> int:
-        with self.tx() as db:
+        with self.tx(items=False) as db:
             db.execute("INSERT INTO people (name) VALUES (?) ON CONFLICT (name) DO NOTHING", (name,))
             return db.execute("SELECT id FROM people WHERE name = ?", (name,)).fetchone()[0]
 
@@ -725,7 +728,7 @@ class Index:
         if not rows:
             return
         names = [f.name for f in fields(FaceRow)]
-        with self.tx() as db:
+        with self.tx(items=False) as db:
             db.executemany(
                 f"INSERT INTO faces ({', '.join(names)}) VALUES ({', '.join('?' * len(names))})",
                 [tuple(getattr(r, n) for n in names) for r in rows],

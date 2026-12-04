@@ -114,3 +114,11 @@ def test_the_old_tables_are_untouched_by_the_migration(tmp_path):
     db = open_db(tmp_path / "a.db")
     assert isinstance(db, sqlite3.Connection)
     assert db.execute("SELECT count(*) FROM items").fetchone()[0] == 0
+
+
+def test_readings_and_faces_leave_the_months_counted(tmp_path):
+    index, _ = library(tmp_path, row("a.jpg", "2026-03-02 10:00:00", fp="f1"))
+    index.months()
+    index.put_vectors([("f1", vec(1))])
+    index.add_faces([face("f1", index.person_id("Ann"))])
+    assert index._months is not None
