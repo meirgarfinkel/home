@@ -246,6 +246,7 @@ export const getFollowUp = (name: string) =>
 /** Someone's faces, least like them first; best: that many, most like them first. */
 export const getPersonFaces = (id: number, best = 0) =>
   get<{ name: string; count: number; faces: Face[] }>(`/api/people/${id}/faces${best ? `?best=${best}` : ""}`);
+export const getItemFaces = (id: number) => get<{ faces: Face[] }>(`/api/item/${id}/faces`);
 export const getPersonPhotos = (id: number) => get<PersonPhotos>(`/api/people/${id}/photos`);
 export const likeTicked = (faces: number[], to: number[]) =>
   send<{ faces: number[] }>("/api/people/like", "POST", { faces, to });

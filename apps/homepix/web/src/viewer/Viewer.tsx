@@ -5,9 +5,10 @@
 
 import { useGesture } from "@use-gesture/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { deleteItem, getItem, type ItemInfo, openItem, showItem } from "../api.ts";
+import { deleteItem, type Face, getItem, getItemFaces, type ItemInfo, openItem, showItem } from "../api.ts";
 import type { useTimeline } from "../timeline/useTimeline.ts";
 import { useTouch } from "../useTouch.ts";
+import { FaceBoxes } from "./FaceBoxes.tsx";
 import { Photo } from "./Photo.tsx";
 import { type Slide, Stage, useBox } from "./Stage.tsx";
 import { firstLevel, levelSrc, previewSrc, screenBox, shapeSize } from "./sources.ts";
@@ -117,6 +118,49 @@ function useNeighbourInfo(items: { prev: Place | null; next: Place | null }, cac
   }, [items.next, items.prev, cache]);
 }
 
+/** The faces in the item shown (none for a video), asked for again after a change to people (`version`). Only
+ * ever the faces of the item they were asked for: never the last photo's on the next while its own come. */
+function useFaces(id: number, video: boolean, version: number): Face[] {
+  const [got, setGot] = useState<{ item: number; faces: Face[] } | null>(null);
+  useEffect(() => {
+    if (video) return;
+    let live = true;
+    void version;
+    getItemFaces(id)
+      .then((r) => live && setGot({ item: id, faces: r.faces }))
+      .catch(() => live && setGot(null)); // (no boxes; the viewer goes on)
+    return () => {
+      live = false;
+    };
+  }, [id, video, version]);
+  return !video && got?.item === id ? got.faces : [];
+}
+
+const FACES_KEY = "homepix.faces";
+
+/** Whether the boxes on the faces show (remembered; off at first), and N to turn them on and off. */
+function useFacesShown(): [boolean, () => void] {
+  const [on, setOn] = useState(() => localStorage.getItem(FACES_KEY) === "1");
+  const toggle = () =>
+    setOn((o) => {
+      localStorage.setItem(FACES_KEY, o ? "0" : "1");
+      return !o;
+    });
+  const flip = useRef(toggle);
+  flip.current = toggle;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== "n" && e.key !== "N")) return;
+      if (e.target instanceof Element && e.target.closest(KEEP_THEIR_KEYS)) return; // (typing a name)
+      if (document.querySelector('[role="dialog"][aria-modal="true"], .react-aria-ModalOverlay')) return;
+      flip.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return [on, toggle];
+}
+
 type Props = {
   owner: boolean;
   timeline: Timeline;
@@ -124,6 +168,9 @@ type Props = {
   onGo: (place: Place) => void;
   onClose: () => void;
   onChanged?: () => void; // a change to files was made (the app's menu shows it, with Undo)
+  version?: number; // changes to people so far: the faces are asked for again when it changes
+  onPeopleChange?: (done: Promise<unknown>) => Promise<void>; // a change to who's who (Undo shows it)
+  onPerson?: (id: number) => void; // someone's page
 };
 
 /** What's known about the item now (its own pixel size, date, camera…): at once if it was loaded ahead. */
@@ -185,7 +232,17 @@ function useSlide(onGo: (p: Place) => void, items: { prev: Place | null; next: P
   return { strip, slide };
 }
 
-export function Viewer({ owner, timeline, at, onGo: go, onClose, onChanged }: Props) {
+export function Viewer({
+  owner,
+  timeline,
+  at,
+  onGo: go,
+  onClose,
+  onChanged,
+  version = 0,
+  onPeopleChange,
+  onPerson,
+}: Props) {
   const items = useItems(timeline, at);
   // Where the viewer is, updated the moment it moves (before it redraws), so keys pressed quickly in a row
   // (or a held arrow key) each move from the right place.
@@ -220,6 +277,12 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose, onChanged }: Pr
     return () => before?.focus?.({ preventScroll: true }); // (the timeline then shows the last photo seen)
   }, []);
   const c = items.current;
+  const video = c?.kind === "v";
+  const faces = useFaces(at.id, !c || video, version);
+  const [facesOn, toggleFaces] = useFacesShown();
+  const [picked, setPicked] = useState<Face | null>(null);
+  void picked; // (a tap on a face: what it asks, slice 3's next task)
+  void onPeopleChange;
   const sharpOk = !!c && (ready === c.id || c.kind === "v");
   const mine = info?.id === c?.id ? info : null;
   const onSwipe = (dir: "next" | "prev" | "up" | "down") => {
@@ -263,6 +326,7 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose, onChanged }: Pr
               delay={c.id === opened.current ? 120 : 0}
               onSharp={() => setReady(c.id)}
               onTap={() => touch && setInfoOpen(false)}
+              overlay={facesOn && faces.length > 0 ? <FaceBoxes faces={faces} onPick={setPicked} /> : undefined}
             />
           )
         )}
@@ -276,6 +340,9 @@ export function Viewer({ owner, timeline, at, onGo: go, onClose, onChanged }: Pr
         info={info}
         onBack={onClose}
         onToggleInfo={() => setInfoOpen((o) => !o)}
+        faces={faces}
+        onToggleFaces={c && !video ? toggleFaces : null}
+        onPerson={(id) => onPerson?.(id)}
         onOpenElsewhere={() => openItem(at.id).catch(() => {})}
         onShowInFolder={() => showItem(at.id).catch(() => {})}
         onDelete={async () => {
@@ -307,6 +374,7 @@ type PictureProps = {
   delay: number;
   onSharp: () => void;
   onTap: () => void;
+  overlay?: React.ReactNode;
 };
 
 /** A neighbour beside the photo, off screen until a slide brings it in: drawn exactly as the stage will draw
@@ -349,7 +417,7 @@ function Side({
   );
 }
 
-function Picture({ current, info, onSwipe, onSlide, delay, onSharp, onTap }: PictureProps) {
+function Picture({ current, info, onSwipe, onSlide, delay, onSharp, onTap, overlay }: PictureProps) {
   const [broken, setBroken] = useState(false);
   const video = current.kind === "v";
   const offline = !!info?.offline;
@@ -375,6 +443,7 @@ function Picture({ current, info, onSwipe, onSlide, delay, onSharp, onTap }: Pic
         onError={() => setBroken(true)}
         onSharp={onSharp}
         onTap={onTap}
+        overlay={overlay}
       />
       {note && <p className="hp-viewer__note">{note}</p>}
     </>

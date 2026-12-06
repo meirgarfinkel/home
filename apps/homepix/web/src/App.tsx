@@ -294,6 +294,9 @@ export function App() {
           onGo={moveTo}
           onClose={closePhoto}
           onChanged={reloadChange}
+          version={version}
+          onPeopleChange={afterChange}
+          onPerson={(id) => go(`/person/${id}`)}
         />
       )}
     </div>

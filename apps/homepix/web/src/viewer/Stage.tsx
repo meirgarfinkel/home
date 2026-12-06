@@ -40,6 +40,9 @@ type Props = {
   onTap?: () => void; // a tap or click on the photo (it puts the info away)
   /** A sideways drag at fitted zoom: follows the finger (`done` on release, with its speed in px/ms). */
   onSlide?: Slide;
+  /** Drawn over the photo, in its own coordinates (it zooms and pans with it); `--hp-unscale` undoes the
+   * layer's scale, for lines and words that stay their size on screen. */
+  overlay?: React.ReactNode;
 };
 
 export type Slide = (mx: number, done: boolean, vx: number) => void;
@@ -73,6 +76,7 @@ export function Stage(props: Props) {
     onSharp,
     onSlide,
     onTap,
+    overlay,
   } = props;
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref, givenBox);
@@ -221,6 +225,7 @@ export function Stage(props: Props) {
           height: size.h,
           transform: `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) scale(${scale})`,
           willChange: moving ? "transform" : undefined,
+          ["--hp-unscale" as string]: String(1 / scale),
         }}
       >
         <Photo
@@ -249,6 +254,7 @@ export function Stage(props: Props) {
             }}
           />
         ))}
+        {overlay}
       </div>
     </div>
   );
