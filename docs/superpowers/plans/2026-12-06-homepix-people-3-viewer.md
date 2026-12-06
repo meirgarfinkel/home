@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - **No hover tooltips.** Every word is visible text. An icon-only control (Faces) carries only its accessible name, the same as Back and Info.
-- **Wording:** "Faces" (the button). "Who is this?" is the label under an unnamed box and the title of its dialog. The named-face actions are "Ann's photos", "Not Ann", "Someone else…" and "No one I know". The info row's label is "People". When the boxes are on and there are no faces, the note says "No faces found in this photo."
+- **Wording:** "Faces" (the button). "Who is this?" is the label under an unnamed box and the title of its dialog. The named-face actions are "Ann's photos", "Not Ann", "Someone else…" and "No one I know". The info row's label is "People". A photo without faces shows nothing (the owner, 2026-12-06: "if no faces don't have anything").
 - **Which faces show:** every face of the item's fingerprint with `hidden = 0`, as the old app's `load_photo_faces` did. Background faces show too.
 - **Changes:** only through the existing `/api/people/name`, `/not` and `/hide`, so each one is in the journal and Undo can take it back.
 - **The owner's photos are never opened.** Tests use synthetic face prints and drawn images only.
@@ -24,7 +24,7 @@
 1. **Zoom and pan.** With a photo zoomed and panned, each box stays on its face, and its line stays about 2 px on screen. Task 2 has a test for this.
 2. **Swiping to the next photo.** The previous photo's boxes never show on the new one, not even for a moment. Task 2 has a test for this.
 3. **Typing a name with N in it** ("Nora") in the dialog doesn't turn the boxes off. Task 3 has a test for this.
-4. **Videos and photos without faces.** A video has no boxes and no Faces button. A photo without faces shows the note, and the info panel has no People row. Task 2 has a test for this.
+4. **Videos and photos without faces.** A video has no boxes and no Faces button. A photo without faces shows nothing (no boxes, no note), and the info panel has no People row. Task 2 has a test for this.
 5. **A faces request that fails** (the server is busy, or the item is gone): the viewer keeps working, and simply shows no boxes. Task 2 has a test for this.
 
 ---
@@ -120,7 +120,7 @@ def test_a_photos_faces(server):
   - `"Faces shows a box on each face, named or Who is this?"`: open `/photo/1`, where `/api/item/1/faces` gives two faces, Ann's and an unnamed one. Press Faces. Expect the buttons "Ann" and "Who is this?", and the visible text "Who is this?".
   - `"N turns the boxes on and off, and it's remembered"`: press `n`, and the boxes show, with `localStorage["homepix.faces"] === "1"`. Press it again, and they are gone.
   - `"the last photo's faces never show on the next"`: show faces on photo 1. Go to photo 2, whose faces request never resolves. Expect no "Ann" button.
-  - `"no faces: the note; a failed request: no boxes, and the viewer still works"`: when `/api/item/1/faces` gives `{faces: []}`, expect the text "No faces found in this photo.". When it gives a 500, expect no box, and that the Info button still opens the info.
+  - `"no faces or a failed request: nothing shown, and the viewer still works"`: when `/api/item/1/faces` gives `{faces: []}`, and when it gives a 500, expect no box button and no other text about faces, and that the Info button still opens the info.
   - `"a video has no Faces button"`.
   - `"the boxes are inside the zoomed layer, their line scaled back"`: render a `Stage` with `size {w:4000,h:3000}`, `box {w:400,h:300}` and an overlay. Expect the overlay inside `.hp-stage__layer`, and the layer's `--hp-unscale` to be `"10"`.
   - `"the info panel lists the people in the photo"`: with faces Ann, Bob and an unnamed one, open the info. Expect the label "People", with links "Ann" and "Bob" to `/person/1` and `/person/2`. With no named faces, there is no "People".
