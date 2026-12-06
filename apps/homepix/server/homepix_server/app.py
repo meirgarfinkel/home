@@ -25,6 +25,7 @@ from .changes import Changes
 from .db import Index
 from .importer import Importer
 from .indexer import Indexer
+from .people import api as people_api
 from .people.finder import Finder
 from .people.reader import FaceReader
 from .receive import Receiver
@@ -120,6 +121,7 @@ def create_app(
     phone_api.register(api, index, Receiver(index, ctx.places.data_dir), importer)
     phone_api.register_pairing(api, index, ctx.places.data_dir, codes, ctx.tailnet_host)
     search_api.register(api, index, search)
+    people_api.register(api, index, changes, thumbs_dir)
     _page(api, web_dir)
     return Gatekeeper(
         api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host, token_paths=(phone_api.PATHS,)

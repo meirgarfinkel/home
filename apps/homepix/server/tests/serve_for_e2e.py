@@ -103,7 +103,21 @@ def _seed_search(index: Index) -> dict:
 
     cands = [c for c in index.search_candidates([], "kind = 'photo'", []) if c.taken_source == "exif"]
     ann = index.person_id("Ann Lee")
-    index.add_faces([FaceRow(c.fingerprint, 0, 0, 1, 1, 1, None, ann, 0, 0, None) for c in cands[2:5]])
+
+    def face_print(n: int, k: int) -> bytes:  # someone's own direction (n), a little different each time (k)
+        v = np.zeros(128, np.float32)
+        v[n], v[40 + k] = 1, 0.05
+        return (v / np.linalg.norm(v)).astype(np.float16).tobytes()
+
+    # Ann Lee named by hand; three look-alikes of someone not named yet, to ask about on Who is this?
+    index.add_faces([
+        FaceRow(c.fingerprint, 0.3, 0.3, 0.3, 0.3, 0.99, face_print(1, k), ann, 1, 0, None, 120.0)
+        for k, c in enumerate(cands[2:5])
+    ])  # fmt: skip
+    index.add_faces([
+        FaceRow(c.fingerprint, 0.3, 0.3, 0.3, 0.3, 0.99, face_print(2, k), None, 0, 0, None, 120.0)
+        for k, c in enumerate(cands[10:13])
+    ])  # fmt: skip
     boats = {cands[2].fingerprint, cands[8].fingerprint}
     rng = np.random.default_rng(5)
     pairs = []
@@ -120,6 +134,7 @@ def _seed_search(index: Index) -> dict:
         "ann_boat": cands[2].id,
         "day": day,
         "on_day": [c.id for c in index.search_candidates([], "substr(taken, 1, 10) = ?", [day])],
+        "unnamed": [c.id for c in cands[10:13]],
     }
 
 

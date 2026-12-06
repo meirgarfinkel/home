@@ -630,3 +630,53 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   photos and faces, naming with the follow-up, rename, merge, forget, all in Undo/Redo), then build it. Ask the
   owner to confirm the iPhone no longer zooms the page.
 
+## 2026-12-04 — Phase 3: people, slice 2 (the People pages)
+
+**Done**
+- The owner: "Looks good, proceed" (to building slice 2 from the spec). Plan
+  `docs/superpowers/plans/2026-12-04-homepix-people-2-pages.md`, on `phase3/people-pages`: the old app's naming
+  ported (`people/naming.py`, each change a `people` step in the journal, in Undo/Redo), what the pages show
+  (`people/pages.py`), face pictures (`people/pictures.py`), the API (`people/api.py`); the page: ☰ → People,
+  Who is this? with the follow-up, a person's photos (viewer walks them), their faces (Not Ann, Someone else…,
+  No one I know, Most like ticked), Rename, Same person as, Forget.
+- Measured on the real index (counts only): the People page 2.7 s when Who is this?'s 1,012 groups must be
+  worked out again (after a change), 0.16 s otherwise.
+- Found by the browser test and fixed: after Undo, Who is this? kept the undone group hidden.
+
+**Next step**
+- The final whole-branch review of slice 2, its fixes, then the owner's check on the phone (☰ → People: Who is
+  this?, naming, Undo; a person's photos and faces; Rename, Same person as, Forget). Merge on their approval, then
+  slice 3 (faces in the viewer). Ask the owner too whether the iPhone still zooms the whole page.
+
+
+## 2026-12-06 — Phase 3: people, slice 2 (the People pages' look)
+
+**Done**
+- The final review of slice 2 and its fixes (commit `cdfa274`): Skip no longer sticks once every group was
+  skipped; a face's photo opens over Who is this?, which is as it was on coming back; a person's id is never given
+  again (Undo can't rename someone brought in from an old library); renaming to someone else's name goes on to
+  them; a tap on an offered name names the ticked.
+- The owner, of the pages on the iPhone: "These do not look good at all, needs redesign". Phone mockups on a
+  private canvas; the owner chose "Who is this? a, person b but maybe similar to who is this a with buttons", then
+  "Sounds good" to the short design `docs/superpowers/specs/2026-12-06-homepix-people-pages-look-design.md`.
+  Built on `phase3/people-pages`: every People page has margins on a phone, a title with a muted line, and a bar
+  at the bottom with what can be done (the name field and Name button on Who is this?; Rename, Same person as,
+  Forget on a person's page; Not Ann… on their faces once one is ticked). A person's page shows a strip of their
+  faces most like them first with "Check all N" (the faces API's `best=N`, with `count`).
+- Found while checking on a phone-size browser (synthetic library): the strip's class clashed with the viewer's
+  `hp-strip`; renamed `hp-facestrip`.
+
+- The owner: "change all language to select instead of tick, also remove the x groups left". Done.
+- The owner on a group's order (the old most-different-first "messed up face selection since most of the top rows
+  are not of the same person"); of three ways, they chose "1": sure faces first (≥ 0.55 like the group's typical
+  face), stepping 1st, 4th, 7th…, then the unsure, most alike first (`pages.sure_first`; the follow-up most alike
+  first). On a copy of the real index (counts only): unsure faces in each group's first 12 from 16% to 1%.
+
+- The owner: after scrolling down and Skip, "the next group opens in the scrolled position": each new group (or
+  follow-up) now starts at the top.
+- The owner checked it on the phone: "All good, pinching is fixed as well" (the iPhone zoom fix from PR #24).
+  Merged as PR #25.
+
+**Next step**
+- People slice 3, faces in the viewer (the spec's third slice): plan it from
+  `docs/superpowers/specs/2026-12-04-homepix-people-design.md` and build it.

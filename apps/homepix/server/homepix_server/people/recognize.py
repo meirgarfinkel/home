@@ -68,6 +68,49 @@ def load_faces_paged(index: Index, where="1=1", params=(), should_stop=lambda: F
 
 
 REFERENCES = "f.person_id IS NOT NULL AND f.locked = 1 AND f.hidden = 0"
+UNNAMED = "f.person_id IS NULL AND f.locked = 0 AND f.hidden = 0"
+
+
+def _over(row: dict, v) -> dict:
+    """A face as a change (naming.py's [person, locked, hidden, (not person)]) would leave it."""
+    out = {**row, "person_id": v[0], "locked": v[1], "hidden": v[2]}
+    if len(v) > 3:
+        out["not_person"] = v[3]
+    return out
+
+
+def _with_overlay(index: Index, where: str, keep, overlay, should_stop):
+    """The faces meeting `where` once the change in `overlay` ({"faces": {id: [...]}}) is laid over them: read
+    as they are (a page at a time), the overlaid ones read too, changed in memory and checked with keep. Nothing
+    is written: a change is worked out without holding the index, and never with a rollback on its connection
+    (other threads write through it)."""
+    changed = {int(k): v for k, v in ((overlay or {}).get("faces") or {}).items()}
+    rows, embs = load_faces_paged(index, where, (), should_stop)
+    if not changed:
+        return rows, embs
+    extra_ids = sorted(set(changed) - {r["id"] for r in rows})
+    extra, extra_embs = [], []
+    for start in range(0, len(extra_ids), 500):
+        part = extra_ids[start : start + 500]
+        with index.lock:
+            found = index.db.execute(
+                f"SELECT {', '.join(COLUMNS)} FROM faces WHERE id IN ({', '.join('?' * len(part))})", part
+            ).fetchall()
+        extra += [dict(zip(COLUMNS, r, strict=True)) for r in found]
+    if extra:
+        extra_embs = unit_vectors(np.stack([from_blob(r["emb"]) for r in extra]))
+    every = [_over(r, changed[r["id"]]) if r["id"] in changed else r for r in rows + extra]
+    all_embs = np.vstack([embs, extra_embs]) if len(extra) else embs
+    chosen = [i for i, r in enumerate(every) if keep(r)]
+    return [every[i] for i in chosen], (all_embs[chosen] if chosen else np.zeros((0, 128), np.float32))
+
+
+def _is_reference(r) -> bool:
+    return r["person_id"] is not None and r["locked"] == 1 and not r.get("hidden")
+
+
+def _is_unnamed(r) -> bool:
+    return r["person_id"] is None and not r["locked"] and not r.get("hidden")
 
 
 def reference_faces(db):
@@ -133,6 +176,58 @@ def not_them_model(key, pid, nots, owners, refs):
     return _models[(key, pid)][1]
 
 
+def _marks_and_taken(index: Index, overlay):
+    """Every "Not them" mark (person, print), and every (fingerprint, person) named, with overlay laid over."""
+    changed = {int(k): v for k, v in ((overlay or {}).get("faces") or {}).items()}
+    with index.lock:
+        marked = index.db.execute(
+            "SELECT id, not_person, emb FROM faces WHERE not_person IS NOT NULL ORDER BY id"
+        ).fetchall()
+        named = index.db.execute("SELECT id, fingerprint, person_id FROM faces WHERE person_id IS NOT NULL").fetchall()
+        ids = sorted(changed)
+        more = []
+        for start in range(0, len(ids), 500):
+            part = ids[start : start + 500]
+            more += index.db.execute(
+                f"SELECT id, fingerprint, emb FROM faces WHERE id IN ({', '.join('?' * len(part))})", part
+            ).fetchall()
+    if not changed:
+        return [(p, e) for _, p, e in marked], {(fp, p) for _, fp, p in named}
+    marks_ = {i: (p, e) for i, p, e in marked}
+    taken = {i: (fp, p) for i, fp, p in named}
+    for i, fp, emb in more:
+        v = changed[i]
+        taken.pop(i, None)
+        if v[0] is not None:
+            taken[i] = (fp, v[0])
+        if len(v) > 3:
+            marks_.pop(i, None)
+            if v[3] is not None:
+                marks_[i] = (v[3], emb)
+    return [marks_[i] for i in sorted(marks_)], set(taken.values())
+
+
+def doubtful(index: Index, pid: int, overlay: dict | None = None) -> list[int]:
+    """The faces recognized as someone (not named by hand) that their "Not them" marks say aren't them (with
+    overlay, a change not made yet, laid over)."""
+    named, refs = _with_overlay(index, REFERENCES, _is_reference, overlay, lambda: False)
+    owners = np.array([r["person_id"] for r in named], dtype=np.int64)
+    marked, _ = _marks_and_taken(index, overlay)
+    mine = [from_blob(e) for p, e in marked if p == pid]
+    nots = unit_vectors(np.stack(mine)) if mine else np.zeros((0, 128), np.float32)
+    model = not_them_model(id(index), pid, nots, owners, refs)
+    if model is None:
+        return []
+    rows, embs = _with_overlay(
+        index,
+        f"f.person_id = {int(pid)} AND f.locked = 0",
+        lambda r: r["person_id"] == pid and not r["locked"],
+        overlay,
+        lambda: False,
+    )
+    return [r["id"] for r, s in zip(rows, embs @ model[0] + model[1], strict=True) if s < 0]
+
+
 def marks(db, pid) -> np.ndarray:
     """The prints of the faces marked "Not them" for someone. The caller holds the index's lock."""
     rows = db.execute("SELECT emb FROM faces WHERE not_person = ? ORDER BY id", (pid,)).fetchall()
@@ -169,29 +264,26 @@ def auto_assign_if_changed(index: Index, should_stop=lambda: False) -> int:
     return tagged
 
 
-def auto_assign(index: Index, write: bool = True, should_stop=lambda: False):
+def auto_assign(index: Index, write: bool = True, should_stop=lambda: False, overlay: dict | None = None):
     """Name unnamed faces that clearly match someone named: on average as alike as ASSIGN_SIM to the
     RECOGNIZE_K most alike of the faces they were named on, ASSIGN_MARGIN more than to anyone else (a face
     under ASSIGN_MIN_PX: SMALL_ASSIGN_SIM and SMALL_ASSIGN_MARGIN), not marked "Not them", and not on the wrong
-    side of what those marks taught. How many; with write=False, the [(person id, face id)] it would name."""
+    side of what those marks taught. How many; with write=False, the [(person id, face id)] it would name.
+    overlay: a change not made yet, as if it were (see _with_overlay; write=False only)."""
     try:
-        return _auto_assign(index, write, should_stop)
+        return _auto_assign(index, write, should_stop, overlay)
     except Stopped:
         return 0 if write else []
 
 
-def _auto_assign(index, write, should_stop):
-    named, refs = load_faces_paged(index, REFERENCES, (), should_stop)
+def _auto_assign(index, write, should_stop, overlay=None):
+    named, refs = _with_overlay(index, REFERENCES, _is_reference, overlay, should_stop)
     owners = np.array([r["person_id"] for r in named], dtype=np.int64)
     people = sorted(set(owners.tolist()))
     if not people:
         return 0 if write else []
-    rows, embs = load_faces_paged(index, "f.person_id IS NULL AND f.locked = 0 AND f.hidden = 0", (), should_stop)
-    with index.lock:
-        marked = index.db.execute("SELECT not_person, emb FROM faces WHERE not_person IS NOT NULL").fetchall()
-        taken = {
-            tuple(r) for r in index.db.execute("SELECT fingerprint, person_id FROM faces WHERE person_id IS NOT NULL")
-        }
+    rows, embs = _with_overlay(index, UNNAMED, _is_unnamed, overlay, should_stop)
+    marked, taken = _marks_and_taken(index, overlay)
     if not rows:
         return 0 if write else []
     by_person: dict[int, list] = {}

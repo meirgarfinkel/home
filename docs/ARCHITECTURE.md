@@ -239,3 +239,14 @@ then recognizes. A photo on an unplugged drive waits for the next pass; one that
 After each pass `oldlibrary.bring_in_face_marks` brings in, once per library folder, which photos the old app
 had read and each face's size.
 
+People's pages (the people design, slice 2): `people/naming.py` is the old app's changes to who's who (name, not
+them, confirm, no one I know, rename, merge, forget), each one step (action `people`) in the journal, applied in
+the transaction that marks it finished, undone and redone like a change to files (`fileops`). What a naming would
+recognize is worked out with the change laid over the faces read (`recognize`'s overlay), never by making it and
+rolling back on the shared connection. `people/pages.py` is what the pages show (Who is this? groups, kept until
+faces, names or photos change; the follow-up; everyone named with a portrait; someone's faces and photos),
+`people/pictures.py` the 160 px face pictures (cut from the original, kept under `thumbs/faces/` by fingerprint
+and box), `people/api.py` the routes (`/api/people…`, `/api/faces/{id}/picture`). The page: ☰ → People
+(`/people`), `/person/<id>` (their photos in the timeline's grid, walked by the viewer like a search),
+`/person/<id>/faces`, `/who`.
+
