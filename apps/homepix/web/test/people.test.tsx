@@ -48,6 +48,7 @@ function openAt(path: string, routes: Record<string, unknown> = {}) {
     "/api/timeline": timeline,
     "/api/people": people,
     "/api/people/1/photos": annPhotos,
+    "/api/people/1/faces?best=12": { name: "Ann", count: 7, faces: [face(5, 1, "Ann"), face(6, 1, "Ann")] },
     "/api/changes/last": null,
     ...routes,
   });
@@ -91,7 +92,7 @@ test("a person's page shows their photos and what can be done", async () => {
   await userEvent.click(await screen.findByRole("link", { name: /Ann/ }));
   expect(window.location.pathname).toBe("/person/1");
   expect(await screen.findByRole("heading", { name: "Ann" })).toBeTruthy();
-  for (const label of ["Ann's faces", "Rename…", "Same person as…", "Forget Ann…"])
+  for (const label of ["Rename…", "Same person as…", "Forget…"])
     expect(screen.getByRole("button", { name: label })).toBeTruthy();
   expect((await screen.findAllByText("2 photos")).length).toBeGreaterThan(0);
 });
@@ -99,12 +100,12 @@ test("a person's page shows their photos and what can be done", async () => {
 test("Forget asks first, and only Forget sends it", async () => {
   const fetch = openAt("/person/1", { "/api/people/1/forget": { ok: true, done: true } });
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "Forget Ann…" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Forget…" }));
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText("Their faces become unnamed. Undo brings them back.")).toBeTruthy();
   await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(fetch.mock.calls.some(([p]) => String(p).endsWith("/forget"))).toBe(false);
-  await userEvent.click(screen.getByRole("button", { name: "Forget Ann…" }));
+  await userEvent.click(screen.getByRole("button", { name: "Forget…" }));
   await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Forget" }));
   expect(fetch.mock.calls.some(([p]) => String(p) === "/api/people/1/forget")).toBe(true);
   expect(window.location.pathname).toBe("/people");
@@ -144,4 +145,13 @@ test("renaming to someone else's name goes on to them", async () => {
   await userEvent.clear(field);
   await userEvent.type(field, "Bob{Enter}");
   await waitFor(() => expect(window.location.pathname).toBe("/person/2"));
+});
+
+test("a person's page shows a few of their faces, and Check all opens them all", async () => {
+  openAt("/person/1", { "/api/people/1/faces": { name: "Ann", count: 7, faces: [] } });
+  render(<App />);
+  const all = await screen.findByRole("link", { name: "Check all 7" });
+  expect(document.querySelectorAll(".hp-facestrip img")).toHaveLength(2);
+  await userEvent.click(all);
+  expect(window.location.pathname).toBe("/person/1/faces");
 });

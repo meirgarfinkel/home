@@ -21,14 +21,17 @@ type Props = {
   /** a name tapped under the field (it's also put in the field) */
   onPick?: (name: string) => void;
   autoFocus?: boolean;
+  /** in a bar: the label is read out, the field shows it */
+  inline?: boolean;
 };
 
-export function NameField({ names, value, onChange, onEnter, onPick, autoFocus }: Props) {
+export function NameField({ names, value, onChange, onEnter, onPick, autoFocus, inline }: Props) {
   const offered = matching(names, value);
   return (
-    <div className="hp-name-field">
+    <div className={inline ? "hp-name-field hp-name-field--inline" : "hp-name-field"}>
       <TextField
         label="Their name"
+        placeholder={inline ? "Their name" : undefined}
         value={value}
         onChange={onChange}
         autoFocus={autoFocus}

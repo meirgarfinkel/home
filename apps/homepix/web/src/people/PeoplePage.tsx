@@ -51,23 +51,25 @@ export function PeoplePage({ version, go }: Props) {
   if (!list) return <p className="hp-people-note">Looking for everyone…</p>;
   return (
     <div className="hp-people">
-      <div className="hp-people-grid">
-        {list.who !== null && (
-          <Tile href="/who" go={go}>
-            <span className="hp-face hp-face--round hp-face--who" aria-hidden />
-            <span className="hp-person-name">Who is this?</span>
-            <span className="hp-person-count">{list.who ? `${list.who.toLocaleString()} to name` : "all named"}</span>
-          </Tile>
-        )}
-        {list.people.map((p) => (
-          <Tile key={p.id} href={`/person/${p.id}`} go={go}>
-            <FacePicture id={p.face?.id ?? null} round />
-            <span className="hp-person-name">{p.name}</span>
-            <span className="hp-person-count">{photos(p.photos)}</span>
-          </Tile>
-        ))}
+      <div className="hp-people-scroll">
+        <div className="hp-people-grid">
+          {list.who !== null && (
+            <Tile href="/who" go={go}>
+              <span className="hp-face hp-face--round hp-face--who" aria-hidden />
+              <span className="hp-person-name">Who is this?</span>
+              <span className="hp-person-count">{list.who ? `${list.who.toLocaleString()} to name` : "all named"}</span>
+            </Tile>
+          )}
+          {list.people.map((p) => (
+            <Tile key={p.id} href={`/person/${p.id}`} go={go}>
+              <FacePicture id={p.face?.id ?? null} round />
+              <span className="hp-person-name">{p.name}</span>
+              <span className="hp-person-count">{photos(p.photos)}</span>
+            </Tile>
+          ))}
+        </div>
+        {list.people.length === 0 && <p className="hp-people-note">No one named yet.</p>}
       </div>
-      {list.people.length === 0 && <p className="hp-people-note">No one named yet.</p>}
     </div>
   );
 }

@@ -648,3 +648,25 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   this?, naming, Undo; a person's photos and faces; Rename, Same person as, Forget). Merge on their approval, then
   slice 3 (faces in the viewer). Ask the owner too whether the iPhone still zooms the whole page.
 
+
+## 2026-12-06 — Phase 3: people, slice 2 (the People pages' look)
+
+**Done**
+- The final review of slice 2 and its fixes (commit `cdfa274`): Skip no longer sticks once every group was
+  skipped; a face's photo opens over Who is this?, which is as it was on coming back; a person's id is never given
+  again (Undo can't rename someone brought in from an old library); renaming to someone else's name goes on to
+  them; a tap on an offered name names the ticked.
+- The owner, of the pages on the iPhone: "These do not look good at all, needs redesign". Phone mockups on a
+  private canvas; the owner chose "Who is this? a, person b but maybe similar to who is this a with buttons", then
+  "Sounds good" to the short design `docs/superpowers/specs/2026-12-06-homepix-people-pages-look-design.md`.
+  Built on `phase3/people-pages`: every People page has margins on a phone, a title with a muted line, and a bar
+  at the bottom with what can be done (the name field and Name button on Who is this?; Rename, Same person as,
+  Forget on a person's page; Not Ann… on their faces once one is ticked). A person's page shows a strip of their
+  faces most like them first with "Check all N" (the faces API's `best=N`, with `count`).
+- Found while checking on a phone-size browser (synthetic library): the strip's class clashed with the viewer's
+  `hp-strip`; renamed `hp-facestrip`.
+
+**Next step**
+- The owner's check on the phone (☰ → People: Who is this?, naming, Undo; a person's page and faces; Rename,
+  Same person as, Forget), and whether the iPhone still zooms the whole page. Merge on their approval, then
+  slice 3 (faces in the viewer).

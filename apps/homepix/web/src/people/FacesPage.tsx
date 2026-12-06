@@ -58,42 +58,45 @@ export function FacesPage({ id, version, changed, onOpen, onName }: Props) {
   };
   return (
     <div className="hp-people">
-      <p className="hp-people-hint">{`${data.faces.length.toLocaleString()} face${data.faces.length === 1 ? "" : "s"}. Tick the faces that aren't them.`}</p>
-      <div className="hp-person-actions">
-        <Button isDisabled={!n} onPress={() => after(notThem(ids, id))}>{`Not ${data.name}`}</Button>
-        <Button
-          isDisabled={!n}
-          onPress={() => {
-            setTyped("");
-            setAsking(true);
-          }}
-        >
-          Someone else…
-        </Button>
-        <Button isDisabled={!n} onPress={() => after(hideFaces(ids))}>
-          No one I know
-        </Button>
-        <Button
-          isDisabled={!n || n >= faces.length}
-          onPress={() =>
-            likeTicked(
-              faces.map((f) => f.id),
-              ids,
-            )
-              .then((r) => setOrder(r.faces))
-              .catch(() => {})
-          }
-        >
-          Most like ticked
-        </Button>
+      <div className="hp-people-head">
+        <p className="hp-people-sub">{`${data.faces.length.toLocaleString()} face${data.faces.length === 1 ? "" : "s"}. Tick the faces that aren't them.`}</p>
       </div>
-      <FaceGrid
-        faces={faces}
-        ticked={ticked}
-        onToggle={(f) => setTicked((t) => toggled(t, f))}
-        onOpen={onOpen}
-        empty="No faces."
-      />
+      <div className="hp-people-scroll">
+        <FaceGrid
+          faces={faces}
+          ticked={ticked}
+          onToggle={(f) => setTicked((t) => toggled(t, f))}
+          onOpen={onOpen}
+          empty="No faces."
+        />
+      </div>
+      {n > 0 && (
+        <div className="hp-dock hp-dock-row">
+          <Button onPress={() => after(notThem(ids, id))}>{`Not ${data.name}`}</Button>
+          <Button
+            onPress={() => {
+              setTyped("");
+              setAsking(true);
+            }}
+          >
+            Someone else…
+          </Button>
+          <Button onPress={() => after(hideFaces(ids))}>No one I know</Button>
+          <Button
+            isDisabled={n >= faces.length}
+            onPress={() =>
+              likeTicked(
+                faces.map((f) => f.id),
+                ids,
+              )
+                .then((r) => setOrder(r.faces))
+                .catch(() => {})
+            }
+          >
+            Most like ticked
+          </Button>
+        </div>
+      )}
       <Dialog
         title="Who is this?"
         isOpen={asking}

@@ -243,7 +243,9 @@ export const getPeople = () => get<PeopleList>("/api/people");
 export const getWho = () => get<{ groups: WhoGroup[]; names: string[] }>("/api/people/who");
 export const getFollowUp = (name: string) =>
   get<{ faces: Face[] }>(`/api/people/follow-up?name=${encodeURIComponent(name)}`);
-export const getPersonFaces = (id: number) => get<{ name: string; faces: Face[] }>(`/api/people/${id}/faces`);
+/** Someone's faces, least like them first; best: that many, most like them first. */
+export const getPersonFaces = (id: number, best = 0) =>
+  get<{ name: string; count: number; faces: Face[] }>(`/api/people/${id}/faces${best ? `?best=${best}` : ""}`);
 export const getPersonPhotos = (id: number) => get<PersonPhotos>(`/api/people/${id}/photos`);
 export const likeTicked = (faces: number[], to: number[]) =>
   send<{ faces: number[] }>("/api/people/like", "POST", { faces, to });

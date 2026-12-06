@@ -139,3 +139,12 @@ def test_renaming_to_someone_elses_name_says_who_they_are_now(server):
     assert got["person"] == ann
     got = client.post(f"/api/people/{ann}/rename", json={"name": "Annie"}, headers=OWNER).json()
     assert got["person"] == ann
+
+
+def test_a_few_of_someones_faces_most_like_them_first_and_how_many(server):
+    client, index, ann, _ = server
+    pid = index.person_id("Ann")
+    got = client.get(f"/api/people/{pid}/faces?best=1", headers=OWNER).json()
+    allof = client.get(f"/api/people/{pid}/faces", headers=OWNER).json()
+    assert got["count"] == 2 and allof["count"] == 2
+    assert [f["id"] for f in got["faces"]] == [allof["faces"][-1]["id"]]

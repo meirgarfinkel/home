@@ -1,10 +1,14 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* The People pages: round faces with names, face grids to tick, the name field. */
 
+/* Each People page: a head (title, a muted line), what scrolls (faces, people), then the dock: a bar at the
+   bottom with what can be done, in reach of a thumb (the owner chose this look from phone mockups). */
 .hp-people {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
 }
 
 .hp-people-grid {
@@ -84,19 +88,9 @@
 }
 
 .hp-people-title {
-  margin: var(--ds-space-4) 0 0;
+  margin: 0;
   font-size: 1.25rem;
-}
-
-.hp-people-hint {
-  margin: var(--ds-space-4) 0;
-}
-
-.hp-people-controls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ds-space-4);
-  margin-bottom: var(--ds-space-5);
+  line-height: 1.25;
 }
 
 .hp-face-grid {
@@ -138,4 +132,131 @@
   background: var(--ds-color-accent-fill);
   color: var(--ds-color-accent-on-fill);
   font-weight: 700;
+}
+
+.hp-people-head {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ds-space-4);
+}
+
+.hp-people-head-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hp-people-sub {
+  margin: var(--ds-space-1) 0 0;
+  color: var(--ds-color-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.hp-people-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.hp-dock {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-5) var(--ds-space-5) calc(var(--ds-space-5) + env(safe-area-inset-bottom, 0px));
+  background: var(--ds-color-layer-1);
+  border-radius: var(--ds-radius-bar) var(--ds-radius-bar) 0 0;
+  box-shadow:
+    0 0 0 1px var(--ds-color-edge-dark),
+    inset 0 1px 0 var(--ds-color-edge-light),
+    0 -8px 18px -10px var(--ds-color-shadow-deep);
+}
+
+.hp-dock-row {
+  display: flex;
+  flex-flow: row wrap;
+  gap: var(--ds-space-3);
+}
+
+.hp-dock.hp-dock-row {
+  flex-direction: row;
+}
+
+.hp-dock-even > * {
+  flex: 1 1 auto;
+}
+
+.hp-dock-name {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-3);
+}
+
+.hp-dock-name .hp-name-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* in the dock the field shows "Their name" itself; its label is still read out */
+.hp-name-field--inline .ds-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.hp-person-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+}
+
+.hp-facestrip-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ds-space-4);
+}
+
+.hp-facestrip-title h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hp-facestrip-title a {
+  color: var(--ds-color-accent-text);
+  font-weight: 500;
+}
+
+.hp-facestrip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.hp-facestrip .hp-face--round {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+}
+
+/* On a phone the page goes edge to edge (app.css); the People pages keep a margin, the dock goes to the edges. */
+@media (pointer: coarse) {
+  .hp-people-head,
+  .hp-people-scroll,
+  .hp-person-head,
+  .hp-people-note {
+    padding-inline: var(--ds-space-5);
+  }
+
+  .hp-dock {
+    border-radius: 0;
+  }
 }

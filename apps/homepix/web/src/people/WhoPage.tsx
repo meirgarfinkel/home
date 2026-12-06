@@ -140,47 +140,64 @@ export function WhoPage({ version, changed, onOpen }: Props) {
   if (failed) return <p className="hp-people-note">HomePix isn't answering. Try again in a moment.</p>;
   if (!data) return <p className="hp-people-note">Looking for faces to ask about…</p>;
   const left = waiting.length;
-  const after =
-    left > 1 ? `${(left - 1).toLocaleString()} more group${left !== 2 ? "s" : ""} after this` : "the last group";
-  const seems =
-    group?.tier === "new"
-      ? "Someone new? "
-      : group?.tier === "maybe"
-        ? `Might be ${group.like}. `
-        : group?.tier === "known"
-          ? `Looks like ${group.like}. `
-          : "";
   const n = tickedIds.length;
+  const heading = follow
+    ? `Is this ${follow.name}?`
+    : waitingFor
+      ? `Looking for ${waitingFor}…`
+      : !group
+        ? "No one to ask about"
+        : group.tier === "maybe"
+          ? `Might be ${group.like}`
+          : group.tier === "known"
+            ? `Looks like ${group.like}`
+            : "Someone new?";
+  const sub = follow
+    ? `Tick the ones that are ${follow.name}, then press Enter.`
+    : group
+      ? `Tick the faces of one person · ${left.toLocaleString()} group${left === 1 ? "" : "s"} left`
+      : null;
+  // the name a group looks like, to tap: it names the ticked
+  const offer = !follow && group && group.tier !== "new" ? group.like : null;
   return (
     <div className="hp-people">
-      {follow ? (
-        <>
-          <h2 className="hp-people-title">{`Is this ${follow.name}?`}</h2>
-          <p className="hp-people-hint">{`Tick the ones that are ${follow.name}, then press Enter.`}</p>
-        </>
-      ) : (
-        <>
-          {!group && !waitingFor && <h2 className="hp-people-title">No one to ask about</h2>}
-          {group && (
-            <p className="hp-people-hint">
-              {`${seems}Tick the faces of one person and type their name. ${after.charAt(0).toUpperCase()}${after.slice(1)}.`}
-            </p>
-          )}
-        </>
-      )}
+      <div className="hp-people-head">
+        <div className="hp-people-head-text">
+          <h2 className="hp-people-title">{heading}</h2>
+          {sub && <p className="hp-people-sub">{sub}</p>}
+        </div>
+        {shown.length > 0 && <Button onPress={skip}>Skip</Button>}
+      </div>
+      <div className="hp-people-scroll">
+        <FaceGrid
+          faces={shown}
+          ticked={ticked}
+          onToggle={(id) => setTicked((t) => toggled(t, id))}
+          onOpen={onOpen}
+          empty={
+            waitingFor
+              ? `Looking for faces that might be ${waitingFor} too…`
+              : "Everyone's been named, or there's no one to ask about yet."
+          }
+        />
+      </div>
       {shown.length > 0 && (
-        <div className="hp-people-controls">
-          <NameField
-            names={data.names}
-            value={typed}
-            onChange={setTyped}
-            onEnter={() => nameTicked()}
-            onPick={(picked) => nameTicked(picked)}
-          />
-          <div className="hp-person-actions">
+        <div className="hp-dock">
+          <div className="hp-dock-name">
+            <NameField
+              names={data.names}
+              value={typed}
+              onChange={setTyped}
+              onEnter={() => nameTicked()}
+              onPick={(picked) => nameTicked(picked)}
+              inline
+            />
             <Button variant="primary" isDisabled={!n || !name} onPress={() => nameTicked()}>
               {n ? `Name ${plural(n)}` : "Name them"}
             </Button>
+          </div>
+          <div className="hp-dock-row">
+            {offer && <Button onPress={() => nameTicked(offer)}>{offer}</Button>}
             {follow && (
               <Button isDisabled={n >= shown.length || !name} onPress={restArentThem}>
                 {`No pictures of ${follow.name} here`}
@@ -189,22 +206,10 @@ export function WhoPage({ version, changed, onOpen }: Props) {
             <Button isDisabled={!n || n >= shown.length} onPress={mostLike}>
               Most like ticked
             </Button>
-            <Button onPress={skip}>Skip</Button>
             <Button onPress={noOne}>{NO_ONE}</Button>
           </div>
         </div>
       )}
-      <FaceGrid
-        faces={shown}
-        ticked={ticked}
-        onToggle={(id) => setTicked((t) => toggled(t, id))}
-        onOpen={onOpen}
-        empty={
-          waitingFor
-            ? `Looking for faces that might be ${waitingFor} too…`
-            : "Everyone's been named, or there's no one to ask about yet."
-        }
-      />
     </div>
   );
 }

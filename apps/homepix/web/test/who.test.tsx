@@ -60,7 +60,8 @@ afterEach(() => {
 test("one group at a time, nothing ticked; ticked faces are named with Enter", async () => {
   const fetch = openAt("/who", { "/api/people/follow-up?name=Carol": { faces: [] } });
   render(<App />);
-  await screen.findByText(/Someone new\? Tick the faces of one person and type their name\. 1 more group after this\./);
+  expect(await screen.findByRole("heading", { name: "Someone new?" })).toBeTruthy();
+  expect(screen.getByText("Tick the faces of one person · 2 groups left")).toBeTruthy();
   expect(screen.getAllByRole("button", { name: /^Face \d$/ })).toHaveLength(3);
   expect(tile(1).getAttribute("aria-pressed")).toBe("false");
   await userEvent.click(tile(1));
@@ -74,14 +75,14 @@ test("a group that looks like someone has their name filled in", async () => {
   openAt("/who");
   render(<App />);
   await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
-  expect(await screen.findByText(/Looks like Ann\./)).toBeTruthy();
+  expect(await screen.findByText(/^Looks like Ann$/)).toBeTruthy();
   expect((screen.getByRole("textbox", { name: "Their name" }) as HTMLInputElement).value).toBe("Ann");
 });
 
 test("after naming, the follow-up: Is this Carol?; No pictures of Carol here says the rest aren't", async () => {
   const fetch = openAt("/who", { "/api/people/follow-up?name=Carol": { faces: [face(7), face(8)] } });
   render(<App />);
-  await screen.findByText(/Someone new\?/);
+  await screen.findByText(/^Someone new\?$/);
   await userEvent.click(tile(1));
   await userEvent.type(screen.getByRole("textbox", { name: "Their name" }), "Carol{Enter}");
   expect(await screen.findByRole("heading", { name: "Is this Carol?" })).toBeTruthy();
@@ -112,8 +113,8 @@ test("someone's faces: Not Ann on the ticked", async () => {
 test("Skip goes round the groups again once every one was skipped", async () => {
   openAt("/who");
   render(<App />);
-  await screen.findByText(/Someone new\?/);
-  for (const expected of [/Looks like Ann\./, /Someone new\?/, /Looks like Ann\./]) {
+  await screen.findByText(/^Someone new\?$/);
+  for (const expected of [/^Looks like Ann$/, /^Someone new\?$/, /^Looks like Ann$/]) {
     await userEvent.click(screen.getByRole("button", { name: "Skip" }));
     expect(await screen.findByText(expected)).toBeTruthy();
   }
@@ -122,7 +123,7 @@ test("Skip goes round the groups again once every one was skipped", async () => 
 test("a tap on a name offered names the ticked faces", async () => {
   const fetch = openAt("/who", { "/api/people/follow-up?name=Bob": { faces: [] } });
   render(<App />);
-  await screen.findByText(/Someone new\?/);
+  await screen.findByText(/^Someone new\?$/);
   await userEvent.click(tile(2));
   await userEvent.type(screen.getByRole("textbox", { name: "Their name" }), "Bo");
   await userEvent.click(screen.getByRole("button", { name: "Bob" }));
@@ -135,11 +136,34 @@ test("a face's photo opens over the page, which is as it was on coming back", as
     "/api/item/107": { id: 107, taken: "2026-05-01 10:00:00", kind: "photo" },
   });
   render(<App />);
-  await screen.findByText(/Someone new\?/);
+  await screen.findByText(/^Someone new\?$/);
   await userEvent.click(tile(1));
   await userEvent.type(screen.getByRole("textbox", { name: "Their name" }), "Carol{Enter}");
   await screen.findByRole("heading", { name: "Is this Carol?" });
   await userEvent.dblClick(tile(1));
   expect(window.location.pathname).toBe("/photo/107");
   expect(screen.getByRole("heading", { name: "Is this Carol?" })).toBeTruthy();
+});
+
+test("a group that might be someone offers their name, which names the ticked", async () => {
+  const fetch = openAt("/who", {
+    "/api/people/who": { groups: [{ tier: "maybe", like: "Ann", faces: [face(1), face(2)] }], names: ["Ann"] },
+    "/api/people/follow-up?name=Ann": { faces: [] },
+  });
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Might be Ann" })).toBeTruthy();
+  await userEvent.click(tile(2));
+  await userEvent.click(screen.getByRole("button", { name: "Ann" }));
+  await waitFor(() => expect(sent(fetch, "/api/people/name")).toEqual({ faces: [2], name: "Ann" }));
+});
+
+test("someone's faces: what can be done shows once a face is ticked", async () => {
+  openAt("/person/1/faces", {
+    "/api/people/1/faces": { name: "Ann", count: 2, faces: [face(4, 1, "Ann"), face(5, 1, "Ann")] },
+  });
+  render(<App />);
+  await screen.findByText("2 faces. Tick the faces that aren't them.");
+  expect(screen.queryByRole("button", { name: "Not Ann" })).toBeNull();
+  await userEvent.click(tile(1));
+  expect(screen.getByRole("button", { name: "Not Ann" })).toBeTruthy();
 });

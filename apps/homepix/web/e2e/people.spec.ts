@@ -9,7 +9,7 @@ test("☰ → People → Who is this? → tick → a name → Undo in the menu b
   await page.getByRole("menuitem", { name: "People" }).click();
   await expect(page.getByRole("link", { name: /Ann Lee/ })).toContainText("3 photos");
   await page.getByRole("link", { name: /Who is this\?/ }).click();
-  await expect(page.getByText(/Someone new\? Tick the faces of one person/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Someone new?" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Face \d$/ })).toHaveCount(3);
   await page.getByRole("button", { name: "Face 1" }).click();
   await page.getByRole("button", { name: "Face 2" }).click();
@@ -32,7 +32,7 @@ test("a person's page shows their photos and their faces", async ({ page }) => {
   await page.getByRole("link", { name: /Ann Lee/ }).click();
   await expect(page.getByRole("heading", { name: "Ann Lee" })).toBeVisible();
   await expect(page.locator(".hp-tile[data-id]")).toHaveCount(3);
-  await page.getByRole("button", { name: "Ann Lee's faces" }).click();
+  await page.getByRole("link", { name: "Check all 3" }).click();
   await expect(page.getByText("3 faces. Tick the faces that aren't them.")).toBeVisible();
   await expect(page.locator(".hp-face-tile img")).toHaveCount(3);
 });

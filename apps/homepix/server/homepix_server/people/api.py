@@ -185,8 +185,11 @@ def _reading(api: FastAPI, index: Index, thumbs_dir: Path) -> None:
         return {"faces": await asyncio.to_thread(pages.follow_up, index, name)}
 
     @api.get("/api/people/{pid}/faces")
-    async def person_faces(pid: int) -> dict:
-        return {"name": _name_of(index, pid), "faces": await asyncio.to_thread(pages.person_faces, index, pid)}
+    async def person_faces(pid: int, best: int = 0) -> dict:
+        """Their faces, least like them first (where the wrong ones are); best=N: the N most like them, first."""
+        who = _name_of(index, pid)
+        faces = await asyncio.to_thread(pages.person_faces, index, pid)
+        return {"name": who, "count": len(faces), "faces": faces[::-1][:best] if best > 0 else faces}
 
     @api.get("/api/people/{pid}/photos")
     async def person_photos(pid: int) -> dict:
