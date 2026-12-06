@@ -352,3 +352,47 @@
   color: #fff;
   z-index: 10;
 }
+
+/* Faces on the photo (FaceBoxes.tsx): sizes times --hp-unscale stay the same on screen at any zoom. */
+.hp-facebox {
+  all: unset;
+  position: absolute;
+  box-sizing: border-box;
+  border: calc(2px * var(--hp-unscale, 1)) solid rgba(255, 255, 255, 0.92);
+  border-radius: calc(6px * var(--hp-unscale, 1));
+  box-shadow: 0 0 0 calc(2px * var(--hp-unscale, 1)) rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.hp-facebox.is-unnamed {
+  border-color: var(--ds-color-accent-text);
+}
+
+.hp-facebox:focus-visible {
+  outline: calc(var(--ds-focus-width) * var(--hp-unscale, 1)) solid var(--ds-color-focus);
+}
+
+.hp-facebox__label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: calc(4px * var(--hp-unscale, 1));
+  padding: calc(2px * var(--hp-unscale, 1)) calc(6px * var(--hp-unscale, 1));
+  border-radius: calc(4px * var(--hp-unscale, 1));
+  background: rgba(0, 0, 0, 0.68);
+  color: #fff;
+  font-size: calc(13px * var(--hp-unscale, 1));
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hp-info__people a {
+  color: var(--ds-color-accent-text);
+}
+
+.hp-facebox-actions {
+  display: grid;
+  gap: var(--ds-space-4);
+}

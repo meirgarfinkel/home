@@ -7,9 +7,9 @@
 // middle as plain text ("Dec 2, 2026", like Google Photos'; the owner's words), fading with the computer's bar.
 import { Bar, Button, Menu, Pebble } from "@home/design";
 import { useGesture } from "@use-gesture/react";
-import { ArrowLeft, Info, Menu as MenuIcon, Share2, Trash2 } from "lucide-react";
+import { ArrowLeft, Info, Menu as MenuIcon, ScanFace, Share2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { ItemInfo } from "../api.ts";
+import type { Face, ItemInfo } from "../api.ts";
 import { length } from "../timeline/format.ts";
 import { canShare, share } from "./share.ts";
 import { dragOutcome } from "./zoom.ts";
@@ -25,10 +25,23 @@ type Props = {
   onOpenElsewhere: () => void;
   onShowInFolder: () => void;
   onDelete: () => void; // to the Trash (undoable from the app's menu)
+  faces?: Face[]; // the faces in the photo (its people are listed in the info)
+  onToggleFaces?: (() => void) | null; // the boxes on the faces, on or off (null: a video, which has none)
+  onPerson?: (id: number) => void; // a name in the info: their page
 };
 
 export function ViewerChrome(props: Props) {
-  const { touch, idle, infoOpen, info, onBack, onToggleInfo } = props;
+  const {
+    touch,
+    idle,
+    infoOpen,
+    info,
+    onBack,
+    onToggleInfo,
+    faces = [],
+    onToggleFaces = null,
+    onPerson = () => {},
+  } = props;
   // Listened to once (see VideoPlayer): a listener swapped on every redraw misses the key that wakes the bar.
   const toggleInfo = useRef(onToggleInfo);
   toggleInfo.current = onToggleInfo;
@@ -48,10 +61,10 @@ export function ViewerChrome(props: Props) {
         <button type="button" className="hp-viewer-back" aria-label="Back" onClick={onBack}>
           <ArrowLeft />
         </button>
-        {!infoOpen && <PhoneActions info={info} onDelete={props.onDelete} />}
+        {!infoOpen && <PhoneActions info={info} onDelete={props.onDelete} onToggleFaces={onToggleFaces} />}
         {infoOpen && info && (
           <Sheet onDown={onToggleInfo}>
-            <InfoList info={info} />
+            <InfoList info={info} faces={faces} onPerson={onPerson} />
           </Sheet>
         )}
       </>
@@ -62,13 +75,14 @@ export function ViewerChrome(props: Props) {
       {top}
       {infoOpen && info && (
         <aside className="hp-info" aria-label="Info">
-          <InfoList info={info} />
+          <InfoList info={info} faces={faces} onPerson={onPerson} />
         </aside>
       )}
       <div className={idle && !infoOpen ? "hp-viewer-bar is-hidden" : "hp-viewer-bar"}>
         <Bar label="Photo">
           <Pebble label="Back" icon={<ArrowLeft />} onPress={onBack} />
           <Pebble label="Info" icon={<Info />} onPress={onToggleInfo} />
+          {onToggleFaces && <Pebble label="Faces" icon={<ScanFace />} onPress={onToggleFaces} />}
           <ViewerMenu {...props} />
         </Bar>
       </div>
@@ -114,11 +128,24 @@ function useSharing(info: ItemInfo | null) {
 }
 
 /** The phone's row along the bottom: icons only (each named for screen readers, no tooltip). */
-function PhoneActions({ info, onDelete }: { info: ItemInfo | null; onDelete: () => void }) {
+function PhoneActions({
+  info,
+  onDelete,
+  onToggleFaces,
+}: {
+  info: ItemInfo | null;
+  onDelete: () => void;
+  onToggleFaces: (() => void) | null;
+}) {
   const sharing = useSharing(info);
   return (
     <>
       <div className="hp-viewer-actions">
+        {onToggleFaces && (
+          <button type="button" aria-label="Faces" onClick={onToggleFaces}>
+            <ScanFace />
+          </button>
+        )}
         {canShare() && (
           <button type="button" aria-label="Share" onClick={sharing.start}>
             <Share2 />
@@ -190,8 +217,11 @@ function when(taken: string | null): string {
 }
 
 /** Each fact as a line of visible text with its meaning below (PIX-2.9; no hover tips). */
-function InfoList({ info }: { info: ItemInfo }) {
+function InfoList({ info, faces, onPerson }: { info: ItemInfo; faces: Face[]; onPerson: (id: number) => void }) {
   const rows: [string, string][] = [[when(info.taken), info.dateSource]];
+  const people = new Map<number, string>();
+  for (const f of faces) if (f.person !== null && f.name) people.set(f.person, f.name);
+  const named = [...people].sort((a, b) => a[1].localeCompare(b[1]));
   if (info.camera) rows.push([info.camera, "Camera"]);
   if (info.lens) rows.push([info.lens, "Lens"]);
   if (info.exposure) rows.push([info.exposure, "Exposure"]);
@@ -205,7 +235,34 @@ function InfoList({ info }: { info: ItemInfo }) {
   return (
     <dl className="hp-info__list">
       {info.offline && <p className="hp-muted">This photo's drive is unplugged.</p>}
-      {rows.map(([value, label]) => (
+      {rows.slice(0, 1).map(([value, label]) => (
+        <div key={label}>
+          <dt>{value}</dt>
+          <dd>{label}</dd>
+        </div>
+      ))}
+      {named.length > 0 && (
+        <div className="hp-info__people">
+          <dt>
+            {named.map(([id, name], i) => (
+              <span key={id}>
+                {i > 0 && ", "}
+                <a
+                  href={`/person/${id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onPerson(id);
+                  }}
+                >
+                  {name}
+                </a>
+              </span>
+            ))}
+          </dt>
+          <dd>People</dd>
+        </div>
+      )}
+      {rows.slice(1).map(([value, label]) => (
         <div key={label}>
           <dt>{value}</dt>
           <dd>{label}</dd>

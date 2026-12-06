@@ -148,3 +148,11 @@ def test_a_few_of_someones_faces_most_like_them_first_and_how_many(server):
     allof = client.get(f"/api/people/{pid}/faces", headers=OWNER).json()
     assert got["count"] == 2 and allof["count"] == 2
     assert [f["id"] for f in got["faces"]] == [allof["faces"][-1]["id"]]
+
+
+def test_a_photos_faces(server):
+    client, index, ann, _ = server
+    item = index.item_at(index.libraries()[0].id, "2024/IMG_0.jpg").id
+    got = client.get(f"/api/item/{item}/faces", headers=OWNER).json()
+    assert [(f["id"], f["name"]) for f in got["faces"]] == [(ann[0], "Ann")]
+    assert client.get("/api/item/9999/faces", headers=OWNER).status_code == 404

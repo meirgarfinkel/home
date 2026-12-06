@@ -40,6 +40,9 @@ type Props = {
   onTap?: () => void; // a tap or click on the photo (it puts the info away)
   /** A sideways drag at fitted zoom: follows the finger (`done` on release, with its speed in px/ms). */
   onSlide?: Slide;
+  /** Drawn over the photo, in its own coordinates (it zooms and pans with it); `--hp-unscale` undoes the
+   * layer's scale, for lines and words that stay their size on screen. */
+  overlay?: React.ReactNode;
 };
 
 export type Slide = (mx: number, done: boolean, vx: number) => void;
@@ -73,6 +76,7 @@ export function Stage(props: Props) {
     onSharp,
     onSlide,
     onTap,
+    overlay,
   } = props;
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref, givenBox);
@@ -174,6 +178,14 @@ export function Stage(props: Props) {
           return;
         }
         if (tap) {
+          // a tap on something drawn over the photo (a face's box): the drag holds the pointer, so the tap
+          // never reaches it as a click of its own
+          const e = event as PointerEvent;
+          const hit = document.elementFromPoint?.(e.clientX, e.clientY)?.closest<HTMLElement>("[data-stage-tap]");
+          if (hit && !hit.contains(e.target as Node)) {
+            hit.click();
+            return;
+          }
           onTap?.();
           const now = Date.now();
           if (now - lastTap.current < DOUBLE_TAP_MS && (event as PointerEvent).pointerType === "touch") {
@@ -221,6 +233,7 @@ export function Stage(props: Props) {
           height: size.h,
           transform: `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) scale(${scale})`,
           willChange: moving ? "transform" : undefined,
+          ["--hp-unscale" as string]: String(1 / scale),
         }}
       >
         <Photo
@@ -249,6 +262,7 @@ export function Stage(props: Props) {
             }}
           />
         ))}
+        {overlay}
       </div>
     </div>
   );

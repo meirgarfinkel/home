@@ -680,3 +680,29 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - People slice 3, faces in the viewer (the spec's third slice): plan it from
   `docs/superpowers/specs/2026-12-04-homepix-people-design.md` and build it.
+
+## 2026-12-07 — Phase 3: people, slice 3 (faces in the viewer)
+
+**Done**
+- Plan `docs/superpowers/plans/2026-12-06-homepix-people-3-viewer.md`; the owner: "Good, but not the addition, if
+  no faces don't have anything" (no note on a photo without faces). Built on `phase3/people-viewer`:
+  `GET /api/item/{id}/faces`; Faces (the bar's pebble on a computer, the bottom row on a phone, or N; remembered)
+  shows a box on each face with its name or "Who is this?"; a tap: an unnamed face asks its name, a named one
+  offers "Ann's photos", "Not Ann", "Someone else…", "No one I know" (each undoable); the info panel lists the
+  people in the photo, each a link to their page.
+- Found while checking in a browser (synthetic library): the class `hp-face` clashed with the People pages'
+  (renamed `hp-facebox`); a tap never reached a box (the photo's drag holds the pointer: routed through the
+  Stage's tap); the dialog showed under the viewer (design: the dialog's overlay on top); Not Ann on a photo
+  opened from her page blanked the viewer (her list is now asked again on closing it); the arrows and Escape
+  acted under the dialog. Final review: one fix (Back before a change finished left her page stale). Deferred
+  minors: i and + − 0 1 still act behind the face dialog; N on a video flips the setting; the Faces control
+  doesn't show on/off; boxes over a photo that failed to load; a failed change says nothing.
+- Suites: server 543 passed; page 235; Playwright e2e 39 (the face test runs after Delete's: both use Undo).
+
+**Next step**
+- The owner checked it on the phone: "All good". Merged as PR #26; people (all three slices) is done.
+- The owner: "Fix or remove flaky fast scroll speed test". Its distance check failed on slow CI runners (fewer
+  frames in its 3 s, so less than 15,000 px scrolled; the app wasn't slower): it now scrolls a fixed 180 steps
+  (21,600 px), then watches 600 ms more.
+- Next: ask the owner what's next on ROADMAP's phase 3 (the downloads, or something else); still open with them:
+  the Faces button on photos without faces, Undo inside the viewer.

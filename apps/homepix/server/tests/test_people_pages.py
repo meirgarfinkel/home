@@ -159,3 +159,18 @@ def test_a_groups_faces_start_from_the_most_typical_and_leave_the_odd_one_last(t
     odd = put(index, E[1] + 2 * E[6], "a8", px=120, w=0.4)  # the clearest, but at the group's edge (0.54 like it)
     shown = [f["id"] for f in pages.who_groups(index)[0]["faces"]]
     assert set(shown[:8]) == set(faces) and shown[-1] == odd
+
+
+def test_a_photos_faces_left_to_right_named_or_not_hidden_ones_left_out(tmp_path):
+    index = with_photos(tmp_path, "p0", "p1")
+    right = put(index, like(1, 0), "p0", px=120, x=0.6)
+    left = put(index, like(2, 0), "p0", px=120, x=0.1)
+    hidden = put(index, like(3, 0), "p0", px=120, x=0.3)
+    put(index, like(1, 1), "p1", px=120)  # another photo's
+    name(index, [right], "Ann")
+    with index.tx(items=False) as db:
+        db.execute("UPDATE faces SET hidden = 1 WHERE id = ?", (hidden,))
+    item = index.item_at(index.libraries()[0].id, "p0.jpg").id
+    got = pages.item_faces(index, item)
+    assert [(f["id"], f["name"], f["item"]) for f in got] == [(left, None, item), (right, "Ann", item)]
+    assert pages.item_faces(index, 9999) is None

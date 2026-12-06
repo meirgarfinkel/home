@@ -150,6 +150,16 @@ export function App() {
   }, [reloadChange]);
   // (people pages ask again after each change, Undo and Redo included)
   const [version, setVersion] = useState(0);
+  const theirsStale = useRef(false);
+  const photoOpen = useRef(!!photoId); // (now, when a change finishes: not when it was asked for)
+  photoOpen.current = !!photoId;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on closing the photo only
+  useEffect(() => {
+    if (!photoId && theirsStale.current) {
+      theirsStale.current = false;
+      theirs.refresh();
+    }
+  }, [photoId]);
   const [facesName, setFacesName] = useState("");
   const afterChange = (done: Promise<unknown>) =>
     done
@@ -159,7 +169,10 @@ export function App() {
         timeline.refresh();
         reloadChange();
         setVersion((v) => v + 1);
-        if (personKey) theirs.refresh();
+        // someone's photos, asked again; while one of them is open, on closing it (a photo that's no longer
+        // theirs, after Not Ann, stays on screen meanwhile)
+        if (personKey && photoOpen.current) theirsStale.current = true;
+        else if (personKey) theirs.refresh();
       });
 
   const onPhone = me?.kind === "owner" && path === "/phone";
@@ -294,6 +307,9 @@ export function App() {
           onGo={moveTo}
           onClose={closePhoto}
           onChanged={reloadChange}
+          version={version}
+          onPeopleChange={afterChange}
+          onPerson={(id) => go(`/person/${id}`)}
         />
       )}
     </div>

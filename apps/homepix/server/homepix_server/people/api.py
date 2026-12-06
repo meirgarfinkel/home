@@ -191,6 +191,13 @@ def _reading(api: FastAPI, index: Index, thumbs_dir: Path) -> None:
         faces = await asyncio.to_thread(pages.person_faces, index, pid)
         return {"name": who, "count": len(faces), "faces": faces[::-1][:best] if best > 0 else faces}
 
+    @api.get("/api/item/{item_id}/faces")
+    async def item_faces(item_id: int) -> dict:
+        faces = await asyncio.to_thread(pages.item_faces, index, item_id)
+        if faces is None:
+            raise HTTPException(404, "No such photo.")
+        return {"faces": faces}
+
     @api.get("/api/people/{pid}/photos")
     async def person_photos(pid: int) -> dict:
         who = _name_of(index, pid)
