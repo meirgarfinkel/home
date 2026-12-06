@@ -674,7 +674,9 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 - The owner: after scrolling down and Skip, "the next group opens in the scrolled position": each new group (or
   follow-up) now starts at the top.
+- The owner checked it on the phone: "All good, pinching is fixed as well" (the iPhone zoom fix from PR #24).
+  Merged as PR #25.
+
 **Next step**
-- The owner's check on the phone (☰ → People: Who is this?, naming, Undo; a person's page and faces; Rename,
-  Same person as, Forget), and whether the iPhone still zooms the whole page. Merge on their approval, then
-  slice 3 (faces in the viewer).
+- People slice 3, faces in the viewer (the spec's third slice): plan it from
+  `docs/superpowers/specs/2026-12-04-homepix-people-design.md` and build it.

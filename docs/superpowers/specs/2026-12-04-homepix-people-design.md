@@ -1,6 +1,6 @@
 # homepix people: faces found, named and fixed, ported from the old homepix
 
-Status: slice 1 (faces in new photos) merged (PR #24); slice 2 (the People pages) built on `phase3/people-pages`; slice 3 to come.
+Status: slice 1 (faces in new photos) merged (PR #24); slice 2 (the People pages) merged (PR #25); slice 3 to come.
 
 Requirements: PIX-2.3 (people), PIX-7.3 (faces), PIX-7.4 (a group's order: sure faces first, varied; the follow-up),
 PIX-7.5 (Who is this? order, background faces), PIX-2.9's people.

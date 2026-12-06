@@ -1,6 +1,6 @@
 # HomePix People pages: the look (short design)
 
-Status: approved by the owner 2026-12-06 ("Sounds good"), building on `phase3/people-pages`.
+Status: approved by the owner 2026-12-06 ("Sounds good"), built and merged (PR #25).
 
 ## Why
 
