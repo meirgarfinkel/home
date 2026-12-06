@@ -178,6 +178,14 @@ export function Stage(props: Props) {
           return;
         }
         if (tap) {
+          // a tap on something drawn over the photo (a face's box): the drag holds the pointer, so the tap
+          // never reaches it as a click of its own
+          const e = event as PointerEvent;
+          const hit = document.elementFromPoint?.(e.clientX, e.clientY)?.closest<HTMLElement>("[data-stage-tap]");
+          if (hit && !hit.contains(e.target as Node)) {
+            hit.click();
+            return;
+          }
           onTap?.();
           const now = Date.now();
           if (now - lastTap.current < DOUBLE_TAP_MS && (event as PointerEvent).pointerType === "touch") {

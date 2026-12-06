@@ -2,6 +2,7 @@
 .ds-dialog__overlay {
   position: fixed;
   inset: 0;
+  z-index: 100; /* over anything a page puts on top of itself (a photo viewer) */
   display: grid;
   place-items: center;
   padding: var(--ds-space-7);

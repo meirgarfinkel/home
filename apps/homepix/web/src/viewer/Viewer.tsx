@@ -9,6 +9,7 @@ import { deleteItem, type Face, getItem, getItemFaces, type ItemInfo, openItem, 
 import type { useTimeline } from "../timeline/useTimeline.ts";
 import { useTouch } from "../useTouch.ts";
 import { FaceBoxes } from "./FaceBoxes.tsx";
+import { FaceDialog } from "./FaceDialog.tsx";
 import { Photo } from "./Photo.tsx";
 import { type Slide, Stage, useBox } from "./Stage.tsx";
 import { firstLevel, levelSrc, previewSrc, screenBox, shapeSize } from "./sources.ts";
@@ -37,6 +38,7 @@ export function ViewerKeys({ places, onGo, onClose }: KeyProps) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // a video's seek bar, the ☰ menu or a text field keeps its own keys
       if ((e.target as Element | null)?.closest?.(KEEP_THEIR_KEYS)) return;
+      if (document.querySelector(".ds-dialog__overlay")) return; // a dialog over the photo (a face's) keeps them
       const { places, onGo, onClose } = latest.current;
       const to = (pick: (n: Neighbours) => Place | null, wait = false) => {
         e.preventDefault();
@@ -152,7 +154,7 @@ function useFacesShown(): [boolean, () => void] {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== "n" && e.key !== "N")) return;
       if (e.target instanceof Element && e.target.closest(KEEP_THEIR_KEYS)) return; // (typing a name)
-      if (document.querySelector('[role="dialog"][aria-modal="true"], .react-aria-ModalOverlay')) return;
+      if (document.querySelector(".ds-dialog__overlay")) return; // (a dialog is open over the photo)
       flip.current();
     };
     window.addEventListener("keydown", onKey);
@@ -281,8 +283,6 @@ export function Viewer({
   const faces = useFaces(at.id, !c || video, version);
   const [facesOn, toggleFaces] = useFacesShown();
   const [picked, setPicked] = useState<Face | null>(null);
-  void picked; // (a tap on a face: what it asks, slice 3's next task)
-  void onPeopleChange;
   const sharpOk = !!c && (ready === c.id || c.kind === "v");
   const mine = info?.id === c?.id ? info : null;
   const onSwipe = (dir: "next" | "prev" | "up" | "down") => {
@@ -361,6 +361,16 @@ export function Viewer({
         }}
       />
       {problem && <p className="hp-viewer__note">{problem}</p>}
+      {picked && (
+        <FaceDialog
+          key={picked.id}
+          face={picked}
+          version={version}
+          onClose={() => setPicked(null)}
+          onChange={(done) => void onPeopleChange?.(done)}
+          onPerson={(id) => onPerson?.(id)}
+        />
+      )}
       <ViewerKeys places={() => neighbours(timeline, here.current)} onGo={onGo} onClose={onClose} />
     </div>
   );

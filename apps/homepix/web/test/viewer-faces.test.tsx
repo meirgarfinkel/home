@@ -19,6 +19,7 @@ const face = (id: number, person: number | null = null, name: string | null = nu
   name,
 });
 const NEVER = Symbol("never answers");
+let named = true; // (Not Ann, in the server: face 5 is unnamed)
 const info = (id: number, kind = "photo") => ({
   id,
   kind,
@@ -49,7 +50,7 @@ function serve(extra: Record<string, unknown> = {}) {
     "/api/item/7": info(7),
     "/api/item/8": info(8),
     "/api/item/9": info(9),
-    "/api/item/8/faces": { faces: [face(5, 1, "Ann", 0.6), face(7)] },
+    "/api/item/8/faces": () => ({ faces: [named ? face(5, 1, "Ann", 0.6) : face(5, null, null, 0.6), face(7)] }),
     "/api/people": {
       who: 0,
       people: [
@@ -59,7 +60,10 @@ function serve(extra: Record<string, unknown> = {}) {
     },
     "/api/changes/last": null,
     "/api/people/name": { ok: true, done: true },
-    "/api/people/not": { ok: true, done: true },
+    "/api/people/not": () => {
+      named = false;
+      return { ok: true, done: true };
+    },
     "/api/people/hide": { ok: true, done: true },
     ...extra,
   };
@@ -67,9 +71,11 @@ function serve(extra: Record<string, unknown> = {}) {
     const v = routes[String(u)];
     if (v === NEVER) return new Promise<Response>(() => {});
     if (v instanceof Response) return v;
+    if (typeof v === "function") return Response.json(v());
     return String(u) in routes ? Response.json(v) : new Response("", { status: 404 });
   });
   vi.stubGlobal("fetch", fetch);
+  named = true;
   window.history.replaceState(null, "", "/photo/8");
   return fetch;
 }
@@ -99,7 +105,7 @@ test("Faces shows a box on each face, named or Who is this?", async () => {
   await showFaces();
   expect(await screen.findByRole("button", { name: "Ann" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Who is this?" })).toBeInTheDocument();
-  expect(screen.getByText("Who is this?", { selector: ".hp-face__label" })).toBeInTheDocument();
+  expect(screen.getByText("Who is this?", { selector: ".hp-facebox__label" })).toBeInTheDocument();
 });
 
 test("N turns the boxes on and off, and it's remembered", async () => {
@@ -127,7 +133,7 @@ test("no faces or a failed request: nothing shown, and the viewer still works", 
   serve({ "/api/item/8/faces": { faces: [] } });
   const { unmount } = render(<App />);
   await userEvent.click(await screen.findByRole("button", { name: "Faces" }));
-  await waitFor(() => expect(document.querySelectorAll(".hp-face")).toHaveLength(0));
+  await waitFor(() => expect(document.querySelectorAll(".hp-facebox")).toHaveLength(0));
   expect(screen.queryByText(/faces/i)).toBeNull();
   unmount();
   serve({ "/api/item/8/faces": new Response("", { status: 500 }) });
@@ -135,7 +141,7 @@ test("no faces or a failed request: nothing shown, and the viewer still works", 
   await screen.findByRole("button", { name: "Faces" });
   await userEvent.click(screen.getByRole("button", { name: "Info" }));
   expect(await screen.findByRole("complementary", { name: "Info" })).toBeInTheDocument();
-  expect(document.querySelectorAll(".hp-face")).toHaveLength(0);
+  expect(document.querySelectorAll(".hp-facebox")).toHaveLength(0);
 });
 
 test("a video has no Faces button", async () => {
@@ -192,4 +198,122 @@ test("no one named in the photo: no People in the info", async () => {
   const panel = await screen.findByRole("complementary", { name: "Info" });
   await within(panel).findByText("Size");
   expect(within(panel).queryByText("People")).toBeNull();
+});
+
+test("a tap on an unnamed face asks who it is, and Enter names it", async () => {
+  const fetch = serve();
+  await showFaces();
+  await userEvent.click(await screen.findByRole("button", { name: "Who is this?" }));
+  const dialog = await screen.findByRole("dialog", { name: "Who is this?" });
+  await userEvent.type(within(dialog).getByRole("textbox", { name: "Their name" }), "Nora{Enter}");
+  await waitFor(() => expect(sent(fetch, "/api/people/name")).toEqual({ faces: [7], name: "Nora" }));
+  expect(localStorage.getItem("homepix.faces")).toBe("1"); // (the N in Nora didn't turn the boxes off)
+  expect(screen.getByRole("button", { name: "Ann" })).toBeInTheDocument();
+});
+
+test("a named face: Ann's photos opens her page", async () => {
+  serve({ "/api/people/1/photos": { name: "Ann", groups: [], total: 0 } });
+  await showFaces();
+  await userEvent.click(await screen.findByRole("button", { name: "Ann" }));
+  const dialog = await screen.findByRole("dialog", { name: "Ann" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Ann's photos" }));
+  await waitFor(() => expect(window.location.pathname).toBe("/person/1"));
+});
+
+test("a named face: Not Ann; the box then asks who it is", async () => {
+  const fetch = serve();
+  await showFaces();
+  await userEvent.click(await screen.findByRole("button", { name: "Ann" }));
+  await userEvent.click(
+    within(await screen.findByRole("dialog", { name: "Ann" })).getByRole("button", { name: "Not Ann" }),
+  );
+  await waitFor(() => expect(sent(fetch, "/api/people/not")).toEqual({ faces: [5], person: 1 }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Ann" })).toBeNull());
+  expect(screen.getAllByRole("button", { name: "Who is this?" })).toHaveLength(2);
+});
+
+test("a named face: No one I know", async () => {
+  const fetch = serve();
+  await showFaces();
+  await userEvent.click(await screen.findByRole("button", { name: "Ann" }));
+  await userEvent.click(
+    within(await screen.findByRole("dialog", { name: "Ann" })).getByRole("button", { name: "No one I know" }),
+  );
+  await waitFor(() => expect(sent(fetch, "/api/people/hide")).toEqual({ faces: [5] }));
+});
+
+test("a named face: Someone else… names it another", async () => {
+  const fetch = serve();
+  await showFaces();
+  await userEvent.click(await screen.findByRole("button", { name: "Ann" }));
+  await userEvent.click(
+    within(await screen.findByRole("dialog", { name: "Ann" })).getByRole("button", { name: "Someone else…" }),
+  );
+  const dialog = await screen.findByRole("dialog", { name: "Who is this?" });
+  await userEvent.type(within(dialog).getByRole("textbox", { name: "Their name" }), "Bob{Enter}");
+  await waitFor(() => expect(sent(fetch, "/api/people/name")).toEqual({ faces: [5], name: "Bob" }));
+});
+
+test("after a change the faces are asked for again, and Undo shows", async () => {
+  const fetch = serve();
+  await showFaces();
+  await screen.findByRole("button", { name: "Ann" });
+  const faces = asked(fetch, "/api/item/8/faces");
+  const changes = asked(fetch, "/api/changes/last");
+  await userEvent.click(screen.getByRole("button", { name: "Ann" }));
+  await userEvent.click(
+    within(await screen.findByRole("dialog", { name: "Ann" })).getByRole("button", { name: "Not Ann" }),
+  );
+  await waitFor(() => expect(asked(fetch, "/api/item/8/faces")).toBeGreaterThan(faces));
+  expect(asked(fetch, "/api/changes/last")).toBeGreaterThan(changes);
+});
+
+test("with a face's dialog open, Escape closes the dialog and the arrows don't change photo", async () => {
+  serve();
+  await showFaces();
+  await userEvent.click(await screen.findByRole("button", { name: "Ann" }));
+  await screen.findByRole("dialog", { name: "Ann" });
+  await userEvent.keyboard("{ArrowRight}");
+  expect(window.location.pathname).toBe("/photo/8");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ann" })).toBeNull());
+  expect(window.location.pathname).toBe("/photo/8");
+  expect(screen.getByRole("dialog", { name: "Photo" })).toBeInTheDocument();
+});
+
+test("opened from Ann's page, Not Ann keeps the photo on screen; her page is asked again on closing", async () => {
+  let theirs = [7, 8, 9];
+  const fetch = serve({
+    "/api/people/1/photos": () => ({
+      name: "Ann",
+      groups: [
+        {
+          key: "2026-03",
+          title: null,
+          ids: theirs,
+          kinds: "ppp",
+          durations: {},
+          fingerprints: theirs.map(fp),
+          shapes: [],
+        },
+      ],
+      total: theirs.length,
+    }),
+  });
+  window.history.replaceState({ person: "1", month: "2026-03" }, "", "/photo/8");
+  await showFaces();
+  await userEvent.click(await screen.findByRole("button", { name: "Ann" }));
+  theirs = [7, 9];
+  fetch.mockClear();
+  await userEvent.click(
+    within(await screen.findByRole("dialog", { name: "Ann" })).getByRole("button", { name: "Not Ann" }),
+  );
+  await waitFor(() => expect(screen.getAllByRole("button", { name: "Who is this?" })).toHaveLength(2));
+  await new Promise((r) => setTimeout(r, 50));
+  expect(document.querySelector(".hp-stage")).not.toBeNull();
+  expect(screen.getAllByRole("button", { name: "Who is this?" })).toHaveLength(2);
+  expect(asked(fetch, "/api/people/1/photos")).toBe(0);
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(window.location.pathname).toBe("/person/1"));
+  await waitFor(() => expect(asked(fetch, "/api/people/1/photos")).toBeGreaterThan(0));
 });

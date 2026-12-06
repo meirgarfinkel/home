@@ -30,8 +30,16 @@ export default defineConfig({
       // changes the library (Delete, Undo): after the others, which count what's in it
       name: "changes",
       testDir: "e2e",
-      testMatch: /changes\.spec\.ts/,
+      testMatch: /\/changes\.spec\.ts/,
       dependencies: ["e2e"],
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
+    },
+    {
+      // changes faces, with Undo too: after Delete's test, so neither Undo takes back the other's change
+      name: "faces-changes",
+      testDir: "e2e",
+      testMatch: /viewer-faces-changes\.spec\.ts/,
+      dependencies: ["changes"],
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
     },
     {

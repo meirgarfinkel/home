@@ -15,16 +15,17 @@ export function FaceBoxes({ faces, onPick }: { faces: Face[]; onPick: (face: Fac
           <button
             key={f.id}
             type="button"
-            className={f.name ? "hp-face" : "hp-face is-unnamed"}
+            className={f.name ? "hp-facebox" : "hp-facebox is-unnamed"}
             style={{ left: pct(f.x), top: pct(f.y), width: pct(f.w), height: pct(f.h) }}
             aria-label={label}
+            data-stage-tap
             onClick={(e) => {
               e.stopPropagation();
               onPick(f);
             }}
             onDoubleClick={(e) => e.stopPropagation()} // (a box's double-click isn't the photo's zoom)
           >
-            <span className="hp-face__label" aria-hidden="true">
+            <span className="hp-facebox__label" aria-hidden="true">
               {label}
             </span>
           </button>

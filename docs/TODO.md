@@ -9,7 +9,9 @@ Updated 2026-12-04.
   real library (all new photos read; 1,103 more faces recognized). Slice 2, the People pages (plan
   `docs/superpowers/plans/2026-12-04-homepix-people-2-pages.md`), is merged (PR #25), restyled after the owner's
   first look on the iPhone (short design `docs/superpowers/specs/2026-12-06-homepix-people-pages-look-design.md`)
-  and checked by the owner on the phone ("All good"). Then slice 3: faces in the viewer.
+  and checked by the owner on the phone ("All good"). Slice 3, faces in the viewer (plan
+  `docs/superpowers/plans/2026-12-06-homepix-people-3-viewer.md`; the owner: no note when a photo has no faces), is
+  built on `phase3/people-viewer`, waiting for the owner's check on the phone.
   Deferred from slice 1's final review: faces are decoded with `load_photo`'s 0.95 draft (slightly unlike the old
   app's decode); recognizing's one-person-per-photo check is read before its write; "Not them" marks are read
   without ORDER BY (needless retraining); an old database without `faces_done`/`px` is retried and warned about at
