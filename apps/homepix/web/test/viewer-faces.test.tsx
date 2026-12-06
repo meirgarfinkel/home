@@ -71,7 +71,7 @@ function serve(extra: Record<string, unknown> = {}) {
     const v = routes[String(u)];
     if (v === NEVER) return new Promise<Response>(() => {});
     if (v instanceof Response) return v;
-    if (typeof v === "function") return Response.json(v());
+    if (typeof v === "function") return Response.json(await v());
     return String(u) in routes ? Response.json(v) : new Response("", { status: 404 });
   });
   vi.stubGlobal("fetch", fetch);
@@ -315,5 +315,43 @@ test("opened from Ann's page, Not Ann keeps the photo on screen; her page is ask
   expect(asked(fetch, "/api/people/1/photos")).toBe(0);
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(window.location.pathname).toBe("/person/1"));
+  await waitFor(() => expect(asked(fetch, "/api/people/1/photos")).toBeGreaterThan(0));
+});
+
+test("Back pressed before the change is done: their page is asked again once it is", async () => {
+  let theirs = [7, 8, 9];
+  let finish = () => {};
+  const fetch = serve({
+    "/api/people/1/photos": () => ({
+      name: "Ann",
+      groups: [
+        {
+          key: "2026-03",
+          title: null,
+          ids: theirs,
+          kinds: "ppp",
+          durations: {},
+          fingerprints: theirs.map(fp),
+          shapes: [],
+        },
+      ],
+      total: theirs.length,
+    }),
+    "/api/people/not": () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ ok: true, done: true });
+      }),
+  });
+  window.history.replaceState({ person: "1", month: "2026-03" }, "", "/photo/8");
+  await showFaces();
+  await userEvent.click(await screen.findByRole("button", { name: "Ann" }));
+  await userEvent.click(
+    within(await screen.findByRole("dialog", { name: "Ann" })).getByRole("button", { name: "Not Ann" }),
+  );
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(window.location.pathname).toBe("/person/1"));
+  theirs = [7, 9];
+  fetch.mockClear();
+  finish();
   await waitFor(() => expect(asked(fetch, "/api/people/1/photos")).toBeGreaterThan(0));
 });

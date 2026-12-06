@@ -151,6 +151,8 @@ export function App() {
   // (people pages ask again after each change, Undo and Redo included)
   const [version, setVersion] = useState(0);
   const theirsStale = useRef(false);
+  const photoOpen = useRef(!!photoId); // (now, when a change finishes: not when it was asked for)
+  photoOpen.current = !!photoId;
   // biome-ignore lint/correctness/useExhaustiveDependencies: on closing the photo only
   useEffect(() => {
     if (!photoId && theirsStale.current) {
@@ -169,7 +171,7 @@ export function App() {
         setVersion((v) => v + 1);
         // someone's photos, asked again; while one of them is open, on closing it (a photo that's no longer
         // theirs, after Not Ann, stays on screen meanwhile)
-        if (personKey && photoId) theirsStale.current = true;
+        if (personKey && photoOpen.current) theirsStale.current = true;
         else if (personKey) theirs.refresh();
       });
 
