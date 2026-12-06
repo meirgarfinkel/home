@@ -35,7 +35,7 @@ export function WhoPage({ version, changed, onOpen }: Props) {
   const [follow, setFollow] = useState<{ name: string; faces: Face[] } | null>(null);
   const [waitingFor, setWaitingFor] = useState<string | null>(null);
   const [ticked, setTicked] = useState<Set<number>>(new Set());
-  const [order, setOrder] = useState<number[] | null>(null); // "Most like ticked"
+  const [order, setOrder] = useState<number[] | null>(null); // "Most like selected"
   const [typed, setTyped] = useState("");
 
   useEffect(() => {
@@ -139,7 +139,6 @@ export function WhoPage({ version, changed, onOpen }: Props) {
 
   if (failed) return <p className="hp-people-note">HomePix isn't answering. Try again in a moment.</p>;
   if (!data) return <p className="hp-people-note">Looking for faces to ask about…</p>;
-  const left = waiting.length;
   const n = tickedIds.length;
   const heading = follow
     ? `Is this ${follow.name}?`
@@ -153,9 +152,9 @@ export function WhoPage({ version, changed, onOpen }: Props) {
             ? `Looks like ${group.like}`
             : "Someone new?";
   const sub = follow
-    ? `Tick the ones that are ${follow.name}, then press Enter.`
+    ? `Select the ones that are ${follow.name}, then press Enter.`
     : group
-      ? `Tick the faces of one person · ${left.toLocaleString()} group${left === 1 ? "" : "s"} left`
+      ? "Select the faces of one person"
       : null;
   // the name a group looks like, to tap: it names the ticked
   const offer = !follow && group && group.tier !== "new" ? group.like : null;
@@ -204,7 +203,7 @@ export function WhoPage({ version, changed, onOpen }: Props) {
               </Button>
             )}
             <Button isDisabled={!n || n >= shown.length} onPress={mostLike}>
-              Most like ticked
+              Most like selected
             </Button>
             <Button onPress={noOne}>{NO_ONE}</Button>
           </div>

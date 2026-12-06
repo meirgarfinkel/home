@@ -59,7 +59,7 @@ export function FacesPage({ id, version, changed, onOpen, onName }: Props) {
   return (
     <div className="hp-people">
       <div className="hp-people-head">
-        <p className="hp-people-sub">{`${data.faces.length.toLocaleString()} face${data.faces.length === 1 ? "" : "s"}. Tick the faces that aren't them.`}</p>
+        <p className="hp-people-sub">{`${data.faces.length.toLocaleString()} face${data.faces.length === 1 ? "" : "s"}. Select the faces that aren't them.`}</p>
       </div>
       <div className="hp-people-scroll">
         <FaceGrid
@@ -93,7 +93,7 @@ export function FacesPage({ id, version, changed, onOpen, onName }: Props) {
                 .catch(() => {})
             }
           >
-            Most like ticked
+            Most like selected
           </Button>
         </div>
       )}

@@ -61,7 +61,7 @@ test("one group at a time, nothing ticked; ticked faces are named with Enter", a
   const fetch = openAt("/who", { "/api/people/follow-up?name=Carol": { faces: [] } });
   render(<App />);
   expect(await screen.findByRole("heading", { name: "Someone new?" })).toBeTruthy();
-  expect(screen.getByText("Tick the faces of one person · 2 groups left")).toBeTruthy();
+  expect(screen.getByText("Select the faces of one person")).toBeTruthy();
   expect(screen.getAllByRole("button", { name: /^Face \d$/ })).toHaveLength(3);
   expect(tile(1).getAttribute("aria-pressed")).toBe("false");
   await userEvent.click(tile(1));
@@ -86,7 +86,7 @@ test("after naming, the follow-up: Is this Carol?; No pictures of Carol here say
   await userEvent.click(tile(1));
   await userEvent.type(screen.getByRole("textbox", { name: "Their name" }), "Carol{Enter}");
   expect(await screen.findByRole("heading", { name: "Is this Carol?" })).toBeTruthy();
-  expect(screen.getByText("Tick the ones that are Carol, then press Enter.")).toBeTruthy();
+  expect(screen.getByText("Select the ones that are Carol, then press Enter.")).toBeTruthy();
   await userEvent.click(tile(2));
   await userEvent.click(screen.getByRole("button", { name: "No pictures of Carol here" }));
   await waitFor(() => expect(sent(fetch, "/api/people/confirm")).toEqual({ yes: [8], no: [7], name: "Carol" }));
@@ -104,7 +104,7 @@ test("someone's faces: Not Ann on the ticked", async () => {
     "/api/people/1/faces": { name: "Ann", faces: [face(4, 1, "Ann"), face(5, 1, "Ann")] },
   });
   render(<App />);
-  expect(await screen.findByText("2 faces. Tick the faces that aren't them.")).toBeTruthy();
+  expect(await screen.findByText("2 faces. Select the faces that aren't them.")).toBeTruthy();
   await userEvent.click(tile(2));
   await userEvent.click(screen.getByRole("button", { name: "Not Ann" }));
   await waitFor(() => expect(sent(fetch, "/api/people/not")).toEqual({ faces: [5], person: 1 }));
@@ -162,7 +162,7 @@ test("someone's faces: what can be done shows once a face is ticked", async () =
     "/api/people/1/faces": { name: "Ann", count: 2, faces: [face(4, 1, "Ann"), face(5, 1, "Ann")] },
   });
   render(<App />);
-  await screen.findByText("2 faces. Tick the faces that aren't them.");
+  await screen.findByText("2 faces. Select the faces that aren't them.");
   expect(screen.queryByRole("button", { name: "Not Ann" })).toBeNull();
   await userEvent.click(tile(1));
   expect(screen.getByRole("button", { name: "Not Ann" })).toBeTruthy();

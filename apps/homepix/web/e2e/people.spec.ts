@@ -33,6 +33,6 @@ test("a person's page shows their photos and their faces", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Ann Lee" })).toBeVisible();
   await expect(page.locator(".hp-tile[data-id]")).toHaveCount(3);
   await page.getByRole("link", { name: "Check all 3" }).click();
-  await expect(page.getByText("3 faces. Tick the faces that aren't them.")).toBeVisible();
+  await expect(page.getByText("3 faces. Select the faces that aren't them.")).toBeVisible();
   await expect(page.locator(".hp-face-tile img")).toHaveCount(3);
 });

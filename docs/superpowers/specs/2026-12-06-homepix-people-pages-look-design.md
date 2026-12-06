@@ -22,14 +22,14 @@ page is about) were below the fold.
 - Every People page has 16 px side margins on a phone; its buttons sit in a bar at the bottom (the dock: the bar's
   layer, lit top edge, room for the phone's home line), not stacked above the content.
 - Who is this?: a title line ("Someone new?", "Might be Ann", "Looks like Ann", "Is this Ann?") with a muted line
-  under it ("Tick the faces of one person · 1,010 groups left"), Skip beside them; the faces; the dock: the name
+  under it ("Select the faces of one person"; the owner: no count of groups left, "not useful and adds clutter"; every "tick" in the pages is "select"), Skip beside them; the faces; the dock: the name
   field (its label hidden, "Their name" shown in it) with the Name button beside it; under them the name the group
-  looks like as a button that names the ticked faces, Most like ticked and No one I know. The follow-up: No
+  looks like as a button that names the selected faces, Most like selected and No one I know. The follow-up: No
   pictures of Ann here in place of Skip's row.
 - A person's page: their name in the top bar (as now); "7,026 photos"; a strip of their faces most like them first
   with "Check all 7,210" (their faces page); the photos by month; the dock: Rename, Same person as…, Forget.
-- Their faces: a muted line ("7,210 faces. Tick the faces that aren't them."), the grid; the dock, once a face is
-  ticked: Not Ann, Someone else…, No one I know, Most like ticked.
+- Their faces: a muted line ("7,210 faces. Select the faces that aren't them."), the grid; the dock, once a face is
+  selected: Not Ann, Someone else…, No one I know, Most like selected.
 - The People list: as now, with the margins.
 - Unchanged: what each button does, the wording of changes, Undo.
 
