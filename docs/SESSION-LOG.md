@@ -700,6 +700,6 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Suites: server 543 passed; page 235; Playwright e2e 39 (the face test runs after Delete's: both use Undo).
 
 **Next step**
-- The owner tries faces in the viewer on the phone (the dev server runs this branch). Open questions for them:
-  keep the Faces button on photos without faces? Undo inside the viewer (now in the app's menu after closing it)?
-  On approval: merge-approved (PR), with the status docs saying slice 3 merged.
+- The owner checked it on the phone: "All good". Merged as PR #26; people (all three slices) is done.
+- Next: ask the owner what's next on ROADMAP's phase 3 (the downloads, or something else); still open with them:
+  the Faces button on photos without faces, Undo inside the viewer.

@@ -11,7 +11,10 @@ Updated 2026-12-04.
   first look on the iPhone (short design `docs/superpowers/specs/2026-12-06-homepix-people-pages-look-design.md`)
   and checked by the owner on the phone ("All good"). Slice 3, faces in the viewer (plan
   `docs/superpowers/plans/2026-12-06-homepix-people-3-viewer.md`; the owner: no note when a photo has no faces), is
-  built on `phase3/people-viewer`, waiting for the owner's check on the phone.
+  merged (PR #26) after the owner's check on the phone ("All good"). Its deferred minors: i and + − 0 1 still act
+  behind a face's dialog; N on a video flips the remembered setting; the Faces control doesn't show on/off; boxes
+  over a photo that failed to load; a failed face change says nothing. Open with the owner: the Faces button on
+  photos without faces; Undo inside the viewer.
   Deferred from slice 1's final review: faces are decoded with `load_photo`'s 0.95 draft (slightly unlike the old
   app's decode); recognizing's one-person-per-photo check is read before its write; "Not them" marks are read
   without ORDER BY (needless retraining); an old database without `faces_done`/`px` is retried and warned about at
