@@ -672,6 +672,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   face), stepping 1st, 4th, 7th…, then the unsure, most alike first (`pages.sure_first`; the follow-up most alike
   first). On a copy of the real index (counts only): unsure faces in each group's first 12 from 16% to 1%.
 
+- The owner: after scrolling down and Skip, "the next group opens in the scrolled position": each new group (or
+  follow-up) now starts at the top.
 **Next step**
 - The owner's check on the phone (☰ → People: Who is this?, naming, Undo; a person's page and faces; Rename,
   Same person as, Forget), and whether the iPhone still zooms the whole page. Merge on their approval, then

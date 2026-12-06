@@ -4,7 +4,7 @@
 // too come once, and after them those recognized as them that are least like them ("Is this Ann?"); then the
 // groups again, the people in the most photos first.
 import { Button } from "@home/design";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   confirmFaces,
   type Face,
@@ -37,6 +37,7 @@ export function WhoPage({ version, changed, onOpen }: Props) {
   const [ticked, setTicked] = useState<Set<number>>(new Set());
   const [order, setOrder] = useState<number[] | null>(null); // "Most like selected"
   const [typed, setTyped] = useState("");
+  const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -74,6 +75,7 @@ export function WhoPage({ version, changed, onOpen }: Props) {
   useEffect(() => {
     setTicked(new Set());
     setOrder(null);
+    if (scroller.current) scroller.current.scrollTop = 0; // (from the top, wherever the last group was left)
     if (follow) setTyped(follow.name);
     else if (group?.tier === "known" && group.like) setTyped(group.like);
   }, [key]);
@@ -167,7 +169,7 @@ export function WhoPage({ version, changed, onOpen }: Props) {
         </div>
         {shown.length > 0 && <Button onPress={skip}>Skip</Button>}
       </div>
-      <div className="hp-people-scroll">
+      <div className="hp-people-scroll" ref={scroller}>
         <FaceGrid
           faces={shown}
           ticked={ticked}

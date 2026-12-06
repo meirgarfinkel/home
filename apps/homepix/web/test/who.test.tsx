@@ -167,3 +167,16 @@ test("someone's faces: what can be done shows once a face is ticked", async () =
   await userEvent.click(tile(1));
   expect(screen.getByRole("button", { name: "Not Ann" })).toBeTruthy();
 });
+
+test("the next group starts at the top, however far down the last was scrolled", async () => {
+  openAt("/who");
+  render(<App />);
+  await screen.findByRole("heading", { name: "Someone new?" });
+  const scroller = document.querySelector(".hp-people-scroll") as HTMLElement;
+  let top = 0;
+  Object.defineProperty(scroller, "scrollTop", { get: () => top, set: (v: number) => (top = v), configurable: true });
+  scroller.scrollTop = 500;
+  await userEvent.click(screen.getByRole("button", { name: "Skip" }));
+  await screen.findByRole("heading", { name: "Looks like Ann" });
+  expect(scroller.scrollTop).toBe(0);
+});
