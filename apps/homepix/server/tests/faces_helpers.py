@@ -22,9 +22,9 @@ def look(n: int, rng, spread=0.25):
     return unit(base + rng.normal(0, spread / np.sqrt(128), 128))
 
 
-def put(index: Index, v, fp: str, px=None, w=0.2) -> int:
+def put(index: Index, v, fp: str, px=None, w=0.2, x=0.1) -> int:
     """One face (in photo fp); its id."""
-    index.add_faces([FaceRow(fp, 0.1, 0.1, w, w, 0.99, blob(v), None, 0, 0, None, px)])
+    index.add_faces([FaceRow(fp, x, 0.1, w, w, 0.99, blob(v), None, 0, 0, None, px)])
     return index.db.execute("SELECT max(id) FROM faces").fetchone()[0]
 
 

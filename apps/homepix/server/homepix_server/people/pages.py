@@ -78,6 +78,23 @@ def _shown(index: Index, rows: list[dict]) -> list[dict]:
     ]
 
 
+def item_faces(index: Index, item_id: int) -> list[dict] | None:
+    """The faces in one photo, left to right, for the viewer (those marked No one I know left out, as the old
+    app's viewer); None when there's no such item."""
+    with index.lock:
+        r = index.db.execute("SELECT fingerprint FROM items WHERE id = ?", (item_id,)).fetchone()
+        if r is None:
+            return None
+        rows = index.db.execute(
+            "SELECT id, x, y, w, h, person_id FROM faces WHERE fingerprint = ? AND hidden = 0 ORDER BY x, id", (r[0],)
+        ).fetchall()
+    names = _names(index) if any(row[5] is not None for row in rows) else {}
+    return [
+        {"id": i, "item": item_id, "x": x, "y": y, "w": w, "h": h, "person": p, "name": names.get(p)}
+        for i, x, y, w, h, p in rows
+    ]
+
+
 def cluster_unnamed(index: Index):
     """Group the unnamed faces worth asking about that look like the same person, biggest group first: (groups of
     row indexes, rows, prints)."""
