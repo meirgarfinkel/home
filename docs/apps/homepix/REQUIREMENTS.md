@@ -127,8 +127,11 @@ written, to be built on the owner's Mac). Everything else here is still to build
   accidental shots), found with the search model from what every photo already has, listed by kind; picked
   ones go to the Trash like any delete, with undo. Nothing goes by itself.
 - **PIX-7.3 Faces:** boxes in the viewer; name, rename, merge, split, fix wrong matches; "Who is this?".
-- **PIX-7.4** A group shows its most different faces first (each the least like those before it, weighed by
-  how clear it is), near-copies last. The follow-up ("Is this Ann?", once per name) shows up to 10 faces that
+- **PIX-7.4** A group shows its sure faces first (at least 0.55 like the group's typical face, as recognizing
+  asks), stepping through them from the most alike (1st, 4th, 7th…, then 2nd, 5th…) so the first rows show how
+  the person varies without reaching the group's edge; then the unsure ones, most alike first. (The owner,
+  2026-12-06: the old most-different-first order "messed up face selection since most of the top rows are not
+  of the same person".) The follow-up ("Is this Ann?", once per name) shows up to 10 faces that
   might be them, then, in the same grid, the 5 faces just recognized as them that are least like them. All
   start unticked: Enter names the ticked ones and leaves the rest; "No pictures of Ann here" also marks the
   others as not her, unnaming those recognized as her.

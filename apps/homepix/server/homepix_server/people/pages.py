@@ -122,7 +122,7 @@ def who_groups(index: Index, min_faces: int = 2) -> list[dict]:
     """Unnamed faces worth asking about in groups of look-alikes: the biggest groups first (the people in the most
     photos: naming them names the most), the clearest first among groups as big. Each {"tier": new, maybe (it
     might be someone named) or known (it looks like them), "like": that name or None, "faces"}, its clearest face
-    first and then the most different (different_first). Kept until faces, names or photos change."""
+    in the order sure_first gives. Kept until faces, names or photos change."""
     key = (_state(index), min_faces)
     hit = _groups.get(id(index))
     if hit and hit[0] == key:
@@ -145,7 +145,7 @@ def who_groups(index: Index, min_faces: int = 2) -> list[dict]:
             j = int(np.argmax(alike))
             if alike[j] >= MAYBE_SIM:
                 tier, like = (KNOWN if alike[j] >= ASSIGN_SIM else MAYBE), names.get(people[j])
-        ordered = [rows[g[k]] for k in different_first(embs[g], quality)]
+        ordered = [rows[g[k]] for k in group_order(embs[g])]
         out.append((-len(g), -float(quality.mean()), {"tier": tier, "like": like, "faces": _shown(index, ordered)}))
     out.sort(key=lambda t: t[:2])
     groups = [g for *_, g in out]
@@ -171,9 +171,9 @@ def _references(index: Index):
 
 def follow_up(index: Index, name: str, limit: int = FOLLOW_UP_FACES, unsure: int = FOLLOW_UP_UNSURE) -> list[dict]:
     """Right after naming someone, the faces worth asking about to check: first the unnamed ones that might be
-    them (at least MAYBE_SIM alike, not yet enough to be recognized), the limit most alike, the most different of
-    those first; then the faces just recognized as them that are least like them, least first (where wrong matches
-    are). None that were said not to be them."""
+    them (at least MAYBE_SIM alike, not yet enough to be recognized), the limit most alike, most alike first (none
+    is sure: sure_first's order); then the faces just recognized as them that are least like them, least first
+    (where wrong matches are). None that were said not to be them."""
     with index.lock:
         r = index.db.execute("SELECT id FROM people WHERE name = ?", (name.strip(),)).fetchone()
     owners, refs = _references(index)
@@ -189,33 +189,31 @@ def follow_up(index: Index, name: str, limit: int = FOLLOW_UP_FACES, unsure: int
         return _shown(index, [rows[i] for i in chosen])
 
     def likely(alike, rows, embs):
-        best = [int(i) for i in np.argsort(-alike, kind="stable")[:limit] if alike[i] >= MAYBE_SIM]
-        quality = np.array([rows[i]["score"] * min(rows[i]["w"], rows[i]["h"]) for i in best])
-        return [best[j] for j in different_first(embs[best], quality)] if best else []
+        return [int(i) for i in np.argsort(-alike, kind="stable")[:limit] if alike[i] >= MAYBE_SIM]
 
     return faces(f"f.person_id IS NULL AND (f.not_person IS NULL OR f.not_person != {pid})", likely) + faces(
         f"f.person_id = {pid} AND f.locked = 0", lambda alike, *_: np.argsort(alike, kind="stable")[:unsure]
     )
 
 
-def different_first(embs, quality) -> list[int]:
-    """An order for faces in which each one is the least like those before it (weighed by how clear it is, so a
-    blur or an odd detection doesn't lead): the first few show the range of how someone looks. The clearest face
-    comes first."""
-    n = len(embs)
-    if not n:
-        return []
-    clear = np.asarray(quality, np.float64) / max(float(np.max(quality)), 1e-9)
-    first = int(np.argmax(clear))
-    order, left = [first], np.ones(n, bool)
-    left[first] = False
-    closest = embs @ embs[first]  # each face's likeness to the most like it of those chosen
-    for _ in range(n - 1):
-        i = int(np.argmax(np.where(left, (1 - closest) * clear, -np.inf)))
-        order.append(i)
-        left[i] = False
-        closest = np.maximum(closest, embs @ embs[i])
-    return order
+STEP = 3  # the sure faces are shown 1st, 4th, 7th… by likeness, then 2nd, 5th, 8th…: each row shows how they vary
+
+
+def sure_first(sims, step: int = STEP) -> list[int]:
+    """An order for a group's faces, from how like each is to the group's typical face: first the sure ones (at
+    least ASSIGN_SIM, as alike as recognizing asks), stepping through them from the most alike so the first rows
+    show the range of how the person looks without reaching the group's edge, where other people are; then the
+    unsure ones, most alike first. (The owner: naming varied faces teaches recognizing the most, but the old most
+    different first order filled the top rows with other people.)"""
+    by_likeness = [int(i) for i in np.argsort(-np.asarray(sims), kind="stable")]
+    sure = [i for i in by_likeness if sims[i] >= ASSIGN_SIM]
+    unsure = [i for i in by_likeness if sims[i] < ASSIGN_SIM]
+    return [sure[k] for start in range(step) for k in range(start, len(sure), step)] + unsure
+
+
+def group_order(embs) -> list[int]:
+    """sure_first for a group of faces, by likeness to its typical face (the mean of them)."""
+    return sure_first(embs @ unit_vectors(embs.mean(axis=0)))
 
 
 def _prints(index: Index, face_ids) -> dict[int, np.ndarray]:

@@ -666,6 +666,12 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Found while checking on a phone-size browser (synthetic library): the strip's class clashed with the viewer's
   `hp-strip`; renamed `hp-facestrip`.
 
+- The owner: "change all language to select instead of tick, also remove the x groups left". Done.
+- The owner on a group's order (the old most-different-first "messed up face selection since most of the top rows
+  are not of the same person"); of three ways, they chose "1": sure faces first (≥ 0.55 like the group's typical
+  face), stepping 1st, 4th, 7th…, then the unsure, most alike first (`pages.sure_first`; the follow-up most alike
+  first). On a copy of the real index (counts only): unsure faces in each group's first 12 from 16% to 1%.
+
 **Next step**
 - The owner's check on the phone (☰ → People: Who is this?, naming, Undo; a person's page and faces; Rename,
   Same person as, Forget), and whether the iPhone still zooms the whole page. Merge on their approval, then

@@ -2,7 +2,7 @@
 
 Status: slice 1 (faces in new photos) merged (PR #24); slice 2 (the People pages) built on `phase3/people-pages`; slice 3 to come.
 
-Requirements: PIX-2.3 (people), PIX-7.3 (faces), PIX-7.4 (a group's most different faces first, the follow-up),
+Requirements: PIX-2.3 (people), PIX-7.3 (faces), PIX-7.4 (a group's order: sure faces first, varied; the follow-up),
 PIX-7.5 (Who is this? order, background faces), PIX-2.9's people.
 
 ## Why
@@ -79,7 +79,7 @@ missing is everything that happens after that: faces in new photos, naming, the 
   Groups: clearest first, a face joins the most alike group if ≥ 0.40 (never two from one photo); groups of 2+;
   the biggest first. A group that looks like someone named (≥ 0.40: maybe; ≥ 0.55: known) says so, and a known
   one has the name filled in (only ticked faces are named).
-- Follow-up after naming: up to 10 unnamed faces ≥ 0.40 alike (most different first), then the 5 just recognized
+- Follow-up after naming: up to 10 unnamed faces ≥ 0.40 alike (most alike first; changed 2026-12-06 with the groups' order, PIX-7.4), then the 5 just recognized
   as them least like them; "No pictures of Ann here" marks the unticked as not her.
 - A person's portrait: of their usual-size faces (6–40% of the photo's width, score ≥ 0.9), the one most like all.
 

@@ -33,6 +33,15 @@ page is about) were below the fold.
 - The People list: as now, with the margins.
 - Unchanged: what each button does, the wording of changes, Undo.
 
+## The order of a group's faces (the owner, 2026-12-06)
+
+The old app's order (the clearest face, then each the least like those before it) was meant to teach recognizing
+the most per selection, but put the group's edge, where other people are, in the top rows. Of three ways shown
+(a sure line with stepping; stepping alone with growing gaps; stricter groups) the owner chose the first: sure
+faces (≥ 0.55 like the group's typical face) first, 1st, 4th, 7th… by likeness, then 2nd, 5th…, then the unsure
+ones, most alike first. The follow-up's might-be faces: most alike first. Measured on the owner's index (counts
+only): faces below the sure line among each group's first 12 went from 957 of 6,174 (16%) to 70 (1%).
+
 ## Left to the builder
 
 Sizes and spacing from the design system's tokens; the strip's length (a row's worth, 12); the server gives a

@@ -138,3 +138,24 @@ def test_a_face_picture_of_an_unplugged_photo_is_none(tmp_path):
     shutil.move(tmp_path / "Pictures", tmp_path / "away")
     assert pictures.face_picture(index, tmp_path / "thumbs", face) is None
     assert pictures.face_picture(index, tmp_path / "thumbs", 9999) is None
+
+
+def test_sure_faces_first_stepping_through_them_then_the_unsure_most_alike_first():
+    # sims to the group's typical face: sure ones (at least ASSIGN_SIM, 0.55) by likeness are 0.95, 0.9, 0.85, 0.8,
+    # 0.75, 0.7, 0.6; unsure 0.5, 0.3
+    sims = np.array([0.3, 0.8, 0.95, 0.5, 0.6, 0.9, 0.7, 0.85, 0.75])
+    order = pages.sure_first(sims, step=3)
+    assert [float(sims[i]) for i in order] == [0.95, 0.8, 0.6, 0.9, 0.75, 0.85, 0.7, 0.5, 0.3]
+
+
+def test_no_sure_faces_most_alike_first():
+    sims = np.array([0.4, 0.5, 0.45])
+    assert pages.sure_first(sims) == [1, 2, 0]
+
+
+def test_a_groups_faces_start_from_the_most_typical_and_leave_the_odd_one_last(tmp_path):
+    index = with_photos(tmp_path, *[f"a{k}" for k in range(9)])
+    faces = [put(index, like(1, k, 0.3), f"a{k}", px=120) for k in range(8)]
+    odd = put(index, E[1] + 2 * E[6], "a8", px=120, w=0.4)  # the clearest, but at the group's edge (0.54 like it)
+    shown = [f["id"] for f in pages.who_groups(index)[0]["faces"]]
+    assert set(shown[:8]) == set(faces) and shown[-1] == odd
