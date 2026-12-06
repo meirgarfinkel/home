@@ -701,5 +701,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - The owner checked it on the phone: "All good". Merged as PR #26; people (all three slices) is done.
+- The owner: "Fix or remove flaky fast scroll speed test". Its distance check failed on slow CI runners (fewer
+  frames in its 3 s, so less than 15,000 px scrolled; the app wasn't slower): it now scrolls a fixed 180 steps
+  (21,600 px), then watches 600 ms more.
 - Next: ask the owner what's next on ROADMAP's phase 3 (the downloads, or something else); still open with them:
   the Faces button on photos without faces, Undo inside the viewer.

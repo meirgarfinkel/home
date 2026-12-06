@@ -59,9 +59,16 @@ test("a fast scroll leaves no tile blank for long", async ({ page }) => {
         const blankSince = new Map<Element, number>();
         let worst = 0;
         let blankFramesSeen = 0;
-        const start = performance.now();
+        // A fixed number of steps, not a time: a slow machine (CI) draws fewer frames a second, and a time-bound
+        // scroll there went less far than the check below (it failed now and then on CI, the app not slower).
+        const STEPS = 180; // 120 px a step: 21,600 px, about 7,000 px a second at 60 fps
+        let steps = 0;
+        let end = 0; // when the scrolling stopped (then 600 ms more of watching)
         const frame = (now: number) => {
-          if (now - start < 3000) grid.scrollTop += 120; // about 7,000 px a second at 60 fps
+          if (steps < STEPS) {
+            grid.scrollTop += 120;
+            steps++;
+          } else if (!end) end = now;
           const box = grid.getBoundingClientRect();
           const seen = new Set<Element>();
           for (const t of grid.querySelectorAll(".hp-tile")) {
@@ -77,7 +84,7 @@ test("a fast scroll leaves no tile blank for long", async ({ page }) => {
             } else worst = Math.max(worst, now - blankSince.get(t)!);
           }
           for (const t of [...blankSince.keys()]) if (!seen.has(t)) blankSince.delete(t);
-          if (now - start < 3600) requestAnimationFrame(frame);
+          if (!end || now - end < 600) requestAnimationFrame(frame);
           else done({ worst, scrolled: grid.scrollTop, blankFramesSeen });
         };
         requestAnimationFrame(frame);
