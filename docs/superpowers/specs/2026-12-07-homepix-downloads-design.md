@@ -89,8 +89,9 @@ also a second recipe to keep working. Real Windows is GitHub's runner, then the 
   `HomePix-x86_64.AppImage`. An old AppImage left on disk still runs if double-clicked; one copy only
   (the shared port and lock) keeps two from running at once on the same data folder: the builder checks the old
   app's lock and port and, if they differ, the new app says plainly that the old HomePix is running.
-- **The old repo** gets one last release saying where the new download is, so its updater points people
-  there (its exact form is the builder's, read from the old app's updater).
+- **The old repo** gets one last release, `v2.0.0`, holding the new files under the old updater's names
+  (`HomePixSetup.exe`, `HomePix-x86_64.AppImage`), so old installs update themselves into the new app (the old
+  updater takes the highest `vX.Y.Z` and checks GitHub's checksum). Published only with the owner's go-ahead.
 - The hand check's "update over an older version" is the new installer over the old 1.17.4 install.
 
 ### Quit and Start with this computer in the ☰ menu
@@ -129,7 +130,7 @@ browser, no tray, no network beyond localhost.
   by hand from the Actions tab), a `windows-latest` job builds the installer, installs it silently, runs the
   installed app's self-test with the models, and keeps the installer as a run artifact. The owner downloads it
   and tries it by hand on the PC.
-- **A release** (a `homepix-v<version>` tag): the same workflow builds both (Linux through the same container
+- **A release** (a `homepix-<version>` tag, e.g. `homepix-2.0.0`): the same workflow builds both (Linux through the same container
   script on an Ubuntu runner, plus the distro self-tests), checks the tag matches `__version__`, and publishes
   the release `homepix-<version>` with both files and their SHA-256s.
 
