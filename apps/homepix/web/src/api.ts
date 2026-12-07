@@ -262,3 +262,61 @@ export const renamePerson = (id: number, name: string) =>
   send<Done & { person: number }>(`/api/people/${id}/rename`, "POST", { name });
 export const mergePerson = (id: number, into: number) => send<Done>(`/api/people/${id}/merge`, "POST", { into });
 export const forgetPerson = (id: number) => send<Done>(`/api/people/${id}/forget`, "POST");
+
+// --- duplicates ------------------------------------------------------------------------------------------
+
+export type DupCopy = {
+  id: number;
+  fingerprint: string;
+  kind: string;
+  width: number | null;
+  height: number | null;
+  size: number;
+  path: string; // where it is (with its library's name, when there are several)
+  taken: string | null;
+};
+export type DupGroup = { key: string; how: "exact" | "near"; skipped: boolean; keep: number; copies: DupCopy[] };
+export type Duplicates = {
+  groups: DupGroup[];
+  count: { groups: number; extras: number; skipped: number };
+  unchecked: number; // photos not yet looked at
+};
+/** What Move all would do: files to the Trash, details a kept copy takes, renames; token: this very plan. */
+export type DupPreview = {
+  groups: number;
+  files: number;
+  details: { keeper: string; text: string }[];
+  renamed: { from: string; to: string }[];
+  exiftool: boolean;
+  token: string;
+};
+/** Move all found the duplicates changed since the preview: nothing was done; here's the new preview. */
+export class StaleDuplicates extends Error {
+  constructor(
+    message: string,
+    readonly preview: DupPreview,
+  ) {
+    super(message);
+  }
+}
+
+export const getDuplicates = () => get<Duplicates>("/api/duplicates");
+export const getDuplicatePhotos = (key: string) =>
+  get<{ groups: SearchGroup[]; total: number }>(`/api/duplicates/${encodeURIComponent(key)}/photos`);
+export const keepCopy = (key: string, item: number) => send("/api/duplicates/keep", "POST", { key, item });
+export const skipGroup = (key: string, skipped: boolean) => send("/api/duplicates/skip", "POST", { key, skipped });
+export const notDuplicates = (keys: string[]) => send<Done>("/api/duplicates/apart", "POST", { keys });
+export const previewDuplicates = () => send<DupPreview>("/api/duplicates/preview", "POST");
+export async function trashDuplicates(token: string): Promise<Done> {
+  const response = await fetch("/api/duplicates/trash", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+  if (response.status === 409) {
+    const { detail } = (await response.json()) as { detail: { message: string; preview: DupPreview } };
+    throw new StaleDuplicates(detail.message, detail.preview);
+  }
+  if (!response.ok) throw new Error(`move all: ${response.status}`);
+  return (await response.json()) as Done;
+}

@@ -3,7 +3,9 @@
 import { Bar } from "@home/design";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  type DupCopy,
   type Face,
+  getDuplicatePhotos,
   getItem,
   getMe,
   getPersonPhotos,
@@ -13,6 +15,7 @@ import {
   redoChange,
   undoChange,
 } from "./api.ts";
+import { DuplicatesPage } from "./duplicates/DuplicatesPage.tsx";
 import { HomeButton, logo } from "./Logo.tsx";
 import { FacesPage } from "./people/FacesPage.tsx";
 import { PeoplePage } from "./people/PeoplePage.tsx";
@@ -74,9 +77,18 @@ export function App() {
     personPage ??
     (path.startsWith("/photo/") ? ((window.history.state as { person?: string } | null)?.person ?? null) : null);
   const theirs = useGroups(personKey, (k) => getPersonPhotos(Number(k)), timeline.data?.thumbs);
+  // A group of duplicates' copies, walked by the viewer opened from the Duplicates page.
+  const dupKey = path.startsWith("/photo/") ? ((window.history.state as { dup?: string } | null)?.dup ?? null) : null;
+  const copies = useGroups(dupKey, getDuplicatePhotos, timeline.data?.thumbs);
   // where the viewer goes back to, and what it walks
-  const listPath = searchQ ? `/search?q=${encodeURIComponent(searchQ)}` : personKey ? `/person/${personKey}` : "/";
-  const walking = searchQ ? found : personKey ? theirs : timeline;
+  const listPath = searchQ
+    ? `/search?q=${encodeURIComponent(searchQ)}`
+    : personKey
+      ? `/person/${personKey}`
+      : dupKey
+        ? "/duplicates"
+        : "/";
+  const walking = searchQ ? found : personKey ? theirs : dupKey ? copies : timeline;
   // (the same words again: asked again, so a search HomePix didn't answer can be retried)
   const searchFor = (q: string) =>
     onSearch && q === searchQ ? found.refresh() : go(`/search?q=${encodeURIComponent(q)}`);
@@ -123,7 +135,12 @@ export function App() {
   };
   const moveTo = (p: Place) => {
     window.history.replaceState(
-      { month: p.month, ...(searchQ ? { search: searchQ } : {}), ...(personKey ? { person: personKey } : {}) },
+      {
+        month: p.month,
+        ...(searchQ ? { search: searchQ } : {}),
+        ...(personKey ? { person: personKey } : {}),
+        ...(dupKey ? { dup: dupKey, from: "/duplicates" } : {}),
+      },
       "",
       `/photo/${p.id}`,
     );
@@ -173,6 +190,7 @@ export function App() {
         // theirs, after Not Ann, stays on screen meanwhile)
         if (personKey && photoOpen.current) theirsStale.current = true;
         else if (personKey) theirs.refresh();
+        if (dupKey) copies.refresh();
       });
 
   const onPhone = me?.kind === "owner" && path === "/phone";
@@ -187,9 +205,15 @@ export function App() {
   // the people page a face's photo was opened from stays under the viewer, as it was
   const under = path.startsWith("/photo/") ? ((window.history.state as { from?: string } | null)?.from ?? "") : "";
   const onWho = path === "/who" || under === "/who";
+  // the Duplicates page stays under a copy opened from it, as it was
+  const onDups = path === "/duplicates" || under === "/duplicates";
+  const openCopy = (c: DupCopy, key: string) => {
+    opened.current = true;
+    go(`/photo/${c.id}`, { from: "/duplicates", dup: key, month: key });
+  };
   const facesOf = /^\/person\/(\d+)\/faces$/.exec(path)?.[1] ?? /^\/person\/(\d+)\/faces$/.exec(under)?.[1];
   // a page of its own, with the logo as home
-  const aside = onPhone || onSettings || onPeople || onPerson || onWho || !!facesOf;
+  const aside = onPhone || onSettings || onPeople || onPerson || onWho || !!facesOf || onDups;
   const title = onPhone
     ? "Use on your phone"
     : onSettings
@@ -198,9 +222,11 @@ export function App() {
         ? "People"
         : onWho
           ? "Who is this?"
-          : facesOf
-            ? `${facesName}'s faces`
-            : (theirs.result?.name ?? "");
+          : onDups
+            ? "Duplicates"
+            : facesOf
+              ? `${facesName}'s faces`
+              : (theirs.result?.name ?? "");
   return (
     <div className="hp-page">
       <Bar label="HomePix">
@@ -241,6 +267,7 @@ export function App() {
               onSettings={() => go("/settings")}
               onPhone={() => go("/phone")}
               onPeople={() => go("/people")}
+              onDuplicates={() => go("/duplicates")}
               onUndo={() => afterChange(undoChange())}
               onRedo={() => afterChange(redoChange())}
             />
@@ -255,6 +282,8 @@ export function App() {
           <Settings me={me} onChanged={timeline.refresh} />
         ) : onPeople ? (
           <PeoplePage version={version} go={go} />
+        ) : onDups && timeline.data ? (
+          <DuplicatesPage version={version} thumbs={timeline.data.thumbs} changed={afterChange} onOpen={openCopy} />
         ) : onWho ? (
           <WhoPage version={version} changed={afterChange} onOpen={openFace} />
         ) : facesOf ? (

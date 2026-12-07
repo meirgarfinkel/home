@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { IndexStatus } from "../src/api.ts";
@@ -122,4 +122,25 @@ test("☰: indexing reads plainly", async () => {
   );
   await open();
   expect(screen.getByText("Adding photos: 1,204 of 60,615")).toBeInTheDocument();
+});
+
+test("the menu has Duplicates after People", async () => {
+  const onDuplicates = vi.fn();
+  render(
+    <AppMenu
+      status={idle}
+      owner
+      onSettings={() => {}}
+      onPhone={() => {}}
+      onPeople={() => {}}
+      onDuplicates={onDuplicates}
+    />,
+  );
+  const menu = await open();
+  const names = within(menu)
+    .getAllByRole("menuitem")
+    .map((m) => m.textContent);
+  expect(names.slice(0, 2)).toEqual(["People", "Duplicates"]);
+  await userEvent.click(screen.getByRole("menuitem", { name: "Duplicates" }));
+  expect(onDuplicates).toHaveBeenCalled();
 });
