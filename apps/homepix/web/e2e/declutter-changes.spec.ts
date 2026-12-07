@@ -47,9 +47,8 @@ test("Declutter: Keep and Move to Trash, each taken back by Undo", async ({ page
   await expect(page).toHaveURL(/\/declutter$/);
 
   // a mouse drag sweeps a rectangle: the photos it touches are selected; from a selected one, unselected
-  const shots = page.getByRole("region", { name: "Screenshots" });
-  const one = (await shots.getByRole("button").nth(0).boundingBox())!;
-  const three = (await shots.getByRole("button").nth(2).boundingBox())!;
+  const one = (await page.getByRole("button", { name: "Screenshots, photo 1", exact: true }).boundingBox())!;
+  const three = (await page.getByRole("button", { name: "Screenshots, photo 3", exact: true }).boundingBox())!;
   await page.mouse.move(one.x + 20, one.y + 20);
   await page.mouse.down();
   await page.mouse.move(three.x + 20, three.y + 30, { steps: 5 });
@@ -89,4 +88,58 @@ test("Declutter: Keep and Move to Trash, each taken back by Undo", async ({ page
   await page.screenshot({ path: "test-results/declutter-computer.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "test-results/declutter-phone.png" });
+});
+
+test("16,000 listed: a tap answers at once and scrolling stays smooth", async ({ page }) => {
+  // (the page's own answer made big: the library's thumbnails over and over, under made-up ids)
+  const real = await (await page.request.get("/api/declutter")).json();
+  const fps: string[] = real.sections.flatMap((s: { fingerprints: string[] }) => s.fingerprints);
+  const ids = Array.from({ length: 16_000 }, (_, i) => 1_000_000 + i);
+  const big = {
+    sections: [0, 1, 2, 3].map((k) => ({
+      key: ["ads", "screenshots", "documents", "memes"][k],
+      title: ["Ads and flyers", "Screenshots", "Documents and receipts", "Memes and forwarded images"][k],
+      ids: ids.slice(k * 4000, (k + 1) * 4000),
+      fingerprints: ids.slice(k * 4000, (k + 1) * 4000).map((_, i) => fps[i % fps.length]),
+    })),
+    total: 16_000,
+    unread: 0,
+    problem: null,
+  };
+  await page.route("**/api/declutter", (route) => route.fulfill({ json: big }));
+  await page.goto("/declutter");
+  const first = page.getByRole("button", { name: "Screenshots, photo 1", exact: true });
+  await expect(page.getByRole("button", { name: "Ads and flyers, photo 1", exact: true })).toBeVisible();
+  expect(await page.locator("[data-tick-id]").count()).toBeLessThan(400); // (only what's near the screen)
+
+  // a tap: from the press to the button showing, in the page's own time
+  const tap = await page.evaluate(async () => {
+    const tile = document.querySelector<HTMLElement>("[data-tick-id]")!;
+    const start = performance.now();
+    tile.click();
+    while (![...document.querySelectorAll("button")].some((b) => b.textContent === "Keep 1"))
+      await new Promise(requestAnimationFrame);
+    return performance.now() - start;
+  });
+  console.log(`tap → Keep 1: ${tap.toFixed(0)} ms`);
+  expect(tap).toBeLessThan(100);
+
+  // scrolling: the slowest frames while scrolling a long way
+  const frames = await page.evaluate(async () => {
+    const area = document.querySelector<HTMLElement>(".hp-clutter-scroll")!;
+    const times: number[] = [];
+    let last = performance.now();
+    for (let i = 0; i < 120; i++) {
+      area.scrollTop += 300;
+      await new Promise(requestAnimationFrame);
+      const t = performance.now();
+      times.push(t - last);
+      last = t;
+    }
+    return times.sort((a, b) => a - b);
+  });
+  const p95 = frames[Math.floor(frames.length * 0.95)]!;
+  console.log(`scroll frames: median ${frames[60]!.toFixed(1)} ms, 95th ${p95.toFixed(1)} ms`);
+  expect(p95).toBeLessThan(50);
+  await expect(first).toBeAttached({ attached: false });
 });

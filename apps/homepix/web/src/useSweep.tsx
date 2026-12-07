@@ -3,15 +3,24 @@
 // selects everything from the last one tapped to it; and with a mouse, a drag sweeps out a light blue rectangle,
 // and every tile it touches is selected, or unselected when the drag began on a selected one. Dragging back puts
 // them back as they were; past the top or bottom of the area it scrolls on. (On a phone a drag scrolls.)
-import { type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { toggled } from "./TickGrid.tsx";
 
 const MOVE = 5; // px before a press becomes a drag
 const SCROLL_EVERY = 30; // ms
 
 type Point = { x: number; y: number };
+/** A box in the area's content (scrolled) coordinates. */
+export type Box = { left: number; top: number; width: number; height: number };
 type Sweep = {
-  from: Point; // in the area's content (scrolled) coordinates
+  from: Point; // in the area's content coordinates
   client: Point; // the pointer, on screen
   base: Set<number>; // what was selected before the press
   select: boolean;
@@ -23,6 +32,7 @@ export function useSweep(
   ticked: Set<number>,
   setTicked: (next: Set<number>) => void,
   areaRef?: RefObject<HTMLDivElement | null>, // (the area, when the page already holds it)
+  tilesIn?: (box: Box) => number[], // the tiles a box touches, from the page's layout (else from what's drawn)
 ) {
   const own = useRef<HTMLDivElement>(null);
   const area = areaRef ?? own;
@@ -30,10 +40,14 @@ export function useSweep(
   const sweep = useRef<Sweep | null>(null);
   const swallowClick = useRef(false);
   const timer = useRef(0);
-  const [band, setBand] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const [band, setBand] = useState<Box | null>(null);
   useEffect(() => () => window.clearInterval(timer.current), []);
+  // (the latest, for a tap that stays the same function: tiles then draw again only when their own tick changes)
+  const now = useRef({ order, ticked, setTicked, tilesIn });
+  now.current = { order, ticked, setTicked, tilesIn };
 
-  const tap = (id: number, shift: boolean) => {
+  const tap = useCallback((id: number, shift: boolean) => {
+    const { order, ticked, setTicked } = now.current;
     const from = anchor.current === null ? -1 : order.indexOf(anchor.current);
     const to = order.indexOf(id);
     anchor.current = id;
@@ -42,7 +56,7 @@ export function useSweep(
       for (let k = Math.min(from, to); k <= Math.max(from, to); k++) next.add(order[k]!);
       setTicked(next);
     } else setTicked(toggled(ticked, id));
-  };
+  }, []);
 
   const inArea = (client: Point): Point => {
     const el = area.current!;
@@ -50,9 +64,19 @@ export function useSweep(
     return { x: client.x - r.left + el.scrollLeft, y: client.y - r.top + el.scrollTop };
   };
 
+  const drawnIn = (box: Box) => {
+    const ids: number[] = [];
+    for (const tile of area.current!.querySelectorAll<HTMLElement>("[data-tick-id]")) {
+      const r = tile.getBoundingClientRect();
+      const t = inArea({ x: r.left, y: r.top });
+      if (overlap(box, { left: t.x, top: t.y, width: r.width, height: r.height }))
+        ids.push(Number(tile.dataset.tickId));
+    }
+    return ids;
+  };
+
   const sweepTo = (s: Sweep) => {
-    const el = area.current;
-    if (!el) return;
+    if (!area.current) return;
     const at = inArea(s.client);
     const box = {
       left: Math.min(s.from.x, at.x),
@@ -62,20 +86,12 @@ export function useSweep(
     };
     setBand(box);
     const next = new Set(s.base);
-    for (const tile of el.querySelectorAll<HTMLElement>("[data-tick-id]")) {
-      const r = tile.getBoundingClientRect();
-      const t = inArea({ x: r.left, y: r.top });
-      const hit =
-        t.x < box.left + box.width &&
-        t.x + r.width > box.left &&
-        t.y < box.top + box.height &&
-        t.y + r.height > box.top;
-      if (!hit) continue;
-      const id = Number(tile.dataset.tickId);
+    const find = now.current.tilesIn;
+    for (const id of find ? find(box) : drawnIn(box)) {
       if (s.select) next.add(id);
       else next.delete(id);
     }
-    setTicked(next);
+    now.current.setTicked(next);
   };
 
   const scrollOn = () => {
@@ -138,4 +154,8 @@ export function useSweep(
 
   const bandEl = band ? <div className="hp-sweep" style={band} aria-hidden /> : null;
   return { area, tap, handlers, band: bandEl };
+}
+
+export function overlap(a: Box, b: Box): boolean {
+  return a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 }

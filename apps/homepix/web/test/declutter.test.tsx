@@ -135,25 +135,40 @@ test("a shift-click selects everything from the last photo tapped to it", async 
   expect(screen.getByRole("button", { name: "Keep 3" })).toBeInTheDocument();
 });
 
-/** Tiles laid out in a row, 100 px apart, 90 px square; the area at the page's top left. */
+/** The area 1000 × 600 at the page's top left; each tile where the page put it (its style). */
 function layOut() {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-    const n = /photo (\d+)$/.exec(this.getAttribute("aria-label") ?? "")?.[1];
-    const x = n ? (Number(n) - 1) * 100 : 0;
-    const box = n ? { x, y: 0, width: 90, height: 90 } : { x: 0, y: 0, width: 1000, height: 600 };
+    const tile = this.dataset.tickId !== undefined;
+    const box = tile
+      ? {
+          x: Number.parseFloat(this.style.left),
+          y: Number.parseFloat(this.style.top),
+          width: Number.parseFloat(this.style.width),
+          height: Number.parseFloat(this.style.height),
+        }
+      : { x: 0, y: 0, width: 1000, height: 600 };
     return { ...box, left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height, toJSON() {} };
   });
 }
 
-function drag(from: HTMLElement, to: { x: number; y: number }, start: { x: number; y: number }) {
+const centre = (el: HTMLElement) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+
+function drag(from: HTMLElement, to: HTMLElement) {
   const mouse = { pointerType: "mouse", button: 0, buttons: 1, bubbles: true, pointerId: 1 };
+  const a = centre(from);
+  const b = centre(to);
   act(() => {
-    from.dispatchEvent(new PointerEvent("pointerdown", { ...mouse, clientX: start.x, clientY: start.y }));
-    from.dispatchEvent(new PointerEvent("pointermove", { ...mouse, clientX: to.x, clientY: to.y }));
+    from.dispatchEvent(new PointerEvent("pointerdown", { ...mouse, clientX: a.x, clientY: a.y }));
+    from.dispatchEvent(new PointerEvent("pointermove", { ...mouse, clientX: b.x, clientY: b.y }));
   });
   expect(document.querySelector(".hp-sweep")).not.toBeNull(); // (the light blue rectangle)
   act(() => {
-    from.dispatchEvent(new PointerEvent("pointerup", { ...mouse, buttons: 0, clientX: to.x, clientY: to.y }));
+    from.dispatchEvent(new PointerEvent("pointerup", { ...mouse, buttons: 0, clientX: b.x, clientY: b.y }));
   });
   fireEvent.click(from); // (the click that ends a drag doesn't tick the first photo again)
 }
@@ -161,8 +176,7 @@ function drag(from: HTMLElement, to: { x: number; y: number }, start: { x: numbe
 test("dragging from an unselected photo selects every photo the rectangle touches", async () => {
   layOut();
   show({ "/api/declutter": five });
-  const first = await tile("Screenshots, photo 2");
-  drag(first, { x: 320, y: 50 }, { x: 110, y: 10 });
+  drag(await tile("Screenshots, photo 2"), await tile("Screenshots, photo 4"));
   expect(pressed()).toEqual(["Screenshots, photo 2", "Screenshots, photo 3", "Screenshots, photo 4"]);
   expect(document.querySelector(".hp-sweep")).toBeNull();
   vi.restoreAllMocks();
@@ -172,7 +186,27 @@ test("dragging from a selected photo unselects those the rectangle touches", asy
   layOut();
   show({ "/api/declutter": five });
   for (const n of [1, 2, 3]) await userEvent.click(await tile(`Screenshots, photo ${n}`));
-  drag(await tile("Screenshots, photo 2"), { x: 220, y: 50 }, { x: 110, y: 10 });
+  drag(await tile("Screenshots, photo 2"), await tile("Screenshots, photo 3"));
   expect(pressed()).toEqual(["Screenshots, photo 1"]);
   vi.restoreAllMocks();
+});
+
+test("a long list draws only the rows on screen", async () => {
+  layOut();
+  const ids = Array.from({ length: 2000 }, (_, i) => i + 1);
+  show({
+    "/api/declutter": page({
+      sections: [{ key: "screenshots", title: "Screenshots", ids, fingerprints: ids.map((i) => `f${i}`) }],
+      total: 2000,
+    }),
+  });
+  await tile("Screenshots, photo 1");
+  await waitFor(() => expect(screen.getAllByRole("button", { pressed: false }).length).toBeLessThan(200));
+  vi.restoreAllMocks();
+});
+
+test("the count and the hint share one line", async () => {
+  show({ "/api/declutter": page() });
+  const hint = await screen.findByText("Select photos, then keep them or move them to the Trash.");
+  expect(hint.closest(".hp-clutter-act")?.textContent).toContain("3 photos");
 });

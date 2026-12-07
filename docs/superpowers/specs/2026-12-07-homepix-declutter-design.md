@@ -104,7 +104,11 @@ readings every photo already has. Two changes, the owner's:
 - **Selecting more at once** (the owner, after the first look; also on Who is this? and someone's faces, which
   share the grid): a shift-click selects everything from the last photo tapped to it; a mouse drag sweeps a light
   blue rectangle, and the photos it touches are selected, or unselected if the drag began on a selected one.
-- **The bar:** under the count, shown only while one or more photos are selected: "Keep N" beside "Move N to
+- **Thousands listed:** only the rows on screen are drawn, placed by arithmetic as the timeline's are, and a tile
+  draws again only when its own tick changes (the owner found the first version laggy with 16,000 listed).
+- **The line at the top:** the count and the hint on one line in the middle ("N photos · Select photos, then keep
+  them or move them to the Trash.", the owner, after the first look).
+- **The bar:** on that line, shown only while one or more photos are selected: "Keep N" beside "Move N to
   Trash" (primary), both at the right (the owner, after the first look; the top bar has no room for them on a
   phone). No confirmation dialog: one Undo takes either back (my call, as
   Delete in the viewer has none).
