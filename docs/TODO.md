@@ -1,9 +1,15 @@
 # TODO
 
-Updated 2026-12-04.
+Updated 2026-12-07.
 
 ## Now
 
+- Duplicates (spec `docs/superpowers/specs/2026-12-07-homepix-duplicates-design.md`, plan
+  `docs/superpowers/plans/2026-12-07-homepix-duplicates.md`, ADR 0025 ExifTool) is built on `phase3/duplicates`,
+  with the ☰ menu's redesign the owner asked for (roomier, a line between sections, plainer words). Waiting: the
+  final review, then the owner's check on the phone, then merge. The old app's perceptual hashes aren't brought
+  in (measured up to 12 bits from the new ones): the reader hashes every photo again, which takes a while on the
+  real library. After that: Declutter (PIX-7.2), with its own design.
 - People (spec `docs/superpowers/specs/2026-12-04-homepix-people-design.md`, ADR 0024). Slice 1, faces in new
   photos (plan `docs/superpowers/plans/2026-12-04-homepix-people-1-faces.md`), is merged (PR #24) and ran on the
   real library (all new photos read; 1,103 more faces recognized). Slice 2, the People pages (plan

@@ -1,6 +1,7 @@
 # homepix duplicates: exact and near copies, the best one kept, the rest to the Trash in one go
 
-Status: approved by the owner (2026-12-07); plan `docs/superpowers/plans/2026-12-07-homepix-duplicates.md`.
+Status: approved by the owner (2026-12-07); plan `docs/superpowers/plans/2026-12-07-homepix-duplicates.md`;
+built on `phase3/duplicates`, waiting for the owner's check.
 
 Requirements: PIX-8.1 to 8.5, and PIX-5.4 (writing details into a file through ExifTool, undoable), which is
 needed here for the first time.
@@ -80,7 +81,8 @@ Declutter (PIX-7.2) comes next, with its own design.
     the photo's own shape, shrunk to 320 px, as the old app's whole-picture thumbnail was. That means the viewer's
     480 px preview, not the new app's square thumbnails, which crop the edges. The plan measures, on synthetic
     photos, that the old app's hash of its own thumbnail and the new hash of the preview stay within the 4 bits.
-    If they do, the old app's hashes are brought in. If they don't, every photo is hashed again;
+    They didn't (up to 12 bits apart), so the old hashes are not brought in: every photo is hashed again by the
+    reader;
   - the search model's vectors are at least **0.95** alike (`NEAR_LOOK`), using the 512-number readings in
     `search_vectors`.
 - **Never copies:**
@@ -118,8 +120,7 @@ Declutter (PIX-7.2) comes next, with its own design.
     is skipped for now. These are forgotten when the group changes.
 - **Brought in once from the old app's `<library>/.homepix/library.db`, read-only, matched by `qhash` =
   fingerprint** (as search brought its readings in):
-  - its perceptual hashes: 54,881 of 63,321 photos have one;
-  - its 13 "not duplicates" pairs.
+  - its 13 "not duplicates" pairs (its perceptual hashes are not: they were measured too far from the new ones).
 
   The rest are worked out by a background reader at low priority, like search's.
 - **"Not duplicates"** is a journal step (`apart`), so it is undoable, as in the old app.

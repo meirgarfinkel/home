@@ -57,6 +57,9 @@ built on top.
   merged (PR #23) after the owner's check on the phone ("Works great").
 - People (PIX-2.3, 7.3–7.5; spec `docs/superpowers/specs/2026-12-04-homepix-people-design.md`): the old homepix's,
   ported in three slices: faces in new photos (merged, PR #24); the People pages (merged, PR #25); faces in the viewer (merged, PR #26).
+- Duplicates (PIX-8; spec `docs/superpowers/specs/2026-12-07-homepix-duplicates-design.md`, ADR 0025): the old
+  homepix's rules, the best copy kept and given the details only its extras have, and "Move all" to the Trash in
+  one undoable change; built, waiting for the owner's check. Then Declutter (PIX-7.2), with its own design.
 - After that: the downloads above (planned after the timeline, not yet done).
   Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 

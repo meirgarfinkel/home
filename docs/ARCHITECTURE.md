@@ -124,8 +124,8 @@ grid), and they come back when it's closed or left empty. ✕, or erasing the wo
 Each app keeps its own SQLite database in its own data folder (WAL mode; schema version in `user_version`).
 
 **homepix** (`apps/homepix/server/homepix_server/db.py`, a fresh schema designed around the timeline; of the old
-app's `.homepix/library.db` in each library folder, only its people, faces and search readings are brought in,
-once, by search):
+app's `.homepix/library.db` in each library folder, only its people, faces, search readings and "not duplicates"
+pairs are brought in, once, by search):
 - `libraries`: a library is stored by its drive's identity (filesystem UUID on Linux, volume GUID on
   Windows, else the mount point) and its folder inside that drive, so a drive back under another mount point
   or letter is the same library (`drives.py`).
@@ -138,6 +138,8 @@ once, by search):
 - `search_vectors` (fingerprint, 512 float16), `people` (name), `faces` (fingerprint, box, recognition reading,
   person, locked, hidden, not this person, its size where it was read): search's and people's, kept by
   fingerprint (ADR 0023); `faces_read` (fingerprint): photos read for faces.
+- `items.phash` (a photo's perceptual hash), `dup_apart` (pairs of fingerprints that aren't duplicates) and
+  `dup_choices` (a group's remembered keeper and Skip for now, keyed by its fingerprints): duplicates'.
 
 **Indexing** (`indexer.py`, one background thread, read-only on the library): at start-up, after Add folder,
 and every 10 minutes. Hidden folders and files (names starting with `.`) are never entered or read, and links
@@ -249,4 +251,20 @@ faces, names or photos change; the follow-up; everyone named with a portrait; so
 and box), `people/api.py` the routes (`/api/people…`, `/api/faces/{id}/picture`). The page: ☰ → People
 (`/people`), `/person/<id>` (their photos in the timeline's grid, walked by the viewer like a search),
 `/person/<id>/faces`, `/who`.
+
+**Duplicates** (`duplicates/`, the duplicates design): `reader.py` (a thread at low priority, woken after each
+indexing pass) gives each photo a perceptual hash (`phash.py`: pHash of its 480 px preview shrunk to 320 px).
+`find.py` is the old app's rules unchanged (exact: same fingerprint and whole-file hash; near: at most 4 of 64
+bits apart and search readings at least 0.95 alike, never two shots within an hour or a RAW file), with the
+hashes compared only when one of their five chunks matches (finds exactly the pairs comparing all would; about 1 s for
+60,000 photos), and the keeper chosen by pixels, format, size; the groups are kept until anything they depend on
+changes. `plan.py` plans Move all: each kept copy first takes the date, location, description and keywords only
+its extras have (written into the file through ExifTool, ADR 0025: `media/exiftool.py`, `media/metadata.py`; a
+file named by its date renamed to the new one), then every extra goes to the Trash with its Live Photo clip and
+sidecars, all one change; it runs only if nothing in its preview has changed (a token over the files' sizes and
+times). Writing details is a journal step (`meta`, the old values kept to write back); the file's fingerprint
+changes, and what's kept by fingerprint (faces, readings, "not duplicates" pairs, thumbnails and previews)
+follows it (`keyed.py`), copied while another item still has the old one. "Not duplicates" is a step (`apart`)
+on the index alone. `api.py`: `/api/duplicates…`. The page: ☰ → Duplicates (`/duplicates`); a copy opened from it
+is walked by the viewer with its group's other copies.
 

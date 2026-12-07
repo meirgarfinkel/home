@@ -138,6 +138,36 @@ def _seed_search(index: Index) -> dict:
     }
 
 
+def _plant_duplicates(index: Index, indexer: Indexer, library: Path, avoid: set[int]) -> dict:
+    """Two groups of duplicates: a photo copied as it is into Copies/, and a photo with a smaller copy in Small/
+    that has a location it lacks (marked as looking the same: the hash and reading the reader would find)."""
+    import datetime as dt
+    import random
+
+    from synthetic import write_photo
+
+    cands = [c for c in index.search_candidates([], "kind = 'photo'", []) if c.taken_source == "exif"]
+    rel = {c.id: index.item(c.id).rel_path for c in cands[20:]}
+    exact, near = [c for c in cands[20:] if c.id not in avoid and rel[c.id].lower().endswith(".jpg")][:2]
+    copy = library / "Copies" / Path(rel[exact.id]).name
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(library / rel[exact.id], copy)
+    small = library / "Small" / Path(rel[near.id]).name
+    write_photo(small, dt.datetime.fromisoformat(near.taken), random.Random(7), size=(80, 60), gps=(51.5, -0.12))
+    indexer.run_pass()
+    lid = index.libraries()[0].id
+    extra = index.item_at(lid, f"Small/{small.name}")
+    index.put_phashes([(near.fingerprint, 77), (extra.fingerprint, 77)])
+    v = (np.ones(512, np.float32) / np.sqrt(512)).astype(np.float16).tobytes()
+    index.put_vectors([(near.fingerprint, v), (extra.fingerprint, v)])
+    return {
+        "exact": [exact.id, index.item_at(lid, f"Copies/{copy.name}").id],
+        "near": [near.id, extra.id],
+        "small": small.name,
+        "copy": f"Copies/{copy.name}",
+    }
+
+
 helper = Helper([sys.executable, str(FAKE), "emit:" + NEEDS_LOGIN, "wait"], {}, app_name="homepix")
 ctx = LaunchContext(places=Places("homepix"), helper=helper, secret="e2e-secret", port=PORT, tailnet_host=lambda: None)
 index = Index(ctx.places.data_dir / "index.db")
@@ -163,12 +193,14 @@ if MODE == "small":
     indexer.add_folder(library)
     indexer.run_pass()
     search_info = _seed_search(index)
+    used = {*search_info["ann"], *search_info["boats"], *search_info["unnamed"], *search_info["on_day"]}
+    dups_info = _plant_duplicates(index, indexer, library, used)
     ids = {index.item(i).rel_path: (i, index.item(i).kind) for m, _ in index.months() for i in index.month_items(m).ids}
     if out := os.environ.get("E2E_INFO"):
         Path(out).write_text(
             json.dumps(
                 {
-                    "items": info.items + 6,
+                    "items": info.items + 6 + 2,
                     "hidden": [p.name for p in info.hidden],
                     "months": index.months(),
                     "big": [ids[f"Big/BIG_{i}.jpg"][0] for i in range(6)],
@@ -176,6 +208,7 @@ if MODE == "small":
                     "library": str(library),
                     "trash": str(Path(os.environ["XDG_DATA_HOME"]) / "Trash" / "files"),
                     "search": search_info,
+                    "dups": dups_info,
                 }
             )
         )
