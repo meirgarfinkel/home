@@ -46,6 +46,30 @@ test("Declutter: Keep and Move to Trash, each taken back by Undo", async ({ page
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/\/declutter$/);
 
+  // a mouse drag sweeps a rectangle: the photos it touches are selected; from a selected one, unselected
+  const shots = page.getByRole("region", { name: "Screenshots" });
+  const one = (await shots.getByRole("button").nth(0).boundingBox())!;
+  const three = (await shots.getByRole("button").nth(2).boundingBox())!;
+  await page.mouse.move(one.x + 20, one.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(three.x + 20, three.y + 30, { steps: 5 });
+  await expect(page.locator(".hp-sweep")).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator(".hp-sweep")).toHaveCount(0);
+  const keep3 = page.getByRole("button", { name: "Keep 3" });
+  await expect(keep3).toBeVisible();
+  // Keep beside Move to Trash, both at the right
+  const k = (await keep3.boundingBox())!;
+  const m = (await page.getByRole("button", { name: "Move 3 to Trash" }).boundingBox())!;
+  expect(k.x).toBeGreaterThan(640);
+  expect(m.x - (k.x + k.width)).toBeLessThan(24);
+  await page.screenshot({ path: "test-results/declutter-swept.png" });
+  await page.mouse.move(one.x + 20, one.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(three.x + 20, three.y + 30, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByText("Select photos, then keep them or move them to the Trash.")).toBeVisible();
+
   // Keep: off the list; Undo puts it back
   await (await tile(page, a)).click();
   await page.getByRole("button", { name: "Keep 1" }).click();

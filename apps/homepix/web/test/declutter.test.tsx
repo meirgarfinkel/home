@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Declutter } from "../src/api.ts";
@@ -108,4 +108,71 @@ test("a double click opens the photo, walking its section", async () => {
   const { onOpen } = show({ "/api/declutter": page() });
   fireEvent.doubleClick(await tile("Screenshots, photo 2"));
   expect(onOpen).toHaveBeenCalledWith(2, "screenshots");
+});
+
+// --- Shift-click ranges, and dragging a rectangle (the old homepix's) --------------------------------------
+
+const five = page({
+  sections: [
+    { key: "screenshots", title: "Screenshots", ids: [1, 2, 3, 4, 5], fingerprints: ["a", "b", "c", "d", "e"] },
+  ],
+  total: 5,
+});
+const pressed = () =>
+  screen
+    .getAllByRole("button", { pressed: true })
+    .map((b) => b.getAttribute("aria-label"))
+    .sort();
+
+test("a shift-click selects everything from the last photo tapped to it", async () => {
+  show({ "/api/declutter": five });
+  await userEvent.click(await tile("Screenshots, photo 2"));
+  const user = userEvent.setup();
+  await user.keyboard("{Shift>}");
+  await user.click(screen.getByRole("button", { name: "Screenshots, photo 4" }));
+  await user.keyboard("{/Shift}");
+  expect(pressed()).toEqual(["Screenshots, photo 2", "Screenshots, photo 3", "Screenshots, photo 4"]);
+  expect(screen.getByRole("button", { name: "Keep 3" })).toBeInTheDocument();
+});
+
+/** Tiles laid out in a row, 100 px apart, 90 px square; the area at the page's top left. */
+function layOut() {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const n = /photo (\d+)$/.exec(this.getAttribute("aria-label") ?? "")?.[1];
+    const x = n ? (Number(n) - 1) * 100 : 0;
+    const box = n ? { x, y: 0, width: 90, height: 90 } : { x: 0, y: 0, width: 1000, height: 600 };
+    return { ...box, left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height, toJSON() {} };
+  });
+}
+
+function drag(from: HTMLElement, to: { x: number; y: number }, start: { x: number; y: number }) {
+  const mouse = { pointerType: "mouse", button: 0, buttons: 1, bubbles: true, pointerId: 1 };
+  act(() => {
+    from.dispatchEvent(new PointerEvent("pointerdown", { ...mouse, clientX: start.x, clientY: start.y }));
+    from.dispatchEvent(new PointerEvent("pointermove", { ...mouse, clientX: to.x, clientY: to.y }));
+  });
+  expect(document.querySelector(".hp-sweep")).not.toBeNull(); // (the light blue rectangle)
+  act(() => {
+    from.dispatchEvent(new PointerEvent("pointerup", { ...mouse, buttons: 0, clientX: to.x, clientY: to.y }));
+  });
+  fireEvent.click(from); // (the click that ends a drag doesn't tick the first photo again)
+}
+
+test("dragging from an unselected photo selects every photo the rectangle touches", async () => {
+  layOut();
+  show({ "/api/declutter": five });
+  const first = await tile("Screenshots, photo 2");
+  drag(first, { x: 320, y: 50 }, { x: 110, y: 10 });
+  expect(pressed()).toEqual(["Screenshots, photo 2", "Screenshots, photo 3", "Screenshots, photo 4"]);
+  expect(document.querySelector(".hp-sweep")).toBeNull();
+  vi.restoreAllMocks();
+});
+
+test("dragging from a selected photo unselects those the rectangle touches", async () => {
+  layOut();
+  show({ "/api/declutter": five });
+  for (const n of [1, 2, 3]) await userEvent.click(await tile(`Screenshots, photo ${n}`));
+  drag(await tile("Screenshots, photo 2"), { x: 220, y: 50 }, { x: 110, y: 10 });
+  expect(pressed()).toEqual(["Screenshots, photo 1"]);
+  vi.restoreAllMocks();
 });

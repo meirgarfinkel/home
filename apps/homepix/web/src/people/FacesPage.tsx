@@ -4,7 +4,8 @@
 import { Button, Dialog } from "@home/design";
 import { useEffect, useState } from "react";
 import { type Face, getPersonFaces, hideFaces, likeTicked, nameFaces, notThem } from "../api.ts";
-import { FaceGrid, toggled } from "./FaceGrid.tsx";
+import { useSweep } from "../useSweep.tsx";
+import { FaceGrid } from "./FaceGrid.tsx";
 import { NameField } from "./NameField.tsx";
 import { usePeople } from "./PeoplePage.tsx";
 
@@ -24,6 +25,7 @@ export function FacesPage({ id, version, changed, onOpen, onName }: Props) {
   const [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState("");
   const { list } = usePeople(version);
+  const sweep = useSweep(order ?? data?.faces.map((f) => f.id) ?? [], ticked, setTicked);
 
   useEffect(() => {
     let live = true;
@@ -61,14 +63,9 @@ export function FacesPage({ id, version, changed, onOpen, onName }: Props) {
       <div className="hp-people-head">
         <p className="hp-people-sub">{`${data.faces.length.toLocaleString()} face${data.faces.length === 1 ? "" : "s"}. Select the faces that aren't them.`}</p>
       </div>
-      <div className="hp-people-scroll">
-        <FaceGrid
-          faces={faces}
-          ticked={ticked}
-          onToggle={(f) => setTicked((t) => toggled(t, f))}
-          onOpen={onOpen}
-          empty="No faces."
-        />
+      <div className="hp-people-scroll hp-sweep-area" ref={sweep.area} {...sweep.handlers}>
+        {sweep.band}
+        <FaceGrid faces={faces} ticked={ticked} onToggle={sweep.tap} onOpen={onOpen} empty="No faces." />
       </div>
       {n > 0 && (
         <div className="hp-dock hp-dock-row">

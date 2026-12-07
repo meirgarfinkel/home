@@ -101,8 +101,12 @@ readings every photo already has. Two changes, the owner's:
 - **Sections:** a heading per kind with its count ("Screenshots · 88"), then square photo tiles (the timeline's
   thumbnails) in a grid, ticked the way `FaceGrid` ticks faces (the ✓ and the ring). `FaceGrid`'s tap / double
   click / long press handling is shared, not copied (my call: a photo-tile variant of it).
-- **The bar:** sticky at the top of the page, shown only while one or more photos are selected: "Keep N" on the
-  left, "Move N to Trash" (primary) on the right. No confirmation dialog: one Undo takes either back (my call, as
+- **Selecting more at once** (the owner, after the first look; also on Who is this? and someone's faces, which
+  share the grid): a shift-click selects everything from the last photo tapped to it; a mouse drag sweeps a light
+  blue rectangle, and the photos it touches are selected, or unselected if the drag began on a selected one.
+- **The bar:** under the count, shown only while one or more photos are selected: "Keep N" beside "Move N to
+  Trash" (primary), both at the right (the owner, after the first look; the top bar has no room for them on a
+  phone). No confirmation dialog: one Undo takes either back (my call, as
   Delete in the viewer has none).
 - **After either:** the selection clears, the photos leave the list at once, and the change shows in ☰ with Undo.
 - **Opening a photo:** the viewer walks that section's photos, and Back returns to the page as it was (selection

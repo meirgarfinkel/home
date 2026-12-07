@@ -6,7 +6,8 @@ import { Button } from "@home/design";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Declutter, getDeclutter, keepClutter, type Picked, type TimelineData, trashClutter } from "../api.ts";
 import { plural } from "../duplicates/DuplicatesPage.tsx";
-import { TickGrid, toggled } from "../TickGrid.tsx";
+import { TickGrid } from "../TickGrid.tsx";
+import { useSweep } from "../useSweep.tsx";
 import "./declutter.css";
 
 const HINT = "Select photos, then keep them or move them to the Trash.";
@@ -24,6 +25,8 @@ export function DeclutterPage({ version, thumbs, changed, onOpen }: Props) {
   const [ticked, setTicked] = useState<Set<number>>(new Set());
   const [unplugged, setUnplugged] = useState(0);
   const asked = useRef(0);
+  const order = data ? data.sections.flatMap((s) => s.ids) : [];
+  const sweep = useSweep(order, ticked, setTicked);
   const reload = useCallback(() => {
     const n = ++asked.current;
     getDeclutter()
@@ -80,18 +83,19 @@ export function DeclutterPage({ version, thumbs, changed, onOpen }: Props) {
       {shown.length > 0 && (
         <div className="hp-clutter-act">
           {n > 0 ? (
-            <>
+            <span className="hp-clutter-buttons">
               <Button onPress={() => act(keepClutter)}>{`Keep ${n}`}</Button>
               <Button variant="primary" onPress={() => act(trashClutter)}>
                 {`Move ${n} to Trash`}
               </Button>
-            </>
+            </span>
           ) : (
             <p className="hp-people-sub">{HINT}</p>
           )}
         </div>
       )}
-      <div className="hp-people-scroll">
+      <div className="hp-people-scroll hp-sweep-area" ref={sweep.area} {...sweep.handlers}>
+        {sweep.band}
         {!data.problem && shown.length === 0 && <p className="hp-people-note">Nothing here looks like clutter.</p>}
         {shown.map((s) => {
           const fp = new Map(s.ids.map((id, i) => [id, s.fingerprints[i]!]));
@@ -101,7 +105,7 @@ export function DeclutterPage({ version, thumbs, changed, onOpen }: Props) {
               <TickGrid
                 items={s.ids.map((id) => ({ id }))}
                 ticked={ticked}
-                onToggle={(id) => setTicked((t) => toggled(t, id))}
+                onToggle={sweep.tap}
                 onOpen={(item) => onOpen(item.id, s.key)}
                 label={(_, i) => `${s.title}, photo ${i + 1}`}
                 picture={(item) => (

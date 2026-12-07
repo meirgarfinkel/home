@@ -180,3 +180,15 @@ test("the next group starts at the top, however far down the last was scrolled",
   await screen.findByRole("heading", { name: "Looks like Ann" });
   expect(scroller.scrollTop).toBe(0);
 });
+
+test("Who is this?: a shift-click selects the faces between", async () => {
+  openAt("/who");
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Someone new?" })).toBeTruthy();
+  const user = userEvent.setup();
+  await user.click(tile(1));
+  await user.keyboard("{Shift>}");
+  await user.click(tile(3));
+  await user.keyboard("{/Shift}");
+  expect([1, 2, 3].map((n) => tile(n).getAttribute("aria-pressed"))).toEqual(["true", "true", "true"]);
+});

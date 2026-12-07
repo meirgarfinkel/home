@@ -8,7 +8,7 @@ const LONG_PRESS = 550; // ms
 type Props<T extends { id: number }> = {
   items: T[];
   ticked: Set<number>;
-  onToggle: (id: number) => void;
+  onToggle: (id: number, shift: boolean) => void;
   onOpen?: (item: T) => void;
   label: (item: T, i: number) => string;
   picture: (item: T) => ReactNode;
@@ -37,9 +37,10 @@ export function TickGrid<T extends { id: number }>({
           className={ticked.has(item.id) ? "hp-face-tile hp-face-tile--ticked" : "hp-face-tile"}
           aria-label={label(item, i)}
           aria-pressed={ticked.has(item.id)}
-          onClick={() => {
+          data-tick-id={item.id}
+          onClick={(e) => {
             if (press.current?.opened) return; // (a long press opened its photo)
-            onToggle(item.id);
+            onToggle(item.id, e.shiftKey);
           }}
           onDoubleClick={() => onOpen?.(item)}
           onPointerDown={(e) => {

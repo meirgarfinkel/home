@@ -277,5 +277,5 @@ against the search readings `Search` already holds (`Search.likeness`), so nothi
 the readings over the bar are looked up in the index. Never listed: photos with someone named, left-out ones,
 unread ones and kept ones. Keep is a step (`kept`) on the index alone; Move to Trash is the trash plan, one change.
 `api.py`: `/api/declutter…`. The page: ☰ → Declutter (`/declutter`), its tiles ticked as on Who is this?
-(`TickGrid.tsx`); a photo opened from it is walked by the viewer with its section's others.
+(`TickGrid.tsx`, and `useSweep.tsx`: shift-click ranges, a mouse drag's rectangle); a photo opened from it is walked by the viewer with its section's others.
 

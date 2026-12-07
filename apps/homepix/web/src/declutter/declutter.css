@@ -12,6 +12,13 @@
   min-height: 2.75rem;
 }
 
+/* Keep beside Move to Trash, both at the right (the owner, 2026-12-07) */
+.hp-clutter-buttons {
+  display: flex;
+  gap: var(--ds-space-3);
+  margin-left: auto;
+}
+
 .hp-clutter-act .hp-people-sub {
   margin: 0;
 }

@@ -10,7 +10,7 @@ export { toggled } from "../TickGrid.tsx";
 type Props = {
   faces: Face[];
   ticked: Set<number>;
-  onToggle: (id: number) => void;
+  onToggle: (id: number, shift: boolean) => void;
   onOpen?: (face: Face) => void;
   empty?: string;
 };
