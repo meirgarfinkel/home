@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = 8
+VERSION = 9
 
 SCHEMA = """
 CREATE TABLE libraries (
@@ -183,6 +183,13 @@ CREATE TABLE dup_apart (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b)) WI
 CREATE TABLE dup_choices (key TEXT PRIMARY KEY, keep INTEGER, skipped INTEGER NOT NULL DEFAULT 0);
 """
 
+# Until version 9 a photo's width and height were those of the copy decoded for its thumbnails (640 px at most),
+# not the photo's own: those are read again in the background (duplicates' reader; `sized` 0). New rows are right.
+SIZES = """
+ALTER TABLE items ADD COLUMN sized INTEGER NOT NULL DEFAULT 1;
+UPDATE items SET sized = 0 WHERE kind != 'video';
+"""
+
 
 def group_key(fingerprints: list[str]) -> str:
     """A group of duplicates' name, from its copies' fingerprints (in any order; copies with the same bytes
@@ -234,8 +241,8 @@ def open_db(path: Path) -> sqlite3.Connection:
     db.execute("PRAGMA synchronous=NORMAL")
     version = db.execute("PRAGMA user_version").fetchone()[0]
     # what each older version lacks: 1 the journal of changes to files, 2 left-out folders, 3 imports, 4 phones,
-    # 5 search, 6 faces read, 7 duplicates
-    upgrades = [JOURNAL, FOLDERS, IMPORTS, PHONES, SEARCH, FACES_READ, DUPLICATES]
+    # 5 search, 6 faces read, 7 duplicates, 8 photos' own sizes
+    upgrades = [JOURNAL, FOLDERS, IMPORTS, PHONES, SEARCH, FACES_READ, DUPLICATES, SIZES]
     if version == 0:
         db.executescript(f"BEGIN; {SCHEMA} {' '.join(upgrades[1:])} PRAGMA user_version={VERSION}; COMMIT;")
     elif 1 <= version < VERSION:
@@ -901,6 +908,25 @@ class Index:
                 f"SELECT DISTINCT fingerprint FROM items WHERE {self._UNHASHED} LIMIT ?", (limit,)
             ).fetchall()
         return [r[0] for r in rows]
+
+    def unsized(self, limit: int) -> list[int]:
+        """Photos whose width and height are still those of their thumbnails' decode (indexed before version 9)."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT id FROM items WHERE sized = 0 AND error IS NULL LIMIT ?", (limit,)
+            ).fetchall()
+        return [r[0] for r in rows]
+
+    def put_sizes(self, sizes: list[tuple[int, int | None, int | None]]) -> None:
+        """(item id, width, height): a photo's own size (None: unknown, left as it was), marked as read."""
+        if not sizes:
+            return
+        with self.tx(items=False) as db:
+            db.executemany(
+                "UPDATE items SET width = coalesce(?, width), height = coalesce(?, height), sized = 1 WHERE id = ?",
+                [(w, h, i) for i, w, h in sizes],
+            )
+            self._dups_changed += 1
 
     def unhashed_count(self) -> int:
         with self.lock:

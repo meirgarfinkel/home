@@ -55,3 +55,31 @@ def test_it_reads_in_the_background_until_stopped(tmp_path):
     finally:
         reader.stop()
     assert index.unhashed_count() == 0
+
+
+def test_reader_sizes_photos_indexed_before_sizes_were_kept(tmp_path, monkeypatch):
+    import datetime as dt
+    import random
+
+    from synthetic import write_photo
+
+    from homepix_server.db import Index
+    from homepix_server.duplicates.reader import DupReader
+    from homepix_server.indexer import Indexer
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
+    lib = tmp_path / "lib"
+    write_photo(lib / "2024/IMG_1.jpg", dt.datetime(2024, 5, 1), random.Random(1), size=(1600, 1200))
+    index = Index(tmp_path / "data" / "index.db")
+    indexer = Indexer(index, tmp_path / "data" / "thumbs")
+    indexer.add_folder(lib)
+    indexer.run_pass()
+    it = index.item_at(index.libraries()[0].id, "2024/IMG_1.jpg")
+    assert (it.width, it.height) == (1600, 1200)  # (new photos: their whole size)
+    with index.tx() as db:  # (as an index from before: its decoded size, to be read again)
+        db.execute("UPDATE items SET width = 640, height = 480, sized = 0")
+    v = index.dups_changed()
+    DupReader(index, indexer.views_dir).read_some()
+    it = index.item_at(index.libraries()[0].id, "2024/IMG_1.jpg")
+    assert (it.width, it.height) == (1600, 1200) and index.dups_changed() > v
+    assert index.db.execute("SELECT sized FROM items").fetchone()[0] == 1

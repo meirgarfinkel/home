@@ -113,6 +113,30 @@ def test_organized_name_is_renamed_to_the_new_date_and_year(home):
     assert read(home.lib / "2024/2024_09_01_12_00_00.jpg").taken == EXTRA
 
 
+def test_kept_copy_moves_into_the_tidy_place_of_its_extra(home):
+    home.photo("iphone/IMG_7327.jpg", when=EXTRA, size=(128, 96))
+    home.photo("2024/2024_09_01_12_00_00.jpg", when=EXTRA, size=(64, 48))
+    p = plan.preview(home.index, home.look_alike("iphone/IMG_7327.jpg", "2024/2024_09_01_12_00_00.jpg"))
+    assert p.renamed == [{"from": "iphone/IMG_7327.jpg", "to": "2024/2024_09_01_12_00_00.jpg"}]
+    r = fo.run(home.index, "trash", plan.summary(p.files), p.steps)
+    assert not r.skipped
+    assert not (home.lib / "iphone/IMG_7327.jpg").exists()
+    assert read(home.lib / "2024/2024_09_01_12_00_00.jpg").taken == EXTRA
+    assert home.index.item_at(home.index.libraries()[0].id, "2024/2024_09_01_12_00_00.jpg").width == 128
+    fo.undo(home.index)
+    assert (home.lib / "iphone/IMG_7327.jpg").exists()
+    assert home.index.item_at(home.index.libraries()[0].id, "2024/2024_09_01_12_00_00.jpg").width == 64
+
+
+def test_tidy_place_keeps_the_kept_copys_own_extension_and_date(home):
+    home.photo("iphone/IMG_7327.jpeg", when=None, size=(128, 96))
+    home.photo("2024/2024_09_01_12_00_00.jpg", when=EXTRA, size=(64, 48))
+    p = plan.preview(home.index, home.look_alike("iphone/IMG_7327.jpeg", "2024/2024_09_01_12_00_00.jpg"))
+    assert p.renamed == [{"from": "iphone/IMG_7327.jpeg", "to": "2024/2024_09_01_12_00_00.jpeg"}]
+    fo.run(home.index, "trash", plan.summary(p.files), p.steps)
+    assert read(home.lib / "2024/2024_09_01_12_00_00.jpeg").taken == EXTRA  # (its date, taken from the extra)
+
+
 def test_live_photo_clip_goes_with_its_extra(home):
     home.photo("2024/IMG_1.jpg")
     home.photo("2024/small/IMG_2.jpg", when=EXTRA, size=(64, 48))

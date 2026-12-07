@@ -127,17 +127,18 @@ def _line(got: dict[str, str]) -> str:
     return text[:1].upper() + text[1:]
 
 
-def fill(index: Index, groups: list[Group]) -> tuple[list[dict], list[dict]]:
-    """Steps that give each kept copy what only its extras have, and a line for each: [{"keeper", "text"}]."""
+def fill(index: Index, groups: list[Group]) -> tuple[list[dict], list[dict], dict[str, dt.datetime]]:
+    """Steps that give each kept copy what only its extras have, a line for each ([{"keeper", "text"}]), and the
+    date each kept copy takes ({group key: date})."""
     near = [g for g in groups if g.how == "near" and g.keeper.kind in ("photo", "live")]
     if not near or not exiftool_available():
-        return [], []
+        return [], [], {}
     places = fileops.Places(index)
     paths = [c.path for g in near for c in g.copies]
     found = {}
     for i in range(0, len(paths), 200):
         found.update(metadata.read(paths[i : i + 200]))
-    steps, lines = [], []
+    steps, lines, taken = [], [], {}
     for g in near:
         keep = found.get(os.path.abspath(g.keeper.path))
         if keep is None:
@@ -168,7 +169,42 @@ def fill(index: Index, groups: list[Group]) -> tuple[list[dict], list[dict]]:
         if more:
             steps += more
             lines.append({"keeper": g.keeper.rel_path, "text": _line(got)})
-    return steps, lines
+            if edit.date is not None:
+                taken[g.key] = edit.date
+    return steps, lines, taken
+
+
+def _tidy(path: str) -> bool:
+    """Named by its date in its year's folder (2023/2023_10_12_03_28_39.jpg), as tidying leaves a photo."""
+    stem = os.path.splitext(os.path.basename(path))[0]
+    return bool(dates.ORGANIZED.match(stem)) and os.path.basename(os.path.dirname(path)) == stem[:4]
+
+
+def tidy(index: Index, groups: list[Group], taken: dict[str, dt.datetime], renamed: set[str]) -> list[dict]:
+    """A kept copy outside the year folders whose extra is tidy takes the extra's place: named by its own date
+    (the one it takes, else its own real one, else the extra's name), with its own extension, in that year's
+    folder beside the extra's. Not one that filling already renames."""
+    places = fileops.Places(index)
+    pairs, freed = [], []
+    for g in groups:
+        k = g.keeper
+        if _tidy(k.path) or os.path.abspath(k.path) in renamed:
+            continue
+        extra = next((c for c in g.extras if _tidy(c.path)), None)
+        if extra is None:
+            continue
+        when = taken.get(g.key)
+        if when is None:
+            shown, real = _shown_date(index, places, k.path)
+            when = shown if real else None
+        ext = os.path.splitext(k.path)[1]
+        if when is None:
+            dst = os.path.join(os.path.dirname(extra.path), os.path.splitext(os.path.basename(extra.path))[0] + ext)
+        else:
+            dst = os.path.join(_year_folder(extra.path, when), when.strftime(dates.FORMAT) + ext)
+        pairs.append((k.path, dst))
+        freed += [c.path for c in g.extras]
+    return fileops.with_sidecars(fileops.plan_moves(pairs, freed=freed))
 
 
 def _rel(index: Index, places, path: str) -> str:
@@ -209,14 +245,18 @@ def _leaving(index: Index, groups: list[Group], extras: list[str]) -> list[str]:
 def preview(index: Index, groups: list[Group]) -> Preview:
     """What Move all would do now (skipped groups left out)."""
     groups = [g for g in groups if not g.skipped]
-    fill_steps, lines = fill(index, groups)
+    fill_steps, lines, taken = fill(index, groups)
+    renames = {s["src"] for s in fill_steps if s["action"] == "move"}
+    # (the kept copies move first: a details write follows its file to the new name)
+    moves = tidy(index, groups, taken, renames) + [s for s in fill_steps if s["action"] == "move"]
     extras = [c.path for g in groups for c in g.extras]
-    steps = fill_steps + fileops.plan_trash(_leaving(index, groups, extras))
+    steps = moves + [s for s in fill_steps if s["action"] != "move"]
+    steps += fileops.plan_trash(_leaving(index, groups, extras))
     places = fileops.Places(index)
     renamed = [
         {"from": _rel(index, places, s["src"]), "to": _rel(index, places, s["dst"])}
-        for s in fill_steps
-        if s["action"] == "move" and os.path.splitext(s["src"])[1].lower() not in fileops.SIDECAR_EXTS
+        for s in moves
+        if os.path.splitext(s["src"])[1].lower() not in fileops.SIDECAR_EXTS
     ]
     return Preview(
         groups=len(groups), files=len(extras), details=lines, renamed=renamed, exiftool=exiftool_available(),

@@ -149,7 +149,9 @@ written, to be built on the owner's Mac). Everything else here is still to build
   (remembered).
 - **PIX-8.4** Review screen: side-by-side groups; "Move all M extras to Trash…" sends every group's extras to
   the Trash in one go, after a preview, as one change one Undo takes back; or skip a group for later, or mark it
-  "Not duplicates" (undoable); never automatic, and never a `Duplicates/` folder.
+  "Not duplicates" (undoable); never automatic, and never a `Duplicates/` folder. A kept copy outside the year
+  folders whose extra is tidy (2023/2023_10_12_03_28_39.jpg) takes its place, with its own extension, in the
+  same change.
 - **PIX-8.5** Before its extras go, the keeper takes what only they have: the date taken (when it has none, or
   a filler at 00:00:00 and an extra has a real time; then renamed if named by its date), the location, the
   description and their keywords; nothing else is replaced; shown in the preview and undone with the rest.

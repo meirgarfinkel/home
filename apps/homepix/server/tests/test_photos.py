@@ -79,3 +79,20 @@ def test_the_screen_image_is_quick_to_encode(tmp_path, monkeypatch):
     write_photo(path, dt.datetime(2024, 5, 1), random.Random(1), size=(800, 600))
     views.screen(path, "ab" * 20, tmp_path / "views")
     assert saved["method"] == 0  # WebP's fastest: ~50 ms instead of ~250 ms, about 5% bigger
+
+
+def test_photo_size_is_the_whole_photo_turned_upright(tmp_path):
+    import datetime as dt
+    import random
+
+    from synthetic import write_photo
+
+    from homepix_server.media.photos import load_photo, photo_size
+
+    p = tmp_path / "IMG_1.jpg"
+    write_photo(p, dt.datetime(2024, 5, 1), random.Random(1), size=(2000, 1500))
+    assert photo_size(p) == (2000, 1500)
+    assert max(load_photo(p, 640).size) <= 640  # (decoded small; its size is still the whole photo's)
+    q = tmp_path / "IMG_2.jpg"
+    write_photo(q, dt.datetime(2024, 5, 1), random.Random(2), size=(2000, 1500), orientation=6)
+    assert photo_size(q) == (1500, 2000)

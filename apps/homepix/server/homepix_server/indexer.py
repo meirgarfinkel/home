@@ -21,7 +21,7 @@ from . import drives, oldapp, thumbs, views
 from .db import READ_ERROR, Index, ItemRow
 from .media import dates, scan
 from .media.fingerprint import quick_hash
-from .media.photos import load_photo
+from .media.photos import load_photo, photo_size
 from .media.video import video_frame, video_meta
 
 log = logging.getLogger("homepix.indexer")
@@ -298,6 +298,7 @@ class Indexer:
             if not thumbs.exists(self.thumbs_dir, fingerprint):
                 thumbs.make(image, fingerprint, self.thumbs_dir)
             views.save_preview(image, fingerprint, self.views_dir)
+            size = image.size if is_video else photo_size(path)
         except OSError as e:
             if not root.is_dir():
                 raise DriveGone(str(root)) from e  # the drive went away: stop, mark nothing unreadable
@@ -311,8 +312,9 @@ class Indexer:
             taken_source=source,
             month=int(taken[:4] + taken[5:7]),
             duration=duration,
-            width=image.width,
-            height=image.height,
+            # (a photo's own size, not the decoded copy's: duplicates keep the one with the most pixels)
+            width=size[0],
+            height=size[1],
         )
 
     def _set(self, **changes) -> None:

@@ -109,6 +109,12 @@ Declutter (PIX-7.2) comes next, with its own design.
 - **A Live Photo:** its clip goes to the Trash with its photo, unless the copy kept is the same photo
   (`fileops.with_companions`, as the old app did).
 
+- **A kept copy outside the year folders** (the owner, 2026-12-07, after the first look): if one of its extras is
+  tidy (named by its date in its year's folder), Move all moves the kept copy there, named by its own date (the
+  one it takes, else its own, else the extra's name) with its own extension, so `iphone-13-mini/IMG_7327.HEIC`
+  becomes `2023/2023_10_12_03_28_39.HEIC`. The preview lists it with the renamed ones.
+- **Pixels** are the photo's own: the index had kept the 640 px decode's until then (version 9 reads them again).
+
 ### Storing it
 
 - **The remembered choices aren't journaled** (my call, as in the old app's settings): "keep this copy" and "Skip

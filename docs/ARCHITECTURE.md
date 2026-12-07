@@ -130,7 +130,8 @@ pairs are brought in, once, by search):
   Windows, else the mount point) and its folder inside that drive, so a drive back under another mount point
   or letter is the same library (`drives.py`).
 - `items`: one per photo, video or Live Photo (a Live Photo's movie is a column, not an item), with its
-  fingerprint, local `taken` time (`YYYY-MM-DD HH:MM:SS`, PIX-3.3), `month` (202603), size, dimensions,
+  fingerprint, local `taken` time (`YYYY-MM-DD HH:MM:SS`, PIX-3.3), `month` (202603), size, dimensions (the
+  photo's own, upright; before version 9 they were the 640 px decode's, read again by duplicates' reader),
   video length, and an error for files that can't be read (kept out of the timeline). Indexed on
   `(month DESC, taken DESC, id DESC)`.
 - Months and their counts are kept in memory and refreshed when the index changes (not when only search data
@@ -261,7 +262,8 @@ hashes compared only when one of their five chunks matches (finds exactly the pa
 changes. `plan.py` plans Move all: each kept copy first takes the date, location, description and keywords only
 its extras have (written into the file through ExifTool, ADR 0025: `media/exiftool.py`, `media/metadata.py`; a
 file named by its date renamed to the new one), then every extra goes to the Trash with its Live Photo clip and
-sidecars, all one change; it runs only if nothing in its preview has changed (a token over the files' sizes and
+sidecars, all one change (a kept copy outside the year folders first takes a tidy extra's place, with its own
+extension); it runs only if nothing in its preview has changed (a token over the files' sizes and
 times). Writing details is a journal step (`meta`, the old values kept to write back); the file's fingerprint
 changes, and what's kept by fingerprint (faces, readings, "not duplicates" pairs, thumbnails and previews)
 follows it (`keyed.py`), copied while another item still has the old one. "Not duplicates" is a step (`apart`)
