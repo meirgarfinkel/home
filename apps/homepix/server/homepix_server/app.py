@@ -36,7 +36,6 @@ from .people.finder import Finder
 from .people.reader import FaceReader
 from .receive import Receiver
 from .search import api as search_api
-from .search import oldlibrary
 from .search.engine import Search
 from .search.model import ImageModel, TextModel
 from .search.reader import Reader
@@ -71,7 +70,7 @@ def create_app(
     faces: FaceReader | None = None,
     dups: DupReader | None = None,
 ) -> ASGIApp:
-    models = ctx.places.data_dir / "models"  # the search model's files (shared with the old homepix)
+    models = ctx.places.data_dir / "models"  # the search and face models' files
     search = search or Search(index, lambda: TextModel(models))
     if reader is None and run_indexer:
         reader = Reader(index, thumbs_dir, lambda: ImageModel(models))
@@ -87,11 +86,7 @@ def create_app(
     importer = Importer(index, changes, indexer, ctx.places.data_dir)
 
     def after_pass() -> None:
-        # what the old homepix knew about each library folder: brought in once its photos are indexed (so none
-        # of its faces are missed), then search reads the new thumbnails
-        oldlibrary.bring_in(index)
-        oldlibrary.bring_in_face_marks(index)  # (which photos it read for faces: not read again)
-        oldlibrary.bring_in_duplicates(index)  # (what it was told aren't duplicates)
+        # the readers (search, faces, duplicates) look at what the pass indexed
         for r in background:
             r.wake()
 

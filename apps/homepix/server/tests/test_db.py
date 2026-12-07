@@ -203,15 +203,6 @@ def test_unreadable_files_in_a_left_out_folder_are_not_counted(tmp_path):
     assert index.unreadable_count() == 0
 
 
-def test_a_removed_folder_forgets_that_the_old_app_was_carried_over(tmp_path):
-    index = Index(tmp_path / "index.db")
-    lib = index.add_library("drive-1", "Pictures", "Pictures")
-    index.set_kv(f"oldapp-left-out:{lib}", "done")
-    index.remove_library(lib)
-    again = index.add_library("drive-1", "Other", "Other")
-    assert index.get_kv(f"oldapp-left-out:{again}") is None
-
-
 def _an_import(lib, **changes):
     from homepix_server.db import ImportRow
 

@@ -1,4 +1,4 @@
-# 0023. Search: plain rules for the words, the old app's knowledge brought in, readings from thumbnails
+# 0023. Search: plain rules for the words, readings from thumbnails
 
 - Status: accepted
 - Date: 2026-12-04
@@ -16,9 +16,9 @@ and Rachel Porter on a boat in 2026"; "may 4, 2026" alone). The old homepix had 
   in names of 5 letters or more), dates (a day, a month, a year, a span, a day or month of every year; month
   first, "5/4/2026" is May 4), and the rest, minus filler, is the description. No language model: instant,
   offline, predictable, and the page says how it read the search.
-- **The old app's knowledge is brought in once per library folder** (`search/oldlibrary.py`): its search
-  readings, people and every face (named or not), matched by fingerprint (its `qhash` is the same function).
-  Its file is opened read-only.
+- **The old app's knowledge was brought in once** (its search readings, people and faces, matched by
+  fingerprint), for the owner's own library. That code was removed on 2026-12-07 (ADR 0026: no code for moving
+  off the old apps); what it brought in stays in the owner's index as data.
 - **Everything search knows is kept by fingerprint** (`search_vectors`, `faces`), so a moved or renamed photo
   keeps it.
 - **Photos are read from their 256 px thumbnails** (`search/reader.py`), the middle square the model looks at

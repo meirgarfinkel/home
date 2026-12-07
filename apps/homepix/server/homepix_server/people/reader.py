@@ -94,13 +94,8 @@ class FaceReader:
         return read
 
     def _ready_libraries(self) -> list[int]:
-        """Library folders whose drive is plugged in and whose old homepix marks are in (so faces it found
-        aren't found twice)."""
-        return [
-            lib.id
-            for lib in self.index.libraries()
-            if self.index.get_kv(f"oldapp-faces:{lib.id}") == "done" and drives.locate(lib.drive_id, lib.rel_root)
-        ]
+        """Library folders whose drive is plugged in."""
+        return [lib.id for lib in self.index.libraries() if drives.locate(lib.drive_id, lib.rel_root)]
 
     def start(self) -> None:
         self._stop.clear()

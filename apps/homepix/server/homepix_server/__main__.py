@@ -9,7 +9,6 @@ from PIL import Image
 
 from home_core.launch import AT_LOGIN, run_app
 
-from . import oldapp
 from .app import create_app
 from .db import Index
 from .indexer import Indexer
@@ -29,10 +28,7 @@ def make_server(ctx):
     """The app for this run: the index and its indexer live in homepix's data folder."""
     index = Index(ctx.places.data_dir / "index.db")
     thumbs_dir = ctx.places.data_dir / "thumbs"
-    old_settings = ctx.places.data_dir / "settings.json"  # the old homepix's (same data folder): only read
-    oldapp.carry_over_left_out(index, old_settings)
-    oldapp.carry_over_imports(index, old_settings, ctx.places.data_dir / "homepix.db")
-    indexer = Indexer(index, thumbs_dir, old_settings=old_settings)
+    indexer = Indexer(index, thumbs_dir)
     return create_app(ctx, WEB_DIR, index=index, indexer=indexer, thumbs_dir=thumbs_dir, run_indexer=True)
 
 

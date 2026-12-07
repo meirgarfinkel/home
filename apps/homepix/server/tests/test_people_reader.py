@@ -39,7 +39,6 @@ def setup(tmp_path, *names_):
     for n in names_:
         Image.new("RGB", (3000, 2000), (120, 90, 60)).save(folder / n)
     index.upsert(lib, [row(n, f"2026-03-{i + 1:02d} 10:00:00", fp=f"fp-{n}") for i, n in enumerate(names_)])
-    index.set_kv(f"oldapp-faces:{lib}", "done")  # (the old app's marks are in)
     return index, folder
 
 
@@ -101,7 +100,6 @@ def two_libraries(tmp_path):
         for f in files:
             Image.new("RGB", (800, 600), (1, 2, 3)).save(tmp_path / name_ / "Pictures" / f)
         index.upsert(lib, [row(f, f"2026-{month}-{i + 1:02d} 10:00:00", fp=f"fp-{f}") for i, f in enumerate(files)])
-        index.set_kv(f"oldapp-faces:{lib}", "done")
         out[name_] = lib
     shutil.move(tmp_path / "A" / "Pictures", tmp_path / "A" / "away")
     return index
@@ -115,14 +113,10 @@ def test_an_unplugged_drive_doesnt_hold_up_the_others(tmp_path):
     assert {fp for _, fp in index.unread_for_faces(100)} == {f"fp-A{i}.jpg" for i in range(20)}
 
 
-def test_a_folder_waits_until_the_old_apps_marks_are_in(tmp_path):
-    """Faces the old homepix found aren't found twice: a folder is read only once its marks came in."""
+def test_reads_library_without_any_marker(tmp_path):
+    """A newly added folder is read for faces at once: nothing else has to happen first."""
     index, _ = setup(tmp_path, "ann1.jpg")
-    lib = index.libraries()[0].id
-    index.set_kv(f"oldapp-faces:{lib}", "")
     reader = FaceReader(index, FakeFinder)
-    assert reader.read_some() == 0
-    index.set_kv(f"oldapp-faces:{lib}", "done")
     assert reader.read_some() == 1
 
 

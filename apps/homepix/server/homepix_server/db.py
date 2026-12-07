@@ -443,9 +443,6 @@ class Index:
         """Forget a library folder and its items (their rows go with it). No file is touched."""
         with self.tx() as db:
             db.execute("DELETE FROM libraries WHERE id = ?", (library_id,))
-            # its id may be given to the next folder added: that one hasn't had the old app's folders yet
-            db.execute("DELETE FROM kv WHERE key = ?", (f"oldapp-left-out:{library_id}",))
-            db.execute("DELETE FROM kv WHERE key = ?", (f"oldapp-search:{library_id}",))
 
     def libraries(self) -> list[Library]:
         with self.lock:

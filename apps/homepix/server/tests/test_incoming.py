@@ -168,3 +168,16 @@ def test_check_changes_nothing_on_disk(home):
     b = check(home)
     assert len(b.imports) == 2
     assert tree(lib, inbox) == before
+
+
+def test_leftover_minus_one_row_is_dealt(home):
+    """An import_seen row whose op_id is -1 (written by code since removed) counts as dealt with, like any seen file
+    with no undone change: it isn't brought in again."""
+    index = home[0]
+    with index.lock:
+        index.db.execute(
+            "INSERT INTO import_seen (import_id, rel_path, size, mtime, sha256, op_id, item_id, seen) "
+            "VALUES (?, 'a.jpg', 1, 1, 'sha-a', -1, NULL, 1)",
+            (home[2].id,),
+        )
+    assert incoming._history(index, "sha-a") == "dealt"

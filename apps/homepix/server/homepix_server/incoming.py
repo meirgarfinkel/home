@@ -36,7 +36,6 @@ from .safefs import path_key
 SETTLE = 120  # seconds a file must have been still before it's taken
 PART_FILES = ("*.part", "*.partial", "*.tmp", "*.crdownload", "~$*")  # sync apps' files still arriving
 UNSORTED = "Unsorted"  # tidy: where a file with no real date goes
-OLD_UNDONE = -1  # import_seen.op_id of what the old homepix imported and then undone (not wanted)
 _CLOUD_ONLY = 0x1000 | 0x40000 | 0x400000  # Windows: offline, recall on open, recall on data access
 
 
@@ -168,7 +167,7 @@ def _history(index: Index, sha: str):
         ).fetchall()
     if not rows:
         return None
-    undone = [op for op, state in rows if state == "undone" or op == OLD_UNDONE]
+    undone = [op for op, state in rows if state == "undone"]
     return ("unwanted", undone[0]) if len(undone) == len(rows) else "dealt"
 
 
