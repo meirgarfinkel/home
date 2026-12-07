@@ -5,9 +5,9 @@ Updated 2026-12-07.
 ## Now
 
 - Duplicates (spec `docs/superpowers/specs/2026-12-07-homepix-duplicates-design.md`, plan
-  `docs/superpowers/plans/2026-12-07-homepix-duplicates.md`, ADR 0025 ExifTool) is built on `phase3/duplicates`,
-  with the ☰ menu's redesign the owner asked for (roomier, a line between sections, plainer words). Waiting: the
-  final review, then the owner's check on the phone, then merge. The old app's perceptual hashes aren't brought
+  `docs/superpowers/plans/2026-12-07-homepix-duplicates.md`, ADR 0025 ExifTool) is merged (PR #27) after the
+  owner's check on the phone, with the ☰ menu's redesign the owner asked for (roomier, a line between sections,
+  plainer words; no "files couldn't be read" line). Photos' own pixel sizes are kept since index version 9. The old app's perceptual hashes aren't brought
   in (measured up to 12 bits from the new ones): the reader hashes every photo again, which takes a while on the
   real library. After that: Declutter (PIX-7.2), with its own design.
   Deferred from the final review: a date rename runs before its write (if ExifTool then fails, the new name

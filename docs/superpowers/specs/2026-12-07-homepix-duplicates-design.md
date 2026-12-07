@@ -1,7 +1,7 @@
 # homepix duplicates: exact and near copies, the best one kept, the rest to the Trash in one go
 
 Status: approved by the owner (2026-12-07); plan `docs/superpowers/plans/2026-12-07-homepix-duplicates.md`;
-built on `phase3/duplicates`, waiting for the owner's check.
+merged (PR #27) after the owner's check on the phone.
 
 Requirements: PIX-8.1 to 8.5, and PIX-5.4 (writing details into a file through ExifTool, undoable), which is
 needed here for the first time.

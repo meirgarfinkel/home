@@ -728,7 +728,11 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   redesign (fixed).
 - Suites: server 610 passed; page 254; design 146; Playwright homepix 43, design 63; lint clean.
 
+- The owner's check on the phone found: the pixel sizes were the 640 px decode's, not the photos' (fixed: index
+  version 9 reads them again); "Will the heic be moved into it's proper year folder?" (now a kept copy outside
+  the year folders takes its tidy extra's place); "remove the bottom line in menu about x files couldn't be
+  read" (done); the search group "Date guessed from when the file changed" too long (now "Dates guessed",
+  headings one line). The owner: "Ok great, merge". Merged as PR #27.
+
 **Next step**
-- The owner checks Duplicates and the new ☰ menu on the phone (the dev server runs from source; the reader first
-  has to hash the library, so groups appear over time: "Still checking N photos."). On approval: merge-approved.
-  Then Declutter (PIX-7.2), with its own design.
+- Declutter (PIX-7.2): brainstorm its design with the owner (the old homepix's, ported as duplicates was).
