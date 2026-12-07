@@ -15,7 +15,8 @@ import {
   nameFaces,
   type WhoGroup,
 } from "../api.ts";
-import { FaceGrid, toggled } from "./FaceGrid.tsx";
+import { useSweep } from "../useSweep.tsx";
+import { FaceGrid } from "./FaceGrid.tsx";
 import { NameField } from "./NameField.tsx";
 
 type Props = {
@@ -89,6 +90,12 @@ export function WhoPage({ version, changed, onOpen }: Props) {
 
   const name = typed.trim();
   const tickedIds = shown.filter((f) => ticked.has(f.id)).map((f) => f.id);
+  const sweep = useSweep(
+    shown.map((f) => f.id),
+    ticked,
+    setTicked,
+    scroller,
+  );
 
   const nameTicked = (picked?: string) => {
     const name = (picked ?? typed).trim();
@@ -169,11 +176,12 @@ export function WhoPage({ version, changed, onOpen }: Props) {
         </div>
         {shown.length > 0 && <Button onPress={skip}>Skip</Button>}
       </div>
-      <div className="hp-people-scroll" ref={scroller}>
+      <div className="hp-people-scroll hp-sweep-area" ref={scroller} {...sweep.handlers}>
+        {sweep.band}
         <FaceGrid
           faces={shown}
           ticked={ticked}
-          onToggle={(id) => setTicked((t) => toggled(t, id))}
+          onToggle={sweep.tap}
           onOpen={onOpen}
           empty={
             waitingFor

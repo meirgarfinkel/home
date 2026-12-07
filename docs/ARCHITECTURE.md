@@ -141,6 +141,7 @@ pairs are brought in, once, by search):
   fingerprint (ADR 0023); `faces_read` (fingerprint): photos read for faces.
 - `items.phash` (a photo's perceptual hash), `dup_apart` (pairs of fingerprints that aren't duplicates) and
   `dup_choices` (a group's remembered keeper and Skip for now, keyed by its fingerprints): duplicates'.
+- `declutter_kept` (fingerprint): photos kept on Declutter, not listed again (version 10).
 
 **Indexing** (`indexer.py`, one background thread, read-only on the library): at start-up, after Add folder,
 and every 10 minutes. Hidden folders and files (names starting with `.`) are never entered or read, and links
@@ -269,4 +270,12 @@ changes, and what's kept by fingerprint (faces, readings, "not duplicates" pairs
 follows it (`keyed.py`), copied while another item still has the old one. "Not duplicates" is a step (`apart`)
 on the index alone. `api.py`: `/api/duplicates…`. The page: ☰ → Duplicates (`/duplicates`); a copy opened from it
 is walked by the viewer with its group's other copies.
+
+**Declutter** (`declutter/`, the declutter design): `find.py` is the old app's `junk.py` (its descriptions of five
+kinds of junk and of ordinary photos, odds at a sharpness of 100, listed at 0.6 of the odds or more), scored
+against the search readings `Search` already holds (`Search.likeness`), so nothing is stored or read again; only
+the readings over the bar are looked up in the index. Never listed: photos with someone named, left-out ones,
+unread ones and kept ones. Keep is a step (`kept`) on the index alone; Move to Trash is the trash plan, one change.
+`api.py`: `/api/declutter…`. The page: ☰ → Declutter (`/declutter`), its tiles ticked as on Who is this?
+(`TickGrid.tsx`, and `useSweep.tsx`: shift-click ranges, a mouse drag's rectangle); a photo opened from it is walked by the viewer with its section's others.
 

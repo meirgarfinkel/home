@@ -122,7 +122,7 @@ export function DuplicatesPage({ version, thumbs, changed, onOpen }: Props) {
           </section>
         )}
       </div>
-      <div className="hp-dock hp-dock-row hp-dock-even">
+      <div className="hp-dock hp-dock-row hp-dock-even hp-dock-end">
         <Button variant="primary" isDisabled={count.extras === 0} onPress={() => setMoving(true)}>
           {`Move all ${plural(count.extras, "extra")} to Trash…`}
         </Button>

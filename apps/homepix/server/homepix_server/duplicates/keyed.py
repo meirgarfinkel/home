@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """What the index knows about a photo by its fingerprint (its faces, that it was read for faces, its search
-reading, "not duplicates" pairs) follows it when writing details into its file gives it a new one (ADR 0025).
+reading, "not duplicates" pairs, kept on Declutter) follows it when writing details into its file gives it a new
+one (ADR 0025).
 
 While another item still has the old fingerprint (a copy with the same bytes), it's copied, not moved: that copy
 keeps what it had. What's already at the new fingerprint is kept, and the old one's then let go (Undo, coming
@@ -26,9 +27,9 @@ def follow(db: sqlite3.Connection, old: str, new: str) -> None:
             )
         else:
             db.execute("UPDATE faces SET fingerprint = ? WHERE fingerprint = ?", (new, old))
-    for table in ("faces_read", "search_vectors"):
-        cols = "fingerprint" if table == "faces_read" else "fingerprint, vec"
-        rest = "" if table == "faces_read" else ", vec"
+    for table in ("faces_read", "declutter_kept", "search_vectors"):
+        cols = "fingerprint, vec" if table == "search_vectors" else "fingerprint"
+        rest = ", vec" if table == "search_vectors" else ""
         db.execute(f"INSERT OR IGNORE INTO {table} ({cols}) SELECT ?{rest} FROM {table} WHERE fingerprint = ?",
                    (new, old))  # fmt: skip
     pairs = db.execute("SELECT a, b FROM dup_apart WHERE a = ?1 OR b = ?1", (old,)).fetchall()
@@ -40,4 +41,5 @@ def follow(db: sqlite3.Connection, old: str, new: str) -> None:
         db.execute("DELETE FROM faces WHERE fingerprint = ?", (old,))
         db.execute("DELETE FROM faces_read WHERE fingerprint = ?", (old,))
         db.execute("DELETE FROM search_vectors WHERE fingerprint = ?", (old,))
+        db.execute("DELETE FROM declutter_kept WHERE fingerprint = ?", (old,))
         db.execute("DELETE FROM dup_apart WHERE a = ?1 OR b = ?1", (old,))

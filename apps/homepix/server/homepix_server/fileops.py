@@ -20,9 +20,9 @@ library's item; one outside every library is a plain file (moved, but not indexe
 
 Steps (op_steps.action): move, copy, trash, restore; meta (details written into a file through ExifTool, the old
 values kept to write back: ADR 0025; what the index keeps by fingerprint follows the file's new one); and, changing
-only the index, people (who's who, see people/naming) and apart ("not duplicates" pairs). op_steps.done: 0
-planned, 1 under way (a move's file is at its hidden name; a Trash name is reserved), 2 finished, 3 skipped
-(why: in `after`). An operation's state: running, done, interrupted (stopped or crashed partway: what finished
+only the index, people (who's who, see people/naming), apart ("not duplicates" pairs) and kept (Declutter's).
+op_steps.done: 0 planned, 1 under way (a move's file is at its hidden name; a Trash name is reserved), 2 finished, 3
+skipped (why: in `after`). An operation's state: running, done, interrupted (stopped or crashed partway: what finished
 stays finished and can be undone), undone.
 """
 
@@ -225,11 +225,22 @@ def _update_index(db, places: Places, step) -> dict:
         naming.apply(db, change["new"], change["old"])
     elif action == "apart":
         _apart(db, json.loads(step["before"])["new"])
+    elif action == "kept":
+        _kept(db, json.loads(step["before"])["new"])
     elif action == "meta":
         return _reread(db, a, src)
     else:
         raise ValueError(f"unknown step {action}")
     return {}
+
+
+def _kept(db, state: dict) -> None:
+    """Declutter's Keep (kept: true) or its undoing (false), by fingerprint."""
+    fps = [(fp,) for fp in state["fps"]]
+    if state["kept"]:
+        db.executemany("INSERT OR IGNORE INTO declutter_kept (fingerprint) VALUES (?)", fps)
+    else:
+        db.executemany("DELETE FROM declutter_kept WHERE fingerprint = ?", fps)
 
 
 def _apart(db, state: dict) -> None:
@@ -690,7 +701,7 @@ class _Op:
             with self.index.tx() as db:
                 dst = _free_destination(db, r, r["dst"])
             trashcan.restore(r["src"], dst)
-        elif action in ("people", "apart"):  # (done in the index, as it's marked finished)
+        elif action in ("people", "apart", "kept"):  # (done in the index, as it's marked finished)
             dst = None
         elif action == "meta":
             if not os.path.lexists(r["src"]):
@@ -901,7 +912,7 @@ def inverse(index: Index, op_id: int) -> list[dict]:
         elif r["action"] == "trash":
             before = json.loads(r["before"] or "{}")
             out.append(("restore", r["dst"], r["src"], {"snapshot": before.get("snapshot")}))
-        elif r["action"] in ("people", "apart"):
+        elif r["action"] in ("people", "apart", "kept"):
             before = json.loads(r["before"])
             out.append((r["action"], None, None, {"old": before["new"], "new": before["old"]}))
         elif r["action"] == "meta":
@@ -915,7 +926,7 @@ def inverse(index: Index, op_id: int) -> list[dict]:
     vacated = {path_key(m["src"]) for m in moves} - {path_key(m["dst"]) for m in moves}
     others, taken = [], {}
     for a, s, d, before in out:
-        if a in ("people", "apart"):
+        if a in ("people", "apart", "kept"):
             others.append({"action": a, "src": None, "dst": None, "before": before})
         elif a == "meta":
             others.append({"action": "meta", "src": s, "dst": d, "before": before})

@@ -124,8 +124,9 @@ written, to be built on the owner's Mac). Everything else here is still to build
 
 - **PIX-7.1** Search by description.
 - **PIX-7.2 Declutter:** photos that may be junk (ads and flyers, screenshots, documents and receipts, memes,
-  accidental shots), found with the search model from what every photo already has, listed by kind; picked
-  ones go to the Trash like any delete, with undo. Nothing goes by itself.
+  accidental shots), found with the search model from what every photo already has, listed by kind and selected
+  as on Who is this? (shift-click ranges, a mouse drag's rectangle); selected ones are kept (not listed again) or go to the Trash like any delete, either with
+  undo. Nothing goes by itself.
 - **PIX-7.3 Faces:** boxes in the viewer; name, rename, merge, split, fix wrong matches; "Who is this?".
 - **PIX-7.4** A group shows its sure faces first (at least 0.55 like the group's typical face, as recognizing
   asks), stepping through them from the most alike (1st, 4th, 7th…, then 2nd, 5th…) so the first rows show how

@@ -10,13 +10,14 @@ from homepix_server.db import Index, group_key, open_db
 def test_upgrade_from_7_adds_phash_and_tables(tmp_path):
     old = open_db(tmp_path / "index.db")
     old.executescript(
-        "BEGIN; DROP TABLE dup_apart; DROP TABLE dup_choices; ALTER TABLE items DROP COLUMN phash; "
+        "BEGIN; DROP TABLE dup_apart; DROP TABLE dup_choices; DROP TABLE declutter_kept; "
+        "ALTER TABLE items DROP COLUMN phash; "
         "ALTER TABLE items DROP COLUMN sized; "
         "PRAGMA user_version=7; COMMIT;"
     )
     old.close()
     again = open_db(tmp_path / "index.db")
-    assert again.execute("PRAGMA user_version").fetchone()[0] == dbmod.VERSION == 9
+    assert again.execute("PRAGMA user_version").fetchone()[0] == dbmod.VERSION == 10
     assert "phash" in [r[1] for r in again.execute("PRAGMA table_info(items)")]
     names = {r[0] for r in again.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert {"dup_apart", "dup_choices"} <= names
@@ -25,7 +26,7 @@ def test_upgrade_from_7_adds_phash_and_tables(tmp_path):
 def test_upgrade_from_8_marks_photos_to_be_sized_again(tmp_path):
     old = open_db(tmp_path / "index.db")
     old.executescript(
-        "BEGIN; ALTER TABLE items DROP COLUMN sized; "
+        "BEGIN; ALTER TABLE items DROP COLUMN sized; DROP TABLE declutter_kept; "
         "INSERT INTO libraries (id, drive_id, rel_root, label) VALUES (1, 'd', 'P', 'P'); "
         "INSERT INTO items (library_id, rel_path, kind, fingerprint, size, mtime, width, height) VALUES "
         "(1, 'a.jpg', 'photo', 'fa', 1, 1, 640, 480), (1, 'b.mp4', 'video', 'fb', 1, 1, 640, 360); "
@@ -33,7 +34,7 @@ def test_upgrade_from_8_marks_photos_to_be_sized_again(tmp_path):
     )
     old.close()
     again = open_db(tmp_path / "index.db")
-    assert again.execute("PRAGMA user_version").fetchone()[0] == 9
+    assert again.execute("PRAGMA user_version").fetchone()[0] == 10
     assert dict(again.execute("SELECT rel_path, sized FROM items")) == {"a.jpg": 0, "b.mp4": 1}
 
 

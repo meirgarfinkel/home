@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = 9
+VERSION = 10
 
 SCHEMA = """
 CREATE TABLE libraries (
@@ -190,6 +190,11 @@ ALTER TABLE items ADD COLUMN sized INTEGER NOT NULL DEFAULT 1;
 UPDATE items SET sized = 0 WHERE kind != 'video';
 """
 
+# Declutter (the declutter design): photos the owner kept, by fingerprint, so they aren't listed again.
+DECLUTTER = """
+CREATE TABLE declutter_kept (fingerprint TEXT PRIMARY KEY) WITHOUT ROWID;
+"""
+
 
 def group_key(fingerprints: list[str]) -> str:
     """A group of duplicates' name, from its copies' fingerprints (in any order; copies with the same bytes
@@ -241,8 +246,8 @@ def open_db(path: Path) -> sqlite3.Connection:
     db.execute("PRAGMA synchronous=NORMAL")
     version = db.execute("PRAGMA user_version").fetchone()[0]
     # what each older version lacks: 1 the journal of changes to files, 2 left-out folders, 3 imports, 4 phones,
-    # 5 search, 6 faces read, 7 duplicates, 8 photos' own sizes
-    upgrades = [JOURNAL, FOLDERS, IMPORTS, PHONES, SEARCH, FACES_READ, DUPLICATES, SIZES]
+    # 5 search, 6 faces read, 7 duplicates, 8 photos' own sizes, 9 Declutter's kept photos
+    upgrades = [JOURNAL, FOLDERS, IMPORTS, PHONES, SEARCH, FACES_READ, DUPLICATES, SIZES, DECLUTTER]
     if version == 0:
         db.executescript(f"BEGIN; {SCHEMA} {' '.join(upgrades[1:])} PRAGMA user_version={VERSION}; COMMIT;")
     elif 1 <= version < VERSION:
@@ -931,6 +936,35 @@ class Index:
     def unhashed_count(self) -> int:
         with self.lock:
             return self.db.execute(f"SELECT count(*) FROM items WHERE {self._UNHASHED}").fetchone()[0]
+
+    def kept_fingerprints(self) -> set[str]:
+        """Photos kept on Declutter (not listed again)."""
+        with self.lock:
+            return {r[0] for r in self.db.execute("SELECT fingerprint FROM declutter_kept")}
+
+    def items_with_fingerprints(self, fps: list[str]) -> list[tuple[int, str]]:
+        """(id, fingerprint) of readable items not left out with these fingerprints (copies with the same bytes:
+        each)."""
+        out = []
+        with self.lock:
+            for start in range(0, len(fps), 900):
+                part = fps[start : start + 900]
+                out += self.db.execute(
+                    "SELECT id, fingerprint FROM items WHERE error IS NULL AND hidden = 0 "
+                    f"AND fingerprint IN ({', '.join('?' * len(part))})",
+                    part,
+                ).fetchall()
+        return out
+
+    def named_fingerprints(self) -> set[str]:
+        """Photos with someone named in them (a face not hidden): never on Declutter."""
+        with self.lock:
+            return {
+                r[0]
+                for r in self.db.execute(
+                    "SELECT DISTINCT fingerprint FROM faces WHERE person_id IS NOT NULL AND hidden = 0"
+                )
+            }
 
     def apart_pairs(self) -> set[tuple[str, str]]:
         with self.lock:

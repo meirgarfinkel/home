@@ -123,3 +123,17 @@
     padding-inline: var(--ds-space-5);
   }
 }
+
+/* selecting tiles by dragging (useSweep): the rectangle swept out, light blue (the old homepix's) */
+.hp-sweep-area {
+  position: relative;
+}
+
+.hp-sweep {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid rgb(70 140 230 / 0.9);
+  background: rgb(70 140 230 / 0.18);
+  border-radius: 2px;
+}

@@ -736,3 +736,29 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - Declutter (PIX-7.2): brainstorm its design with the owner (the old homepix's, ported as duplicates was).
+
+## 2026-12-07 — Phase 3: Declutter
+
+**Done**
+- The owner: "Use the same multiselect as who is this page. When a clutter is selected there should be 2
+  buttons up top (sticky) keep on left and delete on right. Start unselected." Spec
+  `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan
+  `docs/superpowers/plans/2026-12-07-homepix-declutter.md`; also Duplicates' Move all at its own size at the right
+  on a computer (the owner's ask).
+- Built on `phase3/declutter`, inline: the old app's `junk.py` scoring over `Search`'s in-memory readings
+  (`declutter/find.py`), Keep as a `kept` journal step (`declutter_kept`, index version 10, follows the
+  fingerprint), Move to Trash as one change; the page with `TickGrid`'s tiles. Final review (fresh reviewer): two
+  fixes (only the photo a tile showed is acted on, if its id now names another; search's readings safe for two
+  callers); four minors deferred to TODO.
+- The owner's first look: Keep beside Move to Trash on the right (done); not in the top bar (no room on a phone);
+  shift-click ranges and the old app's drag rectangle (done, `useSweep.tsx`, also on Who is this? and someone's
+  faces); "the entire declutter page feels laggy" (only the rows on screen drawn now: a tap ~15 ms, scrolling
+  ~17 ms frames with 16,000); the count and hint on one line in the middle (done); round corners kept (not the
+  cost). The owner: "perfect". Merged as PR #28.
+- On the real library the old app's bar lists 15,961 of 60,724 photos (open with the owner, in TODO).
+- Suites: server 644; page 270; Playwright homepix 42; lint clean (biome over apps and packages: `biome ci .`
+  trips on the sandbox's stub files at the repo root).
+
+**Next step**
+- The downloads (ROADMAP phase 3): brainstorm with the owner, Linux AppImage and Windows installer.
+

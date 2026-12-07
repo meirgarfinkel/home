@@ -145,6 +145,28 @@ test("the menu has Duplicates after People", async () => {
   expect(onDuplicates).toHaveBeenCalled();
 });
 
+test("the menu has Declutter after Duplicates", async () => {
+  const onDeclutter = vi.fn();
+  render(
+    <AppMenu
+      status={idle}
+      owner
+      onSettings={() => {}}
+      onPhone={() => {}}
+      onPeople={() => {}}
+      onDuplicates={() => {}}
+      onDeclutter={onDeclutter}
+    />,
+  );
+  const menu = await open();
+  const names = within(menu)
+    .getAllByRole("menuitem")
+    .map((m) => m.textContent);
+  expect(names.slice(0, 3)).toEqual(["People", "Duplicates", "Declutter"]);
+  await userEvent.click(screen.getByRole("menuitem", { name: "Declutter" }));
+  expect(onDeclutter).toHaveBeenCalled();
+});
+
 test("what went wrong in the last change shows even when an earlier change can be undone", async () => {
   render(
     <AppMenu

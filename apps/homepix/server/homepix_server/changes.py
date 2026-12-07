@@ -163,7 +163,7 @@ class Changes:
                     job["done"].set()
 
 
-_VERBS = {"imported": "import", "cleared": "clear", "copied": "copy"}
+_VERBS = {"imported": "import", "cleared": "clear", "copied": "copy", "kept": "keep"}
 
 
 def _present(verb: str) -> str:

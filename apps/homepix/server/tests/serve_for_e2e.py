@@ -119,11 +119,14 @@ def _seed_search(index: Index) -> dict:
         for k, c in enumerate(cands[10:13])
     ])  # fmt: skip
     boats = {cands[2].fingerprint, cands[8].fingerprint}
+    shots = {cands[14].fingerprint, cands[15].fingerprint}  # (Declutter: plainly screenshots)
     rng = np.random.default_rng(5)
     pairs = []
     for c in index.search_candidates([], "1", []):
         v = rng.standard_normal(512).astype(np.float32) * 0.03
         v[_slot("boat")] = 0.5 if c.fingerprint in boats else rng.uniform(-0.01, 0.01)
+        if c.fingerprint in shots:
+            v[_slot("a screenshot of a chat")] = 0.5
         pairs.append((c.fingerprint, v.astype(np.float16).tobytes()))
     index.put_vectors(pairs)
     day = cands[3].taken[:10]
@@ -135,6 +138,7 @@ def _seed_search(index: Index) -> dict:
         "day": day,
         "on_day": [c.id for c in index.search_candidates([], "substr(taken, 1, 10) = ?", [day])],
         "unnamed": [c.id for c in cands[10:13]],
+        "clutter": [c.id for c in cands[14:16]],
     }
 
 
@@ -194,6 +198,7 @@ if MODE == "small":
     indexer.run_pass()
     search_info = _seed_search(index)
     used = {*search_info["ann"], *search_info["boats"], *search_info["unnamed"], *search_info["on_day"]}
+    used |= set(search_info["clutter"])
     dups_info = _plant_duplicates(index, indexer, library, used)
     ids = {index.item(i).rel_path: (i, index.item(i).kind) for m, _ in index.months() for i in index.month_items(m).ids}
     if out := os.environ.get("E2E_INFO"):

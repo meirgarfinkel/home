@@ -158,6 +158,12 @@ test("Not duplicates calls notDuplicates and refreshes", async () => {
   await waitFor(() => expect(screen.getAllByRole("group")).toHaveLength(1));
 });
 
+test("Move all is its own size, at the right end of the bar", async () => {
+  show({ "/api/duplicates": list([near, exact]) });
+  const move = await screen.findByRole("button", { name: "Move all 3 extras to Trash…" });
+  expect(move.closest(".hp-dock")).toHaveClass("hp-dock-end");
+});
+
 test("Move all opens the preview with its lines and buttons", async () => {
   show({ "/api/duplicates": list([near, exact]), "/api/duplicates/preview": preview });
   await userEvent.click(await screen.findByRole("button", { name: "Move all 3 extras to Trash…" }));
