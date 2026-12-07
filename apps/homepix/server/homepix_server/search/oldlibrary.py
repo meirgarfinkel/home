@@ -141,3 +141,46 @@ def _face_marks(index: Index, path, key: str) -> int:
                    (key,))  # fmt: skip
     log.info("the old homepix had read %d of these photos for faces", len(marks))
     return len(marks)
+
+
+def bring_in_duplicates(index: Index) -> dict[int, int]:
+    """For each library folder not done yet: the groups the owner told the old homepix weren't duplicates, as pairs
+    of fingerprints (never offered again). Once per folder, after bring_in; an unplugged folder is left for
+    later. (Its perceptual hashes aren't brought in: they were taken another way, see duplicates/phash.) Library
+    id -> pairs brought in."""
+    out: dict[int, int] = {}
+    for lib in index.libraries():
+        key = f"oldapp-dups:{lib.id}"
+        if index.get_kv(key) == "done" or index.get_kv(f"oldapp-search:{lib.id}") != "done":
+            continue
+        root = drives.locate(lib.drive_id, lib.rel_root)
+        if root is None:
+            continue
+        old = root.joinpath(*OLD_DB)
+        try:
+            out[lib.id] = _apart_pairs(index, old) if old.is_file() else 0
+        except sqlite3.Error as e:
+            log.warning("couldn't read the old homepix's duplicates in %s: %s", old, e)
+            continue
+        index.set_kv(key, "done")
+    return out
+
+
+def _apart_pairs(index: Index, path) -> int:
+    old = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        if not old.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'apart'").fetchone():
+            return 0
+        pairs = old.execute(
+            "SELECT pa.qhash, pb.qhash FROM apart JOIN photos pa ON pa.id = apart.a JOIN photos pb ON pb.id = apart.b "
+            "WHERE pa.qhash IS NOT NULL AND pb.qhash IS NOT NULL"
+        ).fetchall()
+    finally:
+        old.close()
+    with index.tx(items=False) as db:
+        known = {r[0] for r in db.execute("SELECT DISTINCT fingerprint FROM items")}
+        rows = sorted({tuple(sorted(p)) for p in pairs if p[0] in known and p[1] in known})
+        db.executemany("INSERT OR IGNORE INTO dup_apart (a, b) VALUES (?, ?)", rows)
+    index.dups_were_changed()
+    log.info("the old homepix had %d pairs of photos that aren't duplicates", len(rows))
+    return len(rows)

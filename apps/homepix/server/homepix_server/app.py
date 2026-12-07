@@ -85,6 +85,7 @@ def create_app(
         # of its faces are missed), then search reads the new thumbnails
         oldlibrary.bring_in(index)
         oldlibrary.bring_in_face_marks(index)  # (which photos it read for faces: not read again)
+        oldlibrary.bring_in_duplicates(index)  # (what it was told aren't duplicates)
         for r in background:
             r.wake()
 
