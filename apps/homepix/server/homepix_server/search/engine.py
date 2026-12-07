@@ -148,9 +148,9 @@ class Search:
             groups.append(Group("guessed", GUESSED_TITLE, best(guessed)))
         return [g for g in groups if g.ids]
 
-    def _scores(self, phrase: np.ndarray) -> tuple[list[str], dict[str, int], np.ndarray]:
-        """Every reading's score for the phrase. New readings are taken in as they're written (not all of them
-        again), so searching while photos are being read stays quick."""
+    def _current(self) -> tuple[list[str], dict[str, int], list[np.ndarray]]:
+        """Every reading taken in (new ones as they're written, not all of them again, so searching while photos
+        are being read stays quick): their fingerprints, each current reading's row, and the readings in pieces."""
         with self._lock:
             version = self.index.vectors_changed()
             if version != self._version:
@@ -163,7 +163,11 @@ class Search:
                 if len(self._mats) > 16:
                     self._mats = [np.concatenate(self._mats)]
                 self._version = version
-            fps, row, mats = self._fps, self._row, list(self._mats)
+            return self._fps, self._row, list(self._mats)
+
+    def _scores(self, phrase: np.ndarray) -> tuple[list[str], dict[str, int], np.ndarray]:
+        """Every reading's score for the phrase."""
+        fps, row, mats = self._current()
         q = np.asarray(phrase, np.float32)
         parts = [m[start : start + CHUNK].astype(np.float32) @ q for m in mats for start in range(0, len(m), CHUNK)]
         scores = np.concatenate(parts) if parts else np.zeros(0, np.float32)
@@ -172,6 +176,18 @@ class Search:
             current[list(row.values())] = True
             scores = np.where(current, scores, np.nan)
         return fps, row, scores
+
+    def likeness(self, vecs: np.ndarray) -> tuple[list[str], dict[str, int], np.ndarray]:
+        """Every reading's likeness to each of the k vectors (Declutter's descriptions): the readings'
+        fingerprints, each current reading's row (a re-read photo's old one isn't), and an (n, k) matrix."""
+        fps, row, mats = self._current()
+        q = np.asarray(vecs, np.float32).T
+        parts = [m[start : start + CHUNK].astype(np.float32) @ q for m in mats for start in range(0, len(m), CHUNK)]
+        return fps, row, np.concatenate(parts) if parts else np.zeros((0, q.shape[1]), np.float32)
+
+    def phrase(self, text: str) -> np.ndarray:
+        """A phrase's reading, from the text model (ModelMissing when it isn't here)."""
+        return self._text_model().phrase(text)
 
     def _text_model(self):
         with self._lock:

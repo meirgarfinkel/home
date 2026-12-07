@@ -942,6 +942,30 @@ class Index:
         with self.lock:
             return {r[0] for r in self.db.execute("SELECT fingerprint FROM declutter_kept")}
 
+    def items_with_fingerprints(self, fps: list[str]) -> list[tuple[int, str]]:
+        """(id, fingerprint) of readable items not left out with these fingerprints (copies with the same bytes:
+        each)."""
+        out = []
+        with self.lock:
+            for start in range(0, len(fps), 900):
+                part = fps[start : start + 900]
+                out += self.db.execute(
+                    "SELECT id, fingerprint FROM items WHERE error IS NULL AND hidden = 0 "
+                    f"AND fingerprint IN ({', '.join('?' * len(part))})",
+                    part,
+                ).fetchall()
+        return out
+
+    def named_fingerprints(self) -> set[str]:
+        """Photos with someone named in them (a face not hidden): never on Declutter."""
+        with self.lock:
+            return {
+                r[0]
+                for r in self.db.execute(
+                    "SELECT DISTINCT fingerprint FROM faces WHERE person_id IS NOT NULL AND hidden = 0"
+                )
+            }
+
     def apart_pairs(self) -> set[tuple[str, str]]:
         with self.lock:
             return {(a, b) for a, b in self.db.execute("SELECT a, b FROM dup_apart")}
