@@ -18,21 +18,28 @@ Paths in steps are absolute, and each also has its folder by drive (src_ref, dst
 at another mount point, the steps are read at its new place (where_now). A path inside a library folder is that
 library's item; one outside every library is a plain file (moved, but not indexed).
 
-Steps (op_steps.action): move, copy, trash, restore, and people (who's who: only the index changes, see
-people/naming). op_steps.done: 0 planned, 1 under way (a move's file is at its hidden name; a Trash name is
-reserved), 2 finished, 3 skipped (why: in `after`). An operation's state: running, done, interrupted (stopped or
-crashed partway: what finished stays finished and can be undone), undone.
+Steps (op_steps.action): move, copy, trash, restore; meta (details written into a file through ExifTool, the old
+values kept to write back: ADR 0025; what the index keeps by fingerprint follows the file's new one); and, changing
+only the index, people (who's who, see people/naming) and apart ("not duplicates" pairs). op_steps.done: 0
+planned, 1 under way (a move's file is at its hidden name; a Trash name is reserved), 2 finished, 3 skipped
+(why: in `after`). An operation's state: running, done, interrupted (stopped or crashed partway: what finished
+stays finished and can be undone), undone.
 """
 
+import contextlib
 import datetime as dt
 import filecmp
 import json
 import os
+import shutil
 from pathlib import Path
 
 from . import drives
 from . import trash as trashcan
 from .db import COLUMNS, Index, apply_left_out
+from .duplicates import keyed
+from .media import dates, metadata
+from .media.fingerprint import quick_hash
 from .people import naming
 from .safefs import copy_file, free_name, move_file, path_key, rename_noreplace
 
@@ -171,8 +178,8 @@ def _clear(db, b):
 def _snapshot(db, a) -> dict | None:
     if a is None:
         return None
-    r = db.execute(f"SELECT id, {COLUMNS} FROM items WHERE library_id = ? AND rel_path = ?", a).fetchone()
-    return dict(zip(["id", *ROW], r, strict=True)) if r else None
+    r = db.execute(f"SELECT id, {COLUMNS}, phash FROM items WHERE library_id = ? AND rel_path = ?", a).fetchone()
+    return dict(zip(["id", *ROW, "phash"], r, strict=True)) if r else None
 
 
 def _put(db, b, snap: dict):
@@ -189,6 +196,8 @@ def _put(db, b, snap: dict):
         (b[0], *(row[c] for c in cols)),
     )
     apply_left_out(db, *b)
+    if snap.get("phash") is not None:  # (its perceptual hash, for duplicates: not worked out again)
+        db.execute("UPDATE items SET phash = ? WHERE library_id = ? AND rel_path = ?", (snap["phash"], *b))
 
 
 def _update_index(db, places: Places, step) -> dict:
@@ -214,9 +223,43 @@ def _update_index(db, places: Places, step) -> dict:
     elif action == "people":  # only the index changes: committed with being marked finished
         change = json.loads(step["before"])
         naming.apply(db, change["new"], change["old"])
+    elif action == "apart":
+        _apart(db, json.loads(step["before"])["new"])
+    elif action == "meta":
+        return _reread(db, a, src)
     else:
         raise ValueError(f"unknown step {action}")
     return {}
+
+
+def _apart(db, state: dict) -> None:
+    """Set what a "not duplicates" change (or its undoing) leaves: pairs of fingerprints."""
+    pairs = [tuple(sorted(p)) for p in state["pairs"]]
+    if state["apart"]:
+        db.executemany("INSERT OR IGNORE INTO dup_apart (a, b) VALUES (?, ?)", pairs)
+    else:
+        db.executemany("DELETE FROM dup_apart WHERE a = ? AND b = ?", pairs)
+
+
+def _reread(db, a, path: str) -> dict:
+    """A file whose details were just written: its row read again (its size, time and fingerprint changed; its
+    date may have), and what's known by its old fingerprint follows the new one. Returns {"fp": [old, new]}."""
+    if a is None:
+        return {}
+    r = db.execute("SELECT id, fingerprint, kind FROM items WHERE library_id = ? AND rel_path = ?", a).fetchone()
+    if r is None:
+        return {}
+    item_id, old, kind = r
+    st = os.stat(path)
+    new = quick_hash(Path(path), st.st_size)
+    taken, source, _ = dates.quick_file_date(path, "video" if kind == "video" else "photo", st.st_mtime)
+    db.execute(
+        "UPDATE items SET size = ?, mtime = ?, fingerprint = ?, taken = ?, taken_source = ?, month = ?, "
+        "sha256 = NULL WHERE id = ?",
+        (st.st_size, st.st_mtime, new, taken, source, int(taken[:4] + taken[5:7]), item_id),
+    )
+    keyed.follow(db, old, new)
+    return {"fp": [old, new]}
 
 
 def _mark_finished(db, places, step, dst=None):
@@ -485,6 +528,10 @@ class _Op:
             return False
         if step["action"] == "people":
             self.index.faces_were_changed()  # (recognizing looks again)
+        if step["action"] in ("meta", "apart"):
+            self.index.dups_were_changed()
+        if step["action"] == "meta":
+            _media_follow(self.index, self.op_id, step["seq"])
         self.result.finished += 1
         self.done += 1
         self.report(self.done, len(self.rows))
@@ -601,6 +648,8 @@ class _Op:
             if self.stopping():
                 break
             try:
+                if r["action"] == "meta" and not os.path.lexists(r["src"]):
+                    r = self._follow_rename(r)  # (renamed just now, by this change)
                 dst = self._do_step(r, trashing)
             except FileNotFoundError:
                 self.skipped(r, "it isn't there any more")
@@ -612,6 +661,16 @@ class _Op:
                 self.skipped(r, str(e) or type(e).__name__)
                 continue
             self.finished(r, dst)
+
+    def _follow_rename(self, r):
+        """A details step whose file this change has just moved: it goes to the new name."""
+        with self.index.tx() as db:
+            to = _renamed_to(db, self.op_id, r["src"])
+            if to is None:
+                return r
+            r = dict(r)
+            _update_step(db, r, src=to, dst=to)
+        return r
 
     def _do_step(self, r, trashing):
         """Do one step. Returns where its file went."""
@@ -631,8 +690,13 @@ class _Op:
             with self.index.tx() as db:
                 dst = _free_destination(db, r, r["dst"])
             trashcan.restore(r["src"], dst)
-        elif action == "people":  # (done in the index, as it's marked finished)
+        elif action in ("people", "apart"):  # (done in the index, as it's marked finished)
             dst = None
+        elif action == "meta":
+            if not os.path.lexists(r["src"]):
+                raise FileNotFoundError
+            metadata.write(r["src"], json.loads(r["before"])["new"])
+            dst = r["src"]
         else:
             raise ValueError(f"unknown step {action}")
         return dst
@@ -690,7 +754,12 @@ def recover(index: Index) -> list[str]:
         for r in rows:
             try:
                 with index.tx() as db:
-                    fixed += _recover_step(db, places, op_id, r, started)
+                    done = _recover_step(db, places, op_id, r, started)
+                fixed += done
+                if done and r["action"] in ("meta", "apart"):
+                    index.dups_were_changed()
+                if done and r["action"] == "meta":
+                    _media_follow(index, op_id, r["seq"])
             except Exception as e:  # one file that can't be finished doesn't stop the rest, nor the next start
                 with index.tx() as db:
                     _mark_skipped(db, r, f"couldn't be finished after the interruption: {e}")
@@ -727,8 +796,48 @@ def _recover_step(db, places, op_id, r, started: bool) -> int:
         trashcan.unreserve(src)
         _mark_finished(db, places, r)
         return 1
+    elif action == "meta":  # ExifTool replaces a file in one step: it holds either all or none
+        if not os.path.lexists(src) and (to := _renamed_to(db, op_id, src)):
+            _update_step(db, r, src=to, dst=to)
+            src = to
+        Path(metadata.exiftool_temp_file(src)).unlink(missing_ok=True)
+        if os.path.lexists(src) and metadata.holds_values(src, json.loads(r["before"])["new"]):
+            _mark_finished(db, places, r)
+            return 1
     _mark_skipped(db, r, "interrupted before it was done")
     return 0
+
+
+def _renamed_to(db, op_id: int, src: str) -> str | None:
+    """Where this change moved a file, if it did."""
+    r = db.execute(
+        "SELECT dst FROM op_steps WHERE op_id = ? AND action = 'move' AND src = ? AND done = ?", (op_id, src, FINISHED)
+    ).fetchone()
+    return r[0] if r else None
+
+
+def _media_follow(index: Index, op_id: int, seq: int) -> None:
+    """A file with new details has a new fingerprint: its thumbnails and previews are the same pictures, so
+    they're linked to its new name (else they'd be made again; a failure here only means that)."""
+    dirs = getattr(index, "media_dirs", None)
+    with index.lock:
+        r = index.db.execute("SELECT after FROM op_steps WHERE op_id = ? AND seq = ?", (op_id, seq)).fetchone()
+    fp = json.loads(r[0] or "{}").get("fp") if r else None
+    if not dirs or not fp:
+        return
+    from . import thumbs, views  # (views loads image decoders)
+
+    thumbs_dir, views_dir = dirs
+    pairs = [(thumbs.path(thumbs_dir, fp[0], s), thumbs.path(thumbs_dir, fp[1], s)) for s in thumbs.SIZES]
+    pairs += [(views.screen_path(views_dir, fp[0], s), views.screen_path(views_dir, fp[1], s)) for s in views.SIZES]
+    for old, new in pairs:
+        if old.is_file() and not new.exists():
+            try:
+                new.parent.mkdir(parents=True, exist_ok=True)
+                os.link(old, new)
+            except OSError:
+                with contextlib.suppress(OSError):
+                    shutil.copyfile(old, new)
 
 
 def _second_phase_started(index, places, op_id) -> bool:
@@ -792,9 +901,12 @@ def inverse(index: Index, op_id: int) -> list[dict]:
         elif r["action"] == "trash":
             before = json.loads(r["before"] or "{}")
             out.append(("restore", r["dst"], r["src"], {"snapshot": before.get("snapshot")}))
-        elif r["action"] == "people":
+        elif r["action"] in ("people", "apart"):
             before = json.loads(r["before"])
-            out.append(("people", None, None, {"old": before["new"], "new": before["old"]}))
+            out.append((r["action"], None, None, {"old": before["new"], "new": before["old"]}))
+        elif r["action"] == "meta":
+            before = json.loads(r["before"])
+            out.append(("meta", r["src"], r["src"], {"old": before["new"], "new": before["old"]}))
     moves = plan_moves(
         [(s, d) for a, s, d, _ in out if a == "move"],  # (trash making room goes first)
         freed=[s for a, s, _, _ in out if a == "trash"],
@@ -803,8 +915,10 @@ def inverse(index: Index, op_id: int) -> list[dict]:
     vacated = {path_key(m["src"]) for m in moves} - {path_key(m["dst"]) for m in moves}
     others, taken = [], {}
     for a, s, d, before in out:
-        if a == "people":
-            others.append({"action": "people", "src": None, "dst": None, "before": before})
+        if a in ("people", "apart"):
+            others.append({"action": a, "src": None, "dst": None, "before": before})
+        elif a == "meta":
+            others.append({"action": "meta", "src": s, "dst": d, "before": before})
         elif a == "trash":
             others.append({"action": "trash", "src": s, "dst": None})
         elif a == "restore":

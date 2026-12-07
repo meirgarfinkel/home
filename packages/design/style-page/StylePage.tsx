@@ -66,6 +66,14 @@ function InlineMenu({ hovered, disabled }: { hovered?: boolean; disabled?: boole
       <div className="ds-menu__row">
         <span>Settings</span>
       </div>
+      <hr className="ds-menu__line" />
+      <div className="ds-menu__row">
+        <span>Undo</span>
+        <span className="ds-menu__description">Deleted IMG_1.jpg</span>
+      </div>
+      <div className="ds-menu__note">
+        <p>Up to date</p>
+      </div>
     </div>
   );
 }

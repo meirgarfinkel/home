@@ -43,6 +43,14 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
     },
     {
+      // Move all and its Undo: after the faces test, so neither Undo takes back the other's change
+      name: "dups-changes",
+      testDir: "e2e",
+      testMatch: /duplicates-changes\.spec\.ts/,
+      dependencies: ["faces-changes"],
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
+    },
+    {
       name: "speed",
       testDir: "e2e",
       testMatch: /speed\.spec\.ts/,

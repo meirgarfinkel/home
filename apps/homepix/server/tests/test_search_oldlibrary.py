@@ -7,7 +7,7 @@ import numpy as np
 from test_db import row
 
 from homepix_server.db import Index
-from homepix_server.search.oldlibrary import ImportCount, bring_in, bring_in_face_marks
+from homepix_server.search.oldlibrary import ImportCount, bring_in, bring_in_duplicates, bring_in_face_marks
 
 OLD_SCHEMA = """
 CREATE TABLE photos (id INTEGER PRIMARY KEY, path TEXT, size INTEGER, mtime REAL, qhash TEXT, kind TEXT, taken TEXT,
@@ -167,3 +167,33 @@ def test_the_old_apps_read_marks_and_face_sizes_come_in_once(tmp_path):
     assert [fp for _, fp in index.unread_for_faces(10)] == ["q2"]
     assert index.db.execute("SELECT px FROM faces").fetchall() == [(140.5,)]
     assert bring_in_face_marks(index) == {}
+
+
+def _apart(old, pairs):
+    db = sqlite3.connect(old)
+    db.executescript("CREATE TABLE apart (a INTEGER, b INTEGER, PRIMARY KEY (a, b));")
+    db.executemany("INSERT INTO apart (a, b) VALUES (?, ?)", pairs)
+    db.commit()
+    db.close()
+
+
+def test_old_apart_pairs_come_in_as_fingerprint_pairs(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib, old = library_folder(
+        tmp_path, index, "Pictures",
+        row("a.jpg", "2026-03-02 10:00:00", fp="q2"), row("b.jpg", "2026-03-03 10:00:00", fp="q1"),
+    )  # fmt: skip
+    old_library_db(old, [(1, "q1", None), (2, "q2", None), (3, "q3", None)], [], [])
+    _apart(old, [(1, 2), (2, 3)])  # (photo 3 isn't in this index)
+    bring_in(index)
+    assert bring_in_duplicates(index) == {lib: 1}
+    assert index.apart_pairs() == {("q1", "q2")}
+
+
+def test_old_duplicates_brought_in_once(tmp_path):
+    index = Index(tmp_path / "index.db")
+    lib, old = library_folder(tmp_path, index, "Pictures", row("a.jpg", "2026-03-02 10:00:00", fp="q1"))
+    old_library_db(old, [(1, "q1", None)], [], [])
+    bring_in(index)
+    assert bring_in_duplicates(index) == {lib: 0}  # (an old database with no apart table)
+    assert bring_in_duplicates(index) == {}

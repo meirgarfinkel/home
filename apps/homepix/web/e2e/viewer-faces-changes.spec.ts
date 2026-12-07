@@ -31,7 +31,9 @@ test("Faces shows a box on Ann Lee; a tap offers her photos, Not Ann Lee (undone
   // (Undo is in the app's menu, under the viewer, as after Delete: closed, it's there)
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByRole("menuitem", { name: "Took 1 face away from Ann Lee" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Undo" })).toHaveAccessibleDescription(
+    "Took 1 face away from Ann Lee",
+  );
   await page.getByRole("menuitem", { name: "Undo" }).click();
   await expect(page.locator(".hp-tile[data-id]")).toHaveCount(3);
   await page.locator(".hp-tile[data-id]").first().click();

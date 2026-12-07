@@ -94,12 +94,12 @@ test("the status is in the menu, in words, not above the library", async () => {
   });
   render(<View me={{ kind: "owner" }} cols={5} />);
   await screen.findByRole("heading", { name: "March 2026" });
-  expect(screen.queryByText("Indexing 312 of 1,204")).toBeNull();
+  expect(screen.queryByText("Adding photos: 312 of 1,204")).toBeNull();
   render(<Status />);
   await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
-  expect(await screen.findByText("Indexing 312 of 1,204")).toBeInTheDocument();
-  expect(screen.getByText("Photos backup is unplugged: 1,204 photos offline")).toBeInTheDocument();
-  expect(screen.getByText("12 files couldn't be read")).toBeInTheDocument();
+  expect(await screen.findByText("Adding photos: 312 of 1,204")).toBeInTheDocument();
+  expect(screen.getByText("Photos backup is unplugged (1,204 photos)")).toBeInTheDocument();
+  expect(screen.queryByText(/couldn't be read/)).toBeNull(); // (the owner: not in the menu)
 });
 
 test("the menu says when everything is up to date", async () => {

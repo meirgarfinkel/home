@@ -1,9 +1,22 @@
 # TODO
 
-Updated 2026-12-04.
+Updated 2026-12-07.
 
 ## Now
 
+- Duplicates (spec `docs/superpowers/specs/2026-12-07-homepix-duplicates-design.md`, plan
+  `docs/superpowers/plans/2026-12-07-homepix-duplicates.md`, ADR 0025 ExifTool) is merged (PR #27) after the
+  owner's check on the phone, with the ☰ menu's redesign the owner asked for (roomier, a line between sections,
+  plainer words; no "files couldn't be read" line). Photos' own pixel sizes are kept since index version 9. The old app's perceptual hashes aren't brought
+  in (measured up to 12 bits from the new ones): the reader hashes every photo again, which takes a while on the
+  real library. After that: Declutter (PIX-7.2), with its own design.
+  Deferred from the final review: a date rename runs before its write (if ExifTool then fails, the new name
+  without the date); the ExifTool-missing line's wording differs from the spec's; no timeout on a hung ExifTool
+  (it would block every change); recovery without ExifTool marks a written step skipped; plugging or unplugging
+  a drive doesn't refresh the groups; the first groups request hashes whole files while holding its lock;
+  numeric-looking text (1.50) comes back from ExifTool as a number; Not duplicates on a vanished group answers
+  ok; a preview's rename may pick another free name when it runs; the menu note keys lines by text; /duplicates
+  shows the timeline until the timeline's data arrives; old thumbnails stay on disk after details are written.
 - People (spec `docs/superpowers/specs/2026-12-04-homepix-people-design.md`, ADR 0024). Slice 1, faces in new
   photos (plan `docs/superpowers/plans/2026-12-04-homepix-people-1-faces.md`), is merged (PR #24) and ran on the
   real library (all new photos read; 1,103 more faces recognized). Slice 2, the People pages (plan

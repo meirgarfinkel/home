@@ -24,6 +24,14 @@ if HEIF:
 WORK_SIZE = 1024  # photos are decoded at most this big (faster, less memory)
 
 
+def photo_size(path: Path) -> tuple[int, int]:
+    """The photo's own width and height, upright (read from its header: nothing is decoded)."""
+    with Image.open(path) as img:
+        w, h = img.size
+        orientation = img.getexif().get(0x0112, 1)
+    return (h, w) if orientation in (5, 6, 7, 8) else (w, h)
+
+
 def load_photo(path: Path, max_side: int = WORK_SIZE) -> Image.Image:
     img = Image.open(path)
     # JPEGs decode straight to a smaller size: much faster. A little under max_side is allowed, so a camera's

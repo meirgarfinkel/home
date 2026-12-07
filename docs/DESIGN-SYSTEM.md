@@ -188,7 +188,7 @@ Each is built once in `packages/design` and shown in every state, day and night,
 | Segmented control | raised segments in a well (Timeline / Folders / People) |
 | Switch | a track pressed into the page like a pressed button, and a flat round thumb that only slides (no press) |
 | Text field and search field | wells |
-| Menu and menu row | layer 2, opens with `motion.open` |
+| Menu and menu row | layer 2, opens with `motion.open`; rows can come in sections set apart by a line, with a note of plain text under them (what is going on: never a row to press) |
 | Dialog | layer 3; its buttons on layer 4 |
 | Bar | layer 1: toolbars and side panels |
 | Checkbox | for lists and settings (not the grid's selection mark); always pressed in, filled with `accent.fill` when checked |
