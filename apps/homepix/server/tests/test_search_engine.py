@@ -231,3 +231,14 @@ def test_a_missing_model_is_not_tried_again_at_every_search(tmp_path):
     search.run("boat", TODAY)
     search.run("beach", TODAY)
     assert len(tries) == 1
+
+
+def test_readings_taken_in_later_do_not_change_what_an_earlier_caller_holds(tmp_path):
+    """(Declutter and search ask at once: one's view stays as it was while the other takes in new readings.)"""
+    lib = Lib(tmp_path)
+    lib.add()
+    search = lib.search()
+    fps, row, _ = search._current()
+    lib.add()
+    search._current()
+    assert len(row) == len(fps) == 1

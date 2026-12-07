@@ -73,7 +73,7 @@ test("Move N to Trash sends the selected in list order and clears the selection"
   await userEvent.click(await tile("Ads and flyers, photo 1"));
   await userEvent.click(screen.getByRole("button", { name: "Move 2 to Trash" }));
   await waitFor(() => expect(changed).toHaveBeenCalled());
-  expect(sent(fetch, "/api/declutter/trash")).toEqual({ ids: [7, 2] });
+  expect(sent(fetch, "/api/declutter/trash")).toEqual({ ids: [7, 2], fingerprints: ["fp7", "fp2"] });
   await waitFor(() => expect(screen.queryByRole("button", { name: /^Move/ })).toBeNull());
 });
 
@@ -82,7 +82,7 @@ test("Keep N sends the selected", async () => {
   await userEvent.click(await tile("Screenshots, photo 1"));
   await userEvent.click(screen.getByRole("button", { name: "Keep 1" }));
   await waitFor(() => expect(changed).toHaveBeenCalled());
-  expect(sent(fetch, "/api/declutter/keep")).toEqual({ ids: [1] });
+  expect(sent(fetch, "/api/declutter/keep")).toEqual({ ids: [1], fingerprints: ["fp1"] });
 });
 
 test("a photo on an unplugged drive is said", async () => {

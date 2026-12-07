@@ -149,3 +149,14 @@ def test_posts_need_the_page_origin(server):
     host = {"Host": "localhost:47250"}
     assert client.post("/api/declutter/keep", json={"ids": [ids["Shots/1.jpg"]]}, headers=host).status_code == 403
     assert client.post("/api/declutter/trash", json={"ids": [ids["Shots/1.jpg"]]}, headers=host).status_code == 403
+
+
+def test_a_photo_whose_id_now_names_another_file_is_left(server):
+    """A page open since before (its id given to a new photo since): only the photo it showed goes."""
+    lib, index, client, ids = server
+    shot = ids["Shots/1.jpg"]
+    r = client.post("/api/declutter/trash", json={"ids": [shot], "fingerprints": ["not-what-it-is-now"]}, headers=OWNER)
+    assert r.json()["ok"] is True
+    assert (lib / "Shots/1.jpg").exists()
+    client.post("/api/declutter/keep", json={"ids": [shot], "fingerprints": ["not-what-it-is-now"]}, headers=OWNER)
+    assert get(client)["total"] == 2

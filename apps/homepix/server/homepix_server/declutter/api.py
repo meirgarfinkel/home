@@ -17,6 +17,18 @@ WAIT = 60  # seconds a request waits for its change (many photos at once)
 
 class Picked(BaseModel):
     ids: list[int]
+    # what each showed when picked: an id whose photo is now another (its own gone, the id given to a new photo
+    # since the page was opened) is left alone
+    fingerprints: list[str] | None = None
+
+    def refs(self, index: Index) -> list:
+        fps = self.fingerprints if self.fingerprints is not None else [None] * len(self.ids)
+        out = []
+        for i, fp in zip(self.ids, fps, strict=False):
+            ref = index.item(i)
+            if ref is not None and fp in (None, ref.fingerprint):
+                out.append(ref)
+        return out
 
 
 def _photos(n: int) -> str:
@@ -60,8 +72,7 @@ def register(api: FastAPI, index: Index, changes: Changes, declutter: Declutter)
     def keep(body: Picked) -> dict:
         def steps() -> list[dict]:
             kept = index.kept_fingerprints()
-            refs = [index.item(i) for i in body.ids]
-            fps = sorted({r.fingerprint for r in refs if r is not None} - kept)
+            fps = sorted({r.fingerprint for r in body.refs(index)} - kept)
             if not fps:
                 return []
             change = {"old": {"fps": fps, "kept": False}, "new": {"fps": fps, "kept": True}}
@@ -74,10 +85,7 @@ def register(api: FastAPI, index: Index, changes: Changes, declutter: Declutter)
     @api.post("/api/declutter/trash")
     def trash(body: Picked) -> dict:
         paths, unplugged = [], 0
-        for i in body.ids:
-            ref = index.item(i)
-            if ref is None:  # (gone already: trashed from another device)
-                continue
+        for ref in body.refs(index):  # (one gone already, trashed from another device, is left out)
             path = info.resolve(index, ref)
             if path is None:
                 unplugged += 1

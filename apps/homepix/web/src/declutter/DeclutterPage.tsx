@@ -4,7 +4,7 @@
 // are selected, the head shows Keep (they aren't listed again) and Move to Trash; Undo in ☰ takes either back.
 import { Button } from "@home/design";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Declutter, getDeclutter, keepClutter, type TimelineData, trashClutter } from "../api.ts";
+import { type Declutter, getDeclutter, keepClutter, type Picked, type TimelineData, trashClutter } from "../api.ts";
 import { plural } from "../duplicates/DuplicatesPage.tsx";
 import { TickGrid, toggled } from "../TickGrid.tsx";
 import "./declutter.css";
@@ -44,16 +44,19 @@ export function DeclutterPage({ version, thumbs, changed, onOpen }: Props) {
   if (!data) return <p className="hp-people-note">Looking for clutter…</p>;
 
   // the selected, in the page's order (and only those still listed)
-  const picked = data.sections.flatMap((s) => s.ids.filter((id) => ticked.has(id)));
+  const picked = data.sections.flatMap((s) =>
+    s.ids.flatMap((id, i) => (ticked.has(id) ? [[id, s.fingerprints[i]!] as const] : [])),
+  );
   const n = picked.length;
-  const act = (send: (ids: number[]) => Promise<{ ok: boolean; unplugged?: number }>) => {
-    const ids = picked;
+  const act = (send: (p: Picked) => Promise<{ ok: boolean; unplugged?: number }>) => {
+    const ids = picked.map(([id]) => id);
+    const fingerprints = picked.map(([, fp]) => fp);
     const gone = new Set(ids);
     setTicked(new Set());
     setUnplugged(0);
     // (they leave the list at once; the page asks again once the change is done)
     setData((d) => d && { ...d, sections: d.sections.map((s) => ({ ...s, ids: s.ids.filter((i) => !gone.has(i)) })) });
-    void changed(send(ids).then((r) => setUnplugged(r.unplugged ?? 0)));
+    void changed(send({ ids, fingerprints }).then((r) => setUnplugged(r.unplugged ?? 0)));
   };
   // (a tile is about 120 px wide: the larger thumbnail on a sharper screen)
   const size = 120 * (window.devicePixelRatio || 1) > thumbs.sizes[0]! ? thumbs.sizes.at(-1)! : thumbs.sizes[0]!;

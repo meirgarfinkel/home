@@ -155,8 +155,8 @@ class Search:
             version = self.index.vectors_changed()
             if version != self._version:
                 fps, mat, self._last = self.index.vectors_since(self._last)
-                for i, fp in enumerate(fps, start=len(self._fps)):
-                    self._row[fp] = i
+                # (a new dict, not this one changed: a caller still using the last one keeps it as it was)
+                self._row = {**self._row, **{fp: i for i, fp in enumerate(fps, start=len(self._fps))}}
                 self._fps = self._fps + fps
                 if len(fps):
                     self._mats.append(mat)
