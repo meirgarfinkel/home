@@ -398,6 +398,8 @@ class Index:
         self._faces_changed = 0  # bumped whenever faces are added or change (recognizing looks again)
         self._faces_all_read: tuple | None = None  # the libraries found fully read for faces (until items change)
         self._dups_changed = 0  # bumped by anything that can change the groups of duplicates
+        # (thumbnails, previews): set by the app, so a file whose details are written keeps its pictures
+        self.media_dirs: tuple[Path, Path] | None = None
 
     @contextmanager
     def tx(self, *, items: bool = True) -> Iterator[sqlite3.Connection]:

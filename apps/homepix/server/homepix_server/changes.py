@@ -83,6 +83,10 @@ class Changes:
             return None
         return result.skipped[0][1]
 
+    def error(self, ticket: int) -> Exception | None:
+        """What a change raised instead of being done (a plan that found the files had changed), or None."""
+        return (self._jobs.get(ticket) or {}).get("error")
+
     # --- what's going on -------------------------------------------------------------------------------
 
     def busy(self) -> bool:
@@ -138,7 +142,8 @@ class Changes:
                 job["state"] = "running"
                 try:
                     job["result"] = job["work"]()
-                except Exception:  # never stop doing changes for good
+                except Exception as e:  # never stop doing changes for good
+                    job["error"] = e
                     log.exception("a change to files failed")
                 finally:
                     job["state"] = "done"

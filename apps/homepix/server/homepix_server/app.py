@@ -74,6 +74,7 @@ def create_app(
     if faces is None and run_indexer:
         faces = FaceReader(index, lambda: Finder(models))
     views_dir = views_dir or thumbs_dir.parent / "views"
+    index.media_dirs = (thumbs_dir, views_dir)  # (a file given details keeps its thumbnails: fileops)
     if dups is None and run_indexer:
         dups = DupReader(index, views_dir)
     background = [r for r in (reader, faces, dups) if r is not None] if run_indexer else []
