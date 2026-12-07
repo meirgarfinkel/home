@@ -9,8 +9,8 @@ in the old app's people.
 
 The owner wants to find photos the way they remember them: who was there, when, and what was going on. In the
 owner's words: "I want to search for people, so any named face should be searchable, I also want to search
-multiple people, so for example Meir Garfinkel and Yedida Garfinkel in 2026 ... Also things like beach,
-passport, boat. And combination of them, so Meir Garfinkel and Yedida Garfinkel on a boat in 2026." And: "just a
+multiple people, so for example Meir Garfinkel and Rachel Porter in 2026 ... Also things like beach,
+passport, boat. And combination of them, so Meir Garfinkel and Rachel Porter on a boat in 2026." And: "just a
 date in the search should work as well, so if I search may 4, 2026 all pictures on that date should show up ...
 the one I care about is original taken date." Stand-in dates: "use stand in dates as regular dates".
 
@@ -51,8 +51,8 @@ its name for screen readers) at the top of the timeline that opens the field.
 The results page:
 
 ```
- ←  [ meir and yedida on a boat in 2026           ]
-    Meir Garfinkel + Yedida Garfinkel · 2026 · "on a boat" · 37 photos
+ ←  [ meir and rachel on a boat in 2026           ]
+    Meir Garfinkel + Rachel Porter · 2026 · "on a boat" · 37 photos
 
     ▢ ▢ ▢ ▢ ▢ ▢        (the timeline's grid, best match first)
     ▢ ▢ ▢ ▢ ▢
@@ -66,7 +66,7 @@ The results page:
 - With only people and dates there's no "best": newest first, in the timeline's day groups.
 - Opening a result opens the viewer, which swipes through the results; Back returns to the results (PIX-2.5),
   and the address (`/search?q=...`) keeps the search, so the phone's own back works and a reload stays put.
-- No results: "No photos of Meir Garfinkel and Yedida Garfinkel together in 2026."
+- No results: "No photos of Meir Garfinkel and Rachel Porter together in 2026."
 - A first name shared by two people: "Which Meir?" with both full names to tap, each running the search with
   that name.
 - While photos are still being read for search: "Still reading 1,200 of 5,800 photos for search", and the
@@ -79,7 +79,7 @@ The search is split into parts, then the parts are joined back with "and" in the
 **People**
 - A person's full name, any case: "meir garfinkel".
 - A first name alone, when only one person has it; shared by two or more: "Which ...?".
-- One wrong, missing or extra letter is forgiven in a name of 5 letters or more ("Yedidah").
+- One wrong, missing or extra letter is forgiven in a name of 5 letters or more ("Rachell").
 - "and", "&", "," and "with" between names join them: all must be in the photo.
 - A name is read before a date word, except where the word is followed by a day or a year ("May 2026" is a
   date even if someone is named May).
