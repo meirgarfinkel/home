@@ -26,6 +26,7 @@ from .db import Index
 from .duplicates.reader import DupReader
 from .importer import Importer
 from .indexer import Indexer
+from .media import exiftool
 from .people import api as people_api
 from .people.finder import Finder
 from .people.reader import FaceReader
@@ -137,6 +138,7 @@ def shut_down(indexer: Indexer | None, changes: Changes) -> None:
     if indexer:
         indexer.request_stop()
     changes.stop()
+    exiftool.close_shared()  # (after the last change: it may write details)
     if indexer:
         indexer.stop()
 
