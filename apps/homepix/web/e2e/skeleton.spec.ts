@@ -51,3 +51,25 @@ test("another computer on the network can't reach it", async () => {
   });
   expect(reached).toBe(false);
 });
+
+test("on this computer ☰ has Start with this computer and Quit HomePix (asked first)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu" }).click();
+  const starts = page.getByRole("menuitem", { name: "Start with this computer" });
+  await expect(starts).toHaveAccessibleDescription("Off");
+  await starts.click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("menuitem", { name: "Start with this computer" })).toHaveAccessibleDescription("On");
+  await page.getByRole("menuitem", { name: "Start with this computer" }).click(); // (back off for the other tests)
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("menuitem", { name: "Quit HomePix" }).click();
+  const dialog = page.getByRole("dialog", { name: "Quit HomePix?" });
+  await expect(dialog.getByText("Phones can't reach HomePix until it's started again on this computer.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("menuitem", { name: "Quit HomePix" }).click();
+  await page.getByRole("dialog", { name: "Quit HomePix?" }).getByRole("button", { name: "Quit" }).click();
+  await expect(page.getByText("HomePix has stopped.")).toBeVisible();
+  await expect(page.getByText("Start it again from the applications menu.")).toBeVisible();
+});

@@ -188,3 +188,60 @@ test("what went wrong in the last change shows even when an earlier change can b
   expect(within(menu.parentElement!).getByText("Couldn't delete IMG_2.jpg: permission denied")).toBeTruthy();
   expect(screen.getByRole("menuitem", { name: "Undo" })).toBeTruthy();
 });
+
+test("☰ on this computer: Start with this computer (saying On or Off) and Quit HomePix, after a line", async () => {
+  const onStart = vi.fn();
+  const onQuit = vi.fn();
+  render(
+    <AppMenu
+      status={idle}
+      owner
+      onSettings={() => {}}
+      onPhone={() => {}}
+      startWithComputer={false}
+      onStartWithComputer={onStart}
+      onQuit={onQuit}
+    />,
+  );
+  await open();
+  expect(rows()).toEqual(["Settings", "Use on your phone", "Start with this computer", "Quit HomePix"]);
+  expect(screen.getByRole("menuitem", { name: "Start with this computer" })).toHaveAccessibleDescription("Off");
+  expect(screen.getAllByRole("separator")).toHaveLength(1);
+  await userEvent.click(screen.getByRole("menuitem", { name: "Start with this computer" }));
+  expect(onStart).toHaveBeenCalled();
+  await open();
+  await userEvent.click(screen.getByRole("menuitem", { name: "Quit HomePix" }));
+  expect(onQuit).toHaveBeenCalled();
+});
+
+test("☰ says On once it starts with this computer", async () => {
+  render(
+    <AppMenu
+      status={idle}
+      owner
+      onSettings={() => {}}
+      onPhone={() => {}}
+      startWithComputer
+      onStartWithComputer={() => {}}
+      onQuit={() => {}}
+    />,
+  );
+  await open();
+  expect(screen.getByRole("menuitem", { name: "Start with this computer" })).toHaveAccessibleDescription("On");
+});
+
+test("☰ on a phone has neither", async () => {
+  render(
+    <AppMenu
+      status={idle}
+      owner={false}
+      onSettings={() => {}}
+      onPhone={() => {}}
+      onStartWithComputer={() => {}}
+      onQuit={() => {}}
+    />,
+  );
+  await open();
+  expect(screen.queryByRole("menuitem", { name: "Quit HomePix" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "Start with this computer" })).toBeNull();
+});

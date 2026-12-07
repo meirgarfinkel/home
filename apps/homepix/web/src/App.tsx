@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type DupCopy,
   type Face,
+  getApp,
   getClutterPhotos,
   getDuplicatePhotos,
   getItem,
@@ -14,6 +15,7 @@ import {
   lastChange,
   type Me,
   redoChange,
+  setStartWithComputer,
   undoChange,
 } from "./api.ts";
 import { DeclutterPage } from "./declutter/DeclutterPage.tsx";
@@ -25,6 +27,7 @@ import { PersonPage } from "./people/PersonPage.tsx";
 import { WhoPage } from "./people/WhoPage.tsx";
 import "./people/people.css";
 import { Phone } from "./Phone.tsx";
+import { QuitDialog, Stopped } from "./QuitDialog.tsx";
 import { SearchBox } from "./search/SearchBox.tsx";
 import { SearchPage } from "./search/SearchPage.tsx";
 import { useGroups } from "./search/useGroups.ts";
@@ -106,6 +109,23 @@ export function App() {
       .then(setMe)
       .catch(() => setFailed(true));
   }, []);
+  // this computer's own app: Start with this computer and Quit, in ☰ (the tray's two, for desktops without one)
+  const [starts, setStarts] = useState<boolean | null>(null);
+  const [quitting, setQuitting] = useState(false);
+  const [stopped, setStopped] = useState(false);
+  const owner = me?.kind === "owner";
+  useEffect(() => {
+    if (!owner) return;
+    getApp()
+      .then((a) => setStarts(a.startWithComputer))
+      .catch(() => {});
+  }, [owner]);
+  const toggleStarts = () => {
+    if (starts === null) return;
+    setStartWithComputer(!starts)
+      .then((a) => setStarts(a.startWithComputer))
+      .catch(() => {});
+  };
 
   // The viewer: /photo/<id>, over the timeline. The month comes with the click, or from the item itself when
   // the address is opened directly (a reload, a shared link).
@@ -246,6 +266,7 @@ export function App() {
               : facesOf
                 ? `${facesName}'s faces`
                 : (theirs.result?.name ?? "");
+  if (stopped) return <Stopped />;
   return (
     <div className="hp-page">
       <Bar label="HomePix">
@@ -290,10 +311,14 @@ export function App() {
               onDeclutter={() => go("/declutter")}
               onUndo={() => afterChange(undoChange())}
               onRedo={() => afterChange(redoChange())}
+              startWithComputer={starts}
+              onStartWithComputer={toggleStarts}
+              onQuit={() => setQuitting(true)}
             />
           )}
         </span>
       </Bar>
+      {owner && <QuitDialog isOpen={quitting} onClose={() => setQuitting(false)} onQuit={() => setStopped(true)} />}
       {failed && <p>HomePix isn't answering. Check that it's running on its computer, then reload this page.</p>}
       {me &&
         (onPhone ? (

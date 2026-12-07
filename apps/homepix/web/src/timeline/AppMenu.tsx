@@ -31,6 +31,10 @@ type Props = {
   onDeclutter?: () => void;
   onUndo?: () => void;
   onRedo?: () => void;
+  // on this computer: also where the tray's two are, for desktops that show no tray icons
+  startWithComputer?: boolean | null;
+  onStartWithComputer?: () => void;
+  onQuit?: () => void;
 };
 
 type AppBridge = { settings?: () => void };
@@ -47,6 +51,9 @@ export function AppMenu({
   onDeclutter,
   onUndo,
   onRedo,
+  startWithComputer,
+  onStartWithComputer,
+  onQuit,
 }: Props) {
   const places = [
     ...(onPeople ? [{ id: "people", label: "People" }] : []),
@@ -56,6 +63,17 @@ export function AppMenu({
     ...(owner ? [{ id: "phone", label: "Use on your phone" }] : []),
     ...(typeof app()?.settings === "function" ? [{ id: "app", label: "Sending from this phone" }] : []),
   ];
+  const computer =
+    owner && onQuit
+      ? [
+          {
+            id: "start",
+            label: "Start with this computer",
+            ...(startWithComputer == null ? {} : { description: startWithComputer ? "On" : "Off" }),
+          },
+          { id: "quit", label: "Quit HomePix" },
+        ]
+      : [];
   const under = change && (change.state === "waiting" || change.state === "running");
   const history =
     change && !under
@@ -75,6 +93,7 @@ export function AppMenu({
       sections={[
         { id: "places", items: places },
         { id: "history", items: history },
+        { id: "computer", items: computer },
       ]}
       note={[...said, ...statusLines(status)]}
       onAction={(id) => {
@@ -86,6 +105,8 @@ export function AppMenu({
         else if (id === "app") app()?.settings?.();
         else if (id === "undo") onUndo?.();
         else if (id === "redo") onRedo?.();
+        else if (id === "start") onStartWithComputer?.();
+        else if (id === "quit") onQuit?.();
       }}
     />
   );

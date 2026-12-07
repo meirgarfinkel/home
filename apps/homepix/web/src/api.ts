@@ -333,3 +333,9 @@ export async function trashDuplicates(token: string): Promise<Moved> {
   if (!response.ok) throw new Error(`move all: ${response.status}`);
   return (await response.json()) as Moved;
 }
+
+// This computer's own app (owner only): its version, Start with this computer, Quit.
+export type AppInfo = { version: string; startWithComputer: boolean };
+export const getApp = () => get<AppInfo>("/api/app");
+export const setStartWithComputer = (on: boolean) => send<AppInfo>("/api/app/start-with-computer", "PUT", { on });
+export const quitApp = () => post("/api/app/quit");

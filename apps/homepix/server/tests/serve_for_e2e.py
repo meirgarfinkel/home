@@ -173,7 +173,30 @@ def _plant_duplicates(index: Index, indexer: Indexer, library: Path, avoid: set[
 
 
 helper = Helper([sys.executable, str(FAKE), "emit:" + NEEDS_LOGIN, "wait"], {}, app_name="homepix")
-ctx = LaunchContext(places=Places("homepix"), helper=helper, secret="e2e-secret", port=PORT, tailnet_host=lambda: None)
+
+
+class RecordedAutostart:
+    """Start with this computer, only remembered (the real one would write the tester's own login entry)."""
+
+    def __init__(self):
+        self.on = False
+
+    def enabled(self) -> bool:
+        return self.on
+
+    def set(self, on: bool) -> None:  # noqa: A003
+        self.on = on
+
+
+ctx = LaunchContext(
+    places=Places("homepix"),
+    helper=helper,
+    secret="e2e-secret",
+    port=PORT,
+    tailnet_host=lambda: None,
+    quit=lambda: print("e2e: Quit asked (ignored, the server keeps running)", flush=True),
+    autostart=RecordedAutostart(),
+)
 index = Index(ctx.places.data_dir / "index.db")
 indexer = Indexer(index, ctx.places.data_dir / "thumbs")
 
