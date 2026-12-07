@@ -1,6 +1,6 @@
 # homepix declutter: photos that may be junk, picked by hand, kept or sent to the Trash
 
-Status: approved by the owner (2026-12-07).
+Status: approved by the owner (2026-12-07); plan `docs/superpowers/plans/2026-12-07-homepix-declutter.md`.
 
 Requirement: PIX-7.2.
 

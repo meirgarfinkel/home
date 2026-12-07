@@ -51,6 +51,14 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
     },
     {
+      // Keep, Move to Trash and their Undo: after Move all's, so no Undo takes back another test's change
+      name: "declutter-changes",
+      testDir: "e2e",
+      testMatch: /declutter-changes\.spec\.ts/,
+      dependencies: ["dups-changes"],
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
+    },
+    {
       name: "speed",
       testDir: "e2e",
       testMatch: /speed\.spec\.ts/,

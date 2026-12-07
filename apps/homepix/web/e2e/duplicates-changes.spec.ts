@@ -73,4 +73,9 @@ test("on a phone the copies wrap and the bar at the bottom is in reach", async (
   await page.screenshot({ path: "test-results/duplicates-phone.png" });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.screenshot({ path: "test-results/duplicates-computer.png" });
+  // on a computer, its own size at the bar's right end
+  const wide = (await button.boundingBox())!;
+  const bar = (await page.locator(".hp-dock").boundingBox())!;
+  expect(wide.width).toBeLessThan(640);
+  expect(Math.abs(bar.x + bar.width - (wide.x + wide.width))).toBeLessThan(40);
 });

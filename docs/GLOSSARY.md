@@ -38,6 +38,7 @@ meaning there unless noted.
 | **phone folder** | The folder homepix keeps for a paired phone (`<data dir>/phones/<id>/`): its import's Comes from |
 | **Comes from**, **Goes into** | An import's two folders. Called "Import from" and "Import to" in the old app. The page doesn't show these words: it asks "Which folder do new photos arrive in?" and "Where should they go?" |
 | **portable copy** | `.homepix/library.db` inside a library folder, which carries what's known about its photos to another computer |
+| **Declutter**, **clutter** | The page of photos that may be junk (ads and flyers, screenshots, documents and receipts, memes, accidental shots), in **sections** by kind. A photo **kept** there isn't listed again; Undo takes a Keep back |
 | **duplicates** | Copies of one photo: the same file (exact) or the same picture saved again smaller or in another format (near). A **group** of them has one **keeper**, the copy kept, marked "Keep"; the others are **extras**, which Move all sends to the Trash |
 
 There are no **collections** or albums: homepix uses real folders only (virtual albums are not planned).
