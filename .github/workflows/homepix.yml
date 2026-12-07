@@ -68,6 +68,17 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pytest -q
 
+  # The server on Windows (the downloads design): the Windows-only paths (Recycle Bin, drives, the login entry in the
+  # registry, the one-copy lock) run here, not only on Linux.
+  python-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: choco install exiftool --no-progress -y
+      - run: uv sync --frozen
+      - run: uv run pytest -q
+
   web:
     runs-on: ubuntu-24.04
     steps:

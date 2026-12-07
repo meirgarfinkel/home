@@ -259,3 +259,16 @@ def test_photos_indexed_before_previews_existed_get_them_on_the_next_pass(built,
     indexer = Indexer(index, tmp_path / "data" / "thumbs")
     indexer.run_pass()
     assert len(list((tmp_path / "data" / "views").rglob("*-480.webp"))) == 3
+
+
+def test_show_in_folder_path_with_spaces(monkeypatch):
+    """Explorer reads /select, then the path in its own quotes: a path with spaces must stay one."""
+    from pathlib import PureWindowsPath
+
+    from homepix_server import views
+
+    seen = []
+    monkeypatch.setattr(views.sys, "platform", "win32")
+    monkeypatch.setattr(views.subprocess, "Popen", lambda cmd, **kw: seen.append(cmd))
+    views.Launcher().show(PureWindowsPath(r"C:\Users\Ann Lee\Pictures\Beach day\IMG 1.jpg"))
+    assert seen == [r'explorer /select,"C:\Users\Ann Lee\Pictures\Beach day\IMG 1.jpg"']

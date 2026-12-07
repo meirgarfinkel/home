@@ -117,7 +117,8 @@ class Launcher:
 
     def show(self, path: Path) -> None:
         if sys.platform == "win32":
-            subprocess.Popen(["explorer", f"/select,{path}"])
+            # (one command line, as Explorer reads it: a list would be quoted whole and lose the selection)
+            subprocess.Popen(f'explorer /select,"{path}"')
             return
         uri = path.as_uri()
         shown = subprocess.run(
