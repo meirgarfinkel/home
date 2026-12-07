@@ -779,3 +779,13 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - Make the repo public once the owner decides about the history; then the downloads (Linux AppImage, Windows
   installer).
+
+## 2026-12-07 — The repo is public
+
+**Done**
+- The owner made the repo public, with its history as it is (earlier commits keep the old wording).
+- The owner chose the downloads next, before homedocs, as the roadmap has it.
+
+**Next step**
+- The downloads (ROADMAP phase 3: Linux AppImage and Windows installer, tried by hand on both): brainstorm, spec,
+  plan, on branch `homepix-downloads`.
