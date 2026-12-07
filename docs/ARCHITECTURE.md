@@ -64,7 +64,7 @@ heading, then tile rows) whose places are running totals; TanStack Virtual draws
 screens; `useTimeline` polls `/api/timeline` (every 2 s while indexing) and fetches a month's compact list
 (`/api/timeline/<YYYY-MM>`) as its rows come near. Grid size: − and + pebbles, Ctrl + wheel, Ctrl ±, pinch,
 remembered per device. The bar is the logo, −, + and a ☰ menu holding Settings, Use on your phone (on the
-computer itself) and what HomePix is doing (indexing, unplugged drives, unreadable files, errors), not above
+computer itself) and what HomePix is doing (indexing, unplugged drives, errors; not files that couldn't be read), not above
 the library (the owner's choice). Settings and Use on your phone are pages of their own whose bar is the logo (the
 old homepix's, unchanged, `web/src/assets/homepix-icon.svg`; it goes home, and a phone's own back works too), their title in the middle, and ☰. A tile is a light grey box until its thumbnail loads; a missing thumbnail is
 asked for again every few seconds. The scrubber is the old homepix's, ported (the owner's choice): every year gets room

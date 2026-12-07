@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The ☰ menu, in sections set apart by a line: where to go (People, Duplicates, Settings, Use on your phone on the computer
-// itself, and in the HomePix app its own settings, which the app shows itself); then Undo or Redo, each saying
-// what it takes back or brings back; then what HomePix is doing (adding photos, unplugged drives, files that
-// couldn't be read, or "Up to date") as plain text, not rows to press. Nothing of this sits above the library
-// (the owner's choice); the owner asked for it roomier, plainer, and without rows that do nothing.
+// The ☰ menu, in sections set apart by a line: where to go (People, Duplicates, Settings, Use on your phone on
+// the computer itself, and in the HomePix app its own settings, which the app shows itself); then Undo or Redo,
+// each saying what it takes back or brings back; then what HomePix is doing (adding photos, unplugged drives, or
+// "Up to date"; not files that couldn't be read, the owner's choice) as plain text, not rows to press. Nothing of
+// this sits above the library (the owner's choice); the owner asked for it roomier, plainer, without rows that
+// do nothing.
 import { Menu, Pebble } from "@home/design";
 import { Menu as MenuIcon } from "lucide-react";
 import type { IndexStatus, LastChange } from "../api.ts";
@@ -16,8 +17,6 @@ export function statusLines(status: IndexStatus): string[] {
     lines.push(`Adding photos: ${number(status.done)} of ${number(status.total)}`);
   if (status.state === "error" && status.message) lines.push(status.message);
   for (const o of status.offline) lines.push(`${o.label} is unplugged (${photos(o.count)})`);
-  if (status.unreadable > 0)
-    lines.push(`${number(status.unreadable)} ${status.unreadable === 1 ? "file couldn't" : "files couldn't"} be read`);
   return lines.length ? lines : ["Up to date"];
 }
 

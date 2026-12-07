@@ -99,7 +99,7 @@ test("the status is in the menu, in words, not above the library", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
   expect(await screen.findByText("Adding photos: 312 of 1,204")).toBeInTheDocument();
   expect(screen.getByText("Photos backup is unplugged (1,204 photos)")).toBeInTheDocument();
-  expect(screen.getByText("12 files couldn't be read")).toBeInTheDocument();
+  expect(screen.queryByText(/couldn't be read/)).toBeNull(); // (the owner: not in the menu)
 });
 
 test("the menu says when everything is up to date", async () => {
