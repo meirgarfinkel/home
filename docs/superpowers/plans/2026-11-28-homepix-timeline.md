@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- **Never read the owner's photos.** Every test and check by Claude uses the synthetic library in a temp folder. Never touch `~/Pictures/.p`.
+- **Never read the owner's photos.** Every test and check by Claude uses the synthetic library in a temp folder.
 - **Hidden folders and files (`.` names) are never entered, listed, opened or counted; folder links are never followed.** Tested with a synthetic hidden folder.
 - **Read-only on the library:** indexing and thumbnails never write inside a library folder (PIX-G2).
 - **Unplugged is not deleted:** a library whose drive or folder is missing marks its items offline and removes nothing (PIX-G4).
@@ -27,7 +27,7 @@
 
 ## Review Focus
 
-1. **A library that contains hidden folders** (the owner's `~/Pictures` has `.p`): nothing under a `.` folder is ever opened — assert by checking no path containing `/.` reaches `os.stat`/`open` during a scan.
+1. **A library that contains hidden folders** (as a real library may): nothing under a `.` folder is ever opened — assert by checking no path containing `/.` reaches `os.stat`/`open` during a scan.
 2. **A drive unplugged mid-scan or before start-up:** nothing is deleted; items show offline; replugged (even at another mount point or letter) they're back without reindexing.
 3. **Odd dates:** no date at all, a `PXL_` UTC name, a video's UTC clock, a date far in the future or 1970: placed by the old rules; none crash the month index.
 4. **Unreadable or truncated files, zero-byte files, a HEIC without pillow-heif support:** counted as unreadable, never crash the indexer, never block other items.

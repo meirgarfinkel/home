@@ -26,7 +26,7 @@ repo is private on a free plan, so GitHub can't protect `main` or require checks
     unchanged or one still says it's waiting, the merge is held once with the list, and goes ahead with
     `# docs-status: checked` once they've been looked at. A small fix needn't change them (the owner,
     2026-12-03: "require a check if it should change").
-  - The owner's machine-wide rules (`~/Pictures/.p`, the old repos, homeview's `.env`) are enforced by a
+  - The owner's machine-wide rules (the private folder, the old repos, homeview's `.env`) are enforced by a
     user-level hook and deny rules in `~/.claude/`, so they also hold in sessions started outside this repo.
 - **Two project skills:** `merge-approved` and `end-session`, the two procedures repeated every session.
 - **Planning stays with superpowers**; specs and plans in `docs/superpowers/`.

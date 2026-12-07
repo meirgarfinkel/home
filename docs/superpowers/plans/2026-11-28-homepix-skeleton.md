@@ -16,7 +16,7 @@
 - Licences (ADR 0016): `packages/**` Apache-2.0, `apps/**` AGPL-3.0; every source file starts with its SPDX line. Files adapted from the old homeview helper keep its MIT notice in `packages/tailnet/NOTICE`.
 - No hover tooltips; information is visible text (CLAUDE.md). No `title` attributes.
 - No command-line options for homepix (CLAUDE.md). It starts with `uv run python -m homepix_server`, no flags.
-- Never read the owner's photos or `~/Pictures/.p`; nothing in this phase touches photos.
+- Never read the owner's photos or their private folder; nothing in this phase touches photos.
 - Header names: `Home-User-Login`, `Home-User-Name`, `Home-Device`, `Home-Helper-Secret`. Values are percent-encoded UTF-8.
 - Helper events, one JSON object per line on stdout: `{"type":"needs-login","url":…}`, `{"type":"ready","url":"https://homepix.<tailnet>.ts.net"}`, `{"type":"error","message":…}`.
 - Copy: "This computer" for the owner at `localhost`; "Signed in as <name>" and "on <device>" for tailnet visitors; the phone screen's steps are visible numbered text.

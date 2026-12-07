@@ -13,7 +13,7 @@ from homepix_server.search.engine import Search, nothing_found
 from homepix_server.search.model import ModelMissing
 from homepix_server.search.words import read
 
-NAMES = ["Meir Garfinkel", "Yedida Garfinkel", "Meir Cohen", "Ann Lee"]
+NAMES = ["Meir Garfinkel", "Rachel Porter", "Meir Cohen", "Ann Lee"]
 TODAY = dt.date(2026, 12, 4)
 
 
@@ -141,8 +141,8 @@ def test_a_shared_first_name_returns_which_and_no_groups(tmp_path):
 
 def test_nothing_found_says_what_was_searched():
     assert (
-        nothing_found(read("meir garfinkel and yedida garfinkel in 2026", NAMES, TODAY))
-        == "No photos of Meir Garfinkel and Yedida Garfinkel together in 2026."
+        nothing_found(read("meir garfinkel and rachel porter in 2026", NAMES, TODAY))
+        == "No photos of Meir Garfinkel and Rachel Porter together in 2026."
     )
     assert nothing_found(read("boat", NAMES, TODAY)) == 'No photos of "boat".'
     assert nothing_found(read("ann lee on a boat", NAMES, TODAY)) == 'No photos of Ann Lee with "boat".'

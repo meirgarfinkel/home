@@ -146,19 +146,19 @@ def test_a_library_without_an_old_database_is_marked_done(tmp_path): ...
   - `Which` dataclass: `word: str, names: list[str]`.
   - `DateFilter` dataclass: `text: str` (tidied, e.g. "May 4, 2026", "2023 to 2025"), `ranges: list[tuple[str, str]]` (half-open `taken` bounds 'YYYY-MM-DD HH:MM:SS'), `yearly: list[tuple[str, str]]` (half-open 'MM-DD' bounds for a date without a year); `sql() -> tuple[str, list]` — a condition on `items.taken` (absolute: `taken >= ? AND taken < ?` OR'd; yearly: `substr(taken, 6, 5) >= ? AND substr(taken, 6, 5) < ?`).
 
-- [ ] **Step 1: Write the failing tests** (names = `["Meir Garfinkel", "Yedida Garfinkel", "Meir Cohen", "Ann Lee", "May Stone"]` unless said)
+- [ ] **Step 1: Write the failing tests** (names = `["Meir Garfinkel", "Rachel Porter", "Meir Cohen", "Ann Lee", "May Stone"]` unless said)
 
 ```python
 def test_full_names_any_case_and_the_rest_is_the_description():
-    r = read("meir garfinkel and yedida garfinkel on a boat in 2026", NAMES, TODAY)
-    assert r.people == ["Meir Garfinkel", "Yedida Garfinkel"]
+    r = read("meir garfinkel and rachel porter on a boat in 2026", NAMES, TODAY)
+    assert r.people == ["Meir Garfinkel", "Rachel Porter"]
     assert r.words == "boat"
     assert r.dates.text == "2026" and r.dates.ranges == [("2026-01-01 00:00:00", "2027-01-01 00:00:00")]
-    assert r.parts == ["Meir Garfinkel", "Yedida Garfinkel", "2026", '"boat"']
-def test_a_first_name_alone_when_only_one_has_it():  # "yedida" → ["Yedida Garfinkel"]
+    assert r.parts == ["Meir Garfinkel", "Rachel Porter", "2026", '"boat"']
+def test_a_first_name_alone_when_only_one_has_it():  # "rachel" → ["Rachel Porter"]
 def test_a_shared_first_name_asks_which():  # "meir" → people == [], which == [Which("meir", ["Meir Garfinkel", "Meir Cohen"])]
-def test_one_letter_off_is_forgiven_in_names_of_five_letters_or_more():  # "yedidah garfinkel" → Yedida; "an lee" → no person
-def test_joiners_between_names(): # "ann lee & yedida", "ann lee, yedida", "ann lee with yedida" → both
+def test_one_letter_off_is_forgiven_in_names_of_five_letters_or_more():  # "rachell porter" → Rachel; "an lee" → no person
+def test_joiners_between_names(): # "ann lee & rachel", "ann lee, rachel", "ann lee with rachel" → both
 @pytest.mark.parametrize("text, ranges", [
     ("may 4, 2026", [("2026-05-04 00:00:00", "2026-05-05 00:00:00")]),
     ("May 4 2026", ...same), ("4 May 2026", ...same), ("2026-05-04", ...same), ("5/4/2026", ...same),
@@ -271,8 +271,8 @@ def test_names_and_dates_alone_are_newest_first_by_month(): # groups keys ["2026
 def test_a_date_guessed_from_the_file_comes_last_under_its_heading(): ...
 def test_a_shared_first_name_returns_which_and_no_groups(): ...
 def test_nothing_found_says_what_was_searched():
-    assert nothing_found(read("meir garfinkel and yedida garfinkel in 2026", NAMES, TODAY)) == \
-        "No photos of Meir Garfinkel and Yedida Garfinkel together in 2026."
+    assert nothing_found(read("meir garfinkel and rachel porter in 2026", NAMES, TODAY)) == \
+        "No photos of Meir Garfinkel and Rachel Porter together in 2026."
     assert nothing_found(read("boat", NAMES, TODAY)) == 'No photos of "boat".'
     assert nothing_found(read("ann lee on a boat", NAMES, TODAY)) == 'No photos of Ann Lee with "boat".'
 def test_while_reading_it_says_how_far_and_searches_what_is_read():  # 2 of 5 read → reading == (2, 5), results from those 2

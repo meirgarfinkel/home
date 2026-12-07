@@ -368,7 +368,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   the language-server plugins (Pyright, TypeScript, gopls) in `.claude/settings.json`; a start-up hook that puts
   this log's last entry and the git state into context; a git guard (no commit or push on main, no `gh pr merge`
   until every check passes, since GitHub can't protect main on this plan); the `merge-approved` and `end-session`
-  skills; `[tool.pyright]` in `pyproject.toml`. The owner's machine-wide rules (`~/Pictures/.p`, the old repos,
+  skills; `[tool.pyright]` in `pyproject.toml`. The owner's machine-wide rules (the private folder, the old repos,
   homeview's `.env`) are enforced by a hook and deny rules in `~/.claude/`. Hooks tested on 31 cases.
 - Rejected, with reasons in the ADR: Serena, jCodeMunch, code graphs, Spec Kit, format-on-edit, tests on every
   turn, extra subagents, the security-guidance plugin.
@@ -592,7 +592,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 ## 2026-12-04 — Phase 3: search
 
 **Done**
-- Search (PIX-2.4, PIX-7.1), from the owner's words: "Meir Garfinkel and Yedida Garfinkel on a boat in 2026",
+- Search (PIX-2.4, PIX-7.1), from the owner's words: "Meir Garfinkel and Rachel Porter on a boat in 2026",
   "may 4, 2026", stand-in dates as regular dates. Spec `docs/superpowers/specs/2026-12-04-homepix-search-design.md`
   (approach 1, "bring the old app's data in once"), plan `docs/superpowers/plans/2026-12-04-homepix-search.md`,
   ADR 0023. On the real index: 57 people, 75,115 faces and the old app's readings brought in; the rest read from
@@ -762,3 +762,20 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The downloads (ROADMAP phase 3): brainstorm with the owner, Linux AppImage and Windows installer.
 
+
+## 2026-12-07 — Ready for a public repo
+
+**Done**
+- The owner wants the repo public (unlimited Actions minutes). Checked all 263 commits: no keys, passwords or
+  tokens; tailnet names, IPs and emails in tests are made up.
+- The owner: "Remove any mention of the private folder and make it generic … Change the Yedida name to a generic
+  one and ensure generic names are used from now on. Apply the license at root fix." Done: the private folder is
+  no longer named in the repo (CLAUDE.md's rule says "the owner's private folder"; the user-level hook still
+  blocks it); a family member's name in the search tests and docs is now "Rachel Porter"; CLAUDE.md's new hard
+  rule: generic names only; a root `LICENSE` points to `apps/LICENSE` (AGPL-3.0) and `packages/LICENSE`
+  (Apache-2.0) (ADR 0016); the one source file without an SPDX line has one.
+- Earlier commits still hold the old wording (only a history rewrite would remove it).
+
+**Next step**
+- Make the repo public once the owner decides about the history; then the downloads (Linux AppImage, Windows
+  installer).

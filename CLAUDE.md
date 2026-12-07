@@ -104,7 +104,11 @@ pnpm --filter @home/homepix-web exec playwright test # the page in a browser, re
 ## Hard rules
 
 - **Never view, open or read the owner's real photos or videos.** Visual checks use synthetic test images only.
-- **Never enter `~/Pictures/.p`.** No listing, reading, sizing or touching it. Exclude it from every `find` and `du`.
+- **Never enter the owner's private folder** in their Pictures folder. Its name is kept out of this repo; a
+  user-level hook in `~/.claude/` blocks it. No listing, reading, sizing or touching it; exclude it from every
+  `find` and `du`.
+- **Generic names only** in tests, docs and examples ("Ann Lee", "Sam Porter"): never a real person's name from
+  the owner's family, library or words, and no personal details (private folders, devices, places).
 - **No hover tooltips** in the UI. Information is visible text. Only an icon-only control may keep one, with
   the owner's approval.
 - **No command-line tools for the apps** unless the owner asks for one.

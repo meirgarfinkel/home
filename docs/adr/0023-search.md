@@ -6,7 +6,7 @@
 ## Context
 
 The owner wants one search box for people, the taken date and what's in the photo, together ("Meir Garfinkel
-and Yedida Garfinkel on a boat in 2026"; "may 4, 2026" alone). The old homepix had search by description
+and Rachel Porter on a boat in 2026"; "may 4, 2026" alone). The old homepix had search by description
 (MobileCLIP S0) and 57 named people, kept in each library folder's `.homepix/library.db`. The design is
 `docs/superpowers/specs/2026-12-04-homepix-search-design.md`.
 

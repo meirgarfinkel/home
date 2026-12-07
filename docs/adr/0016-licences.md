@@ -27,6 +27,8 @@ Option 5.
 - **`packages/`** (`design`, `core`): **Apache-2.0**.
 - Each of `apps/` and `packages/` gets its licence file when the folder is created; each source file's header
   names its licence (an SPDX line).
+- A `LICENSE` at the repo's root says which folder is under which licence; anything outside the two folders
+  (docs, configuration, build files) is Apache-2.0.
 
 ## Consequences
 

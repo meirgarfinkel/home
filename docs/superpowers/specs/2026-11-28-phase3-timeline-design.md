@@ -94,8 +94,7 @@ numpy.
   Progress is reported for the progress line.
 - **Hidden folders and files are never entered or read** (any name starting with `.`), and folder links
   are never followed, as in the old scan. This keeps homepix out of private hidden folders inside a library
-  (the owner's `~/Pictures/.p` is one) and out of homepix's own data. A test builds a synthetic library with
-  a hidden folder and checks nothing inside it is listed, opened or counted.
+  and out of homepix's own data. A test builds a synthetic library with a hidden folder and checks nothing inside it is listed, opened or counted.
 - A folder inside an existing library, or one containing a library, isn't added twice: the page says which
   library it already belongs to.
 - Files that can't be read stay out of the timeline; a line says how many ("12 files couldn't be read").

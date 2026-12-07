@@ -7,7 +7,7 @@ import pytest
 
 from homepix_server.search.words import Which, read
 
-NAMES = ["Meir Garfinkel", "Yedida Garfinkel", "Meir Cohen", "Ann Lee", "May Stone"]
+NAMES = ["Meir Garfinkel", "Rachel Porter", "Meir Cohen", "Ann Lee", "May Stone"]
 TODAY = dt.date(2026, 12, 4)
 DAY = [("2026-05-04 00:00:00", "2026-05-05 00:00:00")]
 MONTH = [("2026-05-01 00:00:00", "2026-06-01 00:00:00")]
@@ -15,15 +15,15 @@ YEAR = [("2026-01-01 00:00:00", "2027-01-01 00:00:00")]
 
 
 def test_full_names_any_case_and_the_rest_is_the_description():
-    r = read("meir garfinkel and yedida garfinkel on a boat in 2026", NAMES, TODAY)
-    assert r.people == ["Meir Garfinkel", "Yedida Garfinkel"]
+    r = read("meir garfinkel and rachel porter on a boat in 2026", NAMES, TODAY)
+    assert r.people == ["Meir Garfinkel", "Rachel Porter"]
     assert r.words == "boat"
     assert r.dates.text == "2026" and r.dates.ranges == YEAR
-    assert r.parts == ["Meir Garfinkel", "Yedida Garfinkel", "2026", '"boat"']
+    assert r.parts == ["Meir Garfinkel", "Rachel Porter", "2026", '"boat"']
 
 
 def test_a_first_name_alone_when_only_one_has_it():
-    assert read("yedida", NAMES, TODAY).people == ["Yedida Garfinkel"]
+    assert read("rachel", NAMES, TODAY).people == ["Rachel Porter"]
 
 
 def test_a_shared_first_name_asks_which():
@@ -33,15 +33,15 @@ def test_a_shared_first_name_asks_which():
 
 
 def test_one_letter_off_is_forgiven_in_names_of_five_letters_or_more():
-    assert read("yedidah garfinkel", NAMES, TODAY).people == ["Yedida Garfinkel"]
+    assert read("rachell porter", NAMES, TODAY).people == ["Rachel Porter"]
     r = read("an lee", NAMES, TODAY)
     assert r.people == []  # ("an" is too short to be forgiven as "ann")
 
 
-@pytest.mark.parametrize("text", ["ann lee & yedida", "ann lee, yedida", "ann lee with yedida", "ann lee yedida"])
+@pytest.mark.parametrize("text", ["ann lee & rachel", "ann lee, rachel", "ann lee with rachel", "ann lee rachel"])
 def test_joiners_between_names(text):
     r = read(text, NAMES, TODAY)
-    assert r.people == ["Ann Lee", "Yedida Garfinkel"] and r.words == ""
+    assert r.people == ["Ann Lee", "Rachel Porter"] and r.words == ""
 
 
 @pytest.mark.parametrize(
