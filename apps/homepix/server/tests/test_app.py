@@ -24,13 +24,32 @@ class StubHelper:
     status: HelperStatus
 
 
-def client(tmp_path, status=STARTING, web_dir=None):
+class FakeAutostart:
+    def __init__(self):
+        self.on, self.sets = False, []
+
+    def enabled(self):
+        return self.on
+
+    def set(self, on):
+        self.sets.append(on)
+        self.on = on
+
+
+def client(tmp_path, status=STARTING, web_dir=None, quits=None, autostart=None):
     helper = StubHelper(status)
 
     def tailnet_host():
         return TAILNET if helper.status.state == "ready" else None
 
-    ctx = LaunchContext(places=Places("homepix"), helper=helper, secret=SECRET, port=PORT, tailnet_host=tailnet_host)
+    extra = {}
+    if quits is not None:
+        extra["quit"] = lambda: quits.append(1)
+    if autostart is not None:
+        extra["autostart"] = autostart
+    ctx = LaunchContext(
+        places=Places("homepix"), helper=helper, secret=SECRET, port=PORT, tailnet_host=tailnet_host, **extra
+    )
     index = Index(tmp_path / "data" / "index.db")
     indexer = Indexer(index, tmp_path / "data" / "thumbs")
     app = create_app(ctx, web_dir, index=index, indexer=indexer, thumbs_dir=indexer.thumbs_dir)
@@ -168,3 +187,38 @@ def test_main_knows_a_start_at_login(monkeypatch):
     assert seen["at_login"] is False
     entry.main(["homepix", "--at-login"])
     assert seen["at_login"] is True
+
+
+def test_app_info_for_the_owner(tmp_path):
+    starts = FakeAutostart()
+    starts.on = True
+    got = client(tmp_path, autostart=starts).get("/api/app", headers=OWNER).json()
+    assert got == {"version": "0.1.0", "startWithComputer": True}
+
+
+WRITES = OWNER | {"Origin": f"http://localhost:{PORT}"}  # (a change must come from the page itself)
+
+
+def test_start_with_computer_turns_on_and_off(tmp_path):
+    starts = FakeAutostart()
+    c = client(tmp_path, autostart=starts)
+    put = lambda on: c.put("/api/app/start-with-computer", json={"on": on}, headers=WRITES).json()  # noqa: E731
+    assert put(True)["startWithComputer"] is True
+    assert put(False)["startWithComputer"] is False
+    assert starts.sets == [True, False]
+
+
+def test_quit_from_the_owner_quits(tmp_path):
+    quits = []
+    assert client(tmp_path, quits=quits).post("/api/app/quit", headers=WRITES).json() == {"ok": True}
+    assert quits == [1]
+
+
+def test_app_routes_refuse_a_phone(tmp_path):
+    quits, starts = [], FakeAutostart()
+    c = client(tmp_path, quits=quits, autostart=starts)
+    assert c.get("/api/app", headers=tailnet()).status_code == 403
+    away = tailnet() | {"Origin": f"https://{TAILNET}"}  # (from the phone's own page: past the gatekeeper)
+    assert c.put("/api/app/start-with-computer", json={"on": True}, headers=away).status_code == 403
+    assert c.post("/api/app/quit", headers=away).status_code == 403
+    assert quits == [] and starts.sets == []

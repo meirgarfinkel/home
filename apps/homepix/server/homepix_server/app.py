@@ -11,7 +11,7 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 import segno
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel
 from starlette.types import ASGIApp
@@ -20,7 +20,7 @@ from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, visitor
 from home_core.launch import LaunchContext
 
-from . import drives, fileops, imports_api, info, phone_api, phones, thumbs, views
+from . import __version__, drives, fileops, imports_api, info, phone_api, phones, thumbs, views
 from .changes import Changes
 from .db import Index
 from .declutter import api as declutter_api
@@ -156,6 +156,29 @@ def _who_and_phone(api: FastAPI, ctx: LaunchContext, codes: phones.Codes) -> Non
         if v.kind == "owner":
             return {"kind": "owner"}
         return {"kind": "tailnet", "login": v.login, "name": v.name, "device": v.device}
+
+    class StartWithComputer(BaseModel):
+        on: bool
+
+    def app_info() -> dict:
+        return {"version": __version__, "startWithComputer": ctx.autostart.enabled()}
+
+    @api.get("/api/app")
+    def app_get(request: Request) -> dict:
+        owner_only(request)
+        return app_info()
+
+    @api.put("/api/app/start-with-computer")
+    def app_start_with_computer(body: StartWithComputer, request: Request) -> dict:
+        owner_only(request)
+        ctx.autostart.set(body.on)
+        return app_info()
+
+    @api.post("/api/app/quit")
+    def app_quit(request: Request, background: BackgroundTasks) -> dict:
+        owner_only(request)
+        background.add_task(ctx.quit)  # (after the answer is sent)
+        return {"ok": True}
 
     @api.get("/api/phone")
     def phone(request: Request) -> dict:
