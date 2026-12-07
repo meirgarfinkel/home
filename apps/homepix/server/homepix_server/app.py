@@ -23,6 +23,7 @@ from home_core.launch import LaunchContext
 from . import drives, fileops, imports_api, info, phone_api, phones, thumbs, views
 from .changes import Changes
 from .db import Index
+from .duplicates.reader import DupReader
 from .importer import Importer
 from .indexer import Indexer
 from .people import api as people_api
@@ -63,6 +64,7 @@ def create_app(
     search: Search | None = None,
     reader: Reader | None = None,
     faces: FaceReader | None = None,
+    dups: DupReader | None = None,
 ) -> ASGIApp:
     models = ctx.places.data_dir / "models"  # the search model's files (shared with the old homepix)
     search = search or Search(index, lambda: TextModel(models))
@@ -70,6 +72,10 @@ def create_app(
         reader = Reader(index, thumbs_dir, lambda: ImageModel(models))
     if faces is None and run_indexer:
         faces = FaceReader(index, lambda: Finder(models))
+    views_dir = views_dir or thumbs_dir.parent / "views"
+    if dups is None and run_indexer:
+        dups = DupReader(index, views_dir)
+    background = [r for r in (reader, faces, dups) if r is not None] if run_indexer else []
     changes = Changes(index)
     indexer.held = changes.held  # the indexer waits while a change to files runs
     importer = Importer(index, changes, indexer, ctx.places.data_dir)
@@ -79,10 +85,8 @@ def create_app(
         # of its faces are missed), then search reads the new thumbnails
         oldlibrary.bring_in(index)
         oldlibrary.bring_in_face_marks(index)  # (which photos it read for faces: not read again)
-        if reader and run_indexer:
-            reader.wake()
-        if faces and run_indexer:
-            faces.wake()
+        for r in background:
+            r.wake()
 
     indexer.on_pass = after_pass
 
@@ -94,19 +98,17 @@ def create_app(
         if run_indexer:
             indexer.start()
             importer.start()
-            if reader:  # photos are read for search in the background, woken after each indexing pass
-                reader.start()
-            if faces:  # and for faces
-                faces.start()
+            # photos are read in the background, woken after each indexing pass: for search, for faces, and
+            # for their perceptual hashes (duplicates)
+            for r in background:
+                r.start()
         try:
             yield
         finally:
             if run_indexer:
                 importer.stop()  # (no new batch is queued while stopping)
-                if reader:
-                    reader.stop()
-                if faces:
-                    faces.stop()
+                for r in background:
+                    r.stop()
             shut_down(indexer if run_indexer else None, changes)
 
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -115,7 +117,7 @@ def create_app(
     _timeline(api, index, indexer, thumbs_dir)
     _libraries(api, index, indexer, pick)
     _items(api, index)
-    _media(api, index, views_dir or thumbs_dir.parent / "views", launcher or views.Launcher())
+    _media(api, index, views_dir, launcher or views.Launcher())
     _changes(api, index, changes)
     imports_api.register(api, imports_api.Deps(index, indexer, importer, changes, pick, ctx.places.data_dir))
     phone_api.register(api, index, Receiver(index, ctx.places.data_dir), importer)
