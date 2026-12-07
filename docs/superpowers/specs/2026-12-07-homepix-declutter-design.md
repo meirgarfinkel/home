@@ -24,6 +24,10 @@ readings every photo already has. Two changes, the owner's:
   one change. Undoable, as any delete.
 - **Ready at once:** nothing is read again; the page scores the search readings already held in memory.
 
+- **Duplicates' button, too** (the owner, 2026-12-07): "Move all N extras to Trash…" in Duplicates' bottom bar
+  stops stretching across the page on a desktop: it's its natural size, at the bar's right end. On a phone it
+  stays full width.
+
 ## Non-goals
 
 - New descriptions, thresholds or kinds. The old app's are carried over unchanged.
