@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The ☰ menu, in sections set apart by a line: where to go (People, Duplicates, Settings, Use on your phone on
+// The ☰ menu, in sections set apart by a line: where to go (People, Duplicates, Declutter, Settings, Use on your phone on
 // the computer itself, and in the HomePix app its own settings, which the app shows itself); then Undo or Redo,
 // each saying what it takes back or brings back; then what HomePix is doing (adding photos, unplugged drives, or
 // "Up to date"; not files that couldn't be read, the owner's choice) as plain text, not rows to press. Nothing of
@@ -28,6 +28,7 @@ type Props = {
   onPhone: () => void;
   onPeople?: () => void;
   onDuplicates?: () => void;
+  onDeclutter?: () => void;
   onUndo?: () => void;
   onRedo?: () => void;
 };
@@ -35,10 +36,22 @@ type Props = {
 type AppBridge = { settings?: () => void };
 const app = () => (window as unknown as { HomePixApp?: AppBridge }).HomePixApp;
 
-export function AppMenu({ status, owner, change, onSettings, onPhone, onPeople, onDuplicates, onUndo, onRedo }: Props) {
+export function AppMenu({
+  status,
+  owner,
+  change,
+  onSettings,
+  onPhone,
+  onPeople,
+  onDuplicates,
+  onDeclutter,
+  onUndo,
+  onRedo,
+}: Props) {
   const places = [
     ...(onPeople ? [{ id: "people", label: "People" }] : []),
     ...(onDuplicates ? [{ id: "duplicates", label: "Duplicates" }] : []),
+    ...(onDeclutter ? [{ id: "declutter", label: "Declutter" }] : []),
     { id: "settings", label: "Settings" },
     ...(owner ? [{ id: "phone", label: "Use on your phone" }] : []),
     ...(typeof app()?.settings === "function" ? [{ id: "app", label: "Sending from this phone" }] : []),
@@ -67,6 +80,7 @@ export function AppMenu({ status, owner, change, onSettings, onPhone, onPeople, 
       onAction={(id) => {
         if (id === "people") onPeople?.();
         else if (id === "duplicates") onDuplicates?.();
+        else if (id === "declutter") onDeclutter?.();
         else if (id === "settings") onSettings();
         else if (id === "phone") onPhone();
         else if (id === "app") app()?.settings?.();

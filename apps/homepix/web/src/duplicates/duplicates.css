@@ -123,3 +123,18 @@
 .hp-dups-left p {
   margin: 0 0 var(--ds-space-2);
 }
+
+/* Move all: its own size at the bar's right end on a computer; full width on a phone (the owner, 2026-12-07) */
+.hp-dock-end {
+  justify-content: flex-end;
+}
+
+.hp-dock-even.hp-dock-end > * {
+  flex: none;
+}
+
+@media (pointer: coarse) {
+  .hp-dock-even.hp-dock-end > * {
+    flex: 1 1 auto;
+  }
+}

@@ -302,6 +302,15 @@ export class StaleDuplicates extends Error {
 }
 
 export const getDuplicates = () => get<Duplicates>("/api/duplicates");
+/** Declutter: photos that may be junk, by kind, most likely first. */
+export type Clutter = { key: string; title: string; ids: number[]; fingerprints: string[] };
+export type Declutter = { sections: Clutter[]; total: number; unread: number; problem: string | null };
+export const getDeclutter = () => get<Declutter>("/api/declutter");
+export const getClutterPhotos = (key: string) =>
+  get<{ groups: SearchGroup[]; total: number }>(`/api/declutter/${encodeURIComponent(key)}/photos`);
+export const keepClutter = (ids: number[]) => send<Done>("/api/declutter/keep", "POST", { ids });
+export const trashClutter = (ids: number[]) =>
+  send<Done & { unplugged: number }>("/api/declutter/trash", "POST", { ids });
 export const getDuplicatePhotos = (key: string) =>
   get<{ groups: SearchGroup[]; total: number }>(`/api/duplicates/${encodeURIComponent(key)}/photos`);
 export const keepCopy = (key: string, item: number) => send("/api/duplicates/keep", "POST", { key, item });

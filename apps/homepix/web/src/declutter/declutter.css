@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Declutter: a section per kind of clutter, square photo tiles to tick (the faces grid's), and the row under the
+   head where the hint is, or Keep (left) and Move to Trash (right) while something is selected. The row keeps
+   its height either way, so a tap never moves the tiles; the head doesn't scroll, so the buttons stay up top. */
+
+.hp-clutter-act {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  min-height: 2.75rem;
+}
+
+.hp-clutter-act .hp-people-sub {
+  margin: 0;
+}
+
+.hp-clutter-section {
+  padding-top: var(--ds-space-4);
+}
+
+.hp-clutter-title {
+  margin: 0 0 var(--ds-space-3);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.hp-clutter-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--ds-radius-field);
+  background: var(--ds-color-layer-2);
+}
+
+.hp-face-tile--ticked .hp-clutter-thumb {
+  outline: 3px solid var(--ds-color-accent-fill);
+  outline-offset: -3px;
+}
+
+@media (pointer: coarse) {
+  .hp-clutter-act {
+    padding-inline: var(--ds-space-5);
+  }
+}

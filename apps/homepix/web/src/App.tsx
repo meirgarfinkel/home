@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type DupCopy,
   type Face,
+  getClutterPhotos,
   getDuplicatePhotos,
   getItem,
   getMe,
@@ -15,6 +16,7 @@ import {
   redoChange,
   undoChange,
 } from "./api.ts";
+import { DeclutterPage } from "./declutter/DeclutterPage.tsx";
 import { DuplicatesPage } from "./duplicates/DuplicatesPage.tsx";
 import { HomeButton, logo } from "./Logo.tsx";
 import { FacesPage } from "./people/FacesPage.tsx";
@@ -80,6 +82,11 @@ export function App() {
   // A group of duplicates' copies, walked by the viewer opened from the Duplicates page.
   const dupKey = path.startsWith("/photo/") ? ((window.history.state as { dup?: string } | null)?.dup ?? null) : null;
   const copies = useGroups(dupKey, getDuplicatePhotos, timeline.data?.thumbs);
+  // A kind of clutter's photos, walked by the viewer opened from the Declutter page.
+  const junkKey = path.startsWith("/photo/")
+    ? ((window.history.state as { junk?: string } | null)?.junk ?? null)
+    : null;
+  const clutter = useGroups(junkKey, getClutterPhotos, timeline.data?.thumbs);
   // where the viewer goes back to, and what it walks
   const listPath = searchQ
     ? `/search?q=${encodeURIComponent(searchQ)}`
@@ -87,8 +94,10 @@ export function App() {
       ? `/person/${personKey}`
       : dupKey
         ? "/duplicates"
-        : "/";
-  const walking = searchQ ? found : personKey ? theirs : dupKey ? copies : timeline;
+        : junkKey
+          ? "/declutter"
+          : "/";
+  const walking = searchQ ? found : personKey ? theirs : dupKey ? copies : junkKey ? clutter : timeline;
   // (the same words again: asked again, so a search HomePix didn't answer can be retried)
   const searchFor = (q: string) =>
     onSearch && q === searchQ ? found.refresh() : go(`/search?q=${encodeURIComponent(q)}`);
@@ -140,6 +149,7 @@ export function App() {
         ...(searchQ ? { search: searchQ } : {}),
         ...(personKey ? { person: personKey } : {}),
         ...(dupKey ? { dup: dupKey, from: "/duplicates" } : {}),
+        ...(junkKey ? { junk: junkKey, from: "/declutter" } : {}),
       },
       "",
       `/photo/${p.id}`,
@@ -191,6 +201,7 @@ export function App() {
         if (personKey && photoOpen.current) theirsStale.current = true;
         else if (personKey) theirs.refresh();
         if (dupKey) copies.refresh();
+        if (junkKey) clutter.refresh();
       });
 
   const onPhone = me?.kind === "owner" && path === "/phone";
@@ -211,9 +222,15 @@ export function App() {
     opened.current = true;
     go(`/photo/${c.id}`, { from: "/duplicates", dup: key, month: key });
   };
+  // and the Declutter page under a photo opened from it
+  const onDeclutter = path === "/declutter" || under === "/declutter";
+  const openClutter = (id: number, key: string) => {
+    opened.current = true;
+    go(`/photo/${id}`, { from: "/declutter", junk: key, month: key });
+  };
   const facesOf = /^\/person\/(\d+)\/faces$/.exec(path)?.[1] ?? /^\/person\/(\d+)\/faces$/.exec(under)?.[1];
   // a page of its own, with the logo as home
-  const aside = onPhone || onSettings || onPeople || onPerson || onWho || !!facesOf || onDups;
+  const aside = onPhone || onSettings || onPeople || onPerson || onWho || !!facesOf || onDups || onDeclutter;
   const title = onPhone
     ? "Use on your phone"
     : onSettings
@@ -224,9 +241,11 @@ export function App() {
           ? "Who is this?"
           : onDups
             ? "Duplicates"
-            : facesOf
-              ? `${facesName}'s faces`
-              : (theirs.result?.name ?? "");
+            : onDeclutter
+              ? "Declutter"
+              : facesOf
+                ? `${facesName}'s faces`
+                : (theirs.result?.name ?? "");
   return (
     <div className="hp-page">
       <Bar label="HomePix">
@@ -268,6 +287,7 @@ export function App() {
               onPhone={() => go("/phone")}
               onPeople={() => go("/people")}
               onDuplicates={() => go("/duplicates")}
+              onDeclutter={() => go("/declutter")}
               onUndo={() => afterChange(undoChange())}
               onRedo={() => afterChange(redoChange())}
             />
@@ -284,6 +304,8 @@ export function App() {
           <PeoplePage version={version} go={go} />
         ) : onDups && timeline.data ? (
           <DuplicatesPage version={version} thumbs={timeline.data.thumbs} changed={afterChange} onOpen={openCopy} />
+        ) : onDeclutter && timeline.data ? (
+          <DeclutterPage version={version} thumbs={timeline.data.thumbs} changed={afterChange} onOpen={openClutter} />
         ) : onWho ? (
           <WhoPage version={version} changed={afterChange} onOpen={openFace} />
         ) : facesOf ? (
