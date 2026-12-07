@@ -4,12 +4,19 @@ Updated 2026-12-07.
 
 ## Now
 
+- Next: the downloads (ROADMAP phase 3: Linux AppImage and Windows installer, tried by hand on both).
+- Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan
+  `docs/superpowers/plans/2026-12-07-homepix-declutter.md`) is merged (PR #28) after the owner tried it
+  ("perfect"); real index version 10. Open with the owner: the old app's 0.6 bar lists 15,961 of 60,724 photos
+  (11,900 at 0.9, 7,100 at 0.99): keep it, or list only the surer ones. Deferred minors: Undo of a Keep doesn't
+  un-keep a photo whose details were written after it (as apart); "Kept N" counts the ids sent; a failed Move to
+  Trash says nothing on the page (as Duplicates).
 - Duplicates (spec `docs/superpowers/specs/2026-12-07-homepix-duplicates-design.md`, plan
   `docs/superpowers/plans/2026-12-07-homepix-duplicates.md`, ADR 0025 ExifTool) is merged (PR #27) after the
   owner's check on the phone, with the ☰ menu's redesign the owner asked for (roomier, a line between sections,
   plainer words; no "files couldn't be read" line). Photos' own pixel sizes are kept since index version 9. The old app's perceptual hashes aren't brought
   in (measured up to 12 bits from the new ones): the reader hashes every photo again, which takes a while on the
-  real library. After that: Declutter (PIX-7.2), with its own design.
+  real library.
   Deferred from the final review: a date rename runs before its write (if ExifTool then fails, the new name
   without the date); the ExifTool-missing line's wording differs from the spec's; no timeout on a hung ExifTool
   (it would block every change); recovery without ExifTool marks a written step skipped; plugging or unplugging
