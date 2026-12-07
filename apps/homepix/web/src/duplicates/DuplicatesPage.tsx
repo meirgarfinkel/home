@@ -42,6 +42,8 @@ export function DuplicatesPage({ version, thumbs, changed, onOpen }: Props) {
   const [data, setData] = useState<Duplicates | null>(null);
   const [failed, setFailed] = useState(false);
   const [moving, setMoving] = useState(false);
+  // what the last Move all left as it was (a kept copy that couldn't take its details), said until the next one
+  const [left, setLeft] = useState<{ path: string; why: string }[]>([]);
   const asked = useRef(0);
   const reload = useCallback(() => {
     const n = ++asked.current;
@@ -103,6 +105,14 @@ export function DuplicatesPage({ version, thumbs, changed, onOpen }: Props) {
         </div>
       </div>
       <div className="hp-people-scroll">
+        {left.length > 0 && (
+          <div className="hp-dups-left" role="status">
+            {left.map((l) => (
+              <p key={l.path}>{`${l.path} was left as it was: ${l.why}`}</p>
+            ))}
+            <p>Undo in the menu puts everything back.</p>
+          </div>
+        )}
         {data.groups.length === 0 && <p className="hp-people-note">No duplicates.</p>}
         {now.map(card)}
         {later.length > 0 && (
@@ -121,8 +131,10 @@ export function DuplicatesPage({ version, thumbs, changed, onOpen }: Props) {
         isOpen={moving}
         onClose={() => setMoving(false)}
         changed={(done) => {
+          setLeft([]);
           void changed(done);
         }}
+        onMoved={(result) => setLeft(result.skipped ?? [])}
       />
     </div>
   );

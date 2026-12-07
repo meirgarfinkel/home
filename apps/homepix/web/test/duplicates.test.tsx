@@ -200,6 +200,18 @@ test("confirming trashes and the page asks again", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+test("a kept photo that couldn't take its details is said on the page", async () => {
+  show({
+    "/api/duplicates": list([near, exact]),
+    "/api/duplicates/preview": preview,
+    "/api/duplicates/trash": { ok: true, done: true, skipped: [{ path: "2024/IMG_1.jpg", why: "permission denied" }] },
+  });
+  await userEvent.click(await screen.findByRole("button", { name: /^Move all/ }));
+  await userEvent.click(await screen.findByRole("button", { name: "Move 3 files to Trash" }));
+  expect(await screen.findByText("2024/IMG_1.jpg was left as it was: permission denied")).toBeTruthy();
+  expect(screen.getByText("Undo in the menu puts everything back.")).toBeTruthy();
+});
+
 test("a stale preview shows the message and the new preview", async () => {
   const fresh = { ...preview, files: 2, token: "t2", details: [], renamed: [] };
   const { fetch } = show({

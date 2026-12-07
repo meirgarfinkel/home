@@ -81,8 +81,21 @@ def test_last_says_what_was_done_and_what_can_be_undone(server):
     last = client.get("/api/changes/last", headers=OWNER).json()
     assert last == {
         "summary": "Deleted IMG_1.jpg", "state": "done", "canUndo": True, "canRedo": False,
-        "undo": "Deleted IMG_1.jpg", "redo": None,
+        "undo": "Deleted IMG_1.jpg", "redo": None, "problem": None,
     }  # fmt: skip
+
+
+def test_a_change_that_failed_is_named_even_when_an_earlier_one_can_be_undone(server):
+    lib, index, client, _ = server
+    client.post(f"/api/item/{item_id(index, '2024/IMG_1.jpg')}/delete", headers=OWNER)
+    (lib / "2024").chmod(0o555)  # (a file can't leave a folder it can't be taken out of)
+    try:
+        client.post(f"/api/item/{item_id(index, '2024/IMG_2.jpg')}/delete", headers=OWNER)
+    finally:
+        (lib / "2024").chmod(0o755)
+    last = client.get("/api/changes/last", headers=OWNER).json()
+    assert last["canUndo"] is True and last["undo"] == "Deleted IMG_1.jpg"
+    assert last["problem"].startswith("Couldn't delete IMG_2.jpg: ")
 
 
 def test_last_names_what_undo_and_redo_would_take_back(server):

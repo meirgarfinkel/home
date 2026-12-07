@@ -194,12 +194,24 @@ def _token(groups: list[Group], steps: list[dict]) -> str:
     return hashlib.sha1(json.dumps(what, sort_keys=True).encode()).hexdigest()
 
 
+def _stem(path: str) -> tuple[str, str]:
+    return os.path.dirname(os.path.abspath(path)), os.path.splitext(os.path.basename(path))[0].casefold()
+
+
+def _leaving(index: Index, groups: list[Group], extras: list[str]) -> list[str]:
+    """The extras and their Live Photo clips, but not a clip that also belongs to a kept copy: the same photo
+    beside it under the same name (IMG_1.HEIC holds the clip, IMG_1.JPG is kept), as the old app's companions."""
+    kept = {_stem(g.keeper.path) for g in groups}
+    own = {os.path.abspath(p) for p in extras}
+    return [p for p in fileops.with_companions(index, extras) if p in own or _stem(p) not in kept]
+
+
 def preview(index: Index, groups: list[Group]) -> Preview:
     """What Move all would do now (skipped groups left out)."""
     groups = [g for g in groups if not g.skipped]
     fill_steps, lines = fill(index, groups)
     extras = [c.path for g in groups for c in g.extras]
-    steps = fill_steps + fileops.plan_trash(fileops.with_companions(index, extras))
+    steps = fill_steps + fileops.plan_trash(_leaving(index, groups, extras))
     places = fileops.Places(index)
     renamed = [
         {"from": _rel(index, places, s["src"]), "to": _rel(index, places, s["dst"])}

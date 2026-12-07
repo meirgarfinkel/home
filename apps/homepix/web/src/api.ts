@@ -101,6 +101,7 @@ export type LastChange = {
   canRedo: boolean;
   undo?: string | null; // what Undo would take back (not always the last change)
   redo?: string | null; // what Redo would bring back
+  problem?: string | null; // what went wrong in the last change (shown even when an earlier one can be undone)
 };
 export type LibraryFolder = {
   id: number;
@@ -307,7 +308,9 @@ export const keepCopy = (key: string, item: number) => send("/api/duplicates/kee
 export const skipGroup = (key: string, skipped: boolean) => send("/api/duplicates/skip", "POST", { key, skipped });
 export const notDuplicates = (keys: string[]) => send<Done>("/api/duplicates/apart", "POST", { keys });
 export const previewDuplicates = () => send<DupPreview>("/api/duplicates/preview", "POST");
-export async function trashDuplicates(token: string): Promise<Done> {
+/** What Move all left as it was, and why (a kept copy ExifTool couldn't write). */
+export type Moved = Done & { skipped?: { path: string; why: string }[] };
+export async function trashDuplicates(token: string): Promise<Moved> {
   const response = await fetch("/api/duplicates/trash", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -318,5 +321,5 @@ export async function trashDuplicates(token: string): Promise<Done> {
     throw new StaleDuplicates(detail.message, detail.preview);
   }
   if (!response.ok) throw new Error(`move all: ${response.status}`);
-  return (await response.json()) as Done;
+  return (await response.json()) as Moved;
 }

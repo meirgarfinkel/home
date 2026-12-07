@@ -3,16 +3,17 @@
 // renamed for a new date), then exactly that, or, if anything changed since, nothing and the new preview.
 import { Button, Dialog } from "@home/design";
 import { useEffect, useState } from "react";
-import { type DupPreview, previewDuplicates, StaleDuplicates, trashDuplicates } from "../api.ts";
+import { type DupPreview, type Moved, previewDuplicates, StaleDuplicates, trashDuplicates } from "../api.ts";
 import { plural } from "./DuplicatesPage.tsx";
 
 type Props = {
   isOpen: boolean;
   onClose: () => void;
   changed: (done: Promise<unknown>) => void;
+  onMoved: (result: Moved) => void;
 };
 
-export function MoveAllDialog({ isOpen, onClose, changed }: Props) {
+export function MoveAllDialog({ isOpen, onClose, changed, onMoved }: Props) {
   const [preview, setPreview] = useState<DupPreview | null>(null);
   const [stale, setStale] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -37,7 +38,10 @@ export function MoveAllDialog({ isOpen, onClose, changed }: Props) {
     const done = trashDuplicates(preview.token);
     changed(done);
     done
-      .then(onClose)
+      .then((result) => {
+        onMoved(result);
+        onClose();
+      })
       .catch((e) => {
         if (e instanceof StaleDuplicates) {
           setStale(e.message);

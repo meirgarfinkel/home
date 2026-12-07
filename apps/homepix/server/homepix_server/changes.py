@@ -83,6 +83,11 @@ class Changes:
             return None
         return result.skipped[0][1]
 
+    def skipped(self, ticket: int) -> list[tuple[str, str]]:
+        """The files a finished change left as they were, and why: [(path, why)]."""
+        result = (self._jobs.get(ticket) or {}).get("result")
+        return list(result.skipped) if result is not None else []
+
     def error(self, ticket: int) -> Exception | None:
         """What a change raised instead of being done (a plan that found the files had changed), or None."""
         return (self._jobs.get(ticket) or {}).get("error")
@@ -101,7 +106,7 @@ class Changes:
             if job and job["state"] in ("waiting", "running"):
                 return {
                     "summary": job["summary"], "state": job["state"], "canUndo": False, "canRedo": False,
-                    "undo": None, "redo": None,
+                    "undo": None, "redo": None, "problem": None,
                 }  # fmt: skip
         with self.index.lock:
             r = self.index.db.execute("SELECT id, summary, state FROM ops ORDER BY id DESC LIMIT 1").fetchone()
@@ -113,11 +118,17 @@ class Changes:
             why = self.index.db.execute(
                 "SELECT after FROM op_steps WHERE op_id = ? AND done = 3 ORDER BY seq LIMIT 1", (r[0],)
             ).fetchone()
-        summary = r[1]
-        if not did and why:  # nothing was done: say so, and why ("Deleted x.jpg" → "Couldn't delete x.jpg: …")
+            left = self.index.db.execute(
+                "SELECT COUNT(*) FROM op_steps WHERE op_id = ? AND done = 3", (r[0],)
+            ).fetchone()[0]
+        summary, problem = r[1], None
+        if why:
             reason = json.loads(why[0] or "{}").get("why", "")
-            verb, _, rest = summary.partition(" ")
-            summary = f"Couldn't {_present(verb)} {rest}: {reason}"
+            if not did:  # nothing was done: say so, and why ("Deleted x.jpg" → "Couldn't delete x.jpg: …")
+                verb, _, rest = summary.partition(" ")
+                summary = problem = f"Couldn't {_present(verb)} {rest}: {reason}"
+            else:  # some of it was (Move all, a keeper ExifTool couldn't write)
+                problem = f"{left:,} file{' ' if left == 1 else 's '}couldn't be changed: {reason}"
         undo, redo = fileops.can_undo(self.index), fileops.can_redo(self.index)
         return {
             "summary": summary,
@@ -128,6 +139,8 @@ class Changes:
             # before it)
             "undo": undo["summary"] if undo else None,
             "redo": redo["summary"].removeprefix("Undo: ") if redo else None,
+            # what went wrong in the last change, shown even when an earlier one can be undone
+            "problem": problem,
         }
 
     # --- the worker ------------------------------------------------------------------------------------

@@ -144,3 +144,25 @@ test("the menu has Duplicates after People", async () => {
   await userEvent.click(screen.getByRole("menuitem", { name: "Duplicates" }));
   expect(onDuplicates).toHaveBeenCalled();
 });
+
+test("what went wrong in the last change shows even when an earlier change can be undone", async () => {
+  render(
+    <AppMenu
+      status={idle}
+      owner
+      onSettings={() => {}}
+      onPhone={() => {}}
+      change={{
+        summary: "Couldn't delete IMG_2.jpg: permission denied",
+        state: "done",
+        canUndo: true,
+        canRedo: false,
+        undo: "Deleted IMG_1.jpg",
+        problem: "Couldn't delete IMG_2.jpg: permission denied",
+      }}
+    />,
+  );
+  const menu = await open();
+  expect(within(menu.parentElement!).getByText("Couldn't delete IMG_2.jpg: permission denied")).toBeTruthy();
+  expect(screen.getByRole("menuitem", { name: "Undo" })).toBeTruthy();
+});

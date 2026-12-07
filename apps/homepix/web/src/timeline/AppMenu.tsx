@@ -54,6 +54,8 @@ export function AppMenu({ status, owner, change, onSettings, onPhone, onPeople, 
       : [];
   // a change under way, or one with nothing to take back (it couldn't be done), is said, not offered
   const said = change && history.length === 0 ? [under ? `${change.summary}…` : change.summary] : [];
+  // what went wrong in the last change, even when an earlier one can be undone
+  if (change?.problem && !said.includes(change.problem)) said.push(change.problem);
   return (
     <Menu
       label="HomePix menu"

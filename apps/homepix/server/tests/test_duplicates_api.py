@@ -120,7 +120,7 @@ def test_preview_then_trash_moves_extras_and_one_undo_restores_everything(server
     assert (p["groups"], p["files"], p["exiftool"]) == (2, 2, True)
     assert p["details"] == [{"keeper": "2024/IMG_2.jpg", "text": "Date and location from IMG_2.jpg"}]
     r = client.post("/api/duplicates/trash", json={"token": p["token"]}, headers=OWNER).json()
-    assert r == {"ok": True, "done": True}
+    assert r == {"ok": True, "done": True, "skipped": []}
     assert not (lib / "2024/small/IMG_2.jpg").exists() and not (lib / "2023/IMG_1 copy.jpg").exists()
     assert metadata.read([keeper])[str(keeper)].gps is not None
     d = get(client)
@@ -154,3 +154,20 @@ def test_group_photos_for_the_viewer(server):
     d = client.get(f"/api/duplicates/{g['key']}/photos", headers=OWNER).json()
     assert d["total"] == 2 and d["groups"][0]["ids"] == [c["id"] for c in g["copies"]]
     assert client.get("/api/duplicates/nope/photos", headers=OWNER).status_code == 404
+
+
+def test_a_keeper_that_cant_take_details_is_said_and_its_extras_still_go(server):
+    lib, index, client = server
+    keeper = lib / "2024/IMG_2.jpg"
+    p = client.post("/api/duplicates/preview", headers=OWNER).json()
+    keeper.chmod(0o444)
+    keeper.parent.chmod(0o555)  # (ExifTool writes a new file beside it: refused)
+    try:
+        r = client.post("/api/duplicates/trash", json={"token": p["token"]}, headers=OWNER)
+    finally:
+        keeper.parent.chmod(0o755)
+    body = r.json()
+    assert body["ok"] is True and not (lib / "2023/IMG_1 copy.jpg").exists()
+    assert [s["path"] for s in body["skipped"]] == ["2024/IMG_2.jpg"] and body["skipped"][0]["why"]
+    last = client.get("/api/changes/last", headers=OWNER).json()
+    assert last["problem"].startswith("1 file couldn't be changed: ")

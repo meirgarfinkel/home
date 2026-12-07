@@ -4,9 +4,12 @@ changes in the journal), Not duplicates and Move all (changes in the journal, wh
 runs exactly what its preview showed, or nothing if anything in it has changed (409, with the new preview). For
 everyone the gatekeeper lets in; a POST only from the page itself (the Origin check), as Delete."""
 
+import os
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+from .. import fileops
 from ..changes import Changes
 from ..db import Index
 from . import plan
@@ -158,4 +161,9 @@ def _changing(api: FastAPI, index: Index, changes: Changes, finder: Finder) -> N
         err = changes.error(ticket)
         if isinstance(err, plan.Stale):
             raise HTTPException(409, {"message": str(err), "preview": err.preview.shown()})
-        return {"ok": True, "done": changes.done(ticket)}
+        places = fileops.Places(index)
+        skipped = [
+            {"path": a[1] if (a := places.where(path)) else os.path.basename(path), "why": why}
+            for path, why in changes.skipped(ticket)
+        ]  # (a kept copy ExifTool couldn't write: said, so the owner can Undo before the Trash is emptied)
+        return {"ok": True, "done": changes.done(ticket), "skipped": skipped}

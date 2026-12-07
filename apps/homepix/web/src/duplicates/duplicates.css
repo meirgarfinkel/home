@@ -114,3 +114,12 @@
 .hp-dups-stale {
   font-weight: 600;
 }
+
+.hp-dups-left {
+  margin: var(--ds-space-4) 0;
+  font-weight: 600;
+}
+
+.hp-dups-left p {
+  margin: 0 0 var(--ds-space-2);
+}

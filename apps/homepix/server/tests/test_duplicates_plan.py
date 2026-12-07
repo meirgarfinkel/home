@@ -129,6 +129,21 @@ def test_live_photo_clip_goes_with_its_extra(home):
     assert p.files == 1  # (the clip is part of its photo)
 
 
+def test_live_photo_clip_stays_when_the_keeper_is_the_same_photo(home):
+    home.photo("2024/IMG_1.jpeg", size=(128, 96))
+    home.photo("2024/IMG_1.jpg", size=(64, 48))
+    clip = home.lib / "2024/IMG_1.MOV"
+    home.indexer.run_pass()
+    clip.write_bytes(b"motion")
+    with home.index.tx() as db:
+        db.execute("UPDATE items SET kind = 'live', movie_rel_path = '2024/IMG_1.MOV' "
+                   "WHERE rel_path = '2024/IMG_1.jpg'")  # fmt: skip
+    groups = home.look_alike("2024/IMG_1.jpeg", "2024/IMG_1.jpg")
+    assert groups[0].keeper.rel_path == "2024/IMG_1.jpeg"
+    p = plan.preview(home.index, groups)
+    assert [s["src"] for s in p.steps if s["action"] == "trash"] == [str(home.lib / "2024/IMG_1.jpg")]
+
+
 def test_skipped_groups_are_not_in_the_preview(home):
     home.photo("2024/IMG_1.jpg")
     home.photo("2024/small/IMG_1.jpg", when=EXTRA, size=(64, 48))
