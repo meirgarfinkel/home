@@ -99,6 +99,8 @@ export type LastChange = {
   state: "waiting" | "running" | "done" | "interrupted" | "undone";
   canUndo: boolean;
   canRedo: boolean;
+  undo?: string | null; // what Undo would take back (not always the last change)
+  redo?: string | null; // what Redo would bring back
 };
 export type LibraryFolder = {
   id: number;

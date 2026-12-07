@@ -33,3 +33,93 @@ test("in a browser there's no such item", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Menu" }));
   expect(screen.queryByRole("menuitem", { name: "Sending from this phone" })).toBeNull();
 });
+
+const open = async () => {
+  await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+  return screen.getByRole("menu");
+};
+const rows = () =>
+  screen.getAllByRole("menuitem").map((i) => i.getAttribute("aria-label") ?? i.firstChild?.textContent);
+
+test("☰: places first, then Undo with what it takes back, a line between them; what's going on is plain text", async () => {
+  render(
+    <AppMenu
+      status={{ ...idle, offline: [{ label: "Backup", count: 1204 }] as IndexStatus["offline"] }}
+      owner
+      change={{ summary: "Deleted IMG_8.jpg", state: "done", canUndo: true, canRedo: false, undo: "Deleted IMG_8.jpg" }}
+      onSettings={() => {}}
+      onPhone={() => {}}
+      onPeople={() => {}}
+      onUndo={() => {}}
+    />,
+  );
+  await open();
+  expect(rows()).toEqual(["People", "Settings", "Use on your phone", "Undo"]);
+  expect(screen.getByRole("menuitem", { name: "Undo" })).toHaveAccessibleDescription("Deleted IMG_8.jpg");
+  expect(screen.getAllByRole("separator")).toHaveLength(1);
+  const line = screen.getByText("Backup is unplugged (1,204 photos)");
+  expect(line.closest("[role=menuitem]")).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: /Deleted|unplugged|Up to date/ })).toBeNull();
+});
+
+test("☰: Undo and Redo each say what they take back, which after an Undo isn't the last change", async () => {
+  render(
+    <AppMenu
+      status={idle}
+      owner={false}
+      change={{
+        summary: "Undo: Deleted IMG_8.jpg",
+        state: "done",
+        canUndo: true,
+        canRedo: true,
+        undo: "Deleted IMG_7.jpg",
+        redo: "Deleted IMG_8.jpg",
+      }}
+      onSettings={() => {}}
+      onPhone={() => {}}
+      onRedo={() => {}}
+    />,
+  );
+  await open();
+  expect(screen.getByRole("menuitem", { name: "Redo" })).toHaveAccessibleDescription("Deleted IMG_8.jpg");
+  expect(screen.getByRole("menuitem", { name: "Undo" })).toHaveAccessibleDescription("Deleted IMG_7.jpg");
+  expect(screen.getByText("Up to date")).toBeInTheDocument();
+});
+
+test("☰: a change under way, or one that couldn't be done, is a line of text, not a row", async () => {
+  const { rerender } = render(
+    <AppMenu
+      status={idle}
+      owner={false}
+      change={{ summary: "Deleted IMG_8.jpg", state: "running", canUndo: false, canRedo: false }}
+      onSettings={() => {}}
+      onPhone={() => {}}
+    />,
+  );
+  await open();
+  expect(screen.getByText("Deleted IMG_8.jpg…").closest("[role=menuitem]")).toBeNull();
+  rerender(
+    <AppMenu
+      status={idle}
+      owner={false}
+      change={{ summary: "Couldn't delete IMG_8.jpg: gone", state: "done", canUndo: false, canRedo: false }}
+      onSettings={() => {}}
+      onPhone={() => {}}
+    />,
+  );
+  expect(screen.getByText("Couldn't delete IMG_8.jpg: gone").closest("[role=menuitem]")).toBeNull();
+  expect(rows()).toEqual(["Settings"]);
+});
+
+test("☰: indexing reads plainly", async () => {
+  render(
+    <AppMenu
+      status={{ ...idle, state: "indexing", done: 1204, total: 60615 }}
+      owner={false}
+      onSettings={() => {}}
+      onPhone={() => {}}
+    />,
+  );
+  await open();
+  expect(screen.getByText("Adding photos: 1,204 of 60,615")).toBeInTheDocument();
+});

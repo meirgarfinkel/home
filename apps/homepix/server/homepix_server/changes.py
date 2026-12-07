@@ -91,11 +91,14 @@ class Changes:
 
     def last(self) -> dict | None:
         """The last change asked for: what it is, whether it's waiting, running or done, and whether Undo and
-        Redo can be offered now."""
+        Redo can be offered now, and what each would take back."""
         with self._lock:
             job = self._jobs.get(self._last) if self._last else None
             if job and job["state"] in ("waiting", "running"):
-                return {"summary": job["summary"], "state": job["state"], "canUndo": False, "canRedo": False}
+                return {
+                    "summary": job["summary"], "state": job["state"], "canUndo": False, "canRedo": False,
+                    "undo": None, "redo": None,
+                }  # fmt: skip
         with self.index.lock:
             r = self.index.db.execute("SELECT id, summary, state FROM ops ORDER BY id DESC LIMIT 1").fetchone()
             if r is None:
@@ -111,11 +114,16 @@ class Changes:
             reason = json.loads(why[0] or "{}").get("why", "")
             verb, _, rest = summary.partition(" ")
             summary = f"Couldn't {_present(verb)} {rest}: {reason}"
+        undo, redo = fileops.can_undo(self.index), fileops.can_redo(self.index)
         return {
             "summary": summary,
             "state": r[2],
-            "canUndo": fileops.can_undo(self.index) is not None,
-            "canRedo": fileops.can_redo(self.index) is not None,
+            "canUndo": undo is not None,
+            "canRedo": redo is not None,
+            # what Undo would take back and Redo bring back: not always the last change (after an Undo, the one
+            # before it)
+            "undo": undo["summary"] if undo else None,
+            "redo": redo["summary"].removeprefix("Undo: ") if redo else None,
         }
 
     # --- the worker ------------------------------------------------------------------------------------

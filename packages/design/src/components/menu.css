@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 .ds-menu__popover {
-  min-width: 200px;
-  padding: var(--ds-space-3);
+  min-width: 248px;
+  max-width: min(320px, calc(100vw - 2 * var(--ds-space-6)));
+  padding: var(--ds-space-4);
   border-radius: var(--ds-radius-menu);
   color: var(--ds-color-ink);
   background-color: var(--ds-color-layer-2);
@@ -24,8 +25,8 @@
 
 .ds-menu__row {
   display: grid;
-  gap: var(--ds-space-1);
-  padding: var(--ds-space-4) var(--ds-space-5);
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-6) var(--ds-space-7);
   border-radius: var(--ds-radius-row);
   cursor: pointer;
   outline: none;
@@ -50,4 +51,29 @@
 .ds-menu__description {
   font-size: var(--ds-type-small-size);
   color: var(--ds-color-muted);
+}
+
+.ds-menu__line {
+  height: 1px;
+  margin: var(--ds-space-4) var(--ds-space-5);
+  border: 0;
+  background-color: var(--ds-color-muted);
+  opacity: 0.25;
+}
+
+/* what's going on: plain text under the rows, set apart by the same line */
+.ds-menu__note {
+  margin: var(--ds-space-4) var(--ds-space-5) 0;
+  padding: var(--ds-space-6) var(--ds-space-3) var(--ds-space-3);
+  border-top: 1px solid color-mix(in srgb, var(--ds-color-muted) 25%, transparent);
+  font-size: var(--ds-type-small-size);
+  color: var(--ds-color-muted);
+}
+
+.ds-menu__note p {
+  margin: 0;
+}
+
+.ds-menu__note p + p {
+  margin-top: var(--ds-space-3);
 }

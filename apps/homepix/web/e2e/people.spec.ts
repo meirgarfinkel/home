@@ -22,7 +22,7 @@ test("☰ → People → Who is this? → tick → a name → Undo in the menu b
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByText("Everyone's been named, or there's no one to ask about yet.")).toBeVisible();
   await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByRole("menuitem", { name: "Named 2 faces Zed Test" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Undo" })).toHaveAccessibleDescription("Named 2 faces Zed Test");
   await page.getByRole("menuitem", { name: "Undo" }).click();
   await expect(page.getByRole("button", { name: /^Face \d$/ })).toHaveCount(3);
 });

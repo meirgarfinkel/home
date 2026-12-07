@@ -32,7 +32,7 @@ test("Delete sends the photo to the Trash and moves on; Undo in the menu brings 
   await expect(page.getByRole("dialog", { name: "Photo" })).toHaveCount(0);
   await expect(page.locator(`.hp-tile[data-id="${first}"]`)).toHaveCount(0); // gone from the timeline
   await page.getByRole("toolbar", { name: "HomePix" }).getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByRole("menuitem", { name: "Deleted BIG_0.jpg" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Undo" })).toHaveAccessibleDescription("Deleted BIG_0.jpg");
   await page.getByRole("menuitem", { name: "Undo" }).click();
 
   await expect.poll(() => existsSync(file)).toBe(true);

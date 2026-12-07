@@ -86,3 +86,28 @@ test("focus stays inside an open dialog", async () => {
     expect(dialog).toContainElement(document.activeElement as HTMLElement);
   }
 });
+
+test("a menu's sections are set apart by a line, and its note is plain text, not a row", async () => {
+  const user = userEvent.setup();
+  render(
+    <Menu
+      label="More"
+      trigger={<Button>Menu</Button>}
+      sections={[
+        { id: "go", items: [items[0]!, items[2]!] },
+        { id: "undo", items: [{ id: "undo", label: "Undo", description: "Deleted IMG_1.jpg" }] },
+      ]}
+      note={["Up to date"]}
+      onAction={() => {}}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Menu" }));
+  expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+    "OrganizeRename into year folders",
+    "Settings",
+    "UndoDeleted IMG_1.jpg",
+  ]);
+  expect(screen.getAllByRole("separator")).toHaveLength(1);
+  expect(screen.getByText("Up to date")).toBeVisible();
+  expect(screen.getByText("Up to date").closest("[role=menuitem]")).toBeNull();
+});

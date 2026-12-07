@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The ☰ menu: People, Settings, Use on your phone (on the computer itself), and what HomePix is doing (indexing,
-// unplugged drives, files that couldn't be read, or "Up to date"), as visible text. Nothing of this sits above
-// the library (the owner's choice). In the HomePix app, also the app's own settings (sending from this phone),
-// which the app shows itself.
+// The ☰ menu, in sections set apart by a line: where to go (People, Settings, Use on your phone on the computer
+// itself, and in the HomePix app its own settings, which the app shows itself); then Undo or Redo, each saying
+// what it takes back or brings back; then what HomePix is doing (adding photos, unplugged drives, files that
+// couldn't be read, or "Up to date") as plain text, not rows to press. Nothing of this sits above the library
+// (the owner's choice); the owner asked for it roomier, plainer, and without rows that do nothing.
 import { Menu, Pebble } from "@home/design";
 import { Menu as MenuIcon } from "lucide-react";
 import type { IndexStatus, LastChange } from "../api.ts";
@@ -12,9 +13,9 @@ export function statusLines(status: IndexStatus): string[] {
   const lines: string[] = [];
   if (status.scanning) lines.push(`Looking through ${status.scanning}…`);
   if (status.state === "indexing" && status.total > 0)
-    lines.push(`Indexing ${number(status.done)} of ${number(status.total)}`);
+    lines.push(`Adding photos: ${number(status.done)} of ${number(status.total)}`);
   if (status.state === "error" && status.message) lines.push(status.message);
-  for (const o of status.offline) lines.push(`${o.label} is unplugged: ${photos(o.count)} offline`);
+  for (const o of status.offline) lines.push(`${o.label} is unplugged (${photos(o.count)})`);
   if (status.unreadable > 0)
     lines.push(`${number(status.unreadable)} ${status.unreadable === 1 ? "file couldn't" : "files couldn't"} be read`);
   return lines.length ? lines : ["Up to date"];
@@ -35,28 +36,31 @@ type AppBridge = { settings?: () => void };
 const app = () => (window as unknown as { HomePixApp?: AppBridge }).HomePixApp;
 
 export function AppMenu({ status, owner, change, onSettings, onPhone, onPeople, onUndo, onRedo }: Props) {
-  const actions = [
+  const places = [
     ...(onPeople ? [{ id: "people", label: "People" }] : []),
     { id: "settings", label: "Settings" },
     ...(owner ? [{ id: "phone", label: "Use on your phone" }] : []),
     ...(typeof app()?.settings === "function" ? [{ id: "app", label: "Sending from this phone" }] : []),
   ];
-  const lines = statusLines(status).map((label, i) => ({ id: `status-${i}`, label }));
-  const changed = change
-    ? [
-        {
-          id: "change",
-          label: change.state === "waiting" || change.state === "running" ? `${change.summary}…` : change.summary,
-        },
-        ...(change.canUndo ? [{ id: "undo", label: "Undo" }] : []),
-        ...(change.canRedo ? [{ id: "redo", label: "Redo" }] : []),
-      ]
-    : [];
+  const under = change && (change.state === "waiting" || change.state === "running");
+  const history =
+    change && !under
+      ? [
+          ...(change.canUndo ? [{ id: "undo", label: "Undo", description: change.undo ?? change.summary }] : []),
+          ...(change.canRedo ? [{ id: "redo", label: "Redo", description: change.redo ?? "" }] : []),
+        ]
+      : [];
+  // a change under way, or one with nothing to take back (it couldn't be done), is said, not offered
+  const said = change && history.length === 0 ? [under ? `${change.summary}…` : change.summary] : [];
   return (
     <Menu
       label="HomePix menu"
       trigger={<Pebble label="Menu" icon={<MenuIcon />} />}
-      items={[...actions, ...changed, ...lines]}
+      sections={[
+        { id: "places", items: places },
+        { id: "history", items: history },
+      ]}
+      note={[...said, ...statusLines(status)]}
       onAction={(id) => {
         if (id === "people") onPeople?.();
         else if (id === "settings") onSettings();

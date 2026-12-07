@@ -79,7 +79,20 @@ def test_last_says_what_was_done_and_what_can_be_undone(server):
     assert client.get("/api/changes/last", headers=OWNER).json() is None
     client.post(f"/api/item/{item_id(index, '2024/IMG_1.jpg')}/delete", headers=OWNER)
     last = client.get("/api/changes/last", headers=OWNER).json()
-    assert last == {"summary": "Deleted IMG_1.jpg", "state": "done", "canUndo": True, "canRedo": False}
+    assert last == {
+        "summary": "Deleted IMG_1.jpg", "state": "done", "canUndo": True, "canRedo": False,
+        "undo": "Deleted IMG_1.jpg", "redo": None,
+    }  # fmt: skip
+
+
+def test_last_names_what_undo_and_redo_would_take_back(server):
+    _, index, client, _ = server
+    client.post(f"/api/item/{item_id(index, '2024/IMG_1.jpg')}/delete", headers=OWNER)
+    client.post(f"/api/item/{item_id(index, '2024/IMG_2.jpg')}/delete", headers=OWNER)
+    client.post("/api/changes/undo", headers=OWNER)
+    last = client.get("/api/changes/last", headers=OWNER).json()
+    assert last["summary"] == "Undo: Deleted IMG_2.jpg"
+    assert (last["undo"], last["redo"]) == ("Deleted IMG_1.jpg", "Deleted IMG_2.jpg")
 
 
 def test_undo_brings_it_back_to_the_same_month(server):
