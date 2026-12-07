@@ -27,7 +27,7 @@ NEAR = 1.0  # possibly related: at least this many
 MAX_NEAR = 8
 CHUNK = 32_768  # readings scored at a time (float16 → float32 a chunk at a time keeps memory bounded)
 GUESSED = "file-modified"
-GUESSED_TITLE = "Date guessed from when the file changed"
+GUESSED_TITLE = "Dates guessed"  # (from when the file changed: short, to fit a phone)
 EMPTY = "Type a name, a date or what's in the photo."
 RETRY_MODEL = 600.0  # seconds before a missing search model is tried again (not at every search)
 

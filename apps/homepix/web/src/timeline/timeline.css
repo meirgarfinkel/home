@@ -43,6 +43,7 @@
 
 .hp-month {
   display: flex;
+  min-width: 0;
   align-items: baseline;
   gap: var(--ds-space-5);
   height: 100%;
@@ -50,10 +51,20 @@
   box-sizing: border-box;
 }
 
+/* (one line, cut short if it must: the row's height is fixed, a second line would run into the photos) */
 .hp-month h2 {
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--ds-type-title-size);
   font-weight: 700;
+}
+
+.hp-month .hp-muted {
+  flex: none;
+  white-space: nowrap;
 }
 
 .hp-tiles {

@@ -127,7 +127,7 @@ def test_a_date_guessed_from_the_file_comes_last_under_its_heading(tmp_path):
     found = lib.search().run("may 4, 2026", TODAY)
     assert [(g.key, g.title, g.ids) for g in found.groups] == [
         ("2026-05", None, [sure]),
-        ("guessed", "Date guessed from when the file changed", [guessed]),
+        ("guessed", "Dates guessed", [guessed]),
     ]
 
 
