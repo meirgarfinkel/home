@@ -108,6 +108,7 @@ class Helper:
             stdout=subprocess.PIPE,
             stderr=self.log if self.log is not None else subprocess.DEVNULL,
             env={**os.environ, **self.env},
+            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,  # (no console window)
         )
         self._proc = proc
         threading.Thread(target=self._watch, args=(proc,), daemon=True).start()

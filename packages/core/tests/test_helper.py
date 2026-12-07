@@ -144,3 +144,31 @@ def test_when_it_keeps_stopping_the_last_reason_is_kept(started):
     h = started(fake(ev(type="error", message=message), "exit:1"), max_restarts=2)
     wait_for(lambda: h.status.message and "keeps stopping" in h.status.message)
     assert h.status == HelperStatus("error", message=f"The Tailscale part of homepix keeps stopping. {message}")
+
+
+def test_on_windows_the_helper_opens_no_console_window(monkeypatch):
+    import subprocess
+
+    from home_core import helper as helper_mod
+
+    seen = {}
+
+    class Proc:
+        stdout = iter(())
+
+        def poll(self):
+            return 0
+
+        def wait(self, timeout=None):
+            return 0
+
+    def fake_popen(cmd, **kw):
+        seen.update(kw)
+        return Proc()
+
+    monkeypatch.setattr(helper_mod.sys, "platform", "win32")
+    monkeypatch.setattr(subprocess, "CREATE_NO_WINDOW", 0x08000000, raising=False)
+    monkeypatch.setattr(helper_mod.subprocess, "Popen", fake_popen)
+    h = Helper(["home-tailnet"], {}, app_name="homepix", restart_delay=60)
+    h._spawn()
+    assert seen["creationflags"] == 0x08000000

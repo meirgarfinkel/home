@@ -15,7 +15,7 @@ import threading
 import time
 import webbrowser
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
 import uvicorn
@@ -29,12 +29,29 @@ from .places import Places
 
 
 @dataclass(frozen=True)
+class Autostart:
+    """Start with this computer, for the tray and the page alike. No app name: always off (tests)."""
+
+    app_name: str | None
+    command: list[str]
+
+    def enabled(self) -> bool:
+        return self.app_name is not None and autostart.enabled(self.app_name)
+
+    def set(self, on: bool) -> None:  # noqa: A003 - reads as autostart.set(on)
+        if self.app_name is not None:
+            autostart.set(self.app_name, self.command, on)
+
+
+@dataclass(frozen=True)
 class LaunchContext:
     places: Places
     helper: Helper
     secret: str
     port: int
     tailnet_host: Callable[[], str | None]
+    quit: Callable[[], None] = lambda: None  # Quit from the page: the app ends as from the tray
+    autostart: Autostart = field(default_factory=lambda: Autostart(None, []))
 
 
 def run_app(
@@ -63,7 +80,17 @@ def run_app(
         status = helper.status
         return urlparse(status.url).hostname if status.state == "ready" and status.url else None
 
-    ctx = LaunchContext(places=places, helper=helper, secret=secret, port=port, tailnet_host=tailnet_host)
+    stop = threading.Event()
+    starts = Autostart(app_name, start_command(module or f"{app_name}_server"))
+    ctx = LaunchContext(
+        places=places,
+        helper=helper,
+        secret=secret,
+        port=port,
+        tailnet_host=tailnet_host,
+        quit=stop.set,
+        autostart=starts,
+    )
     server = uvicorn.Server(uvicorn.Config(make_asgi(ctx), host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     try:
@@ -73,7 +100,6 @@ def run_app(
         home = f"http://localhost:{port}/"
         if not at_login:
             webbrowser.open(home)
-        command = start_command(module or f"{app_name}_server")
         tray.run(
             shown,
             icon,
@@ -82,11 +108,12 @@ def run_app(
                 tray.TrayItem("Use on your phone", lambda: webbrowser.open(home + "phone")),
                 tray.TrayItem(
                     "Start with this computer",
-                    lambda: autostart.set(app_name, command, not autostart.enabled(app_name)),
-                    checked=lambda: autostart.enabled(app_name),
+                    lambda: starts.set(not starts.enabled()),
+                    checked=starts.enabled,
                 ),
                 tray.TrayItem("Quit", lambda: None, quits=True),
             ],
+            stop,
         )
     finally:
         helper.stop()
@@ -125,8 +152,11 @@ AT_LOGIN = "--at-login"
 
 
 def start_command(module: str) -> list[str]:
-    """How the computer starts this app at sign-in: the app itself when built, or Python when run from source,
-    marked as a start at login so it stays in the tray."""
+    """How the computer starts this app at sign-in: the app itself when built (the AppImage's own file, not the
+    temporary mount it runs from), or Python when run from source, marked as a start at login so it stays in the
+    tray."""
+    if getattr(sys, "frozen", False) and os.environ.get("APPIMAGE"):
+        return [os.environ["APPIMAGE"], AT_LOGIN]
     if getattr(sys, "frozen", False):
         return [sys.executable, AT_LOGIN]
     return [sys.executable, "-m", module, AT_LOGIN]
