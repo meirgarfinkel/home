@@ -37,6 +37,10 @@ def make_server(ctx):
 
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv if argv is None else argv
+    if "--self-test" in args[1:]:  # (the downloads' checks: never something people type)
+        from . import selftest
+
+        sys.exit(selftest.run())
     if os.environ.get("APPIMAGE"):  # the Linux download: HomePix in the applications menu
         menu_entry.write(os.environ["APPIMAGE"], ICON, Places("homepix").data_dir)
     run_app("homepix", PORT, make_server, make_icon(), at_login=AT_LOGIN in args[1:], display_name="HomePix")
