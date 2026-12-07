@@ -47,6 +47,36 @@ React (the ☰ menu), ExifTool (pinned).
 
 ---
 
+### Task 0: Remove the old homepix's bring-in code
+
+The owner (2026-12-07): no legacy or transition code for the old apps in this repo; only the owner ever installed
+the old HomePix, and their data was brought in long ago. What it brought in stays in the owner's index as data;
+only the code that reads the old app's files goes. "Ported from the old homepix" provenance comments stay.
+
+**Files:**
+- Delete: `apps/homepix/server/homepix_server/oldapp.py`, `apps/homepix/server/homepix_server/search/oldlibrary.py`,
+  `apps/homepix/server/tests/test_oldapp.py`, `apps/homepix/server/tests/test_search_oldlibrary.py`
+- Modify: `__main__.py` (no `old_settings`, no `oldapp` calls), `indexer.py` (`Indexer.__init__` loses
+  `old_settings`; no carry-over in its pass), `app.py` (no `oldlibrary.bring_in*` calls; the models comment),
+  `people/reader.py` (`_ready_libraries`: every library folder whose drive is plugged in, no `oldapp-faces` gate),
+  `incoming.py` (`OLD_UNDONE` and its use go), `db.py` (the two `oldapp-*` kv deletes go), and the tests that pass
+  `old_settings` or set `oldapp-*` keys (`test_people_reader.py`, `test_db.py`, any other `grep -rn oldapp` finds)
+- Docs: `docs/adr/0023-search.md` (the old app's knowledge was brought in once; the code that did it is gone —
+  said as what is true now), `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md` and the TODO lines about bringing in
+
+**Interfaces:**
+- Produces: `Indexer(index, thumbs_dir, views_dir=None)`; `incoming._history` unchanged in shape (a leftover
+  `import_seen.op_id = -1` row in the owner's index now counts as "dealt", like any seen file with no undone op).
+
+- [ ] **Step 1: Write the failing test**: `test_people_reader.py::test_reads_library_without_any_marker` (a new
+  library folder, no kv keys at all: `_ready_libraries()` includes it); `test_incoming.py::test_leftover_minus_one_row_is_dealt`
+  (an `import_seen` row with `op_id = -1`: `_history` returns `"dealt"`).
+- [ ] **Step 2: Run** `uv run pytest -q apps/homepix/server/tests/test_people_reader.py apps/homepix/server/tests/test_incoming.py`: the first FAILS.
+- [ ] **Step 3: Remove** the code and tests listed; `grep -rn -i -E "oldapp|oldlibrary|OLD_UNDONE|old_settings" apps packages`
+  finds nothing.
+- [ ] **Step 4: Run** `uv run pytest -q && uv run ruff check .` and the web e2e (`pnpm --filter @home/homepix-web exec playwright test`): PASS.
+- [ ] **Step 5: Commit** `homepix: remove the old homepix's bring-in code (the owner's call)`.
+
 ### Task 1: Version and the bundled files' places
 
 **Files:**
@@ -283,7 +313,7 @@ React (the ☰ menu), ExifTool (pinned).
 
 **Files:**
 - Create: `apps/homepix/packaging/BUILDING.md` (build, check, release, the ExifTool pin), `docs/adr/0026-homepix-downloads.md` (PyInstaller; Linux built in containers locally, Windows on GitHub;
-  Wine rejected and why; ☰ Quit and
+  Wine rejected and why; no transition code for the old apps (the owner's call); ☰ Quit and
   Start with this computer for desktops without a tray)
 - Modify: `docs/ARCHITECTURE.md` (the frozen layout, `bundle.py`, the app routes, the AppImage's menu entry),
   `docs/adr/0013-server-with-tray.md` and `docs/adr/0025-exiftool.md` (their "left for the downloads" lines made
