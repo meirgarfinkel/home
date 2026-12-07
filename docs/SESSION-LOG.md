@@ -706,3 +706,29 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   (21,600 px), then watches 600 ms more.
 - Next: ask the owner what's next on ROADMAP's phase 3 (the downloads, or something else); still open with them:
   the Faces button on photos without faces, Undo inside the viewer.
+
+## 2026-12-07 — Phase 3: duplicates (and the ☰ menu's redesign)
+
+**Done**
+- The owner: "Duplicates should have the same form and parameters as old homepix. Best photo auto selected to
+  keep … if the smaller worse quality image has better metadata then copy it's metadata into the kept copy … a
+  move all to trash"; "keep original if better or equal quality, and install exiftool"; approved the spec and
+  plan; then "include in the commit a menu redesign, its cramped … more spacing, maybe hr … simplify wording,
+  remove items that should not be there".
+- Built on `phase3/duplicates` (spec `docs/superpowers/specs/2026-12-07-homepix-duplicates-design.md`, plan
+  `docs/superpowers/plans/2026-12-07-homepix-duplicates.md`, ADR 0025 ExifTool): the menu redesign (sections with a
+  line, a note for status, Undo/Redo naming what they take back); perceptual hashes by a background reader; the
+  old app's rules; details written through ExifTool as undoable journal steps, with faces, readings, thumbnails
+  and "not duplicates" following the file's new fingerprint; Move all with a preview, one change, one Undo; the
+  page (☰ → Duplicates). The old app's hashes measured up to 12 bits from the new ones, so every photo is
+  hashed again.
+- Final review (fresh reviewer): three fixes (a kept photo keeps its Live Photo clip when an extra beside it
+  held it; a keeper ExifTool couldn't write is said on the page and in ☰; ☰ names a failed change even when an
+  earlier one can be undone); twelve minors deferred to TODO. The faces e2e test was stale after the menu
+  redesign (fixed).
+- Suites: server 610 passed; page 254; design 146; Playwright homepix 43, design 63; lint clean.
+
+**Next step**
+- The owner checks Duplicates and the new ☰ menu on the phone (the dev server runs from source; the reader first
+  has to hash the library, so groups appear over time: "Still checking N photos."). On approval: merge-approved.
+  Then Declutter (PIX-7.2), with its own design.
