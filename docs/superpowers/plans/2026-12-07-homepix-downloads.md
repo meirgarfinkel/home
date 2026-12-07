@@ -2,8 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `HomePix-x86_64.AppImage` and `HomePixSetup.exe` (version 2.0.0), each holding everything homepix needs,
-replacing the old HomePix 1.17.4, built and checked locally (Linux, in containers) and on GitHub (Windows).
+**Goal:** `HomePix-x86_64.AppImage` and `HomePixSetup.exe` (version 0.1.0), each holding everything homepix needs,
+built and checked locally (Linux, in containers) and on GitHub (Windows).
 
 **Architecture:** PyInstaller one-folder builds of `homepix_server` with the web page, the Go helper and ExifTool
 beside the executable; the AppImage wraps that folder (built in AlmaLinux 9), Inno Setup wraps it on Windows. A
@@ -20,13 +20,12 @@ React (the ☰ menu), ExifTool (pinned).
 
 ## Global Constraints
 
-- Version **2.0.0**, in one place: `homepix_server.__version__` (and `pyproject.toml`'s `version`, kept equal
-  by a test). Release tag and name: **`homepix-2.0.0`** (like `homepix-android-0.3`); the workflow refuses a tag
+- Version **0.1.0** (the first download), in one place: `homepix_server.__version__` (and `pyproject.toml`'s `version`, kept equal
+  by a test). Release tag and name: **`homepix-0.1.0`** (like `homepix-android-0.3`); the workflow refuses a tag
   that doesn't match `__version__`.
 - Linux: x86_64, built in **AlmaLinux 9 (glibc 2.34)**; the build fails if any bundled library needs newer.
   Self-tested on Debian 12, Ubuntu 22.04 and 24.04, Fedora, Arch.
-- Windows 10 and 11: per-user install, no admin; the old AppId **`{8B6C7A51-3E2D-4F7B-9C1A-6D5E4F3A2B10}`**,
-  folder `{localappdata}\Programs\HomePix`, `HomePix.exe`; desktop shortcut optional.
+- Windows 10 and 11: per-user install, no admin; a new AppId (a fresh GUID, fixed from then on), folder `{localappdata}\Programs\HomePix`, `HomePix.exe`; desktop shortcut optional.
 - Nothing listens beyond 127.0.0.1 and the helper's tailnet (ADR 0011). Self-tests never use the person's data
   folder (`HOME_DATA_DIR` set to a throwaway one).
 - `apps/` is AGPL-3.0, `packages/` Apache-2.0 (ADR 0016): packaging lives in `apps/homepix/packaging/`; every new
@@ -40,12 +39,10 @@ React (the ☰ menu), ExifTool (pinned).
 
 1. **Start with this computer from the AppImage** must write `$APPIMAGE`, not the temporary mount path; a login
    entry pointing into `/tmp/.mount_*` fails at the next login. (Task 2 test.)
-2. **The old HomePix still running** (its own single-copy check differs from the new one's): the new one must
-   say so in visible text rather than run on the same data folder at once. (Task 5 test.)
-3. **Quit from a phone**: owner-only, so a tailnet request is refused (403), never stops the app. (Task 3 test.)
-4. **No tray on the desktop** (plain GNOME, no display for pystray): the app must keep running and be quittable
+2. **Quit from a phone**: owner-only, so a tailnet request is refused (403), never stops the app. (Task 3 test.)
+3. **No tray on the desktop** (plain GNOME, no display for pystray): the app must keep running and be quittable
    from the ☰ menu, not crash or exit at once. (Task 2 test.)
-5. **Paths with spaces and non-ASCII** (Windows user names, `C:\Users\Ann Lee\…`): the login entry, the helper and
+4. **Paths with spaces and non-ASCII** (Windows user names, `C:\Users\Ann Lee\…`): the login entry, the helper and
    ExifTool must start from such an install path. (Task 2 and Task 7 tests.)
 
 ---
@@ -60,21 +57,21 @@ React (the ☰ menu), ExifTool (pinned).
 - Test: `apps/homepix/server/tests/test_bundle.py`
 
 **Interfaces:**
-- Produces: `homepix_server.__version__ = "2.0.0"`; `bundle.root() -> Path` (frozen: `Path(sys.executable).parent`;
+- Produces: `homepix_server.__version__ = "0.1.0"`; `bundle.root() -> Path` (frozen: `Path(sys.executable).parent`;
   from source: the repo paths); `bundle.web_dir() -> Path` (frozen: `root()/"web"`; source: `apps/homepix/web/dist`);
   `bundle.exiftool() -> list[str] | None` (frozen Linux: `[root()/"exiftool"/"exiftool"]` run by its bundled Perl as
   the ported `bundle_exiftool.sh` lays it out; frozen Windows: `[root()/"exiftool"/"exiftool.exe"]`; else None).
   Order in `exiftool._command`: `HOMEPIX_EXIFTOOL`, then `bundle.exiftool()` if its file exists, then the PATH.
 
 - [ ] **Step 1: Write the failing tests**: `test_version_matches_pyproject` (reads `pyproject.toml`'s version,
-  equals `__version__ == "2.0.0"`); `test_web_dir_from_source` (ends with `apps/homepix/web/dist`);
+  equals `__version__ == "0.1.0"`); `test_web_dir_from_source` (ends with `apps/homepix/web/dist`);
   `test_frozen_places` (monkeypatch `sys.frozen = True`, `sys.executable = tmp/"HomePix"`: `web_dir() == tmp/"web"`,
   and with `tmp/"exiftool"/"exiftool"` created, `exiftool._command()` returns it ahead of the PATH);
   `test_env_exiftool_wins` (`HOMEPIX_EXIFTOOL` set beats a bundled copy).
 - [ ] **Step 2: Run** `uv run pytest -q apps/homepix/server/tests/test_bundle.py`: FAIL (no `bundle`).
 - [ ] **Step 3: Implement** the interfaces above; `__main__.py` uses `bundle.web_dir()`.
 - [ ] **Step 4: Run** the same: PASS; then `uv run pytest -q`: PASS.
-- [ ] **Step 5: Commit** `homepix: version 2.0.0, and where a built download keeps its files`.
+- [ ] **Step 5: Commit** `homepix: a version, and where a built download keeps its files`.
 
 ### Task 2: Core start-up for a built download
 
@@ -117,7 +114,7 @@ React (the ☰ menu), ExifTool (pinned).
 **Interfaces:**
 - Consumes: `ctx.quit`, `ctx.autostart` (Task 2), `__version__` (Task 1), `owner_only`.
 - Produces, all owner-only (403 "Only on the computer HomePix runs on." otherwise):
-  `GET /api/app` → `{"version": "2.0.0", "startWithComputer": bool}`;
+  `GET /api/app` → `{"version": "0.1.0", "startWithComputer": bool}`;
   `PUT /api/app/start-with-computer` body `{"on": bool}` → the same shape as `GET /api/app`;
   `POST /api/app/quit` → `{"ok": true}`, calling `ctx.quit()` after the response is sent (a background task).
 
@@ -157,39 +154,28 @@ React (the ☰ menu), ExifTool (pinned).
 - [ ] **Step 4: Run** both, plus `pnpm --filter @home/homepix-web typecheck` and `pnpm lint`: PASS.
 - [ ] **Step 5: Commit** `homepix: Quit and Start with this computer in the menu, for desktops with no tray`.
 
-### Task 5: Taking over from the old HomePix
+### Task 5: The AppImage's menu entry
 
 **Files:**
-- Create: `apps/homepix/server/homepix_server/takeover.py`
-- Modify: `apps/homepix/server/homepix_server/__main__.py` (calls it before `run_app`)
-- Test: `apps/homepix/server/tests/test_takeover.py`
+- Create: `apps/homepix/server/homepix_server/menu_entry.py`
+- Modify: `apps/homepix/server/homepix_server/__main__.py` (calls it before `run_app` when `APPIMAGE` is set)
+- Test: `apps/homepix/server/tests/test_menu_entry.py`
 
 **Interfaces:**
-- Produces: `old_app_running(data_dir: Path) -> bool`: the old app's single-copy server name is
-  `f"homepix-{getpass.getuser()}-{sha1(str(data_dir).encode()).hexdigest()[:10]}"` (old `homepix/ui/app.py`,
-  `_server_name`); on Linux it's a Unix socket in `os.environ.get("TMPDIR") or "/tmp"` (Qt's temp path), on
-  Windows the pipe `\\.\pipe\<name>`; running = a connection succeeds (Linux) or the pipe exists (Windows).
-  `menu_entry(appimage: str, icon_src: Path, data_dir: Path) -> None` (Linux, only when `APPIMAGE` is set):
-  writes `~/.local/share/applications/homepix.desktop` (`$XDG_DATA_HOME` honoured) with `Name=HomePix`,
+- Produces: `write(appimage: str, icon_src: Path, data_dir: Path) -> None`: writes
+  `$XDG_DATA_HOME/applications/homepix.desktop` (default `~/.local/share`) with `Name=HomePix`,
   `Exec="<appimage>"`, `TryExec=<appimage>`, `Icon=<data_dir>/homepix-icon.png` (copied there),
-  `Categories=Graphics;Photography;Viewer;`, no `MimeType` and no `%F` (the new app opens no files); rewritten
-  only if different (moving the AppImage rewrites it, replacing the old app's entry).
-  When `old_app_running` is true, `main` doesn't start: it opens a page-less message through the tray-less path:
-  a small local HTML page in the browser saying "The old HomePix is still open. Quit it (its menu → Quit), then
-  start HomePix again." (the builder may use `webbrowser.open` on a `file://` page written to the data folder).
-- On Linux the login entry (`~/.config/autostart/homepix.desktop`) is already the same file as the old app's:
-  turning Start with this computer on rewrites it; nothing else needed.
+  `Categories=Graphics;Photography;Viewer;`; rewritten only if its text differs (moving the AppImage rewrites it).
+  Failures are logged, never stop the start.
 
-- [ ] **Step 1: Write the failing tests**: `test_old_app_seen_on_linux` (bind a Unix socket at the computed name
-  in `tmp_path` with `TMPDIR` set → True; none → False); `test_server_name_matches_old_app` (a data dir string and
-  user give the old app's 10-hex-digit form: compute it here the old way and compare); `test_menu_entry_written_once`
-  (written; second call leaves mtime; a new `appimage` path rewrites; no `MimeType=` line);
-  `test_main_stops_when_old_app_open` (patch `old_app_running` → True: `run_app` not called, the message page
-  written).
-- [ ] **Step 2: Run** `uv run pytest -q apps/homepix/server/tests/test_takeover.py`: FAIL.
+- [ ] **Step 1: Write the failing tests**: `test_written_once` (written; a second call leaves its mtime);
+  `test_moved_appimage_rewrites` (a new path → new `Exec`/`TryExec`); `test_path_with_spaces_quoted`
+  (`/home/ann/My Apps/HomePix-x86_64.AppImage` in `Exec` is double-quoted); `test_unwritable_is_quiet`
+  (read-only folder: no exception).
+- [ ] **Step 2: Run** `uv run pytest -q apps/homepix/server/tests/test_menu_entry.py`: FAIL.
 - [ ] **Step 3: Implement**.
 - [ ] **Step 4: Run** `uv run pytest -q`: PASS.
-- [ ] **Step 5: Commit** `homepix: take over from the old HomePix (its menu entry; say when it's still open)`.
+- [ ] **Step 5: Commit** `homepix: the AppImage puts HomePix in the applications menu`.
 
 ### Task 6: The self-test
 
@@ -273,10 +259,7 @@ React (the ☰ menu), ExifTool (pinned).
 **Interfaces:**
 - `homepix.iss`: AppId, name, folder per Global Constraints; `AppVersion` passed in from `__version__`
   (`/DAppVersion=`); `PrivilegesRequired=lowest`; `CloseApplications=yes`; Start menu icon, optional desktop
-  icon; `[InstallDelete]` `{app}\_internal` and `{userstartup}\HomePix.vbs` (the old app's login script);
-  `[Registry]` removes the old app's "Open with" entries on install (`HomePix.Photo` class, `Applications\HomePix.exe`,
-  `Software\HomePix\Capabilities`, the `RegisteredApplications` value, each extension's `OpenWithProgids` value —
-  the full list in `~/dev/homepix/packaging/homepix.iss`) via `[Code]` `CurStepChanged(ssInstall)` deleting them;
+  icon; `[InstallDelete]` `{app}\_internal` (an older build's libraries);
   `[UninstallRun]`/`[Code]` removes the Run-key value `HomePix` (Start with this computer); "Open HomePix now"
   after install; the data folder kept on uninstall.
 - `build_windows.ps1`: web build, `go build` (`GOOS=windows`) to `home-tailnet.exe`, uv venv + PyInstaller (the same
@@ -288,7 +271,7 @@ React (the ☰ menu), ExifTool (pinned).
   installed `HomePix.exe --self-test` with models fetched into the throwaway folder from their pinned URLs and
   checked, upload `HomePixSetup.exe` as an artifact); on tags only, `linux` (ubuntu-24.04 with Podman:
   `build_in_container.sh`, the five smoke tests) and `release` (needs both; the tag equals
-  `homepix-<__version__>`; `gh release create homepix-2.0.0` with both files and a `SHA256SUMS` file; notes say
+  `homepix-<__version__>`; `gh release create homepix-0.1.0` with both files and a `SHA256SUMS` file; notes say
   the Windows "More info → Run anyway" and the AppImage's one-time "Allow executing file as program").
 
 - [ ] **Step 1: Write** the four files.
@@ -299,11 +282,10 @@ React (the ☰ menu), ExifTool (pinned).
 ### Task 10: Docs
 
 **Files:**
-- Create: `apps/homepix/packaging/BUILDING.md` (build, check, release, the ExifTool pin, the old repo's last
-  release), `docs/adr/0026-homepix-downloads.md` (PyInstaller; Linux built in containers locally, Windows on GitHub;
-  Wine rejected and why; replacing the old HomePix: version 2.0.0, the old AppId, the shared entries; ☰ Quit and
+- Create: `apps/homepix/packaging/BUILDING.md` (build, check, release, the ExifTool pin), `docs/adr/0026-homepix-downloads.md` (PyInstaller; Linux built in containers locally, Windows on GitHub;
+  Wine rejected and why; ☰ Quit and
   Start with this computer for desktops without a tray)
-- Modify: `docs/ARCHITECTURE.md` (the frozen layout, `bundle.py`, the app routes, `takeover.py`),
+- Modify: `docs/ARCHITECTURE.md` (the frozen layout, `bundle.py`, the app routes, the AppImage's menu entry),
   `docs/adr/0013-server-with-tray.md` and `docs/adr/0025-exiftool.md` (their "left for the downloads" lines made
   current), `README.md` (where to download, the two one-time warnings), `CLAUDE.md` (status; the build and check
   commands), `docs/apps/homepix/REQUIREMENTS.md` ("Decided, not ported yet": what's left is the Mac, the .deb,
@@ -319,9 +301,5 @@ React (the ☰ menu), ExifTool (pinned).
 - [ ] **Step 1:** Give the owner the AppImage (local build) and the Windows installer (the run's artifact), with
   the spec's "Tried by hand" list. Wait for their word; fix what they find (back to the owning task).
 - [ ] **Step 2:** After approval: `merge-approved` (PR, checks, squash-merge).
-- [ ] **Step 3:** Tag `homepix-2.0.0` on main and push it (the owner's go-ahead first); the workflow publishes the
+- [ ] **Step 3:** Tag `homepix-0.1.0` on main and push it (the owner's go-ahead first); the workflow publishes the
   release. Check both files and `SHA256SUMS` on the releases page.
-- [ ] **Step 4:** Ask the owner before publishing to the old repo: a release `v2.0.0` in `meirgarfinkel/homepix`
-  with the same two files under the old updater's names (`HomePixSetup.exe`, `HomePix-x86_64.AppImage`), so old
-  installs update themselves into the new app (the old updater takes the highest `vX.Y.Z` and needs the asset's
-  checksum, which GitHub gives). Never change anything else in the old repo.

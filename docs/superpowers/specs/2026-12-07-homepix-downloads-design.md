@@ -21,8 +21,9 @@ makes packaging problems show before homedocs and homeview are built on the same
   phone reaching it over the tailnet, details written through the bundled ExifTool, Delete to the system Trash /
   Recycle Bin.
 - Published on GitHub's releases page as `homepix-<version>` (the phone app's are `homepix-android-<version>`).
-- **It replaces the old HomePix (1.17.4)** (the owner, 2026-12-07): installed over it, taking over its entries,
-  keeping the library (both already use the same data folder).
+- **No transition code for the old HomePix** (the owner, 2026-12-07: only the owner ever installed it; the repo
+  stays free of legacy code). The owner uninstalls the old app by hand. This is a fresh app: version 0.1.0, its
+  own Windows AppId.
 - **Quit and Start with this computer are also in the page's ☰ menu** (the owner, 2026-12-07), shown only on
   this computer (localhost), so they're there on desktops that show no tray icons (plain GNOME on Fedora and
   Debian).
@@ -70,29 +71,10 @@ also a second recipe to keep working. Real Windows is GitHub's runner, then the 
 - **Start with this computer** writes the stable path: on Linux the AppImage's own file (`$APPIMAGE`), not the
   temporary mount `sys.executable` points into; on Windows the installed `.exe`.
 - **The AppImage** adds HomePix to the applications menu on its first run (a `.desktop` entry and icon in the
-  person's own folders, pointing at `$APPIMAGE`), as the old one did. If the AppImage is moved, the next run
+  person's own folders, pointing at `$APPIMAGE`). If the AppImage is moved, the next run
   rewrites the entry.
 - **The version** lives in one place (`homepix_server.__version__`), used by the installer (Inno's `AppVersion`,
   so an update replaces the old one) and checked against the release tag.
-
-### Replacing the old HomePix
-
-- **Version 2.0.0**, so it reads as an update over 1.17.4 (the old numbering continues; `pyproject.toml`'s
-  0.1.0 becomes 2.0.0).
-- **Windows:** the old installer's AppId (`{8B6C7A51-3E2D-4F7B-9C1A-6D5E4F3A2B10}`), name and folder
-  (`%LOCALAPPDATA%\Programs\HomePix`, `HomePix.exe`), so Inno installs over it and the installed-apps list shows
-  one HomePix. The installer removes what the old app left that the new one doesn't use: its Start-up
-  `HomePix.vbs` and its "Open with" registry entries (the full list from `~/dev/homepix/packaging/homepix.iss`
-  and the old app's code). The old app's in-app updater stays the old app's.
-- **Linux:** the new app's menu entry and login entry use the same file names as the old app's
-  (`homepix.desktop`), so they're rewritten to point at the new AppImage; the AppImage's file name stays
-  `HomePix-x86_64.AppImage`. An old AppImage left on disk still runs if double-clicked; one copy only
-  (the shared port and lock) keeps two from running at once on the same data folder: the builder checks the old
-  app's lock and port and, if they differ, the new app says plainly that the old HomePix is running.
-- **The old repo** gets one last release, `v2.0.0`, holding the new files under the old updater's names
-  (`HomePixSetup.exe`, `HomePix-x86_64.AppImage`), so old installs update themselves into the new app (the old
-  updater takes the highest `vX.Y.Z` and checks GitHub's checksum). Published only with the owner's go-ahead.
-- The hand check's "update over an older version" is the new installer over the old 1.17.4 install.
 
 ### Quit and Start with this computer in the ☰ menu
 
@@ -130,16 +112,16 @@ browser, no tray, no network beyond localhost.
   by hand from the Actions tab), a `windows-latest` job builds the installer, installs it silently, runs the
   installed app's self-test with the models, and keeps the installer as a run artifact. The owner downloads it
   and tries it by hand on the PC.
-- **A release** (a `homepix-<version>` tag, e.g. `homepix-2.0.0`): the same workflow builds both (Linux through the same container
+- **A release** (a `homepix-<version>` tag, e.g. `homepix-0.1.0`): the same workflow builds both (Linux through the same container
   script on an Ubuntu runner, plus the distro self-tests), checks the tag matches `__version__`, and publishes
   the release `homepix-<version>` with both files and their SHA-256s.
 
 ### Tried by hand (the owner)
 
-On Linux and on the Windows PC: install or run (on Windows, over the old 1.17.4); the browser opens on the timeline; add a library; the tray's
+On Linux and on the Windows PC: install or run (the old HomePix uninstalled first); the browser opens on the timeline; add a library; the tray's
 four items; Start with this computer, then log out and in; the phone reaches it over the tailnet; Delete and
 Undo; a duplicate's details written (ExifTool); Quit and Start with this computer from the ☰ menu;
-Quit; on Windows, uninstall; the library kept across the update from the old app.
+Quit; on Windows, an update over an earlier build, then uninstall, the library kept.
 
 ### Docs
 
