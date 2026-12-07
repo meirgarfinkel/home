@@ -178,8 +178,8 @@ def _clear(db, b):
 def _snapshot(db, a) -> dict | None:
     if a is None:
         return None
-    r = db.execute(f"SELECT id, {COLUMNS} FROM items WHERE library_id = ? AND rel_path = ?", a).fetchone()
-    return dict(zip(["id", *ROW], r, strict=True)) if r else None
+    r = db.execute(f"SELECT id, {COLUMNS}, phash FROM items WHERE library_id = ? AND rel_path = ?", a).fetchone()
+    return dict(zip(["id", *ROW, "phash"], r, strict=True)) if r else None
 
 
 def _put(db, b, snap: dict):
@@ -196,6 +196,8 @@ def _put(db, b, snap: dict):
         (b[0], *(row[c] for c in cols)),
     )
     apply_left_out(db, *b)
+    if snap.get("phash") is not None:  # (its perceptual hash, for duplicates: not worked out again)
+        db.execute("UPDATE items SET phash = ? WHERE library_id = ? AND rel_path = ?", (snap["phash"], *b))
 
 
 def _update_index(db, places: Places, step) -> dict:

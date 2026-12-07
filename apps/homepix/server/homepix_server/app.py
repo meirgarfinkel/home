@@ -23,6 +23,8 @@ from home_core.launch import LaunchContext
 from . import drives, fileops, imports_api, info, phone_api, phones, thumbs, views
 from .changes import Changes
 from .db import Index
+from .duplicates import api as dups_api
+from .duplicates.find import Finder as DupFinder
 from .duplicates.reader import DupReader
 from .importer import Importer
 from .indexer import Indexer
@@ -127,6 +129,7 @@ def create_app(
     phone_api.register_pairing(api, index, ctx.places.data_dir, codes, ctx.tailnet_host)
     search_api.register(api, index, search)
     people_api.register(api, index, changes, thumbs_dir)
+    dups_api.register(api, index, changes, DupFinder(index))
     _page(api, web_dir)
     return Gatekeeper(
         api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host, token_paths=(phone_api.PATHS,)

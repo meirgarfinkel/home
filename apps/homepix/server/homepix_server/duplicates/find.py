@@ -18,6 +18,7 @@ Nothing is changed here; plan.py works out what Move all does."""
 import datetime as dt
 import hashlib
 import os
+import threading
 from dataclasses import dataclass
 
 import numpy as np
@@ -252,13 +253,15 @@ class Finder:
         self.index = index
         self._groups: list[Group] | None = None
         self._version = -1
+        self._lock = threading.Lock()  # (asked from requests and from the changes' thread)
 
     def groups(self) -> list[Group]:
-        version = self.index.dups_changed()
-        if self._groups is None or version != self._version:
-            self._groups = find(self.index)
-            self._version = version
-        return self._groups
+        with self._lock:
+            version = self.index.dups_changed()
+            if self._groups is None or version != self._version:
+                self._groups = find(self.index)
+                self._version = version
+            return self._groups
 
     def unchecked(self) -> int:
         return self.index.unhashed_count()
