@@ -732,7 +732,7 @@ class Index:
         if r and r[0]:
             return r[0]
         sha = compute()
-        with self.tx() as db:
+        with self.tx(items=False) as db:  # (nothing the timeline or the groups of duplicates show changes)
             db.execute("UPDATE items SET sha256 = ? WHERE id = ?", (sha, item_id))
         return sha
 
