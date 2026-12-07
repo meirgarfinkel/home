@@ -2,14 +2,16 @@
 """Starts homepix: `python -m homepix_server`, no options for people (CLAUDE.md). The autostart entry adds
 `--at-login`, so a start at login stays quietly in the tray."""
 
+import os
 import sys
 from pathlib import Path
 
 from PIL import Image
 
 from home_core.launch import AT_LOGIN, run_app
+from home_core.places import Places
 
-from . import bundle
+from . import bundle, menu_entry
 from .app import create_app
 from .db import Index
 from .indexer import Indexer
@@ -35,6 +37,8 @@ def make_server(ctx):
 
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv if argv is None else argv
+    if os.environ.get("APPIMAGE"):  # the Linux download: HomePix in the applications menu
+        menu_entry.write(os.environ["APPIMAGE"], ICON, Places("homepix").data_dir)
     run_app("homepix", PORT, make_server, make_icon(), at_login=AT_LOGIN in args[1:], display_name="HomePix")
 
 

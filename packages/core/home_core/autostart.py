@@ -44,10 +44,15 @@ def set(app_name: str, command: list[str], on: bool) -> None:  # noqa: A001 - au
         entry.unlink(missing_ok=True)
         return
     entry.parent.mkdir(parents=True, exist_ok=True)
-    exec_line = " ".join(_desktop_quote(part) for part in command)
+    exec_line = desktop_exec(command)
     entry.write_text(
         f"[Desktop Entry]\nType=Application\nName={app_name}\nExec={exec_line}\nX-GNOME-Autostart-enabled=true\n"
     )
+
+
+def desktop_exec(command: list[str]) -> str:
+    """A command as a .desktop file's Exec line."""
+    return " ".join(_desktop_quote(part) for part in command)
 
 
 def _desktop_quote(part: str) -> str:
