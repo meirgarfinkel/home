@@ -7,6 +7,7 @@ memory (the timeline's first request), refreshed whenever the index changes.
 """
 
 import datetime as dt
+import hashlib
 import sqlite3
 import threading
 from collections.abc import Callable, Iterator
@@ -16,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = 7
+VERSION = 8
 
 SCHEMA = """
 CREATE TABLE libraries (
@@ -173,6 +174,21 @@ ALTER TABLE faces ADD COLUMN px REAL;   -- the face's size in the pixels it was 
 CREATE TABLE faces_read (fingerprint TEXT PRIMARY KEY) WITHOUT ROWID;
 """
 
+# Duplicates (the duplicates design): each photo's perceptual hash (kept per item, worked out once per
+# fingerprint), pairs of fingerprints the owner said aren't duplicates (a = b: copies with the same bytes), and
+# the remembered choices for a group (keyed by group_key): which copy to keep, and skipped for now.
+DUPLICATES = """
+ALTER TABLE items ADD COLUMN phash INTEGER;
+CREATE TABLE dup_apart (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b)) WITHOUT ROWID;  -- a <= b
+CREATE TABLE dup_choices (key TEXT PRIMARY KEY, keep INTEGER, skipped INTEGER NOT NULL DEFAULT 0);
+"""
+
+
+def group_key(fingerprints: list[str]) -> str:
+    """A group of duplicates' name, from its copies' fingerprints (in any order; copies with the same bytes
+    count each): its remembered choices are forgotten when the group changes."""
+    return hashlib.sha1(",".join(sorted(fingerprints)).encode()).hexdigest()[:16]
+
 
 def next_person_id(db: sqlite3.Connection) -> int:
     """An id for a new person that no one has had, ever: a forgotten person's id is never given again (Undo
@@ -218,8 +234,8 @@ def open_db(path: Path) -> sqlite3.Connection:
     db.execute("PRAGMA synchronous=NORMAL")
     version = db.execute("PRAGMA user_version").fetchone()[0]
     # what each older version lacks: 1 the journal of changes to files, 2 left-out folders, 3 imports, 4 phones,
-    # 5 search
-    upgrades = [JOURNAL, FOLDERS, IMPORTS, PHONES, SEARCH, FACES_READ]
+    # 5 search, 6 faces read, 7 duplicates
+    upgrades = [JOURNAL, FOLDERS, IMPORTS, PHONES, SEARCH, FACES_READ, DUPLICATES]
     if version == 0:
         db.executescript(f"BEGIN; {SCHEMA} {' '.join(upgrades[1:])} PRAGMA user_version={VERSION}; COMMIT;")
     elif 1 <= version < VERSION:
@@ -381,6 +397,7 @@ class Index:
         self._nothing_unread = False  # every photo is read: the reader needn't look again until items change
         self._faces_changed = 0  # bumped whenever faces are added or change (recognizing looks again)
         self._faces_all_read: tuple | None = None  # the libraries found fully read for faces (until items change)
+        self._dups_changed = 0  # bumped by anything that can change the groups of duplicates
 
     @contextmanager
     def tx(self, *, items: bool = True) -> Iterator[sqlite3.Connection]:
@@ -399,6 +416,7 @@ class Index:
                 self._progress = None
                 self._nothing_unread = False
                 self._faces_all_read = None
+                self._dups_changed += 1
 
     def add_library(self, drive_id: str, rel_root: str, label: str) -> int:
         with self.tx() as db:
@@ -435,16 +453,34 @@ class Index:
         marks = ", ".join("?" * (len(values[0])))
         updates = ", ".join(f"{c.strip()} = excluded.{c.strip()}" for c in COLUMNS.split(",")[1:])
         with self.tx() as db:
+            # a perceptual hash already worked out for the same content (a copy, a moved file read again)
+            known: dict[str, int] = {}
+            fps = list({r.fingerprint for r in rows if r.fingerprint})
+            for i in range(0, len(fps), 500):
+                part = fps[i : i + 500]
+                known.update(
+                    db.execute(
+                        f"SELECT fingerprint, phash FROM items WHERE phash IS NOT NULL "
+                        f"AND fingerprint IN ({', '.join('?' * len(part))})",
+                        part,
+                    )
+                )
             db.executemany(
                 f"INSERT INTO items (library_id, {COLUMNS}) VALUES ({marks}) "
                 f"ON CONFLICT (library_id, rel_path) DO UPDATE SET {updates}, "
                 # (read again: its content may differ, so the full hash is worked out again when needed)
                 "sha256 = CASE WHEN items.size = excluded.size AND items.mtime = excluded.mtime "
-                "AND items.fingerprint = excluded.fingerprint THEN items.sha256 END",
+                "AND items.fingerprint = excluded.fingerprint THEN items.sha256 END, "
+                "phash = CASE WHEN items.fingerprint = excluded.fingerprint THEN items.phash END",
                 values,
             )
             for r in rows:
                 apply_left_out(db, library_id, r.rel_path)
+                if r.fingerprint in known:
+                    db.execute(
+                        "UPDATE items SET phash = ? WHERE library_id = ? AND rel_path = ? AND phash IS NULL",
+                        (known[r.fingerprint], library_id, r.rel_path),
+                    )
 
     def remove(self, library_id: int, rel_paths: list[str]) -> None:
         if not rel_paths:
@@ -723,6 +759,7 @@ class Index:
             if self._progress is not None:
                 self._progress = (self._progress[0] + new, self._progress[1])
             self._vectors_changed += 1
+            self._dups_changed += 1
 
     def vectors_changed(self) -> int:
         return self._vectors_changed
@@ -842,6 +879,65 @@ class Index:
     def faces_were_changed(self) -> None:
         """Faces were written straight into the table (in a transaction of the caller's)."""
         self._faces_changed += 1
+
+    # --- duplicates ----------------------------------------------------------------------------------------
+
+    def put_phashes(self, pairs: list[tuple[str, int]]) -> None:
+        """Keep photos' perceptual hashes (fingerprint, hash): every item with the fingerprint gets it."""
+        if not pairs:
+            return
+        with self.tx(items=False) as db:
+            db.executemany("UPDATE items SET phash = ? WHERE fingerprint = ?", [(h, fp) for fp, h in pairs])
+            self._dups_changed += 1
+
+    _UNHASHED = "kind IN ('photo', 'live') AND error IS NULL AND hidden = 0 AND phash IS NULL"
+
+    def unhashed_photos(self, limit: int) -> list[str]:
+        """Fingerprints of photos with no perceptual hash yet (readable, not left out)."""
+        with self.lock:
+            rows = self.db.execute(
+                f"SELECT DISTINCT fingerprint FROM items WHERE {self._UNHASHED} LIMIT ?", (limit,)
+            ).fetchall()
+        return [r[0] for r in rows]
+
+    def unhashed_count(self) -> int:
+        with self.lock:
+            return self.db.execute(f"SELECT count(*) FROM items WHERE {self._UNHASHED}").fetchone()[0]
+
+    def apart_pairs(self) -> set[tuple[str, str]]:
+        with self.lock:
+            return {(a, b) for a, b in self.db.execute("SELECT a, b FROM dup_apart")}
+
+    def choices(self) -> dict[str, tuple[int | None, bool]]:
+        """{group key: (the copy to keep, or None for the one chosen for the owner; skipped for now)}."""
+        with self.lock:
+            return {k: (keep, bool(skipped)) for k, keep, skipped in self.db.execute("SELECT * FROM dup_choices")}
+
+    def set_keep(self, key: str, item_id: int | None) -> None:
+        with self.tx(items=False) as db:
+            db.execute(
+                "INSERT INTO dup_choices (key, keep) VALUES (?, ?) "
+                "ON CONFLICT (key) DO UPDATE SET keep = excluded.keep",
+                (key, item_id),
+            )
+            self._dups_changed += 1
+
+    def set_skipped(self, key: str, skipped: bool) -> None:
+        with self.tx(items=False) as db:
+            db.execute(
+                "INSERT INTO dup_choices (key, skipped) VALUES (?, ?) "
+                "ON CONFLICT (key) DO UPDATE SET skipped = excluded.skipped",
+                (key, int(skipped)),
+            )
+            self._dups_changed += 1
+
+    def dups_changed(self) -> int:
+        return self._dups_changed
+
+    def dups_were_changed(self) -> None:
+        """Something the groups depend on was written straight into the index (in a transaction of the
+        caller's): they're worked out again."""
+        self._dups_changed += 1
 
     def search_candidates(self, person_ids: list[int], where: str, args: list) -> list[Candidate]:
         """Readable items not left out, with every one of these people in them (a face not hidden), that
