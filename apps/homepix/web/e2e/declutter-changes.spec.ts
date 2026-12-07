@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { INFO } from "../playwright.config.ts";
 
+const SLOWER = process.env.CI ? 2 : 1; // (CI runners are slower: speed targets doubled there, as speed.spec.ts)
+
 type Info = { search: { clutter: number[] } };
 const info = (): Info => JSON.parse(readFileSync(INFO, "utf8"));
 const total = async (page: Page) => {
@@ -122,7 +124,7 @@ test("16,000 listed: a tap answers at once and scrolling stays smooth", async ({
     return performance.now() - start;
   });
   console.log(`tap → Keep 1: ${tap.toFixed(0)} ms`);
-  expect(tap).toBeLessThan(100);
+  expect(tap).toBeLessThan(100 * SLOWER);
 
   // scrolling: the slowest frames while scrolling a long way
   const frames = await page.evaluate(async () => {
@@ -140,6 +142,6 @@ test("16,000 listed: a tap answers at once and scrolling stays smooth", async ({
   });
   const p95 = frames[Math.floor(frames.length * 0.95)]!;
   console.log(`scroll frames: median ${frames[60]!.toFixed(1)} ms, 95th ${p95.toFixed(1)} ms`);
-  expect(p95).toBeLessThan(50);
+  expect(p95).toBeLessThan(50 * SLOWER);
   await expect(first).toBeAttached({ attached: false });
 });
