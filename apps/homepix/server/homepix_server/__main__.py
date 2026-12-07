@@ -9,12 +9,13 @@ from PIL import Image
 
 from home_core.launch import AT_LOGIN, run_app
 
+from . import bundle
 from .app import create_app
 from .db import Index
 from .indexer import Indexer
 
 PORT = 47250
-WEB_DIR = Path(__file__).resolve().parents[2] / "web" / "dist"
+WEB_DIR = bundle.web_dir()
 ICON = Path(__file__).with_name("homepix-icon.png")  # the old homepix's logo, copied unchanged
 
 

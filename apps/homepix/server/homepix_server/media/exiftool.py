@@ -3,9 +3,9 @@
 from the old homepix.
 
 Starting ExifTool (a Perl program) takes about a quarter of a second, so one copy is started on first use and
-kept open (-stay_open), and each request is a few milliseconds. It's HOMEPIX_EXIFTOOL, or the system's exiftool;
-bundling it with the downloads is left for the downloads work. Without it HomePix still works: details just
-aren't written (duplicates say so).
+kept open (-stay_open), and each request is a few milliseconds. It's HOMEPIX_EXIFTOOL, the download's own (with
+its own Perl on Linux), or the system's exiftool. Without it HomePix still works: details just aren't written
+(duplicates say so).
 """
 
 import json
@@ -13,6 +13,8 @@ import os
 import shutil
 import subprocess
 import threading
+
+from .. import bundle
 
 
 class ExifToolMissing(RuntimeError):
@@ -23,10 +25,26 @@ def command() -> list[str]:
     """How to start ExifTool."""
     if os.environ.get("HOMEPIX_EXIFTOOL"):
         return [os.environ["HOMEPIX_EXIFTOOL"]]
+    if b := bundle.exiftool_dir():
+        if (b / "exiftool.exe").is_file():
+            return [str(b / "exiftool.exe")]
+        if (b / "perl" / "bin" / "perl").is_file():
+            return [str(b / "perl" / "bin" / "perl"), str(b / "run.pl")]
     found = shutil.which("exiftool")
     if found:
         return [found]
     raise ExifToolMissing("ExifTool isn't installed (on Debian or Ubuntu: sudo apt install libimage-exiftool-perl)")
+
+
+def environment(base: dict[str, str]) -> dict[str, str]:
+    """ExifTool's environment: with the download's own Perl, its own libraries and none of the system's settings."""
+    env = dict(base)
+    b = bundle.exiftool_dir()
+    if b is not None and (b / "perl" / "bin" / "perl").is_file():
+        for var in ("PERL5LIB", "PERL5OPT", "PERLLIB"):
+            env.pop(var, None)
+        env["LD_LIBRARY_PATH"] = str(b / "perl" / "so")
+    return env
 
 
 def _arg(a: str) -> str:
@@ -53,7 +71,7 @@ class ExifTool:
         self._version = None
 
     def _start(self):
-        env = dict(os.environ)
+        env = environment(dict(os.environ))
         self._proc = subprocess.Popen(
             command()
             + ["-stay_open", "True", "-@", "-", "-common_args", "-charset", "filename=UTF8", "-charset", "UTF8"],
