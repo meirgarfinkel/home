@@ -63,3 +63,23 @@ def test_env_exiftool_wins(monkeypatch, tmp_path):
     (tmp_path / "exiftool" / "exiftool.exe").write_text("")
     monkeypatch.setenv("HOMEPIX_EXIFTOOL", "/opt/mine/exiftool")
     assert exiftool.command() == ["/opt/mine/exiftool"]
+
+
+def test_without_a_console_output_goes_to_a_log_file(tmp_path, monkeypatch):
+    """A built Windows program has no console (sys.stdout and sys.stderr are None): uvicorn's logging would fail
+    on them, so they go to homepix.log in the data folder."""
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    bundle.give_output_a_place(tmp_path)
+    try:
+        assert sys.stdout.isatty() is False and sys.stderr is sys.stdout
+        print("hello", flush=True)
+        assert (tmp_path / "homepix.log").read_text() == "hello\n"
+    finally:
+        sys.stdout.close()
+
+
+def test_with_a_console_output_stays_there(tmp_path, monkeypatch):
+    out, err = sys.stdout, sys.stderr
+    bundle.give_output_a_place(tmp_path)
+    assert (sys.stdout, sys.stderr) == (out, err) and not (tmp_path / "homepix.log").exists()

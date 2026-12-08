@@ -37,6 +37,7 @@ def make_server(ctx):
 
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv if argv is None else argv
+    bundle.give_output_a_place(Places("homepix").data_dir)
     if "--self-test" in args[1:]:  # (the downloads' checks: never something people type)
         from . import selftest
 
