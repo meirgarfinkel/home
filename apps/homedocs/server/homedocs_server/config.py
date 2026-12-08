@@ -47,3 +47,11 @@ MARK_MIN = 0.5
 MAX_PIECES = 3
 NOT_FOUND_RERANK = None
 SHOW_CLOSEST = 3
+
+# The models used, by role (candidate keys in models.json); the bake-off chooses them
+CHOSEN = {
+    "dense": "arctic-xs-int8",
+    "sparse": "os-doc-v3-distill-int8",
+    "rerank": "minilm-l6-int8",
+    "marker": "verbatim-v2-int8",
+}

@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""The engine: a library, its models and its searcher together. index() brings the library up to date with
+the folders; ask() answers a question with quotes."""
+
+import threading
+import time
+from pathlib import Path
+
+from . import config, indexer, models, quote
+from .db import Library
+from .search import Searcher
+
+ROLES = ("dense", "sparse", "rerank", "marker")
+
+
+class Engine:
+    """data_dir: where the library's database lives. folders, left_out: what's searched. choice: role ->
+    candidate key (models.json), the rest from config.CHOSEN. models: role -> a model object, used as is (the
+    tests' fakes). A role whose model isn't downloaded is left out: search does without it."""
+
+    def __init__(
+        self,
+        data_dir: Path,
+        folders: list[str],
+        left_out: list[str] | None = None,
+        choice: dict[str, str | None] | None = None,
+        models: dict[str, object] | None = None,
+    ):
+        self.lib = Library(data_dir)
+        self.folders, self.left_out = list(folders), list(left_out or [])
+        keys = {**config.CHOSEN, **(choice or {})}
+        given = models or {}
+        self.models = {role: given[role] if role in given else _load(keys.get(role)) for role in ROLES}
+        self.searcher = Searcher(self.lib, self.models["dense"], self.models["sparse"], self.models["rerank"])
+        self.searcher.refresh()
+        self._lock = threading.Lock()  # one question at a time: they share the database connection and the cores
+
+    def index(self, should_stop=lambda: False, report=lambda **info: None) -> dict:
+        """Read what changed in the folders, then give new passages their vectors and expanded words."""
+        info = indexer.index_pass(self.lib, self.folders, self.left_out, should_stop, report)
+        if self.models["dense"] is not None:
+            info["dense"] = indexer.dense_pass(self.lib, self.models["dense"], should_stop, report)
+        if self.models["sparse"] is not None:
+            info["sparse"] = indexer.sparse_pass(self.lib, self.models["sparse"], should_stop, report)
+        self.searcher.refresh()
+        return info
+
+    def ask(self, question: str) -> quote.QuotedAnswer:
+        with self._lock:
+            start = time.perf_counter()
+            found = self.searcher.search(question)
+            t = time.perf_counter()
+            answer = quote.answer(found, self.models["marker"], question)
+            answer.timings = {**found.timings, "mark": time.perf_counter() - t, "total": time.perf_counter() - start}
+            return answer
+
+    def close(self):
+        self.lib.close()
+
+
+def _load(key: str | None):
+    if key is None:
+        return None
+    try:
+        return models.load(models.CANDIDATES[key])
+    except models.ModelMissing:
+        return None
