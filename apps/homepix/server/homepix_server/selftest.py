@@ -77,7 +77,9 @@ def _helper() -> None:
 def _test_photo() -> Path:
     from PIL import Image
 
-    path = Path(os.environ["HOME_DATA_DIR"]) / "self test.jpg"  # (a space, as people's folders have)
+    folder = Path(os.environ["HOME_DATA_DIR"])
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "self test.jpg"  # (a space, as people's folders have)
     exif = Image.Exif()
     exif.get_ifd(0x8769)[0x9003] = "2024:05:01 10:00:00"  # DateTimeOriginal
     Image.new("RGB", (64, 48), (200, 120, 40)).save(path, exif=exif)

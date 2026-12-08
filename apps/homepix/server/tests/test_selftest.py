@@ -48,3 +48,10 @@ def test_selftest_never_uses_real_data(monkeypatch):
     monkeypatch.setattr(selftest, "_checks", lambda: [("where", lambda: seen.append(Places.root_for("homepix")))])
     assert selftest.run() == 0
     assert seen and seen[0] != real and "homepix-selftest" in str(seen[0])
+
+
+@needs_page
+@needs_exiftool
+def test_selftest_given_a_data_folder_not_made_yet(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME_DATA_DIR", str(tmp_path / "not yet"))
+    assert selftest.run() == 0, capsys.readouterr().out
