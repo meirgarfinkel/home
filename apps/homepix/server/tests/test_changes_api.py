@@ -2,9 +2,11 @@
 """Delete to the Trash, the last change, undo and redo, through the server (slice 1 of the imports design)."""
 
 import datetime as dt
+import os
 import random
 
 import pytest
+import systrash
 from starlette.testclient import TestClient
 from synthetic import write_photo
 
@@ -56,7 +58,7 @@ def test_delete_sends_the_photo_to_the_trash_and_out_of_the_timeline(server):
     r = client.post(f"/api/item/{one}/delete", headers=OWNER)
     assert r.status_code == 200 and r.json()["done"] is True
     assert not (lib / "2024/IMG_1.jpg").exists() and not (lib / "2024/IMG_1.jpg.xmp").exists()  # its sidecar too
-    assert {p.name for p in (tmp / "share/Trash/files").iterdir()} == {"IMG_1.jpg", "IMG_1.jpg.xmp"}
+    assert systrash.names(tmp) == ["IMG_1.jpg", "IMG_1.jpg.xmp"]
     assert one not in timeline_ids(client)
 
 
@@ -85,6 +87,7 @@ def test_last_says_what_was_done_and_what_can_be_undone(server):
     }  # fmt: skip
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows folders ignore chmod: the failure can't be made this way")
 def test_a_change_that_failed_is_named_even_when_an_earlier_one_can_be_undone(server):
     lib, index, client, _ = server
     client.post(f"/api/item/{item_id(index, '2024/IMG_1.jpg')}/delete", headers=OWNER)

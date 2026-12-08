@@ -6,6 +6,7 @@ import datetime as dt
 import random
 
 import pytest
+import systrash
 from starlette.testclient import TestClient
 from synthetic import write_photo
 from test_declutter_find import DistinctText, reading
@@ -97,7 +98,7 @@ def test_trash_moves_to_the_trash_and_undo_restores(server, tmp_path):
     r = client.post("/api/declutter/trash", json={"ids": [ids["Shots/1.jpg"], ids["Shots/2.jpg"]]}, headers=OWNER)
     assert r.json() == {"ok": True, "done": True, "unplugged": 0}
     assert not (lib / "Shots/1.jpg").exists() and not (lib / "Shots/2.jpg").exists()
-    assert sorted(p.name for p in (tmp_path / "share/Trash/files").iterdir()) == ["1.jpg", "2.jpg"]
+    assert systrash.names(tmp_path) == ["1.jpg", "2.jpg"]
     assert client.get("/api/changes/last", headers=OWNER).json()["summary"] == "Deleted 2 photos"
     assert get(client)["sections"] == []
     client.post("/api/changes/undo", headers=OWNER)

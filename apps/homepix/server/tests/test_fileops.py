@@ -11,10 +11,10 @@ import random
 import subprocess
 import sys
 import textwrap
-import urllib.parse
 from pathlib import Path
 
 import pytest
+import systrash
 from synthetic import write_photo
 
 from homepix_server import fileops as fo
@@ -79,16 +79,8 @@ def no_leftovers(lib):
     assert [p for p in contents(lib) if os.path.basename(p).startswith(".homepix-")] == []
 
 
-def trashed(tmp_path) -> list[Path]:
-    return sorted((tmp_path / "share" / "Trash" / "files").glob("*"))
-
-
-def trash_records(tmp_path) -> list[str]:
-    out = []
-    for info in sorted((tmp_path / "share" / "Trash" / "info").glob("*.trashinfo")):
-        line = next(x for x in info.read_text().splitlines() if x.startswith("Path="))
-        out.append(urllib.parse.unquote(line[5:]))
-    return out
+trashed = systrash.files
+trash_records = systrash.origins
 
 
 def state(index) -> str:

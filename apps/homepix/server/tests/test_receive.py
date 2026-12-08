@@ -45,7 +45,7 @@ def sha(b: bytes) -> str:
 
 
 def everything(folder):
-    return sorted(str(p.relative_to(folder)) for p in folder.rglob("*") if p.is_file())
+    return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
 
 
 def test_a_file_sent_in_two_chunks_lands_whole(home):

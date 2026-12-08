@@ -55,6 +55,10 @@ def test_a_taken_name_gets_a_number(tmp_path):
     assert free_name(tmp_path, "IMG_1.jpg", taken={"IMG_1_1.jpg"}) == "IMG_1_2.jpg"
 
 
+freedesktop = pytest.mark.skipif(os.name == "nt", reason="the freedesktop Trash; Windows' Recycle Bin is tested below")
+
+
+@freedesktop
 def test_trash_goes_to_the_desktop_trash_and_restores(tmp_path):
     f = tmp_path / "lib" / "a.jpg"
     f.parent.mkdir()
@@ -67,6 +71,7 @@ def test_trash_goes_to_the_desktop_trash_and_restores(tmp_path):
     assert f.read_bytes() == b"photo" and records(home) == [] and not Path(went).exists()
 
 
+@freedesktop
 def test_two_photos_with_the_same_name_in_the_trash(tmp_path):
     a, b = tmp_path / "x" / "a.jpg", tmp_path / "y" / "a.jpg"
     for p in (a, b):
@@ -77,6 +82,7 @@ def test_two_photos_with_the_same_name_in_the_trash(tmp_path):
     assert sorted(records(tmp_path / "share" / "Trash")) == sorted([str(a), str(b)])
 
 
+@freedesktop
 def test_a_file_left_in_the_trash_doesnt_block_trashing_one_of_its_name(tmp_path):
     f = tmp_path / "a.jpg"
     f.write_bytes(b"mine")
@@ -87,6 +93,7 @@ def test_a_file_left_in_the_trash_doesnt_block_trashing_one_of_its_name(tmp_path
     assert (folder / "files" / "a.jpg").read_bytes().startswith(b"left by")
 
 
+@freedesktop
 def test_a_file_on_another_drive_goes_to_that_drives_trash(tmp_path, monkeypatch):
     drive = tmp_path / "drive"
     f = drive / "Pictures" / "a.jpg"

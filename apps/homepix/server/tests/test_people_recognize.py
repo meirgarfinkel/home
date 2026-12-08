@@ -133,8 +133,9 @@ def test_forty_thousand_faces_recognized_quickly(tmp_path):
     done.set()
     watcher.join()
     assert tagged > 10_000 and took < 10
-    # (GitHub's shared runners are slower: the timeline's wait measured 0.36-0.73 s there)
-    assert max(waits) < 0.3 * (3 if os.environ.get("CI") else 1), max(waits)
+    # (GitHub's shared runners are slower: the timeline's wait measured 0.36-0.73 s there, 1.2 s on Windows)
+    slower = (5 if os.name == "nt" else 3) if os.environ.get("CI") else 1
+    assert max(waits) < 0.3 * slower, max(waits)
 
 
 def test_unit_helper():
