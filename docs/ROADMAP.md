@@ -63,12 +63,17 @@ built on top.
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`): the old homepix's
   junk finder over the search readings, photos selected as files are, kept or moved to the Trash (both undoable);
   merged (PR #28) after the owner tried it ("perfect").
-- After that: the downloads above (planned after the timeline, not yet done).
+- The downloads above: put off (the owner, 2026-12-08: homedocs first).
   Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 
 ## Phase 4: homedocs
 
-homedocs' core behind an API, its web UI, and its eval still at least as good as 0.13's.
+homedocs' core behind an API, its web UI, and its eval still at least as good as 0.13's. Started 2026-12-08,
+ahead of homepix's downloads (the owner's choice). Design `docs/superpowers/specs/2026-12-08-homedocs-design.md`:
+the answer is the documents' own words (the exact phrase and its sentences), aimed at under 2 s, with a written
+answer after it; matching by meaning (keyword, dense and learned-sparse search, re-ranked), every model chosen by
+the eval. Four slices: the engine and its proof; the app's pages; the written answer and follow-ups; the
+downloads.
 
 ## Phase 5: homeview
 

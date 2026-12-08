@@ -4,7 +4,10 @@ Updated 2026-12-07.
 
 ## Now
 
-- Next: the downloads (ROADMAP phase 3: Linux AppImage and Windows installer, tried by hand on both).
+- Now: homedocs, slice 1 (the engine and its proof; design `docs/superpowers/specs/2026-12-08-homedocs-design.md`,
+  approved 2026-12-08). Test documents: FinanceBench in `~/.cache/homedocs-dev/financebench` (368 PDFs, 150
+  questions; never in the repo).
+- Put off (the owner, 2026-12-08): homepix's downloads (Linux AppImage, Windows installer).
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan
   `docs/superpowers/plans/2026-12-07-homepix-declutter.md`) is merged (PR #28) after the owner tried it
   ("perfect"); real index version 10. Open with the owner: the old app's 0.6 bar lists 15,961 of 60,724 photos
