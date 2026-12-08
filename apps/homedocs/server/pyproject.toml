@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[project]
+name = "homedocs-server"
+version = "0.1.0"
+description = "homedocs' server: questions answered with quotes from your own documents"
+license = "AGPL-3.0-or-later"
+requires-python = ">=3.13"
+dependencies = [
+    "home-core",
+    "fastapi>=0.115",
+    "numpy==2.5.4",        # the vector matrix and model inputs (as homepix)
+    "onnxruntime==1.32.0", # runs the embedder, word expander, re-ranker and marker (as homepix)
+    "pypdfium2==5.14.0",   # PDF text and pages, no dependencies of its own (0.13's)
+    "tokenizers==0.23.3",   # each model's own tokenizer.json (WordPiece, BPE); 0.13's hand-written one read only WordPiece
+]
+
+[tool.uv.sources]
+home-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["homedocs_server"]
