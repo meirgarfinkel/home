@@ -53,7 +53,8 @@ built on top.
   after the owner's checks on Android. The signed APK is released (homepix-android-0.3); the iPhone app
   is built on GitHub's Macs and installed with Sideloadly (PR #22, `homepix-ios-0.1`), checked by the owner.
 - Search (PIX-2.4, PIX-7.1; spec `docs/superpowers/specs/2026-12-04-homepix-search-design.md`, ADR 0023): people,
-  the taken date and description in one box, with the old homepix's people, faces and readings brought in;
+  the taken date and description in one box, with the old homepix's people, faces and readings brought in once
+  (that code is gone since the downloads, ADR 0026; what it brought stays);
   merged (PR #23) after the owner's check on the phone ("Works great").
 - People (PIX-2.3, 7.3–7.5; spec `docs/superpowers/specs/2026-12-04-homepix-people-design.md`): the old homepix's,
   ported in three slices: faces in new photos (merged, PR #24); the People pages (merged, PR #25); faces in the viewer (merged, PR #26).

@@ -248,5 +248,5 @@ search and video faces; star ratings; cloud sync; online sharing.
 - **Phones:** the old app's own viewer, on-phone search, library file and LAN pairing are dropped (ADR 0022);
   the phone app is section 10.
 - **Installing, starting and updating** (old ground rule 6): the Linux AppImage (glibc 2.34 floor) and the
-  Windows 10 and 11 installer are done (ADR 0026), one download per system with nothing else to install. Not yet:
+  Windows 10 and 11 installer are built (ADR 0026; the owner's hand check pending), one download per system with nothing else to install. Not yet:
   Apple-chip Macs on macOS 14+, the .deb, and updates checked against SHA-256.

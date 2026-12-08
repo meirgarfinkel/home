@@ -1,12 +1,18 @@
 # TODO
 
-Updated 2026-12-07.
+Updated 2026-12-08.
 
 ## Now
 
-- Now: the downloads (branch `homepix-downloads`): built and self-tested; the owner installs Podman
-  (`sudo apt install podman`) for the AlmaLinux build and the five-Linux checks, then tries both by hand; then
-  merge and tag `homepix-0.1.0` (with the owner's go-ahead).
+- Now: the downloads (branch `homepix-downloads`; spec `docs/superpowers/specs/2026-12-07-homepix-downloads-design.md`,
+  plan `docs/superpowers/plans/2026-12-07-homepix-downloads.md`, ADR 0026). Done: Tasks 0–9 (the old app's
+  bring-in code and its tests removed; Quit and Start with this computer in ☰; `--self-test`; the server's tests on
+  Windows CI; the AppImage, self-tested when built on this computer; the Windows installer, green on GitHub, its
+  installed copy self-tested with the models). Waiting on the owner: `sudo apt install podman` (then
+  `build_in_container.sh` and the five-Linux `smoke_test.sh` runs), and trying both by hand (the installer is in
+  the homepix-downloads run's Artifacts). Then the final whole-branch review, merge, and the `homepix-0.1.0` tag
+  with the owner's go-ahead. Watch on the Windows PC: the recognizing timing (not judged on Windows CI, its wait
+  swung 1.2–1.9 s there).
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan
   `docs/superpowers/plans/2026-12-07-homepix-declutter.md`) is merged (PR #28) after the owner tried it
   ("perfect"); real index version 10. Open with the owner: the old app's 0.6 bar lists 15,961 of 60,724 photos
@@ -81,8 +87,7 @@ Updated 2026-12-07.
   `<sha256 start>.jpg`.
 - Imports, deferred from the final review (2026-12-03): with ask-first and "Empty that folder" on, files already
   in the library go to the Trash only when a Review batch runs, and Review doesn't say so (nor that an update
-  replaces a photo); the old app's rules and their done marker aren't one transaction; the old database's
-  `file:` URI isn't escaped; settling trusts this computer's clock (a network share's may be slow); no test of a
+  replaces a photo); settling trusts this computer's clock (a network share's may be slow); no test of a
   part-file renamed at the end with an old time; drive lookups aren't cached across a batch; Review's alt text
   splits paths on "/".
 - Folder settings, deferred from the final review (2026-12-03): Leave out and Bring back rewrite every row of
@@ -103,10 +108,8 @@ Updated 2026-12-07.
 - The viewer's deferred minors (final review, 2026-11-29): a photo that can't be decoded answers 500; double-tap may toggle
   twice on phones (check on the device); a paused video's controls stay while the bar fades; a tap that
   brings back a video's controls also pauses it; Download waits for the item's info; the bar can fade with
-  ☰ open; a direct link to an undated item does nothing; Windows "Show in folder" with spaces in the path;
-  `useTouch` re-subscribes each render.
-- Phase 3, after the viewer: folders, people (faces), a Live Photo's motion, the downloads for Linux and
-  Windows.
+  ☰ open; a direct link to an undated item does nothing; `useTouch` re-subscribes each render.
+- Phase 3, after the downloads: browsing by folder (low priority), a Live Photo's motion.
 - The owner's `vite build --watch` stalled on 2026-11-29 (rebuilt nothing after 01:37); restart it.
 - Month headings say "photos" even when they include videos ("23 photos"); the owner may prefer another
   word.
@@ -143,8 +146,7 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
 
 ## From phase 2's final review (minor, deferred)
 
-- Windows (for phase 3's Windows check): from source, autostart runs `python.exe` (a console window); the
-  helper needs `CREATE_NO_WINDOW` so a built app shows no console.
+- Windows, from source only: autostart runs `python.exe` (a console window). The built app has none.
 - The helper says nothing on tailnets that need device approval (`NeedsMachineAuth`); the page keeps showing
   Sign in. Should say "approve homepix in the Tailscale admin console".
 - After "keeps stopping" the only cure is quitting; add a slow retry or a Try again button.
@@ -167,9 +169,6 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
   tool) don't see node, go or npm. The owner's call: add `export PATH="$HOME/.local/share/mise/shims:$PATH"`
   to `~/.profile` and run `mise use -g node@24 go@1.27`.
 
-- Port the rest of homepix's requirements, now decided but not written: the Android sender (after phase 2
-  settles the transport) and installing, starting and updating (phase 3). Listed under "Decided, not ported
-  yet" in `docs/apps/homepix/REQUIREMENTS.md`.
 - Tune `spring.crisp` when the Motion library is first needed (phase 1 used CSS transitions only).
 - Choose the router, data-fetching and state libraries against ADR 0008 (phase 3, with the first app).
 

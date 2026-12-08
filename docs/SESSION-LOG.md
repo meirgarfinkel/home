@@ -789,3 +789,32 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The downloads (ROADMAP phase 3: Linux AppImage and Windows installer, tried by hand on both): brainstorm, spec,
   plan, on branch `homepix-downloads`.
+
+## 2026-12-08 — Phase 3: the downloads (Linux AppImage, Windows installer)
+
+**Done**
+- Brainstormed, spec `docs/superpowers/specs/2026-12-07-homepix-downloads-design.md`, plan
+  `docs/superpowers/plans/2026-12-07-homepix-downloads.md`, ADR 0026; branch `homepix-downloads`, run natively
+  ("Native development always"). The owner's choices: Linux AppImage and Windows installer on GitHub releases; no
+  Mac ("I only have an old Intel Mac so let's skip that for now"), no .deb, no update check; Linux built and
+  checked in Podman containers here, Windows built on GitHub (not Wine); Quit and Start with this computer also in
+  ☰; no code for moving off the old apps ("I don't want legacy old app transition code in the repo … keep it as
+  clean and bloatless as possible"), so version 0.1.0, a fresh installer ID, and the old homepix's bring-in code
+  and its tests removed ("Make sure to remove legacy related tests as well").
+- Built: `--self-test`; the ☰ items (`/api/app`); the AppImage's applications-menu entry; `apps/homepix/packaging/`
+  (PyInstaller spec, AlmaLinux 9 Containerfile, `build_linux.sh`, `smoke_test.sh`, bundled ExifTool, Inno Setup
+  `homepix.iss`, `build_windows.ps1`, `BUILDING.md`); `.github/workflows/homepix-downloads.yml` (Windows on
+  packaging pushes; on a `homepix-<version>` tag also Linux and the release); a root `README.md`.
+- The server's tests now run on Windows CI too (`python-windows`); found and fixed there: "Show in folder" with
+  spaces; tests reading Linux's Trash (now `tests/systrash.py`, each test its own Recycle Bin).
+- The installer builds found three bugs: the design package's build scripts made `D:\D:\…` paths; a built
+  Windows program has no console, so uvicorn's logging crashed and HomePix couldn't start (output now goes to
+  `homepix.log` in the data folder); the installer's icon path. Run 48000566005 is green: the built folder and
+  the installed copy both pass the self-test, with the models; `HomePixSetup.exe` is 75 MB.
+- The AppImage built directly on this computer (124 MB) passes its self-test. Server tests: 655 passed, 2 skipped.
+
+**Next step**
+- The owner: `sudo apt install podman`; then run `bash apps/homepix/packaging/build_in_container.sh` and the five
+  `smoke_test.sh` runs (BUILDING.md). The owner tries the AppImage here and `HomePixSetup.exe` (homepix-downloads
+  run's Artifacts) on the Windows PC. Then the final whole-branch review (a fresh reviewer, the plan's Review
+  Focus), merge-approved, and the `homepix-0.1.0` tag only with the owner's go-ahead.
