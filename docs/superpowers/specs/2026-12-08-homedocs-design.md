@@ -40,10 +40,12 @@ models; a written answer comes after it, clearly labelled, for people who expect
 
 ## Goals
 
-- Question to quoted answer on screen in **under 2 s on this computer** (Intel i7-8700, 6 cores, no usable
+- **As fast as possible**, aiming at question to quoted answer on screen in **under 2 s on this computer** (Intel i7-8700, 6 cores, no usable
   GPU), measured: every eval question, the slowest included, not only the typical one; asked back to back on
   a fully indexed library (the owner: speed while indexing doesn't matter), with a written answer still
-  streaming from the question before (a new question cancels it).
+  streaming from the question before (a new question cancels it). Under 2 s is the owner's ultimate wish, not
+  a gate: "dont automatically nix an option because its slower than that, just try to get the quickest setup
+  possible".
 - **At least as accurate as 0.13** (VISION.md), measured on the ported eval's held-back questions, and better
   on questions in everyday words. Claude's call on what that means: the quote is right (states every fact
   needed) at least as often as 0.13's written answer was right, with no more wrong answers, on the same
@@ -53,10 +55,10 @@ models; a written answer comes after it, clearly labelled, for people who expect
 - Runs locally on an 8 GB computer, CPU only, for anyone (ADR 0010): about 3 GB in use with every model
   loaded, chat model included (Claude's call: 0.13's 2 GB cap would rule out the stronger candidates before
   they're measured; 3 GB still leaves an 8 GB computer room).
-- **Scale** (Claude's call): the 2 s line holds for a library of 620,000 passages (the largest real library
+- **Scale** (Claude's call): the speed is measured, and the 2 s aim pursued, for a library of 620,000 passages (the largest real library
   0.13 measured), proven on a synthetic fixture of that size, as homepix's 250,000-photo one. A first index of
-  a typical library (15,000 passages) within about 15 minutes, a 620,000-passage one overnight; a model too
-  slow to index that isn't kept, however accurate.
+  a typical library (15,000 passages) within about 15 minutes, a 620,000-passage one overnight are the aims;
+  a model's indexing time is reported next to its accuracy like its question time.
 
 ## Non-goals
 
@@ -150,11 +152,14 @@ question ──► keyword (SQLite FTS5)          ─┐
 | Keyword + meaning + expanded-word search | < 50 ms |
 | Re-rank the top N | < 700 ms |
 | Mark the answer in the top K | < 500 ms |
-| Question to quoted answer on screen, slowest eval question | **< 2 s** (typical well under 1 s is the aim) |
+| Question to quoted answer on screen, slowest eval question | **< 2 s** aimed at (typical well under 1 s) |
 | Written answer, first word | ≤ 5 s after the question (as 0.13), then ≥ 10 words a second |
 
-N, K and passage length are tuned together against the 2 s line: a model that's more accurate but pushes the
-slowest question over 2 s isn't kept.
+The step targets are aims, not gates. Every candidate and setting is reported with its accuracy, its typical
+and slowest time to the quote, and its indexing speed. The pick is the quickest setup that gives the best
+accuracy: a faster option that's as accurate always wins, and nothing is dropped only for being over 2 s. When
+a slower option is measurably more accurate, the trade-off (how many more right, how much slower) is put to
+the owner with the bake-off table, rather than decided silently.
 
 ### The written answer
 
@@ -193,7 +198,8 @@ unreadable files listed with the reason; offline drives kept), the Ask page, the
 
 1. **The engine and the proof:** `apps/homedocs/server` with indexing, the three searches, re-ranking, the
    answer marker and "your documents don't say", and the eval with the bake-off. Done when the held-back
-   numbers beat 0.13 and the slowest question is under 2 s on this computer. A plain API, no screens yet.
+   numbers beat 0.13 and the setup is the quickest the bake-off found at that accuracy (under 2 s for the
+   slowest question is the aim). A plain API, no screens yet.
 2. **The app:** the server's start-up, tray and helper, the first-run flow, and the web pages (Ask with the
    quoted answer, Library, Settings). Its own short design, with mockups, first.
 3. **The written answer and follow-ups:** the chat model, sums, the sentence check, streaming, cancelling.
