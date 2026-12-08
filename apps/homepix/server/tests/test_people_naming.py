@@ -190,7 +190,7 @@ def test_a_forgotten_persons_id_is_never_given_again(tmp_path):
     do(index, naming.plan_name(index, faces, "Bob"))
     bob = naming.person_id(index, "Bob")
     do(index, naming.plan_forget(index, bob))
-    dan = index.person_id("Dan")  # (a person brought in from an old library meanwhile)
+    dan = index.person_id("Dan")  # (someone else named meanwhile)
     assert dan != bob
     fileops.undo(index)
     assert dict(index.db.execute("SELECT id, name FROM people")) == {bob: "Bob", dan: "Dan"}

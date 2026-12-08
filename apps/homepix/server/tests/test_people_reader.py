@@ -113,7 +113,7 @@ def test_an_unplugged_drive_doesnt_hold_up_the_others(tmp_path):
     assert {fp for _, fp in index.unread_for_faces(100)} == {f"fp-A{i}.jpg" for i in range(20)}
 
 
-def test_reads_library_without_any_marker(tmp_path):
+def test_a_new_folder_is_read_at_once(tmp_path):
     """A newly added folder is read for faces at once: nothing else has to happen first."""
     index, _ = setup(tmp_path, "ann1.jpg")
     reader = FaceReader(index, FakeFinder)
