@@ -12,6 +12,7 @@ on:
       - "apps/homepix/server/homepix_server/selftest.py"
       - "apps/homepix/server/homepix_server/bundle.py"
       - "packages/core/**"
+      - "packages/design/scripts/**"
       - "packages/tailnet/**"
       - ".github/workflows/homepix-downloads.yml"
   workflow_dispatch:
