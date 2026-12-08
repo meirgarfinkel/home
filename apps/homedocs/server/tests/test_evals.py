@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""The eval's plumbing, with fake models on a few household questions: every report line, quotes checked
+before anything runs, a question blamed on the step that lost it, and "your documents don't say" scored."""
+
+import pytest
+from fakes import FakeEmbedder, FakeMarker, FakeReranker, FakeSparse
+
+from homedocs_server.evals import report, run
+from homedocs_server.evals.run import Question
+
+
+def fakes():
+    return {"dense": FakeEmbedder(), "sparse": FakeSparse(), "rerank": FakeReranker(), "marker": FakeMarker()}
+
+
+@pytest.fixture(scope="module")
+def household(tmp_path_factory):
+    return run.make_documents(tmp_path_factory.mktemp("evals") / "docs", government=False)
+
+
+def test_a_run_reports_every_line(household, tmp_path):
+    questions = [q for q in run.load_questions() if q.needs and q.needs[0]["file"] == "apartment-lease.pdf"][:4]
+    nf = Question(9001, "What is my fridge's warranty?", "not-found", [], [], False)
+    outcomes, stats = run.run([*questions, nf], household, tmp_path / "index", models=fakes())
+    text = report.report(outcomes, stats)
+    for line in ("Quoted right:", "Wrong, given as answers:", "Lost at:", "'Your documents don't say' when it should:",
+                 "Time to the quote:", "Search:", "Re-rank:", "Mark:", "Indexing:", "Memory:"):  # fmt: skip
+        assert line in text, line
+    assert {o.q.id for o in outcomes} == {q.id for q in [*questions, nf]}
+
+
+def test_a_quote_missing_from_its_document_is_caught_first(household):
+    bad = Question(9002, "?", "fact", [{"file": "apartment-lease.pdf", "quote": "Rent is free forever"}], ["0"], False)
+    assert run.check_quotes([bad], household) == ["[9002] apartment-lease.pdf doesn't say: Rent is free forever"]
+
+
+class Holding:
+    """Passages: the needed quote is in passage 7."""
+
+    def holding(self, need):
+        return {7}
+
+
+def outcome_for(q, status, result_ids, piece_texts):
+    from types import SimpleNamespace
+
+    results = [SimpleNamespace(chunk_id=i) for i in result_ids]
+    pieces = [SimpleNamespace(text=t) for t in piece_texts]
+    return run.score(q, status, results, pieces, Holding())
+
+
+def test_a_question_whose_passage_isnt_found_is_lost_at_found():
+    q = Question(1, "rent?", "fact", [{"file": "a.pdf", "quote": "x"}], ["1850"], False)
+    assert outcome_for(q, "answered", [3, 4], ["Rent is $900."]).lost_at == "found"
+
+
+def test_a_passage_found_but_not_marked_is_lost_at_marked(monkeypatch):
+    monkeypatch.setattr(run.config, "MARK_PASSAGES", 1)
+    q = Question(1, "rent?", "fact", [{"file": "a.pdf", "quote": "x"}], ["1850"], False)
+    assert outcome_for(q, "answered", [3, 7], ["Rent is $900."]).lost_at == "marked"
+
+
+def test_a_right_quote_is_right_and_a_wrong_one_is_a_wrong_answer():
+    q = Question(1, "rent?", "fact", [{"file": "a.pdf", "quote": "x"}], ["1850"], False)
+    right = outcome_for(q, "answered", [7], ["Monthly rent is $1,850."])
+    assert right.right and not right.wrong_answer
+    wrong = outcome_for(q, "answered", [7], ["Rent is $900."])
+    assert wrong.lost_at == "quoted" and wrong.wrong_answer
+
+
+def test_your_documents_dont_say_is_right_only_when_they_dont():
+    nf = Question(2, "fridge?", "not-found", [], [], False)
+    assert outcome_for(nf, "not_found", [7], []).right
+    assert outcome_for(nf, "empty", [], []).right
+    said = outcome_for(nf, "answered", [7], ["The washer's warranty is one year."])
+    assert not said.right and said.wrong_answer
+    q = Question(1, "rent?", "fact", [{"file": "a.pdf", "quote": "x"}], ["1850"], False)
+    missed = outcome_for(q, "not_found", [7], [])
+    assert missed.lost_at == "quoted" and not missed.wrong_answer and missed.said_not_found
+
+
+def test_a_sum_is_right_when_its_parts_are_quoted():
+    q = Question(3, "late fee on the 9th?", "calc",
+                 [{"file": "a.pdf", "quote": "A late fee of $75 is charged on the 6th"}], ["105"], False)  # fmt: skip
+    assert outcome_for(q, "answered", [7], ["A late fee of $75 is charged on the 6th, plus $10 a day."]).right
+    assert not outcome_for(q, "answered", [7], ["Rent is due on the 1st."]).right
+
+
+def test_set_changes_a_setting_everywhere():
+    from homedocs_server import config, passages
+
+    old = config.PASSAGE_WORDS
+    try:
+        run.set_setting("PASSAGE_WORDS", "100")
+        assert config.PASSAGE_WORDS == 100 and passages.PASSAGE_WORDS == 100
+    finally:
+        run.set_setting("PASSAGE_WORDS", old)
+    with pytest.raises(SystemExit):
+        run.set_setting("NO_SUCH_SETTING", "1")

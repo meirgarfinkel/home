@@ -87,12 +87,12 @@ def test_threads_is_at_least_one():
     assert models.threads(0.01) >= 1
 
 
-@pytest.mark.skipif(not ready("minilm-l6-int8"), reason="the re-ranker not downloaded")
-def test_onnx_runtime_telemetry_is_off(monkeypatch):
-    """ONNX Runtime reports usage to Microsoft unless told not to; homedocs never sends anything."""
-    import onnxruntime as ort
+def test_onnx_runtime_telemetry_is_off():
+    """ONNX Runtime (1.32) has its own usage reporting to Microsoft (1DS), sent on a timer about a minute into
+    a run, and disable_telemetry_events() doesn't stop it; ORT_DISABLE_TELEMETRY, set before it loads, does.
+    homedocs sends nothing."""
+    import os
 
-    calls = []
-    monkeypatch.setattr(ort, "disable_telemetry_events", lambda: calls.append(1))
-    load(CANDIDATES["minilm-l6-int8"])
-    assert calls
+    import homedocs_server
+
+    assert homedocs_server.__name__ and os.environ.get("ORT_DISABLE_TELEMETRY") == "1"

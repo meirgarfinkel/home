@@ -89,7 +89,7 @@ class _Onnx:
         import onnxruntime as ort
         from tokenizers import Tokenizer
 
-        ort.disable_telemetry_events()  # it reports usage to Microsoft otherwise; homedocs sends nothing
+        ort.disable_telemetry_events()  # (as well as ORT_DISABLE_TELEMETRY, set in __init__.py)
         self.spec = spec
         self.key = spec.key
         opts = ort.SessionOptions()
