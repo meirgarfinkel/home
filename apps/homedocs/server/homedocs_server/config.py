@@ -12,3 +12,10 @@ OVERLAP_WORDS = 15  # the end of each passage starts the next, so a sentence nea
 MIN_PASSAGE_WORDS = 30  # a full passage ends at the last paragraph's end past this many words, if any
 MIN_SECTION_WORDS = 20  # a heading starts a new passage once the current one has at least this many
 MAX_PASSAGE_CHARS = 3000  # text without spaces (a long URL, a table dump) is cut at this length
+
+# Expanded words: a passage keeps the vocabulary tokens the sparse model weights at least this much
+SPARSE_MIN_WEIGHT = 0.05
+
+# The marker: a token counts as part of the answer at this probability; spans this close (characters) join
+MARK_THRESHOLD = 0.2
+MARK_MERGE_GAP = 20
