@@ -33,3 +33,5 @@ apps/homepix/phone/android/**/build/
 apps/homepix/phone/ios/HomePix/Frameworks/
 apps/homepix/phone/ios/HomePix.xcodeproj/
 apps/homepix/phone/ios/HomePix/Info.plist
+apps/homepix/packaging/build/
+apps/homepix/packaging/dist/

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The machine the Linux AppImage is built on (build_in_container.sh). AlmaLinux 9 has glibc 2.34: the AppImage runs on
+# Linux systems with that or newer (Debian 12+, Ubuntu 22.04+, Fedora, Arch, ...). Python comes from uv (its own
+# standalone build, mounted in from the computer); the web page and the helper are built before, outside.
+FROM almalinux:9
+
+RUN dnf -y install --setopt=install_weak_deps=False \
+      findutils file which binutils tar gzip \
+      # ExifTool's Perl (only the parts it uses are bundled)
+      perl \
+ && dnf clean all
+
+# appimagetool runs from a temporary folder without FUSE inside the container
+ENV APPIMAGE_EXTRACT_AND_RUN=1 GLIBC_MAX=2.34
