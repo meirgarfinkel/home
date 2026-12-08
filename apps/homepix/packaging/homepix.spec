@@ -14,7 +14,7 @@ ICON = None
 if WINDOWS:  # the program's icon in Explorer and the Start menu: made from the tray's logo
     from PIL import Image
 
-    ICON = str(Path(workpath) / "homepix.ico")
+    ICON = str(Path(workpath) / "homepix.ico")  # (workpath is --workpath\homepix: build_windows.ps1 gives it to the installer)
     Image.open(SERVER / "homepix-icon.png").save(ICON, sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (256, 256)])
 
 a = Analysis(

@@ -55,7 +55,7 @@ Write-Host "4/5  The self-test, on the folder as built..."
 Write-Host "5/5  The installer..."
 $Iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source
 if (-not $Iscc) { $Iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
-& $Iscc /Q "/DAppVersion=$Version" "/DAppFolder=$App" "/DIconFile=$(Join-Path $Work 'homepix.ico')" "/DOutDir=$Dist" `
+& $Iscc /Q "/DAppVersion=$Version" "/DAppFolder=$App" "/DIconFile=$(Join-Path $Work 'homepix\homepix.ico')" "/DOutDir=$Dist" `
     (Join-Path $Here "homepix.iss")
 Check "Inno Setup"
 Write-Host "Done: $(Join-Path $Dist 'HomePixSetup.exe')"
