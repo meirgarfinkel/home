@@ -114,6 +114,38 @@
       "export": "feature-extraction"
     },
     {
+      "key": "modernbert-embed-int8",
+      "role": "dense",
+      "repo": "nomic-ai/modernbert-embed-base",
+      "revision": "d556a88e332558790b210f7bdbe87da2fa94a8d8",
+      "licence": "apache-2.0",
+      "query_prefix": "search_query: ",
+      "passage_prefix": "search_document: ",
+      "pooling": "mean",
+      "files": {
+        "tokenizer.json": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30",
+        "onnx/model_int8.onnx": "11b1bd3398254d66a4539883965ea81eafe76e14a66d734421f63cb9211f890a"
+      },
+      "onnx": "onnx/model_int8.onnx",
+      "notes": "nomic's ModernBERT Embed Base (int8), added at the owner's request"
+    },
+    {
+      "key": "modernbert-embed",
+      "role": "dense",
+      "repo": "nomic-ai/modernbert-embed-base",
+      "revision": "d556a88e332558790b210f7bdbe87da2fa94a8d8",
+      "licence": "apache-2.0",
+      "query_prefix": "search_query: ",
+      "passage_prefix": "search_document: ",
+      "pooling": "mean",
+      "files": {
+        "tokenizer.json": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30",
+        "onnx/model.onnx": "3b9dbe455b29fa24f50e7aa7c3ae923b0ad08ea87530cf2fe8e28ebc57a6ddc7"
+      },
+      "onnx": "onnx/model.onnx",
+      "notes": "nomic's ModernBERT Embed Base (full)"
+    },
+    {
       "key": "os-doc-v3-distill",
       "role": "sparse",
       "repo": "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-distill",

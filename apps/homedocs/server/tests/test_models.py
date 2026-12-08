@@ -96,3 +96,18 @@ def test_onnx_runtime_telemetry_is_off():
     import homedocs_server
 
     assert homedocs_server.__name__ and os.environ.get("ORT_DISABLE_TELEMETRY") == "1"
+
+
+def test_passages_and_questions_get_their_own_prefixes():
+    import numpy as np
+
+    from homedocs_server.models import Embedder, ModelSpec
+
+    spec = ModelSpec("m", "dense", "r/m", "0", {}, "x.onnx", "apache-2.0", query_prefix="search_query: ",
+                     passage_prefix="search_document: ")  # fmt: skip
+    e = object.__new__(Embedder)
+    e.spec, e.dim, seen = spec, 2, []
+    e._vectors = lambda texts, batch=8: seen.extend(texts) or np.ones((len(texts), 2), np.float32)
+    e.embed(["Rent is $1,850."])
+    e.embed_question("rent?")
+    assert seen == ["search_document: Rent is $1,850.", "search_query: rent?"]

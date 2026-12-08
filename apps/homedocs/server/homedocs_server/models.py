@@ -51,6 +51,7 @@ class ModelSpec:
     onnx: str  # the ONNX file in the model's folder (downloaded, or made by tools/export_onnx.py)
     licence: str
     query_prefix: str = ""  # put before a question (dense), as the model card says
+    passage_prefix: str = ""  # put before a passage (dense), as the model card says
     pooling: Literal["cls", "mean", "last"] = "cls"
     max_tokens: int = 512
     export: str | None = None  # the transformers task export_onnx.py uses when the repo has no ONNX
@@ -138,6 +139,10 @@ class Embedder(_Onnx):
         self.dim = int(self.session.get_outputs()[0].shape[-1])
 
     def embed(self, texts: list[str], batch: int = 8) -> np.ndarray:
+        """Passages' vectors."""
+        return self._vectors([self.spec.passage_prefix + t for t in texts], batch)
+
+    def _vectors(self, texts: list[str], batch: int = 8) -> np.ndarray:
         out = []
         for at in range(0, len(texts), batch):
             enc = self._encode(texts[at : at + batch])
@@ -159,7 +164,7 @@ class Embedder(_Onnx):
         return vecs / np.maximum(np.linalg.norm(vecs, axis=1, keepdims=True), 1e-12)
 
     def embed_question(self, question: str) -> np.ndarray:
-        return self.embed([self.spec.query_prefix + question])[0]
+        return self._vectors([self.spec.query_prefix + question])[0]
 
 
 class SparseEncoder(_Onnx):

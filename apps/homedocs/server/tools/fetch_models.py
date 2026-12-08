@@ -70,7 +70,7 @@ def main(argv: list[str]) -> None:
             if pin:  # the Hub's own sha256 where it keeps one (large files), else the whole file's, checked by size
                 entry["files"][name] = hub_sha or sha256(path)
     if pin:
-        models.SPEC_FILE.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+        models.SPEC_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
