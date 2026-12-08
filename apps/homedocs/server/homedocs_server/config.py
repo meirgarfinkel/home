@@ -23,3 +23,17 @@ MARK_MERGE_GAP = 20
 # Indexing's model passes: passages fetched from the database at a time, and given to a model at a time
 FETCH = 512
 EMBED_BATCH = 8
+
+# Search: the best *_CANDIDATES of each search are fused (weighted reciprocal rank fusion, RRF_K), the best
+# RERANK_CANDIDATES (N) of those re-ranked, reading each passage's first RERANK_MAX_TOKENS (set per model in
+# models.json) with RERANK_BLEND of the fused order kept. Starting values: the eval tunes them.
+KEYWORD_CANDIDATES = 50
+DENSE_CANDIDATES = 50
+SPARSE_CANDIDATES = 50
+RRF_K = 60
+WEIGHT_KEYWORD = 1.0
+WEIGHT_DENSE = 1.0
+WEIGHT_SPARSE = 1.0
+RERANK_CANDIDATES = 20
+RERANK_BLEND = 1.0
+DENSE_INT8 = False  # passage vectors kept 8-bit in memory (a quarter of the memory)
