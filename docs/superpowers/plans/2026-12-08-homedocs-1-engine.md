@@ -78,8 +78,8 @@ apps/homedocs/server/
     conftest.py, fakes.py, samples.py
     test_parsers.py, test_passages.py, test_db.py, test_indexer.py, test_models.py,
     test_search.py, test_quote.py, test_engine.py, test_evals.py
-apps/homedocs/server/tools/
-  fetch_models.py    downloads pinned model files into ~/.cache/homedocs-dev/models
+  tools/
+    fetch_models.py  downloads pinned model files into ~/.cache/homedocs-dev/models
     export_onnx.py   exports a model without an ONNX file (run in a throwaway env with torch)
 ```
 
