@@ -247,8 +247,6 @@ search and video faces; star ratings; cloud sync; online sharing.
 
 - **Phones:** the old app's own viewer, on-phone search, library file and LAN pairing are dropped (ADR 0022);
   the phone app is section 10.
-- **Installing, starting and updating** (old ground rule 6, the tray and "Keep running in the background"):
-  back in scope since ADR 0010 (the apps are for anyone); the form is decided (ADR 0013: server plus tray, one
-  download per system); the details are ported when phase 3 packages homepix. The old rules are the starting point: Linux (glibc 2.34 floor, .deb and AppImage), Windows 10 and 11,
-  Apple-chip Macs on macOS 14+, one download per system, nothing else to install, updates checked against
-  SHA-256.
+- **Installing, starting and updating** (old ground rule 6): the Linux AppImage (glibc 2.34 floor) and the
+  Windows 10 and 11 installer are done (ADR 0026), one download per system with nothing else to install. Not yet:
+  Apple-chip Macs on macOS 14+, the .deb, and updates checked against SHA-256.

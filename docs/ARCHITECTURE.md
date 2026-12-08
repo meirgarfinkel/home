@@ -39,7 +39,15 @@ flowchart LR
   running one); the server on 127.0.0.1 at the app's port (homepix 47250, another free port if that's taken);
   the helper started with a random per-run secret; the browser opened, except at login (Start with this
   computer waits quietly in the tray; the autostart entry adds `--at-login`, never typed by people); the tray
-  icon (Open, Use on your phone, Start with this computer, Quit).
+  icon (Open, Use on your phone, Start with this computer, Quit). Quit and Start with this computer are also the
+  page's (`LaunchContext.quit` and `.autostart`; `GET /api/app`, `PUT /api/app/start-with-computer`,
+  `POST /api/app/quit`, owner only), in ☰ on the computer itself: some desktops show no tray icons, and then the
+  app runs on, trayless, until Quit there.
+- The downloads (ADR 0026, `apps/homepix/packaging/`): a PyInstaller folder with, beside the program, `web/`,
+  `home-tailnet` and `exiftool/` (found through `homepix_server/bundle.py` when built); the Linux AppImage wraps it
+  (built in AlmaLinux 9; Start with this computer names the AppImage's own file, `$APPIMAGE`, and each start puts
+  HomePix in the applications menu, `menu_entry.py`), the Windows installer is Inno Setup's. `--self-test` checks a
+  build with a throwaway data folder (`selftest.py`).
 
 ## Network and auth
 

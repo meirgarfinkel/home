@@ -13,7 +13,8 @@ old homepix did this through ExifTool. The design is `docs/superpowers/specs/202
 
 - **ExifTool**, run once and kept open (`-stay_open`), one request at a time (`media/exiftool.py`, ported).
 - Found as `HOMEPIX_EXIFTOOL`, or `exiftool` on the PATH (on Debian or Ubuntu: `libimage-exiftool-perl`).
-  Bundling it with the downloads is left for the downloads work.
+  The downloads carry their own (ADR 0026: `exiftool/` beside the program, pinned and checksummed; on Linux
+  with a Perl of its own), found first when built (`homepix_server/bundle.py`).
 - Each write is a `meta` step in the journal: the old values are kept, so Undo writes them back; the file's
   modification time is kept (`-P`). Writing changes the file's bytes and so its fingerprint: what the index keeps
   by fingerprint (faces, the faces-read mark, the search reading, the perceptual hash, "not duplicates" pairs)
@@ -26,4 +27,4 @@ old homepix did this through ExifTool. The design is `docs/superpowers/specs/202
 
 ## Consequences
 
-- An outside program to install from source (CI installs it); a bundled copy is needed before the downloads.
+- An outside program to install when running from source (CI installs it); the downloads bundle it.

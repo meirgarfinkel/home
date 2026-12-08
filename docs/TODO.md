@@ -4,7 +4,9 @@ Updated 2026-12-07.
 
 ## Now
 
-- Next: the downloads (ROADMAP phase 3: Linux AppImage and Windows installer, tried by hand on both).
+- Now: the downloads (branch `homepix-downloads`): built and self-tested; the owner installs Podman
+  (`sudo apt install podman`) for the AlmaLinux build and the five-Linux checks, then tries both by hand; then
+  merge and tag `homepix-0.1.0` (with the owner's go-ahead).
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan
   `docs/superpowers/plans/2026-12-07-homepix-declutter.md`) is merged (PR #28) after the owner tried it
   ("perfect"); real index version 10. Open with the owner: the old app's 0.6 bar lists 15,961 of 60,724 photos

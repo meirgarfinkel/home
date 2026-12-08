@@ -36,7 +36,8 @@ Option 1.
 ## Consequences
 
 - No Tauri, no Electron. The old homeview's Electron shell is not carried over.
-- Installers, start at login and updates are built on the old homepix packaging (PyInstaller, .deb, AppImage,
-  Windows installer, Mac disk image); their details are ported when phase 3 packages homepix.
+- The downloads are PyInstaller builds: homepix's Linux AppImage and Windows installer (ADR 0026); the Mac disk
+  image, the .deb and update checks are not done yet. Quit and Start with this computer are also in the page's ☰
+  menu on the computer itself, for desktops that show no tray icons.
 - The browser never touches files on the device it runs on, except uploads the person picks and downloads
   (export).

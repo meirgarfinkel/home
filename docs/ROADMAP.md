@@ -63,7 +63,9 @@ built on top.
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`): the old homepix's
   junk finder over the search readings, photos selected as files are, kept or moved to the Trash (both undoable);
   merged (PR #28) after the owner tried it ("perfect").
-- After that: the downloads above (planned after the timeline, not yet done).
+- The downloads (spec `docs/superpowers/specs/2026-12-07-homepix-downloads-design.md`, ADR 0026): the Linux
+  AppImage and the Windows installer, with Quit and Start with this computer in ☰; built, waiting for the owner's
+  hand check on Linux and the Windows PC, then the first release, `homepix-0.1.0`.
   Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 
 ## Phase 4: homedocs
