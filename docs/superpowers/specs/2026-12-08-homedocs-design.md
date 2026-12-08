@@ -49,7 +49,9 @@ models; a written answer comes after it, clearly labelled, for people who expect
 - **At least as accurate as 0.13** (VISION.md), measured on the ported eval's held-back questions, and better
   on questions in everyday words. Claude's call on what that means: the quote is right (states every fact
   needed) at least as often as 0.13's written answer was right, with no more wrong answers, on the same
-  questions; 0.13 is re-run, unchanged from its own repo, on the extended set for the comparison.
+  questions: the 57 held-back questions that exist today, against 0.13's published 43 right and 12 wrong (its
+  README); questions added later are reported apart (0.13's models and llama.cpp build aren't on this
+  computer, and its published numbers are on exactly those questions).
 - **Proven, not assumed:** every model and setting is chosen by the eval, with its numbers in the PR and the
   README. Nothing is kept because a paper or leaderboard says it's good.
 - Runs locally on an 8 GB computer, CPU only, for anyone (ADR 0010): about 3 GB in use with every model
