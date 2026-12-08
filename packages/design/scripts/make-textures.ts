@@ -2,7 +2,7 @@
 // The paper textures, made once at build time: tileable fractal value noise drawn as black with alpha,
 // seeded so every build gives the same bytes. Writes textures/grain.png, fibre.png and control.png.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { PNG } from "pngjs";
 
 export type NoiseOptions = {
@@ -94,7 +94,7 @@ export function makeNoiseTile(opts: NoiseOptions): Buffer {
 }
 
 function main() {
-  const dir = new URL("../textures/", import.meta.url).pathname;
+  const dir = fileURLToPath(new URL("../textures/", import.meta.url)); // (a real path on Windows too)
   mkdirSync(dir, { recursive: true });
   for (const [name, opts] of Object.entries(TEXTURES)) writeFileSync(`${dir}${name}.png`, makeNoiseTile(opts));
 }

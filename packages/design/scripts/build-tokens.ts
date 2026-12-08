@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Builds dist/tokens.css (day on :root, night for data-theme="night" and the system dark setting) and
 // dist/tokens.js (each theme's tokens as dotted path -> CSS value) from tokens/*.json with Style Dictionary.
+
 import { mkdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import StyleDictionary from "style-dictionary";
 
 type Flat = { name: string; path: string; value: string }[];
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url)); // (a real path on Windows too)
 
 async function flatten(sources: string[]): Promise<Flat> {
   const sd = new StyleDictionary({
