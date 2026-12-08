@@ -6,7 +6,7 @@ name: homepix-downloads
 on:
   push:
     branches-ignore: [main]
-    tags: ["homepix-[0-9]*"]  # (path filters don't apply to tags)
+    tags: ["homepix-[0-9]*"] # (path filters don't apply to tags)
     paths:
       - "apps/homepix/packaging/**"
       - "apps/homepix/server/homepix_server/selftest.py"
