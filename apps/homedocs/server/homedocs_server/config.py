@@ -37,3 +37,13 @@ WEIGHT_SPARSE = 1.0
 RERANK_CANDIDATES = 20
 RERANK_BLEND = 1.0
 DENSE_INT8 = False  # passage vectors kept 8-bit in memory (a quarter of the memory)
+
+# The quoted answer: the best MARK_PASSAGES (K) passages are marked; a mark counts at MARK_MIN; at most
+# MAX_PIECES pieces (one per passage). "Your documents don't say" when nothing counts, or when the best
+# re-rank score is under NOT_FOUND_RERANK (None: not used; the eval tunes it per re-ranker); then the best
+# SHOW_CLOSEST passages are shown as the closest.
+MARK_PASSAGES = 5
+MARK_MIN = 0.5
+MAX_PIECES = 3
+NOT_FOUND_RERANK = None
+SHOW_CLOSEST = 3
