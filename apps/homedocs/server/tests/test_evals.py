@@ -209,3 +209,15 @@ def test_the_report_splits_each_search_by_exact_string_questions():
     text = report.report(outcomes, stats)
     assert "Keyword alone: 1/2 in its top 20" in text and "exact-string 1/1, others 0/1" in text
     assert "Meaning alone: 1/2 in its top 20" in text and "exact-string 0/1, others 1/1" in text
+
+
+def test_financebench_scores_each_search_by_evidence_page():
+    from types import SimpleNamespace
+
+    from homedocs_server.evals import financebench
+
+    q = financebench.FBQuestion("fb_1", "?", "ACME_2018_10K.pdf", {60}, "$1")
+    where = {1: SimpleNamespace(name="ACME_2018_10K.pdf", page=10, page_end=10),
+             2: SimpleNamespace(name="ACME_2018_10K.pdf", page=60, page_end=60)}  # fmt: skip
+    assert financebench.place(q, [(1, 0.9), (2, 0.8)], where) == 2
+    assert financebench.place(q, [(1, 0.9)], where) is None

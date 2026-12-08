@@ -48,6 +48,26 @@ def on_evidence(q: FBQuestion, r) -> bool:
     return any(p in q.pages for p in range(r.page, (r.page_end or r.page) + 1))
 
 
+def place(q: FBQuestion, ranked, where: dict) -> int | None:
+    """Where a search's own list (ranked [(id, score)]) first has a passage on an evidence page (1 = first)."""
+    return next((i + 1 for i, (cid, _) in enumerate(ranked) if cid in where and on_evidence(q, where[cid])), None)
+
+
+def _where(db, ids) -> dict:
+    from types import SimpleNamespace
+
+    out = {}
+    for at in range(0, len(ids), 500):
+        part = list(ids)[at : at + 500]
+        rows = db.execute(
+            "SELECT c.id, f.name, c.page, c.page_end FROM chunks c JOIN files f ON f.id = c.file_id "
+            f"WHERE c.id IN ({','.join('?' * len(part))})",
+            part,
+        )
+        out.update((r[0], SimpleNamespace(name=r[1], page=r[2], page_end=r[3])) for r in rows)
+    return out
+
+
 def folder(questions: list[FBQuestion], all_files: bool) -> Path:
     if all_files:
         return SOURCE / "pdfs"
@@ -70,6 +90,7 @@ def run(choice=None, all_files=False, verbose=False) -> str:
         engine.ask(questions[0].question)  # (warm-up, untimed)
         found = marked = quoted = 0
         times = []
+        alone: dict[str, list] = {}
         for i, q in enumerate(questions, 1):
             a = engine.ask(q.question)
             times.append(a.timings["total"])
@@ -78,6 +99,11 @@ def run(choice=None, all_files=False, verbose=False) -> str:
             m = any(on_evidence(q, r) for r in results[: config.MARK_PASSAGES])
             p = any(on_evidence(q, piece.result) for piece in a.pieces)
             found, marked, quoted = found + f, marked + m, quoted + p
+            lists = a.found.lists
+            where = _where(engine.lib.db, {c for ranked in lists.values() for c, _ in ranked})
+            for name, ranked in lists.items():
+                if ranked:
+                    alone.setdefault(name, []).append(place(q, ranked, where))
             if verbose:
                 print(f"{i}/{len(questions)} {q.id} found {f} marked {m} quoted {p} {times[-1]:.2f} s", flush=True)
         passages = engine.lib.db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
@@ -86,11 +112,19 @@ def run(choice=None, all_files=False, verbose=False) -> str:
         engine.close()
     n = len(questions)
     rates = ", ".join(f"{k} {v['passages'] / max(v['seconds'], 1e-9):.0f}/s" for k, v in speeds.items())
+    n20 = config.RERANK_CANDIDATES
+    labels = {"keyword": "Keyword", "dense": "Meaning", "sparse": "Expanded words"}
+    alone_lines = [
+        f"{labels[k]} alone: on an evidence page in its top {n20}: {sum(p is not None and p <= n20 for p in v)}/{n}"
+        f", top 10: {sum(p is not None and p <= 10 for p in v)}/{n}"
+        for k, v in alone.items()
+    ]
     return "\n".join(
         [
             f"FinanceBench: {n} questions, {passages} passages ({'all filings' if all_files else 'their filings'})",
             f"Models: {used}",
             f"Found on an evidence page: {found}/{n}; among those marked: {marked}/{n}; quoted from one: {quoted}/{n}",
+            *alone_lines,
             f"Time to the quote: median {statistics.median(times):.2f} s, slowest {max(times):.2f} s",
             f"Indexing: {rates or 'nothing new to index'}",
             f"Run at {time.strftime('%Y-%m-%d %H:%M')}",
