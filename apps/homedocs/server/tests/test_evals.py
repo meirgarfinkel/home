@@ -183,3 +183,29 @@ def test_the_reranker_and_marker_are_scored_on_fixed_inputs(household, tmp_path)
     text = report.parts_report(parts)
     for line in ("Re-ranker, fixed candidates:", "Marker, given the right passage:", "Marker, given look-alikes:"):
         assert line in text
+
+
+def test_exact_string_questions_are_the_ones_naming_a_number_or_code():
+    def q(text):
+        return Question(1, text, "fact", [], [], False)
+
+    assert q("What does error code E7 mean on the dishwasher?").exact
+    assert q("How much did I put into my 401(k) last year?").exact
+    assert q("What happens if I pay rent on the 9th?").exact
+    assert q("What's my policy PA-4471-0938's deductible?").exact
+    assert not q("How much money did I earn last year?").exact
+    assert not q("I want to go back to school. Will work help pay for it?").exact
+
+
+def test_the_report_splits_each_search_by_exact_string_questions():
+    def o(text, keyword, dense):
+        q = Question(1, text, "fact", [{"file": "a.pdf", "quote": "x"}], ["x"], False)
+        out = run.Outcome(q, "searched", steps={"split": True, "found": True, "marked": True})
+        out.alone = {"keyword": keyword, "dense": dense}
+        return out
+
+    outcomes = [o("What does code E7 mean?", 1, None), o("What did I earn?", None, 3)]
+    stats = {"models": {}, "speeds": {}, "memory_mb": 1, "passages": 1, "search_only": True}
+    text = report.report(outcomes, stats)
+    assert "Keyword alone: 1/2 in its top 20" in text and "exact-string 1/1, others 0/1" in text
+    assert "Meaning alone: 1/2 in its top 20" in text and "exact-string 0/1, others 1/1" in text

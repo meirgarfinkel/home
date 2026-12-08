@@ -50,14 +50,22 @@ def report(outcomes: list[Outcome], stats: dict) -> str:
             o_s = summary(original)
             lines.append(f"Of 0.13's questions: right {o_s['right']}/{len(original)}, wrong {o_s['wrong_answers']}")
     for name, label in (("keyword", "Keyword"), ("dense", "Meaning"), ("sparse", "Expanded words")):
-        places = [o.alone.get(name) for o in outcomes if o.q.answerable and name in o.alone]
-        if any(p is not None for p in places):
-            hit = [p for p in places if p is not None]
-            lines.append(
-                f"{label} alone: {len(hit)}/{len(places)} in its own list "
-                f"(top 10: {sum(p <= 10 for p in hit)}, top {config.RERANK_CANDIDATES}: "
-                f"{sum(p <= config.RERANK_CANDIDATES for p in hit)}, median place {statistics.median(hit):.0f})"
-            )
+        mine = [o for o in outcomes if o.q.answerable and name in o.alone]
+        if not any(o.alone[name] is not None for o in mine):
+            continue
+        n = config.RERANK_CANDIDATES
+
+        def top(group, n=n, name=name):
+            return sum(o.alone[name] is not None and o.alone[name] <= n for o in group)
+
+        exact = [o for o in mine if o.q.exact]
+        others = [o for o in mine if not o.q.exact]
+        hit = [o.alone[name] for o in mine if o.alone[name] is not None]
+        lines.append(
+            f"{label} alone: {top(mine)}/{len(mine)} in its top {n} (exact-string {top(exact)}/{len(exact)}, "
+            f"others {top(others)}/{len(others)}; top 10: {top(mine, 10)}, in its list at all: {len(hit)}, "
+            f"median place {statistics.median(hit):.0f})"
+        )
     lines.append("")
     lines.append(f"{'type':<14}{'n':>4}{'right':>7}  lost at")
     for kind in sorted({o.q.type for o in outcomes}):

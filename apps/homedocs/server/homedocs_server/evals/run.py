@@ -68,6 +68,12 @@ class Question:
     def answerable(self) -> bool:
         return self.type != "not-found"
 
+    @property
+    def exact(self) -> bool:
+        """Does it name something that must match character for character: a number, or a code or acronym
+        (E7, 401(k), PA-4471-0938, AGI)? Where keyword search should help most."""
+        return bool(re.search(r"\d|\b[A-Z]{2,}\b", self.question))
+
 
 def load_questions(path=HERE / "questions.jsonl", held_back=False, only=None) -> list[Question]:
     out = []
