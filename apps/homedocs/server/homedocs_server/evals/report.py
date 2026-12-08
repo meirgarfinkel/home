@@ -4,6 +4,7 @@
 import statistics
 from collections import Counter
 
+from .. import config
 from .run import ORIGINAL, STEPS, Outcome
 
 
@@ -54,7 +55,8 @@ def report(outcomes: list[Outcome], stats: dict) -> str:
             hit = [p for p in places if p is not None]
             lines.append(
                 f"{label} alone: {len(hit)}/{len(places)} in its own list "
-                f"(top 10: {sum(p <= 10 for p in hit)}, median place {statistics.median(hit):.0f})"
+                f"(top 10: {sum(p <= 10 for p in hit)}, top {config.RERANK_CANDIDATES}: "
+                f"{sum(p <= config.RERANK_CANDIDATES for p in hit)}, median place {statistics.median(hit):.0f})"
             )
     lines.append("")
     lines.append(f"{'type':<14}{'n':>4}{'right':>7}  lost at")

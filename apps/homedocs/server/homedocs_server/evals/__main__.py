@@ -106,6 +106,7 @@ def main(argv=None):
                         "quote": o.quote,
                         "seconds": o.seconds,
                         "timings": o.timings,
+                        "alone": o.alone,
                     }  # fmt: skip
                     for o in outcomes
                 ],
