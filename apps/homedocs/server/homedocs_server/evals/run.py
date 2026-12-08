@@ -31,15 +31,17 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import config, indexer
+from .. import config, indexer, quote, store
 from ..engine import Engine
 from ..parsers import read
+from ..search import Found, _results
 
 HERE = Path(__file__).resolve().parent
 CACHE = Path(os.environ.get("HOMEDOCS_DEV", Path.home() / ".cache" / "homedocs-dev")) / "evals"
 STEPS = ("split", "found", "marked", "quoted")
 SPLIT_SETTINGS = ("PASSAGE_WORDS", "OVERLAP_WORDS", "MIN_PASSAGE_WORDS", "MIN_SECTION_WORDS", "MAX_PASSAGE_CHARS")
 SPLIT_CODE = ("parsers.py", "pdf_layout.py", "passages.py", "indexer.py", "store.py")
+FIXED_CANDIDATES = 20  # what the re-ranker gets in the fixed test: the right passage(s) and BM25's look-alikes
 ORIGINAL = 185  # questions up to this id are 0.13's: its published held-back numbers are on those
 
 
@@ -192,6 +194,7 @@ class Outcome:
     quote: str = ""  # the pieces' sentences, joined
     seconds: float = 0.0  # question to quote
     timings: dict = field(default_factory=dict)
+    alone: dict = field(default_factory=dict)  # each search's own list: the needed passages' place in it, or None
 
     @property
     def right(self) -> bool:
@@ -207,15 +210,35 @@ class Outcome:
         return self.status == "answered" and not self.right
 
 
-def score(q: Question, status: str, results, pieces, passages) -> Outcome:
-    """One question's outcome from what was found (results, best first) and quoted (pieces with .text)."""
+def _place(ranked, holding) -> int | None:
+    """Where the last needed passage comes in a ranked list (1 = first), or None if one isn't in it."""
+    ids = [c for c, _ in ranked]
+    places = [next((i + 1 for i, c in enumerate(ids) if c in h), None) for h in holding]
+    return None if not places or None in places else max(places)
+
+
+def _quoted_ok(q: Question, quote_text: str) -> bool:
+    text = norm(quote_text)
+    if not text:
+        return False
+    if q.type == "calc":  # the total is the written answer's (slice 3): the quote must hold its parts
+        return all(any(norm(x) in text for x in _quotes(n)) for n in q.needs)
+    return all(re.search(f, text) for f in q.facts)
+
+
+def score(q: Question, status: str, results, pieces, passages, lists=None) -> Outcome:
+    """One question's outcome from what was found (results, best first), quoted (pieces with .text), and each
+    search's own list (name -> [(id, score)])."""
     out = Outcome(q, status, quote=" … ".join(p.text for p in pieces))
     ids = [r.chunk_id for r in results]
+    if not q.answerable and status == "searched":
+        return out
     if not q.answerable:
         out.steps = {"quoted": out.said_not_found}
         out.lost_at = None if out.said_not_found else "quoted"
         return out
     holding = [passages.holding(n) for n in q.needs]
+    out.alone = {name: _place(ranked, holding) for name, ranked in (lists or {}).items()}
     marked = set(ids[: config.MARK_PASSAGES])
     out.steps = {
         "split": all(holding),
@@ -223,12 +246,7 @@ def score(q: Question, status: str, results, pieces, passages) -> Outcome:
         "marked": all(h & marked for h in holding),
     }
     if status != "searched":
-        text = norm(out.quote)
-        if q.type == "calc":  # the total is the written answer's (slice 3): the quote must hold its parts
-            ok = all(any(norm(x) in text for x in _quotes(n)) for n in q.needs)
-        else:
-            ok = all(re.search(f, text) for f in q.facts)
-        out.steps["quoted"] = status == "answered" and bool(text) and ok
+        out.steps["quoted"] = status == "answered" and _quoted_ok(q, out.quote)
     out.lost_at = next((s for s in STEPS if s in out.steps and not out.steps[s]), None)
     return out
 
@@ -275,13 +293,13 @@ def run(questions, docs: Path, data: Path, choice=None, models=None, search_only
         for i, q in enumerate(questions, 1):
             if search_only:
                 found = engine.searcher.search(q.question)
-                o = score(q, "searched", found.results, [], passages)
+                o = score(q, "searched", found.results, [], passages, found.lists)
                 o.timings = found.timings
                 o.seconds = sum(found.timings.values())
             else:
                 a = engine.ask(q.question)
                 pieces = [_Piece(p) for p in a.pieces]
-                o = score(q, a.status, a.found.results, pieces, passages)
+                o = score(q, a.status, a.found.results, pieces, passages, a.found.lists)
                 o.timings, o.seconds = a.timings, a.timings["total"]
             outcomes.append(o)
             if verbose:
@@ -296,6 +314,67 @@ def run(questions, docs: Path, data: Path, choice=None, models=None, search_only
         return outcomes, stats
     finally:
         engine.close()
+
+
+def parts(questions, docs: Path, data: Path, choice=None, models=None) -> dict:
+    """The re-ranker and the marker each on inputs that don't depend on search or on each other:
+
+    - re-ranker: the right passage(s) and the same BM25 look-alikes (FIXED_CANDIDATES in all), every time;
+      is the right one first, and among the MARK_PASSAGES marked?
+    - marker, right passage: given only the passage(s) holding the answer, does it quote the answer?
+    - marker, look-alikes: for a question the documents don't answer, given BM25's best MARK_PASSAGES, does
+      it quote something anyway (a false answer)?"""
+    engine = Engine(data, [str(docs)], choice=choice, models=models)
+    out = dict.fromkeys(("answerable", "not_found", "rerank_first", "rerank_marked", "marker_right", "marker_false"), 0)
+    out.update(rerank_s=[], mark_s=[], models={r: (m.key if m else None) for r, m in engine.models.items()})
+    try:
+        build(engine, data)
+        db, passages = engine.lib.db, Passages(engine.lib.db)
+        reranker, marker = engine.models["rerank"], engine.models["marker"]
+        for q in questions:
+            if not q.answerable:
+                look = [r["id"] for r in store.keyword_search(db, q.question, config.MARK_PASSAGES, every=False)]
+                t = time.perf_counter()
+                a = quote.answer(Found(q.question, _results(db, look), {}), marker, q.question)
+                out["mark_s"].append(time.perf_counter() - t)
+                out["not_found"] += 1
+                out["marker_false"] += a.status == "answered"
+                continue
+            holding = [passages.holding(n) for n in q.needs]
+            if not all(holding):
+                continue  # (lost at split: no passage holds it)
+            out["answerable"] += 1
+            gold = list(dict.fromkeys(min(h) for h in holding))
+            every = set().union(*holding)
+            rows = store.keyword_search(db, q.question, FIXED_CANDIDATES * 3, every=False)
+            look = [r["id"] for r in rows if r["id"] not in every]
+            if len(look) < FIXED_CANDIDATES - len(
+                gold
+            ):  # (too few matches: the rest from the same file, nearest first)
+                fid = db.execute("SELECT file_id, seq FROM chunks WHERE id = ?", (gold[0],)).fetchone()
+                more = db.execute(
+                    "SELECT id FROM chunks ORDER BY file_id != ?, ABS(seq - ?), id", (fid[0], fid[1])
+                ).fetchall()
+                look += [r[0] for r in more if r[0] not in every and r[0] not in look]
+            look = look[: FIXED_CANDIDATES - len(gold)]
+            if reranker is not None:
+                cands = _results(db, gold + look)
+                t = time.perf_counter()
+                scores = reranker.score(q.question, [store.model_text(r.name, r.heading, r.text) for r in cands])
+                out["rerank_s"].append(time.perf_counter() - t)
+                order = [r.chunk_id for _, r in sorted(zip(scores, cands, strict=True), key=lambda x: -x[0])]
+                place = _place([(c, 0) for c in order], holding)
+                out["rerank_first"] += place is not None and place <= len(holding)
+                out["rerank_marked"] += place is not None and place <= config.MARK_PASSAGES
+            t = time.perf_counter()
+            a = quote.answer(Found(q.question, _results(db, gold), {}), marker, q.question)
+            out["mark_s"].append(time.perf_counter() - t)
+            out["marker_right"] += a.status == "answered" and _quoted_ok(
+                q, " … ".join(_Piece(p).text for p in a.pieces)
+            )
+    finally:
+        engine.close()
+    return out
 
 
 class _Piece:

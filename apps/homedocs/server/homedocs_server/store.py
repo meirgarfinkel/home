@@ -11,6 +11,7 @@ import sqlite3
 
 import numpy as np
 
+from . import config
 from .passages import Passage
 
 
@@ -93,14 +94,15 @@ def query_words(text: str) -> list[str]:
 
 
 def keyword_search(db: sqlite3.Connection, text: str, limit: int = 20, every: bool = True) -> list[sqlite3.Row]:
-    """Passages matching text's words (every one, or any: a question's), best first (BM25)."""
+    """Passages matching text's words (every one, or any: a question's), best first by BM25 (its score, higher
+    is better), a word in the file name, heading and text weighted by KEYWORD_WEIGHTS."""
     match = _match(query_words(text), every)
     if not match:
         return []
     return db.execute(
-        "SELECT c.id, c.file_id, c.page, c.heading, c.text FROM chunks_fts "
-        "JOIN chunks c ON c.id = chunks_fts.rowid WHERE chunks_fts MATCH ? ORDER BY rank LIMIT ?",
-        (match, limit),
+        "SELECT c.id, c.file_id, c.page, c.heading, c.text, -bm25(chunks_fts, ?, ?, ?) AS score FROM chunks_fts "
+        "JOIN chunks c ON c.id = chunks_fts.rowid WHERE chunks_fts MATCH ? ORDER BY score DESC LIMIT ?",
+        (*config.KEYWORD_WEIGHTS, match, limit),
     ).fetchall()
 
 

@@ -48,6 +48,14 @@ def report(outcomes: list[Outcome], stats: dict) -> str:
         if len(original) < n:
             o_s = summary(original)
             lines.append(f"Of 0.13's questions: right {o_s['right']}/{len(original)}, wrong {o_s['wrong_answers']}")
+    for name, label in (("keyword", "Keyword"), ("dense", "Meaning"), ("sparse", "Expanded words")):
+        places = [o.alone.get(name) for o in outcomes if o.q.answerable and name in o.alone]
+        if any(p is not None for p in places):
+            hit = [p for p in places if p is not None]
+            lines.append(
+                f"{label} alone: {len(hit)}/{len(places)} in its own list "
+                f"(top 10: {sum(p <= 10 for p in hit)}, median place {statistics.median(hit):.0f})"
+            )
     lines.append("")
     lines.append(f"{'type':<14}{'n':>4}{'right':>7}  lost at")
     for kind in sorted({o.q.type for o in outcomes}):
@@ -80,3 +88,19 @@ def failures(outcomes: list[Outcome]) -> str:
             if o.quote:
                 lines.append(f"      quote: {' '.join(o.quote.split())[:300]}")
     return "\n".join(lines)
+
+
+def parts_report(p: dict) -> str:
+    a, nf = max(p["answerable"], 1), max(p["not_found"], 1)
+    return "\n".join(
+        [
+            f"Models: {', '.join(f'{r} {k}' for r, k in p['models'].items())}",
+            f"Re-ranker, fixed candidates: right one first {p['rerank_first']}/{p['answerable']} "
+            f"({100 * p['rerank_first'] / a:.0f}%), among the marked {p['rerank_marked']}/{p['answerable']}; "
+            f"{_times(p['rerank_s'])}",
+            f"Marker, given the right passage: quoted the answer {p['marker_right']}/{p['answerable']} "
+            f"({100 * p['marker_right'] / a:.0f}%)",
+            f"Marker, given look-alikes: quoted something anyway {p['marker_false']}/{p['not_found']} "
+            f"({100 * p['marker_false'] / nf:.0f}%); {_times(p['mark_s'])}",
+        ]
+    )

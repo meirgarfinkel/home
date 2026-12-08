@@ -53,6 +53,7 @@ class Found:
     results: list[Result]  # re-ranked, best first, each passage once
     timings: dict[str, float]  # seconds per step
     candidates: list[int] = field(default_factory=list)  # every fused passage, best first (for the eval)
+    lists: dict[str, list[tuple[int, float]]] = field(default_factory=dict)  # each search's own, (id, score)
 
 
 def fuse(ranked: list[list[int]], weights: list[float] | None = None, k: int | None = None) -> list[int]:
@@ -63,6 +64,21 @@ def fuse(ranked: list[list[int]], weights: list[float] | None = None, k: int | N
     for ids, w in zip(ranked, weights, strict=True):
         for place, cid in enumerate(ids):
             scores[cid] = scores.get(cid, 0.0) + w / (k + place + 1)
+    return sorted(scores, key=lambda c: -scores[c])
+
+
+def fuse_scores(lists: list[list[tuple[int, float]]], weights: list[float] | None = None) -> list[int]:
+    """Score fusion: each list's scores scaled to 0-1 (its best 1, its worst 0), weighted and summed; a passage
+    a list doesn't have gets 0 from it. Unlike rank fusion, it keeps how far ahead a search's best one is."""
+    weights = weights or [1.0] * len(lists)
+    scores: dict[int, float] = {}
+    for ranked, w in zip(lists, weights, strict=True):
+        if not ranked:
+            continue
+        values = [s for _, s in ranked]
+        low, span = min(values), max(values) - min(values)
+        for cid, s in ranked:
+            scores[cid] = scores.get(cid, 0.0) + w * ((s - low) / span if span > 0 else 1.0)
     return sorted(scores, key=lambda c: -scores[c])
 
 
@@ -93,23 +109,29 @@ class Searcher:
             dense_index, sparse_index = self.dense_index, self.sparse_index
 
         t = time.perf_counter()
-        keyword = [r["id"] for r in store.keyword_search(db, question, config.KEYWORD_CANDIDATES, every=False)]
+        rows = store.keyword_search(db, question, config.KEYWORD_CANDIDATES, every=False)
+        keyword = [(r["id"], r["score"]) for r in rows]
         timings["keyword"] = time.perf_counter() - t
 
         t = time.perf_counter()
         dense = []
         if self.embedder is not None and dense_index is not None and len(dense_index):
             vec = self.embedder.embed_question(question)
-            dense = [c for c, _ in dense_index.search(vec, config.DENSE_CANDIDATES)]
+            dense = dense_index.search(vec, config.DENSE_CANDIDATES)
         timings["dense"] = time.perf_counter() - t
 
         t = time.perf_counter()
         sparse = []
         if self.sparse is not None and sparse_index is not None and len(sparse_index):
-            sparse = [c for c, _ in sparse_index.search(self.sparse.query(question), config.SPARSE_CANDIDATES)]
+            sparse = sparse_index.search(self.sparse.query(question), config.SPARSE_CANDIDATES)
         timings["sparse"] = time.perf_counter() - t
 
-        ids = fuse([keyword, dense, sparse], [config.WEIGHT_KEYWORD, config.WEIGHT_DENSE, config.WEIGHT_SPARSE])
+        lists = {"keyword": keyword, "dense": dense, "sparse": sparse}
+        weights = [config.WEIGHT_KEYWORD, config.WEIGHT_DENSE, config.WEIGHT_SPARSE]
+        if config.FUSION == "score":
+            ids = fuse_scores(list(lists.values()), weights)
+        else:
+            ids = fuse([[c for c, _ in ranked] for ranked in lists.values()], weights)
         results = _unique(_results(db, ids))
 
         t = time.perf_counter()
@@ -126,7 +148,7 @@ class Searcher:
         spans = store.highlights(db, question, [r.chunk_id for r in results])
         for r in results:
             r.spans = spans.get(r.chunk_id, [])
-        return Found(question, results, timings, ids)
+        return Found(question, results, timings, ids, lists)
 
 
 def _blend(results: list[Result]) -> list[Result]:

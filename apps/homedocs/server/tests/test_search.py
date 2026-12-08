@@ -113,3 +113,49 @@ def test_search_reads_config_at_call_time(lib, docs, monkeypatch):
     monkeypatch.setattr(config, "RERANK_CANDIDATES", 1)
     assert len(all_models(lib, docs).search("the rent and the router").results) == 1
     assert search.config is config
+
+
+def test_each_searchs_own_list_is_kept_with_its_scores(lib, docs):
+    found = all_models(lib, docs).search("what is the deductible for my car?")
+    assert set(found.lists) == {"keyword", "dense", "sparse"}
+    for name, ranked in found.lists.items():
+        assert ranked, name
+        scores = [s for _, s in ranked]
+        assert scores == sorted(scores, reverse=True), name  # (best first, higher is better)
+    car = next(r.chunk_id for r in found.results if r.name == "car.md")
+    assert found.lists["keyword"][0][0] == car
+
+
+def test_score_fusion_blends_each_searchs_scores_scaled_to_0_1():
+    from homedocs_server.search import fuse_scores
+
+    # a: best in the first list by far, last in the second by a little; b: the reverse
+    lists = [[(1, 10.0), (2, 1.0)], [(2, 0.9), (1, 0.89), (3, 0.1)]]
+    assert fuse_scores(lists)[0] == 1  # (rank fusion would tie them)
+    assert fuse_scores(lists, weights=[0.0, 1.0])[0] == 2
+    assert fuse_scores([[(7, 3.0)], []]) == [7] and fuse_scores([[], []]) == []
+
+
+def test_fusion_follows_the_setting(lib, docs, monkeypatch):
+    s = all_models(lib, docs)
+    seen = []
+    monkeypatch.setattr(search, "fuse_scores", lambda lists, weights=None: seen.append("score") or [])
+    monkeypatch.setattr(config, "FUSION", "score")
+    assert s.search("deductible").results == [] and seen == ["score"]
+
+
+def test_keyword_weights_for_name_heading_and_text(lib, tmp_path, monkeypatch):
+    root = tmp_path / "w"
+    root.mkdir()
+    (root / "deductible.txt").write_text("Notes about the house and the garden and the deductible.\n")
+    (root / "other.txt").write_text("The deductible is $500. The deductible applies per claim.\n")
+    indexer.index_pass(lib, [str(root)], [])
+    from homedocs_server import store
+
+    def top():
+        return store.keyword_search(lib.db, "deductible", 5, every=False)[0]["text"]
+
+    monkeypatch.setattr(config, "KEYWORD_WEIGHTS", (0.0, 0.0, 1.0))
+    assert top().startswith("The deductible is")
+    monkeypatch.setattr(config, "KEYWORD_WEIGHTS", (20.0, 1.0, 1.0))
+    assert top().startswith("Notes about")

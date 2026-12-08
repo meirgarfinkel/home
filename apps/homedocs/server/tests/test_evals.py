@@ -149,3 +149,37 @@ def test_the_scale_fixture_answers_quickly(tmp_path):
     e.ask("How much is the deductible on the car policy?")
     assert time.perf_counter() - start < 1.0
     e.close()
+
+
+# --- each part on its own ------------------------------------------------------------------------------
+
+
+def test_each_search_is_scored_on_its_own_list():
+    from types import SimpleNamespace
+
+    q = Question(1, "rent?", "fact", [{"file": "a.pdf", "quote": "x"}], ["1850"], False)
+    lists = {"keyword": [(3, 9.0), (7, 8.0)], "dense": [(5, 0.9)], "sparse": []}
+    o = run.score(q, "searched", [SimpleNamespace(chunk_id=7)], [], Holding(), lists)
+    assert o.alone == {"keyword": 2, "dense": None, "sparse": None}  # (its place in that list, 1 = first)
+
+
+def test_search_only_doesnt_count_dont_say_questions_as_lost():
+    nf = Question(2, "fridge?", "not-found", [], [], False)
+    assert outcome_for(nf, "searched", [7], []).lost_at is None
+
+
+def test_the_reranker_and_marker_are_scored_on_fixed_inputs(household, tmp_path):
+    questions = [q for q in run.load_questions() if q.needs and q.needs[0]["file"] == "apartment-lease.pdf"][:3]
+    nf = Question(9001, "What is my fridge's warranty?", "not-found", [], [], False)
+    models = fakes()
+    seen = []
+    score = models["rerank"].score
+    models["rerank"].score = lambda question, texts: seen.append(len(texts)) or score(question, texts)
+    parts = run.parts([*questions, nf], household, tmp_path / "index", models=models)
+    assert seen and all(n == run.FIXED_CANDIDATES for n in seen)  # the right passage and the same look-alikes
+    assert parts["answerable"] == 3 and parts["not_found"] == 1
+    assert 0 <= parts["rerank_first"] <= parts["rerank_marked"] <= 3
+    assert 0 <= parts["marker_right"] <= 3 and 0 <= parts["marker_false"] <= 1
+    text = report.parts_report(parts)
+    for line in ("Re-ranker, fixed candidates:", "Marker, given the right passage:", "Marker, given look-alikes:"):
+        assert line in text

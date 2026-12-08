@@ -23,6 +23,7 @@ def main(argv=None):
     p.add_argument("--financebench", action="store_true", help="FinanceBench's questions instead (found, time)")
     p.add_argument("--all", action="store_true", help="with --financebench: index all 368 filings")
     p.add_argument("--scale", type=int, metavar="N", help="time search on N made-up passages (620000)")
+    p.add_argument("--parts", action="store_true", help="the re-ranker and the marker each on fixed inputs")
     p.add_argument("--verbose", action="store_true")
     args = p.parse_args(argv)
 
@@ -71,6 +72,14 @@ def main(argv=None):
     if problems:
         raise SystemExit("The questions quote text their files don't have:\n" + "\n".join(problems))
     data = run.CACHE / f"index-{run.index_key(docs)}{'-fake' if args.fake else ''}"
+    if args.parts:
+        parts = run.parts(questions, docs, data, choice, models)
+        print(report.parts_report(parts))
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        saved = run.CACHE / f"parts-{stamp}{'-' + args.name if args.name else ''}.json"
+        saved.write_text(json.dumps({"settings": settings, "choice": choice, "parts": parts}, indent=1, default=str))
+        print(f"\nSaved: {saved}")
+        return
     outcomes, stats = run.run(questions, docs, data, choice, models, args.search, args.verbose)
     print()
     print(report.report(outcomes, stats))
