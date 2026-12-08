@@ -41,9 +41,9 @@ models; a written answer comes after it, clearly labelled, for people who expect
 ## Goals
 
 - Question to quoted answer on screen in **under 2 s on this computer** (Intel i7-8700, 6 cores, no usable
-  GPU), measured: every eval question, the slowest included, not only the typical one; asked back to back,
-  with indexing running (it steps aside while a question is answered) and a written answer still streaming
-  (a new question cancels it). Claude's call: these are the conditions people meet.
+  GPU), measured: every eval question, the slowest included, not only the typical one; asked back to back on
+  a fully indexed library (the owner: speed while indexing doesn't matter), with a written answer still
+  streaming from the question before (a new question cancels it).
 - **At least as accurate as 0.13** (VISION.md), measured on the ported eval's held-back questions, and better
   on questions in everyday words. Claude's call on what that means: the quote is right (states every fact
   needed) at least as often as 0.13's written answer was right, with no more wrong answers, on the same
