@@ -97,3 +97,55 @@ def test_set_changes_a_setting_everywhere():
         run.set_setting("PASSAGE_WORDS", old)
     with pytest.raises(SystemExit):
         run.set_setting("NO_SUCH_SETTING", "1")
+
+
+# --- FinanceBench and the scale fixture ----------------------------------------------------------------
+
+
+def test_financebench_questions_are_read_with_their_pages(tmp_path):
+    import json
+
+    from homedocs_server.evals import financebench
+
+    rows = [
+        {"financebench_id": "fb_1", "question": "What was capex?", "doc_name": "ACME_2018_10K", "answer": "$1",
+         "evidence": [{"doc_name": "ACME_2018_10K", "evidence_page_num": 59}, {"doc_name": "ACME_2018_10K",
+                                                                               "evidence_page_num": 60}]},
+        {"financebench_id": "fb_2", "question": "Revenue?", "doc_name": "BETA_2022_10K", "answer": "$2",
+         "evidence": [{"doc_name": "BETA_2022_10K", "evidence_page_num": 0}]},
+    ]  # fmt: skip
+    path = tmp_path / "q.jsonl"
+    path.write_text("\n".join(json.dumps(r) for r in rows))
+    a, b = financebench.load(path)
+    assert (a.id, a.file, a.pages) == ("fb_1", "ACME_2018_10K.pdf", {60, 61})  # (its pages count from 0)
+    assert b.pages == {1}
+
+
+def test_financebench_found_means_on_an_evidence_page():
+    from types import SimpleNamespace
+
+    from homedocs_server.evals import financebench
+
+    q = financebench.FBQuestion("fb_1", "?", "ACME_2018_10K.pdf", {60}, "$1")
+    on = SimpleNamespace(name="ACME_2018_10K.pdf", page=59, page_end=60)
+    off = SimpleNamespace(name="ACME_2018_10K.pdf", page=10, page_end=11)
+    other = SimpleNamespace(name="BETA_2022_10K.pdf", page=60, page_end=60)
+    assert financebench.on_evidence(q, on) and not financebench.on_evidence(q, off)
+    assert not financebench.on_evidence(q, other)
+
+
+def test_the_scale_fixture_answers_quickly(tmp_path):
+    import time
+
+    from homedocs_server.engine import Engine
+    from homedocs_server.evals import scale
+
+    models = fakes()
+    scale.build(tmp_path / "data", 2000, models)
+    e = Engine(tmp_path / "data", [], models=models)
+    assert e.lib.db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0] == 2000
+    assert len(e.searcher.dense_index) == 2000 and len(e.searcher.sparse_index) == 2000
+    start = time.perf_counter()
+    e.ask("How much is the deductible on the car policy?")
+    assert time.perf_counter() - start < 1.0
+    e.close()

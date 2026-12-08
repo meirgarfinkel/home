@@ -183,3 +183,43 @@
 {"id": 183, "question": "How much Social Security came out of my pay last year?", "type": "general", "needs": [{"file": "dana-2025-w2.pdf", "quote": "4 Social security tax withheld"}], "facts": ["4414"], "held_back": true}
 {"id": 184, "question": "When is my next dentist appointment?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
 {"id": 185, "question": "How much is my gym membership each month?", "type": "not-found", "needs": [], "facts": [], "held_back": true}
+{"id": 186, "question": "How long is the warranty on the cabin's water heater?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 187, "question": "What does error code E7 mean on the dishwasher?", "type": "not-found", "needs": [], "facts": [], "held_back": true}
+{"id": 188, "question": "What does the F3 code mean on the washer?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 189, "question": "What is the account number for the cabin's propane?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 190, "question": "What is the password for the main MapleHome wifi network?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 191, "question": "How much does the landlord charge for a lost mailbox key?", "type": "not-found", "needs": [], "facts": [], "held_back": true}
+{"id": 192, "question": "What is my dental insurance group number?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 193, "question": "When does my car's registration expire?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 194, "question": "What is the limit on my umbrella liability policy?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 195, "question": "Who is the beneficiary on my life insurance?", "type": "not-found", "needs": [], "facts": [], "held_back": true}
+{"id": 196, "question": "What toner does the printer at the cabin take?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 197, "question": "How much is the HOA fee for the apartment?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 198, "question": "When was the cabin's roof last replaced?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 199, "question": "How often should I replace the dishwasher's inlet hose?", "type": "not-found", "needs": [], "facts": [], "held_back": true}
+{"id": 200, "question": "What temperature is the apartment's water heater set to?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 201, "question": "What is the wifi password at the cabin?", "type": "not-found", "needs": [], "facts": [], "held_back": true}
+{"id": 202, "question": "How much does work pay toward a gym membership?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 203, "question": "When is my car due for its next oil change?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 204, "question": "What's the cancellation fee for my internet plan?", "type": "not-found", "needs": [], "facts": [], "held_back": true}
+{"id": 205, "question": "How much is the trash collection fee at the cabin?", "type": "not-found", "needs": [], "facts": [], "held_back": false}
+{"id": 206, "question": "If my phone gets stolen out of my car, which insurance pays for it?", "type": "general", "needs": [{"file": "car-insurance-policy.pdf", "quote": "Personal belongings stolen from the car, such as a laptop or phone, are not covered under this policy"}], "facts": ["renters"], "held_back": false}
+{"id": 207, "question": "Can my teenager keep his good-grades discount on the car insurance?", "type": "general", "needs": [{"file": "car-insurance-policy.pdf", "quote": "good student (8%, Sam Reyes, while he keeps a B average"}], "facts": ["b average"], "held_back": true}
+{"id": 208, "question": "How long can my sister crash at my apartment without asking the landlord?", "type": "general", "needs": [{"file": "apartment-lease.pdf", "quote": "A guest may stay no more than 14 nights in any six-month period"}], "facts": ["14 nights"], "held_back": false}
+{"id": 209, "question": "Am I allowed to grill on my balcony?", "type": "general", "needs": [{"file": "apartment-lease.pdf", "quote": "Grills and open flames are not allowed on balconies"}], "facts": ["not allowed"], "held_back": false}
+{"id": 210, "question": "What will it cost me if I leave a bag of garbage behind when I move out?", "type": "general", "needs": [{"file": "apartment-lease.pdf", "quote": "Trash left behind, per bag"}], "facts": ["\\$20"], "held_back": false}
+{"id": 211, "question": "When do I have to start keeping it down at night?", "type": "general", "needs": [{"file": "apartment-lease.pdf", "quote": "Quiet hours are 10 p.m. to 7 a.m."}], "facts": ["10 p\\.m\\."], "held_back": true}
+{"id": 212, "question": "Does my renters insurance pay for a hotel if a fire makes my place unlivable?", "type": "general", "needs": [{"file": "renters-insurance-policy.pdf", "quote": "we pay the increase in your living expenses (such as a hotel"}], "facts": ["living expenses"], "held_back": false}
+{"id": 213, "question": "My dog bit someone. Am I covered?", "type": "general", "needs": [{"file": "renters-insurance-policy.pdf", "quote": "Dog bites are covered under personal liability"}], "facts": ["personal liability"], "held_back": false}
+{"id": 214, "question": "If a pipe bursts at the cabin in winter, will insurance pay?", "type": "general", "needs": [{"file": "cabin-homeowners-policy.pdf", "quote": "you must maintain heat in the dwelling at 55 degrees or more"}], "facts": ["55"], "held_back": true}
+{"id": 215, "question": "How often does someone need to go check on the cabin when nobody's there?", "type": "general", "needs": [{"file": "cabin-homeowners-policy.pdf", "quote": "it must be checked in person at least once every 14 days"}], "facts": ["14 days|10 days"], "held_back": false}
+{"id": 216, "question": "How often should I change the furnace filter at the cabin?", "type": "general", "needs": [{"file": "furnace-service-record.pdf", "quote": "Replace every 90 days"}], "facts": ["90 days"], "held_back": false}
+{"id": 217, "question": "Who fixes the furnace at the cabin now?", "type": "general", "needs": [{"file": "furnace-service-record.pdf", "quote": "North Shore HVAC took over"}], "facts": ["north shore"], "held_back": false}
+{"id": 218, "question": "What's the wifi password for visitors?", "type": "general", "needs": [{"file": "home-network-notes.txt", "quote": "The guest network password is sunflower-lantern-42"}], "facts": ["sunflower-lantern-42"], "held_back": true}
+{"id": 219, "question": "The internet is down. What should I try first?", "type": "general", "needs": [{"file": "home-network-notes.txt", "quote": "first unplug the white ONT box next to the router for 30 seconds"}], "facts": ["ont"], "held_back": false}
+{"id": 220, "question": "Do I need my regular doctor to send me before I can see a specialist?", "type": "general", "needs": [{"file": "health-plan-summary.pdf", "quote": "You can see the specialist you choose without a referral."}], "facts": ["referral"], "held_back": false}
+{"id": 221, "question": "How much do I pay for a generic prescription at the pharmacy?", "type": "general", "needs": [{"file": "health-plan-summary.pdf", "quote": "Tier 1 - generic"}], "facts": ["\\$10"], "held_back": false}
+{"id": 222, "question": "Can I do a video call with a doctor for free?", "type": "general", "needs": [{"file": "health-plan-summary.pdf", "quote": "Virtual visits through CobaltConnect cost $0 for primary care and urgent care"}], "facts": ["\\$0"], "held_back": true}
+{"id": 223, "question": "How much time off do I get when my baby is born?", "type": "general", "needs": [{"file": "employee-handbook.pdf", "quote": "12 weeks of fully paid parental leave"}], "facts": ["12 weeks"], "held_back": false}
+{"id": 224, "question": "If my mom passes away, how many days off do I get?", "type": "general", "needs": [{"file": "employee-handbook.pdf", "quote": "Bereavement leave is 5 paid days for a spouse, partner, child, or parent"}], "facts": ["5 paid days"], "held_back": false}
+{"id": 225, "question": "How much does work give me each month for my home internet?", "type": "general", "needs": [{"file": "employee-handbook.pdf", "quote": "Home internet is reimbursed at $40"}], "facts": ["\\$40"], "held_back": true}

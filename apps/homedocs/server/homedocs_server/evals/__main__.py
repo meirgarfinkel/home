@@ -20,6 +20,9 @@ def main(argv=None):
     p.add_argument("--search", action="store_true", help="stop after search (no marker)")
     p.add_argument("--fake", action="store_true", help="the tests' fake models (checks the plumbing)")
     p.add_argument("--name", default="", help="a name for the saved results")
+    p.add_argument("--financebench", action="store_true", help="FinanceBench's questions instead (found, time)")
+    p.add_argument("--all", action="store_true", help="with --financebench: index all 368 filings")
+    p.add_argument("--scale", type=int, metavar="N", help="time search on N made-up passages (620000)")
     p.add_argument("--verbose", action="store_true")
     args = p.parse_args(argv)
 
@@ -38,6 +41,29 @@ def main(argv=None):
         from fakes import FakeEmbedder, FakeMarker, FakeReranker, FakeSparse
 
         models = {"dense": FakeEmbedder(), "sparse": FakeSparse(), "rerank": FakeReranker(), "marker": FakeMarker()}
+
+    if args.financebench:
+        from . import financebench
+
+        print(financebench.run(choice, args.all, args.verbose))
+        return
+    if args.scale:
+        from ..engine import Engine
+        from . import scale
+
+        probe = Engine(run.CACHE / "scale-probe", [], choice=choice, models=models)  # (just loads the models)
+        chosen = probe.models
+        probe.close()
+        keys = "-".join(str(m.key if m else None) for m in (chosen["dense"], chosen["sparse"]))
+        data = run.CACHE / f"scale-{args.scale}-{keys}"
+        if not (data / "built").exists():
+            t = time.perf_counter()
+            scale.build(data, args.scale, chosen)
+            (data / "built").write_text("yes")
+            print(f"Built in {time.perf_counter() - t:.0f} s")
+        questions = [q.question for q in run.load_questions()[:21]]
+        print(scale.time_it(data, chosen, questions))
+        return
 
     questions = run.load_questions(held_back=args.held_back, only=args.only)
     docs = run.make_documents(run.CACHE / "documents")
