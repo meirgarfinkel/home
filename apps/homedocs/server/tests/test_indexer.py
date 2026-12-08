@@ -267,3 +267,94 @@ LOCKED_PDF = (
     "ODY4OTg2MGVmNmQyYWQ5MTVkMjQxPjw5MDczZWQ2YjRiMzg2ODk4NjBlZjZkMmFkOTE1ZDI0MT5dIC9FbmNyeXB0IDUgMCBSID4+"
     "CnN0YXJ0eHJlZgo2NDgKJSVFT0YK"
 )
+
+
+# --- vectors and expanded words ----------------------------------------------------------------------
+
+
+def test_every_passage_gets_a_vector_and_copies_are_embedded_once(docs, db, lib, index_pass):
+    import shutil
+
+    from fakes import FakeEmbedder
+
+    (docs / "backup").mkdir()
+    shutil.copy(docs / "todo.txt", docs / "backup" / "todo.txt")  # the same name and text: one run, one vector
+    index_pass()
+    e = FakeEmbedder()
+    done = indexer.dense_pass(lib, e)
+    passages = db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+    assert done == passages
+    assert db.execute("SELECT COUNT(*) FROM dense WHERE model = ?", (e.key,)).fetchone()[0] == passages
+    assert e.calls == passages - 1
+    a, b = (
+        r[0]
+        for r in db.execute(
+            "SELECT d.vec FROM dense d JOIN chunks c ON c.id = d.chunk_id JOIN files f ON f.id = c.file_id "
+            "WHERE f.name = 'todo.txt'"
+        )
+    )
+    assert a == b
+    assert indexer.dense_pass(lib, e) == 0  # nothing left to do
+
+
+def test_copies_differing_only_in_file_name_are_embedded_apart(docs, db, lib, index_pass):
+    """The model reads the file name with the passage, so two names are two texts."""
+    import shutil
+
+    from fakes import FakeEmbedder
+
+    shutil.copy(docs / "todo.txt", docs / "errands.txt")
+    index_pass()
+    e = FakeEmbedder()
+    indexer.dense_pass(lib, e)
+    assert e.calls == db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+
+
+def test_every_passage_gets_its_expanded_words(docs, db, lib, index_pass):
+    from fakes import FakeSparse
+
+    index_pass()
+    s = FakeSparse()
+    assert indexer.sparse_pass(lib, s) == db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+    assert indexer.sparse_pass(lib, s) == 0
+
+
+def test_two_models_vectors_sit_side_by_side(docs, db, lib, index_pass):
+    from fakes import FakeEmbedder
+
+    index_pass()
+    a, b = FakeEmbedder(), FakeEmbedder()
+    b.key = "another"
+    indexer.dense_pass(lib, a)
+    indexer.dense_pass(lib, b)
+    assert db.execute("SELECT COUNT(DISTINCT model) FROM dense").fetchone()[0] == 2
+
+
+def test_dense_index_int8_finds_the_same_as_float32(tmp_path):
+    import numpy as np
+
+    rng = np.random.default_rng(1)
+    vecs = rng.normal(size=(200, 64)).astype(np.float32)
+    vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
+    ids = list(range(1, 201))
+    full, small = store.DenseIndex(64, int8=False), store.DenseIndex(64, int8=True)
+    full.append(ids, vecs)
+    small.append(ids, vecs)
+    for q in vecs[:20]:
+        a, b = full.search(q, 5), small.search(q, 5)
+        assert a[0][0] == b[0][0]  # the same best match
+        scores = dict(b)
+        assert all(abs(score - scores.get(i, score)) < 0.01 for i, score in a)  # ties may swap; scores barely move
+
+
+def test_the_sparse_index_finds_wages_for_income(docs, db, lib, index_pass):
+    from fakes import FakeSparse, word_id
+
+    (docs / "w2.txt").write_text("Box 1. Wages, tips, other compensation: 41,250.\n")
+    index_pass()
+    s = FakeSparse()
+    indexer.sparse_pass(lib, s)
+    idx = store.SparseIndex.load(db, s.key)
+    (best, score), *_ = idx.search({word_id("income"): 1.0}, 3)
+    name = db.execute("SELECT f.name FROM chunks c JOIN files f ON f.id = c.file_id WHERE c.id = ?", (best,))
+    assert name.fetchone()[0] == "w2.txt" and score > 0

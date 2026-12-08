@@ -19,3 +19,7 @@ SPARSE_MIN_WEIGHT = 0.05
 # The marker: a token counts as part of the answer at this probability; spans this close (characters) join
 MARK_THRESHOLD = 0.2
 MARK_MERGE_GAP = 20
+
+# Indexing's model passes: passages fetched from the database at a time, and given to a model at a time
+FETCH = 512
+EMBED_BATCH = 8

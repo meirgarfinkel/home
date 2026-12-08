@@ -28,7 +28,7 @@ import time
 from pathlib import Path
 
 from . import parsers, passages, store
-from .config import FILE_TYPES, MAX_FILE_MB
+from .config import EMBED_BATCH, FETCH, FILE_TYPES, MAX_FILE_MB
 from .db import Library
 
 
@@ -188,6 +188,61 @@ def _index_pass(lib, roots, should_stop, report, left=()) -> dict:
             store.drop_file(db, row["id"])
             info["removed"] += 1
     return info
+
+
+def dense_pass(lib: Library, embedder, should_stop=lambda: False, report=lambda **info: None) -> int:
+    """Give every passage without a vector from embedder one. A passage whose text (file name, headings and
+    words) the model has read already reuses that vector. Returns how many passages got one; raises Stopped."""
+    return _model_pass(
+        lib,
+        "dense",
+        "vec",
+        embedder.key,
+        lambda texts: [v.tobytes() for v in embedder.embed(texts, EMBED_BATCH)],
+        should_stop,
+        report,
+        "embedding",
+    )
+
+
+def sparse_pass(lib: Library, encoder, should_stop=lambda: False, report=lambda **info: None) -> int:
+    """Give every passage without expanded words from encoder its own (copies reuse them, as dense_pass)."""
+    return _model_pass(
+        lib,
+        "sparse_terms",
+        "terms",
+        encoder.key,
+        lambda texts: [store.pack_terms(t) for t in encoder.encode(texts, EMBED_BATCH)],
+        should_stop,
+        report,
+        "expanding",
+    )
+
+
+def _model_pass(lib, table, column, model, make, should_stop, report, phase) -> int:
+    db = lib.db
+    done = 0
+    while True:
+        if should_stop():
+            raise Stopped
+        fetched = store.without(db, table, model, FETCH)
+        if not fetched:
+            return done
+        for at in range(0, len(fetched), EMBED_BATCH * 4):  # (saved as it goes; stopping waits for one batch)
+            if should_stop():
+                raise Stopped
+            rows = fetched[at : at + EMBED_BATCH * 4]
+            report(phase=phase, done=done, todo=None, file=None)
+            texts = [store.model_text(r["name"], r["heading"], r["text"]) for r in rows]
+            digests = [store.digest(t) for t in texts]
+            blobs = store.known(db, table, column, model, digests)
+            new = {d: t for d, t in zip(digests, texts, strict=True) if d not in blobs}  # (once each)
+            if new:
+                blobs.update(zip(new, make(list(new.values())), strict=True))
+            store.save_rows(
+                db, table, column, model, [(r["id"], d, blobs[d]) for r, d in zip(rows, digests, strict=True)]
+            )
+            done += len(rows)
 
 
 def _status(too_big: bool) -> tuple[str, str | None]:

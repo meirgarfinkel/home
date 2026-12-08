@@ -9,6 +9,8 @@ text it was added with, which must still be there when it's removed.
 import re
 import sqlite3
 
+import numpy as np
+
 from .passages import Passage
 
 
@@ -136,3 +138,158 @@ def digest(text: str) -> bytes:
     import hashlib
 
     return hashlib.blake2b(text.encode("utf-8"), digest_size=16).digest()
+
+
+def model_text(name: str, heading: str | None, text: str) -> str:
+    """What a model reads for a passage: where it's from, then the passage, so a passage knows what it's
+    about even when its own words don't say ("the deductible is $500")."""
+    where = f"{name} > {heading}" if heading else name
+    return f"{where}\n{text}"
+
+
+def without(db: sqlite3.Connection, table: str, model: str, limit: int) -> list[sqlite3.Row]:
+    """Passages without a row in table (dense or sparse_terms) for model, newest files first."""
+    return db.execute(
+        f"SELECT c.id, c.heading, c.text, f.name FROM chunks c JOIN files f ON f.id = c.file_id "
+        f"WHERE NOT EXISTS (SELECT 1 FROM {table} t WHERE t.chunk_id = c.id AND t.model = ?) "
+        f"ORDER BY f.mtime DESC, c.file_id, c.seq LIMIT ?",
+        (model, limit),
+    ).fetchall()
+
+
+def known(db: sqlite3.Connection, table: str, column: str, model: str, digests) -> dict[bytes, bytes]:
+    """What model already made for these texts (by digest): digest -> its blob."""
+    digests = list(set(digests))
+    out = {}
+    for at in range(0, len(digests), 500):
+        part = digests[at : at + 500]
+        marks = ",".join("?" * len(part))
+        rows = db.execute(
+            f"SELECT digest, {column} FROM {table} WHERE model = ? AND digest IN ({marks})", (model, *part)
+        )
+        out.update((bytes(d), bytes(b)) for d, b in rows)
+    return out
+
+
+def save_rows(db: sqlite3.Connection, table: str, column: str, model: str, rows: list[tuple[int, bytes, bytes]]):
+    """Save (chunk id, digest, blob) rows for model; passages removed meanwhile are skipped."""
+    with db:
+        db.executemany(
+            f"INSERT OR REPLACE INTO {table} (chunk_id, model, digest, {column}) SELECT ?, ?, ?, ? "
+            f"WHERE EXISTS (SELECT 1 FROM chunks WHERE id = ?)",
+            [(cid, model, d, blob, cid) for cid, d, blob in rows],
+        )
+
+
+def pack_terms(terms: dict[int, float]) -> bytes:
+    """A passage's expanded words as a blob: n uint32 token ids, then n float16 weights."""
+    ids = np.fromiter(terms.keys(), np.uint32, len(terms))
+    weights = np.fromiter(terms.values(), np.float16, len(terms))
+    return ids.tobytes() + weights.tobytes()
+
+
+def unpack_terms(blob: bytes) -> tuple[np.ndarray, np.ndarray]:
+    n = len(blob) // 6
+    return np.frombuffer(blob, np.uint32, n), np.frombuffer(blob, np.float16, n, offset=4 * n)
+
+
+class DenseIndex:
+    """Every passage's vector in one matrix in memory; search is one matrix product. int8: each row kept as
+    8-bit numbers with its own scale (a quarter of the memory), scored in float32 a block at a time."""
+
+    BLOCK = 65536
+
+    def __init__(self, dim: int, int8: bool = False):
+        self.dim, self.int8 = dim, int8
+        self.ids = np.zeros(0, np.int64)
+        self.rows = np.zeros((0, dim), np.int8 if int8 else np.float32)
+        self.scales = np.zeros(0, np.float32)
+
+    @classmethod
+    def load(cls, db: sqlite3.Connection, model: str, dim: int, int8: bool = False) -> "DenseIndex":
+        index = cls(dim, int8)
+        ids, vecs = [], []
+        for cid, vec in db.execute("SELECT chunk_id, vec FROM dense WHERE model = ? ORDER BY chunk_id", (model,)):
+            ids.append(cid)
+            vecs.append(np.frombuffer(vec, np.float32))
+        if ids:
+            index.append(ids, np.stack(vecs))
+        return index
+
+    def append(self, ids, vecs: np.ndarray):
+        vecs = np.asarray(vecs, np.float32).reshape(-1, self.dim)
+        self.ids = np.concatenate([self.ids, np.asarray(ids, np.int64)])
+        if self.int8:
+            scale = np.maximum(np.abs(vecs).max(1), 1e-12) / 127
+            self.rows = np.concatenate([self.rows, np.round(vecs / scale[:, None]).astype(np.int8)])
+            self.scales = np.concatenate([self.scales, scale.astype(np.float32)])
+        else:
+            self.rows = np.concatenate([self.rows, vecs])
+
+    def __len__(self):
+        return len(self.ids)
+
+    def search(self, vec: np.ndarray, k: int) -> list[tuple[int, float]]:
+        if not len(self.ids):
+            return []
+        q = np.asarray(vec, np.float32)
+        if self.int8:
+            scores = np.concatenate(
+                [self.rows[at : at + self.BLOCK].astype(np.float32) @ q for at in range(0, len(self.ids), self.BLOCK)]
+            )
+            scores *= self.scales
+        else:
+            scores = self.rows @ q
+        k = min(k, len(scores))
+        best = np.argpartition(-scores, k - 1)[:k]
+        best = best[np.argsort(-scores[best])]
+        return [(int(self.ids[i]), float(scores[i])) for i in best]
+
+
+class SparseIndex:
+    """Every passage's expanded words as an inverted index in memory: for each token, the passages that have
+    it (positions) and its weight in each. A question's score for a passage is the sum, over the question's
+    tokens, of question weight × passage weight."""
+
+    def __init__(self, ids: np.ndarray, terms: np.ndarray, offsets: np.ndarray, posts: np.ndarray, weights):
+        self.ids, self.terms, self.offsets, self.posts, self.weights = ids, terms, offsets, posts, weights
+
+    @classmethod
+    def load(cls, db: sqlite3.Connection, model: str) -> "SparseIndex":
+        ids, all_terms, all_pos, all_w = [], [], [], []
+        rows = db.execute("SELECT chunk_id, terms FROM sparse_terms WHERE model = ? ORDER BY chunk_id", (model,))
+        for pos, (cid, blob) in enumerate(rows):
+            t, w = unpack_terms(blob)
+            ids.append(cid)
+            all_terms.append(t)
+            all_w.append(w)
+            all_pos.append(np.full(len(t), pos, np.int32))
+        if not ids:
+            z = np.zeros(0, np.int32)
+            return cls(np.zeros(0, np.int64), np.zeros(0, np.uint32), np.zeros(1, np.int64), z, np.zeros(0, np.float16))
+        terms, pos, w = np.concatenate(all_terms), np.concatenate(all_pos), np.concatenate(all_w)
+        order = np.argsort(terms, kind="stable")
+        terms, pos, w = terms[order], pos[order], w[order]
+        unique, starts = np.unique(terms, return_index=True)
+        offsets = np.append(starts, len(terms)).astype(np.int64)
+        return cls(np.asarray(ids, np.int64), unique, offsets, pos, w)
+
+    def __len__(self):
+        return len(self.ids)
+
+    def search(self, query: dict[int, float], k: int) -> list[tuple[int, float]]:
+        if not len(self.ids) or not query:
+            return []
+        scores = np.zeros(len(self.ids), np.float32)
+        for term, qw in query.items():
+            at = np.searchsorted(self.terms, term)
+            if at < len(self.terms) and self.terms[at] == term:
+                a, b = self.offsets[at], self.offsets[at + 1]
+                np.add.at(scores, self.posts[a:b], self.weights[a:b].astype(np.float32) * qw)
+        hits = np.nonzero(scores)[0]
+        if not len(hits):
+            return []
+        k = min(k, len(hits))
+        best = hits[np.argpartition(-scores[hits], k - 1)[:k]]
+        best = best[np.argsort(-scores[best])]
+        return [(int(self.ids[i]), float(scores[i])) for i in best]
