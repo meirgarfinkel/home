@@ -55,3 +55,13 @@ def test_selftest_never_uses_real_data(monkeypatch):
 def test_selftest_given_a_data_folder_not_made_yet(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("HOME_DATA_DIR", str(tmp_path / "not yet"))
     assert selftest.run() == 0, capsys.readouterr().out
+
+
+def test_without_a_console_the_report_goes_to_the_log_file(tmp_path, monkeypatch):
+    """A built Windows program has no console (sys.stdout is None): the report goes to HOMEPIX_SELFTEST_LOG."""
+    log = tmp_path / "selftest.log"
+    monkeypatch.setenv("HOMEPIX_SELFTEST_LOG", str(log))
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(selftest, "_checks", lambda: [("nothing", lambda: None)])
+    assert selftest.run() == 0
+    assert log.read_text().splitlines() == ["ok: nothing", "SELF-TEST OK"]

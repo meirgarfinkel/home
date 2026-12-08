@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """`--self-test`: proves a built download has everything it needs (the downloads design). For the builds' checks
 only, never shown to people. It uses a throwaway data folder, never the person's; no browser, no tray, no network
-beyond 127.0.0.1 (unless HOMEPIX_SELFTEST_MODELS=1 asks it to download the models and check them too)."""
+beyond 127.0.0.1 (unless HOMEPIX_SELFTEST_MODELS=1 asks it to download the models and check them too).
+The report goes to the console, and to HOMEPIX_SELFTEST_LOG if set (a built Windows program has no console)."""
 
 import json
 import os
@@ -22,6 +23,14 @@ PREFIX = "homepix-selftest-"
 
 def run() -> int:
     """0 and `SELF-TEST OK` when every check passes; 1 and the first failure otherwise."""
+    where = os.environ.get("HOMEPIX_SELFTEST_LOG")
+    log = open(where, "w", encoding="utf-8") if where else None  # noqa: SIM115 - closed in the finally below
+
+    def say(line: str) -> None:
+        for out in (sys.stdout, log):
+            if out is not None:
+                print(line, file=out, flush=True)
+
     set_here = "HOME_DATA_DIR" not in os.environ
     folder = tempfile.mkdtemp(prefix=PREFIX) if set_here else None
     if set_here:
@@ -31,13 +40,15 @@ def run() -> int:
             try:
                 check()
             except Exception as e:  # noqa: BLE001 - every failure is reported, then the test ends
-                print(f"SELF-TEST FAILED: {name}: {e}", flush=True)
-                traceback.print_exc()
+                say(f"SELF-TEST FAILED: {name}: {e}")
+                say(traceback.format_exc())
                 return 1
-            print(f"ok: {name}", flush=True)
-        print("SELF-TEST OK", flush=True)
+            say(f"ok: {name}")
+        say("SELF-TEST OK")
         return 0
     finally:
+        if log is not None:
+            log.close()
         if set_here:
             os.environ.pop("HOME_DATA_DIR", None)
             shutil.rmtree(folder, ignore_errors=True)
@@ -159,8 +170,7 @@ def _models() -> None:
     folder = Places("homepix").data_dir / "models"
     have = all((folder / name).is_file() for name in MODELS)
     if not have and os.environ.get("HOMEPIX_SELFTEST_MODELS") != "1":
-        print("   (no models here: not checked)", flush=True)
-        return
+        return  # (no models here: nothing to check)
     photo = Image.new("RGB", (256, 256), (90, 140, 200))
     if ImageModel(folder).embed(photo).shape != TextModel(folder).embed("a blue sky").shape:
         raise RuntimeError("a photo's and a phrase's readings differ in size")

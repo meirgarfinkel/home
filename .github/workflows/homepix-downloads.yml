@@ -1,0 +1,105 @@
+# The downloads (the downloads design, ADR 0026): the Windows installer, built and checked on GitHub's Windows
+# machines for every branch push that touches packaging (and by hand from the Actions tab). A homepix-<version> tag
+# also builds the Linux AppImage (in AlmaLinux 9, checked on five Linuxes) and publishes both as a release.
+name: homepix-downloads
+
+on:
+  push:
+    branches-ignore: [main]
+    tags: ["homepix-[0-9]*"]  # (path filters don't apply to tags)
+    paths:
+      - "apps/homepix/packaging/**"
+      - "apps/homepix/server/homepix_server/selftest.py"
+      - "apps/homepix/server/homepix_server/bundle.py"
+      - "packages/core/**"
+      - "packages/tailnet/**"
+      - ".github/workflows/homepix-downloads.yml"
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: packages/tailnet/go.sum
+      - run: pnpm install --frozen-lockfile
+      - run: choco install innosetup --no-progress -y
+      - run: powershell -ExecutionPolicy Bypass -File apps\homepix\packaging\build_windows.ps1
+      - name: Install it as people do, then the installed copy's self-test (with the models)
+        run: |
+          Start-Process -Wait -FilePath apps\homepix\packaging\dist\HomePixSetup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/CURRENTUSER","/NORESTART"
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\HomePix\HomePix.exe"
+          if (-not (Test-Path $exe)) { throw "HomePix.exe wasn't installed" }
+          $env:HOMEPIX_SELFTEST_MODELS = "1"
+          & apps\homepix\packaging\selftest.ps1 $exe (Join-Path $env:RUNNER_TEMP "installed-selftest")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HomePix-Windows
+          path: apps/homepix/packaging/dist/HomePixSetup.exe
+          retention-days: 7
+          if-no-files-found: error
+
+  linux:
+    if: startsWith(github.ref, 'refs/tags/homepix-')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: packages/tailnet/go.sum
+      - run: pnpm install --frozen-lockfile
+      - run: bash apps/homepix/packaging/build_in_container.sh
+      - name: The self-test on Debian, Ubuntu, Fedora and Arch
+        run: |
+          for image in debian:12 ubuntu:22.04 ubuntu:24.04 fedora:latest archlinux:latest; do
+            bash apps/homepix/packaging/smoke_test.sh "$image"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HomePix-Linux
+          path: apps/homepix/packaging/dist/HomePix-x86_64.AppImage
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/homepix-')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version the app says it is
+        run: |
+          app=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' apps/homepix/server/homepix_server/__init__.py)
+          [ "$GITHUB_REF_NAME" = "homepix-$app" ] || {
+            echo "::error::Tag $GITHUB_REF_NAME, but homepix_server says $app: they must agree"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - run: |
+          cd dist
+          mv HomePix-Linux/HomePix-x86_64.AppImage HomePix-Windows/HomePixSetup.exe .
+          sha256sum HomePix-x86_64.AppImage HomePixSetup.exe > SHA256SUMS
+      - run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "HomePix ${GITHUB_REF_NAME#homepix-}" \
+            --notes-file apps/homepix/packaging/release-notes.md \
+            dist/HomePix-x86_64.AppImage dist/HomePixSetup.exe dist/SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
