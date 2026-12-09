@@ -1,10 +1,22 @@
 # TODO
 
-Updated 2026-12-07.
+Updated 2026-12-09.
 
 ## Now
 
-- Next: the downloads (ROADMAP phase 3: Linux AppImage and Windows installer, tried by hand on both).
+- Now: homedocs, slice 2, the app's pages (start-up, tray, helper, first run, Ask, Library, Settings): its own
+  short design with mockups first; it must give ask() its own read connection (the background indexer shares
+  one today). Slice 1, the engine and its bake-off, is merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`):
+  held back 43 of 69 right; on 0.13's 57, 40 right and 9 wrong (0.13: 43, 12). Open options: gte-reranker
+  (+6 FinanceBench answers in the top 5, ~3.3 s); 3.5 GB at 620,000 passages (over the ~3 GB aim); indexing at
+  13-18 passages/s (arctic-embed-xs 8 times faster). Deferred minors: identical passages in two files show
+  one; the dense index is rebuilt after every indexing run; quotes cut to 3 by passage order, not sureness;
+  pages joined with a space after any lowercase ending. FinanceBench in `~/.cache/homedocs-dev/financebench`
+  (never in the repo).
+- homedocs' engine, after slice 2: answers needing two documents (each document the question names gets a
+  passage among the 5 marked); look-alikes told apart (the thing the question names against the passage's file
+  and headings: the washer's hoses for the dishwasher's); table rows kept whole with their column headings.
+- Put off (the owner, 2026-12-08): homepix's downloads (Linux AppImage, Windows installer).
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan
   `docs/superpowers/plans/2026-12-07-homepix-declutter.md`) is merged (PR #28) after the owner tried it
   ("perfect"); real index version 10. Open with the owner: the old app's 0.6 bar lists 15,961 of 60,724 photos
@@ -180,7 +192,6 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
   (ADR 0011, 0017).
 - A generator for a synthetic 250,000-photo library and the performance tests (phase 2 or early phase 3,
   before homepix's screens; ADR 0008).
-- Port homedocs' requirements into `docs/apps/homedocs/REQUIREMENTS.md` (phase 4).
 - homedocs: look at **Semantica** (the owner's note), an MIT-licensed Python framework for knowledge graphs
   and GraphRAG (vector search plus graph traversal); several GitHub repos carry the name, Hawksight-AI/semantica
   looks like the main one. Judge it against homedocs' rules (8 GB, CPU only, few dependencies) and its eval

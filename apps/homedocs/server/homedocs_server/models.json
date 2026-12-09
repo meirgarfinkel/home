@@ -1,0 +1,334 @@
+{
+  "about": "homedocs' candidate models: each pinned to a Hugging Face commit, each file by sha256 (tools/fetch_models.py --pin fills them in). onnx is the file run: the repository's own, or export/ made by tools/export_onnx.py. Only Apache 2.0 or MIT.",
+  "candidates": [
+    {
+      "key": "arctic-xs-int8",
+      "role": "dense",
+      "repo": "Snowflake/snowflake-arctic-embed-xs",
+      "revision": "d8c86521100d3556476a063fc2342036d45c106f",
+      "files": {
+        "tokenizer.json": "91f1def9b9391fdabe028cd3f3fcc4efd34e5d1f08c3bf2de513ebb5911a1854",
+        "onnx/model_int8.onnx": "e6aa5e656466a73d7c3111e9a3378bd13e5b93af30eaac2b3f13fd56692589a1"
+      },
+      "onnx": "onnx/model_int8.onnx",
+      "licence": "apache-2.0",
+      "query_prefix": "Represent this sentence for searching relevant passages: ",
+      "notes": "0.13's embedder (int8): the baseline"
+    },
+    {
+      "key": "arctic-xs",
+      "role": "dense",
+      "repo": "Snowflake/snowflake-arctic-embed-xs",
+      "revision": "d8c86521100d3556476a063fc2342036d45c106f",
+      "files": {
+        "tokenizer.json": "91f1def9b9391fdabe028cd3f3fcc4efd34e5d1f08c3bf2de513ebb5911a1854",
+        "onnx/model.onnx": "cf2698d30ff05da02c70a088313bad56e5c2f401d734cb24a8390d446111936c"
+      },
+      "onnx": "onnx/model.onnx",
+      "licence": "apache-2.0",
+      "query_prefix": "Represent this sentence for searching relevant passages: ",
+      "notes": "0.13's embedder (int8): the baseline"
+    },
+    {
+      "key": "arctic-s-int8",
+      "role": "dense",
+      "repo": "Snowflake/snowflake-arctic-embed-s",
+      "revision": "e596f507467533e48a2e17c007f0e1dacc837b33",
+      "files": {
+        "tokenizer.json": "91f1def9b9391fdabe028cd3f3fcc4efd34e5d1f08c3bf2de513ebb5911a1854",
+        "onnx/model_int8.onnx": "f93ff225320628d2e88baf2a395cae791b0e3b27edf5c70bf7b312a4d3260c14"
+      },
+      "onnx": "onnx/model_int8.onnx",
+      "licence": "apache-2.0",
+      "query_prefix": "Represent this sentence for searching relevant passages: "
+    },
+    {
+      "key": "arctic-m-v2-int8",
+      "role": "dense",
+      "repo": "Snowflake/snowflake-arctic-embed-m-v2.0",
+      "revision": "95c2741480856aa9666782eb4afe11959938017f",
+      "files": {
+        "tokenizer.json": "f1cc44ad7faaeec47241864835473fd5403f2da94673f3f764a77ebcb0a803ec",
+        "onnx/model_int8.onnx": "03d923bb1850ebdccb068e2f3abd8aa43fe81c50d07d037ef103fe3d0fb78e3b"
+      },
+      "onnx": "onnx/model_int8.onnx",
+      "licence": "apache-2.0",
+      "query_prefix": "query: "
+    },
+    {
+      "key": "gte-modernbert-int8",
+      "role": "dense",
+      "repo": "Alibaba-NLP/gte-modernbert-base",
+      "revision": "e7f32e3c00f91d699e8c43b53106206bcc72bb22",
+      "files": {
+        "tokenizer.json": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30",
+        "onnx/model_int8.onnx": "bae96b276d342bf86eeee07c1bdbc0c75bb82bf4033941aab7fabc1e33ee3b44"
+      },
+      "onnx": "onnx/model_int8.onnx",
+      "licence": "apache-2.0"
+    },
+    {
+      "key": "qwen3-emb-int8",
+      "role": "dense",
+      "repo": "onnx-community/Qwen3-Embedding-0.6B-ONNX",
+      "revision": "c25a394dd583836952667c12f008335071b3f43d",
+      "files": {
+        "tokenizer.json": "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a",
+        "onnx/model_int8.onnx": "6d0ea863f78b4a84afa3c7fcba1ec341572b5e28121aef77b7092b1dfdf679c7"
+      },
+      "onnx": "onnx/model_int8.onnx",
+      "licence": "apache-2.0",
+      "query_prefix": "Instruct: Given a question about someone's own documents, retrieve passages that answer it\nQuery:",
+      "pooling": "last"
+    },
+    {
+      "key": "granite-small-r2-int8",
+      "role": "dense",
+      "repo": "ibm-granite/granite-embedding-small-english-r2",
+      "revision": "2ab6fa8ea2d674564defd37171ae19079b864b33",
+      "files": {
+        "config.json": "154518e6452854eb11123ce433d165f2773437aa0f36935d2204249b2c327198",
+        "model.safetensors": "dcbfaf2ee50d358763cbc0c08e5b045ecbf6aeb02dc0e86ffb910029bf9ebb5f",
+        "tokenizer.json": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30",
+        "tokenizer_config.json": "c16f1b07f93d05be753ec0acf8cb511d895a8bdb09669f6b156df81e3f96c2eb",
+        "special_tokens_map.json": "ea97ecdbcc73713039d8d64dbb05e3689495c96657fbd9a18f5bed381be81049"
+      },
+      "onnx": "export/model_int8.onnx",
+      "licence": "apache-2.0",
+      "export": "feature-extraction"
+    },
+    {
+      "key": "granite-small-r2",
+      "role": "dense",
+      "repo": "ibm-granite/granite-embedding-small-english-r2",
+      "revision": "2ab6fa8ea2d674564defd37171ae19079b864b33",
+      "files": {
+        "config.json": "154518e6452854eb11123ce433d165f2773437aa0f36935d2204249b2c327198",
+        "model.safetensors": "dcbfaf2ee50d358763cbc0c08e5b045ecbf6aeb02dc0e86ffb910029bf9ebb5f",
+        "tokenizer.json": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30",
+        "tokenizer_config.json": "c16f1b07f93d05be753ec0acf8cb511d895a8bdb09669f6b156df81e3f96c2eb",
+        "special_tokens_map.json": "ea97ecdbcc73713039d8d64dbb05e3689495c96657fbd9a18f5bed381be81049"
+      },
+      "onnx": "export/model.onnx",
+      "licence": "apache-2.0",
+      "export": "feature-extraction"
+    },
+    {
+      "key": "modernbert-embed-int8",
+      "role": "dense",
+      "repo": "nomic-ai/modernbert-embed-base",
+      "revision": "d556a88e332558790b210f7bdbe87da2fa94a8d8",
+      "licence": "apache-2.0",
+      "query_prefix": "search_query: ",
+      "passage_prefix": "search_document: ",
+      "pooling": "mean",
+      "files": {
+        "tokenizer.json": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30",
+        "onnx/model_int8.onnx": "11b1bd3398254d66a4539883965ea81eafe76e14a66d734421f63cb9211f890a"
+      },
+      "onnx": "onnx/model_int8.onnx",
+      "notes": "nomic's ModernBERT Embed Base (int8), added at the owner's request"
+    },
+    {
+      "key": "modernbert-embed",
+      "role": "dense",
+      "repo": "nomic-ai/modernbert-embed-base",
+      "revision": "d556a88e332558790b210f7bdbe87da2fa94a8d8",
+      "licence": "apache-2.0",
+      "query_prefix": "search_query: ",
+      "passage_prefix": "search_document: ",
+      "pooling": "mean",
+      "files": {
+        "tokenizer.json": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30",
+        "onnx/model.onnx": "3b9dbe455b29fa24f50e7aa7c3ae923b0ad08ea87530cf2fe8e28ebc57a6ddc7"
+      },
+      "onnx": "onnx/model.onnx",
+      "notes": "nomic's ModernBERT Embed Base (full)"
+    },
+    {
+      "key": "os-doc-v3-distill",
+      "role": "sparse",
+      "repo": "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-distill",
+      "revision": "babf71f3c48695e2e53a978208e8aba48335e3c0",
+      "files": {
+        "config.json": "ee97780493e7d0a3b7b788ea98f3391e6be6b0b379921b465ca55bfdd0d9cbe3",
+        "model.safetensors": "83a3cc9757876b8590aac53f4f6685012f89d7fb4bbeb540815a54d325f7f70a",
+        "tokenizer.json": "91f1def9b9391fdabe028cd3f3fcc4efd34e5d1f08c3bf2de513ebb5911a1854",
+        "tokenizer_config.json": "77128cb6e818fc57e5d75f305bdc6b7ebf8c7e91228ec9d7f33f4fcb493bc0a7",
+        "special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+        "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+        "idf.json": "da23a1c0b9252776cc8c6d70fd14723e218f484d489cd9027ac6e4065d5b9edd"
+      },
+      "onnx": "export/model.onnx",
+      "licence": "apache-2.0",
+      "export": "fill-mask",
+      "idf": "idf.json"
+    },
+    {
+      "key": "os-doc-v3-distill-int8",
+      "role": "sparse",
+      "repo": "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-distill",
+      "revision": "babf71f3c48695e2e53a978208e8aba48335e3c0",
+      "files": {
+        "config.json": "ee97780493e7d0a3b7b788ea98f3391e6be6b0b379921b465ca55bfdd0d9cbe3",
+        "model.safetensors": "83a3cc9757876b8590aac53f4f6685012f89d7fb4bbeb540815a54d325f7f70a",
+        "tokenizer.json": "91f1def9b9391fdabe028cd3f3fcc4efd34e5d1f08c3bf2de513ebb5911a1854",
+        "tokenizer_config.json": "77128cb6e818fc57e5d75f305bdc6b7ebf8c7e91228ec9d7f33f4fcb493bc0a7",
+        "special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+        "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+        "idf.json": "da23a1c0b9252776cc8c6d70fd14723e218f484d489cd9027ac6e4065d5b9edd"
+      },
+      "onnx": "export/model_int8.onnx",
+      "licence": "apache-2.0",
+      "export": "fill-mask",
+      "idf": "idf.json"
+    },
+    {
+      "key": "minilm-l6-int8",
+      "role": "rerank",
+      "repo": "cross-encoder/ms-marco-MiniLM-L6-v2",
+      "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+      "files": {
+        "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+        "onnx/model_quint8_avx2.onnx": "c80a8b34256ea453093d612e3ac48d3d965a0c0a48c7906709af8b8e28461bf9"
+      },
+      "onnx": "onnx/model_quint8_avx2.onnx",
+      "licence": "apache-2.0",
+      "max_tokens": 256,
+      "notes": "0.13's re-ranker: the baseline"
+    },
+    {
+      "key": "gte-reranker-int8",
+      "role": "rerank",
+      "repo": "Alibaba-NLP/gte-reranker-modernbert-base",
+      "revision": "f7481e6055501a30fb19d090657df9ec1f79ab2c",
+      "files": {
+        "tokenizer.json": "2aea6ff4701d063e7e029b6be695a1659f2caaa2ae4fb0e8b18285818271becd",
+        "onnx/model_int8.onnx": "ecc6a0ae67cee3d898167802383112d9185ca9250e07bd5d1fa65019b050179d"
+      },
+      "onnx": "onnx/model_int8.onnx",
+      "licence": "apache-2.0",
+      "max_tokens": 256
+    },
+    {
+      "key": "gte-reranker",
+      "role": "rerank",
+      "repo": "Alibaba-NLP/gte-reranker-modernbert-base",
+      "revision": "f7481e6055501a30fb19d090657df9ec1f79ab2c",
+      "files": {
+        "tokenizer.json": "2aea6ff4701d063e7e029b6be695a1659f2caaa2ae4fb0e8b18285818271becd",
+        "onnx/model.onnx": "c6d3226502addbcd4d2cf273802957ebf8a2a6bf94037dcb9b1d95bfc01e5d93"
+      },
+      "onnx": "onnx/model.onnx",
+      "licence": "apache-2.0",
+      "max_tokens": 256
+    },
+    {
+      "key": "granite-reranker-int8",
+      "role": "rerank",
+      "repo": "ibm-granite/granite-embedding-reranker-english-r2",
+      "revision": "d09d3d6971b689bf9c23839e45a470874d46e13a",
+      "files": {
+        "config.json": "bcefb1b941a5860a41cfe83a527cf50172cc59cd2b6275b67cbd228b02a9e12f",
+        "model.safetensors": "e72c8f7087dbfbdbfb9d75077f7b7b05b01b459730f735b468cbde71d66090e6",
+        "tokenizer.json": "39bc3f741c62ba10b6f412f2bfaf2ee0e3241bd3801c3a056bb4e0dbdabcf416",
+        "tokenizer_config.json": "fd514e3fd112962cfd80ee86828cc970dfdfa2b8176eb5a469d200b241c656b5",
+        "special_tokens_map.json": "ea97ecdbcc73713039d8d64dbb05e3689495c96657fbd9a18f5bed381be81049"
+      },
+      "onnx": "export/model_int8.onnx",
+      "licence": "apache-2.0",
+      "export": "text-classification",
+      "max_tokens": 256
+    },
+    {
+      "key": "mxbai-xsmall-int8",
+      "role": "rerank",
+      "repo": "mixedbread-ai/mxbai-rerank-xsmall-v1",
+      "revision": "b5c6e9da73abc3711f593f705371cdbe9e0fe422",
+      "files": {
+        "tokenizer.json": "305674b4d785287feecfb5f73f24aa75e9b57c87c579cfe24fbd207987d4b4c4",
+        "onnx/model_quantized.onnx": "15ef19a6de90be7d52b627f2c784107bd806e64826450f41fb75fa4f0179ab30"
+      },
+      "onnx": "onnx/model_quantized.onnx",
+      "licence": "apache-2.0",
+      "max_tokens": 256,
+      "notes": "mixedbread's rerank xsmall v1 (DeBERTa-v3), int8"
+    },
+    {
+      "key": "mxbai-xsmall",
+      "role": "rerank",
+      "repo": "mixedbread-ai/mxbai-rerank-xsmall-v1",
+      "revision": "b5c6e9da73abc3711f593f705371cdbe9e0fe422",
+      "files": {
+        "tokenizer.json": "305674b4d785287feecfb5f73f24aa75e9b57c87c579cfe24fbd207987d4b4c4",
+        "onnx/model.onnx": "536b7183f8964dd212c4e2f4029fcc595cfc03ac233aba03d293546aaa5a875b"
+      },
+      "onnx": "onnx/model.onnx",
+      "licence": "apache-2.0",
+      "max_tokens": 256,
+      "notes": "mixedbread's rerank xsmall v1 (DeBERTa-v3)"
+    },
+    {
+      "key": "mxbai-base-int8",
+      "role": "rerank",
+      "repo": "mixedbread-ai/mxbai-rerank-base-v1",
+      "revision": "800f24c113213a187e65bde9db00c15a2bb12738",
+      "files": {
+        "tokenizer.json": "305674b4d785287feecfb5f73f24aa75e9b57c87c579cfe24fbd207987d4b4c4",
+        "onnx/model_quantized.onnx": "4c2b8acf7c8053c4a1cc0f5625c45939affbd912eedf19998ff8e5c56770858e"
+      },
+      "onnx": "onnx/model_quantized.onnx",
+      "licence": "apache-2.0",
+      "max_tokens": 256,
+      "notes": "mixedbread's rerank base v1 (DeBERTa-v3), int8"
+    },
+    {
+      "key": "mxbai-base",
+      "role": "rerank",
+      "repo": "mixedbread-ai/mxbai-rerank-base-v1",
+      "revision": "800f24c113213a187e65bde9db00c15a2bb12738",
+      "files": {
+        "tokenizer.json": "305674b4d785287feecfb5f73f24aa75e9b57c87c579cfe24fbd207987d4b4c4",
+        "onnx/model.onnx": "acd44aff3ed526079ed44cffac2e549ce70805ea193d70973c98b67e09efec1a"
+      },
+      "onnx": "onnx/model.onnx",
+      "licence": "apache-2.0",
+      "max_tokens": 256,
+      "notes": "mixedbread's rerank base v1 (DeBERTa-v3)"
+    },
+    {
+      "key": "verbatim-v2",
+      "role": "marker",
+      "repo": "KRLabsOrg/verbatim-rag-modern-bert-v2",
+      "revision": "6a967332efedfe5aca9b85b8310cc68d9ac6f881",
+      "files": {
+        "config.json": "e62290d1dfec418c3c6fcb8c9f9640035d9dbb9eb03647e7f0e063e0c98dd5aa",
+        "model.safetensors": "3127f7ead12786b4ab740191105d8a8e0febe6f8109e479ea0c1e9238fd79398",
+        "tokenizer.json": "2aea6ff4701d063e7e029b6be695a1659f2caaa2ae4fb0e8b18285818271becd",
+        "tokenizer_config.json": "626c86908d7c711f93b0feffd8657b782cc2727b391f9be190240e8cafb626d5",
+        "special_tokens_map.json": "ea97ecdbcc73713039d8d64dbb05e3689495c96657fbd9a18f5bed381be81049"
+      },
+      "onnx": "export/model.onnx",
+      "licence": "apache-2.0",
+      "export": "token-classification",
+      "max_tokens": 1024
+    },
+    {
+      "key": "verbatim-v2-int8",
+      "role": "marker",
+      "repo": "KRLabsOrg/verbatim-rag-modern-bert-v2",
+      "revision": "6a967332efedfe5aca9b85b8310cc68d9ac6f881",
+      "files": {
+        "config.json": "e62290d1dfec418c3c6fcb8c9f9640035d9dbb9eb03647e7f0e063e0c98dd5aa",
+        "model.safetensors": "3127f7ead12786b4ab740191105d8a8e0febe6f8109e479ea0c1e9238fd79398",
+        "tokenizer.json": "2aea6ff4701d063e7e029b6be695a1659f2caaa2ae4fb0e8b18285818271becd",
+        "tokenizer_config.json": "626c86908d7c711f93b0feffd8657b782cc2727b391f9be190240e8cafb626d5",
+        "special_tokens_map.json": "ea97ecdbcc73713039d8d64dbb05e3689495c96657fbd9a18f5bed381be81049"
+      },
+      "onnx": "export/model_int8.onnx",
+      "licence": "apache-2.0",
+      "export": "token-classification",
+      "max_tokens": 1024
+    }
+  ]
+}

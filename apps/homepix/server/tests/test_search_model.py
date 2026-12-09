@@ -70,3 +70,16 @@ def test_a_red_square_is_closer_to_red_than_to_a_dog():
     text = model.TextModel(REAL_MODELS)
     assert v.shape == (512,) and abs(float(np.linalg.norm(v)) - 1) < 1e-3
     assert float(text.phrase("red") @ v) > float(text.phrase("a dog") @ v)
+
+
+def test_onnx_runtime_telemetry_is_off():
+    """ONNX Runtime (1.32) reports usage to Microsoft on a timer, and disable_telemetry_events() doesn't stop
+    it; ORT_DISABLE_TELEMETRY, set before it loads, does. (A fresh process: another package's tests may have set
+    it in this one.)"""
+    import subprocess
+    import sys
+
+    code = "import os, homepix_server; print(os.environ.get('ORT_DISABLE_TELEMETRY'))"
+    env = {k: v for k, v in __import__("os").environ.items() if k != "ORT_DISABLE_TELEMETRY"}
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, check=True)
+    assert out.stdout.strip() == "1"
