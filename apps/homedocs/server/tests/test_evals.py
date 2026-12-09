@@ -221,3 +221,15 @@ def test_financebench_scores_each_search_by_evidence_page():
              2: SimpleNamespace(name="ACME_2018_10K.pdf", page=60, page_end=60)}  # fmt: skip
     assert financebench.place(q, [(1, 0.9), (2, 0.8)], where) == 2
     assert financebench.place(q, [(1, 0.9)], where) is None
+
+
+def test_each_quotes_sureness_is_kept():
+    from types import SimpleNamespace
+
+    q = Question(1, "rent?", "fact", [{"file": "a.pdf", "quote": "x"}], ["1850"], False)
+    pieces = [SimpleNamespace(text="Monthly rent is $1,850.", score=0.83), SimpleNamespace(text="Pets.", score=0.41)]
+    o = run.score(q, "answered", [SimpleNamespace(chunk_id=7)], pieces, Holding())
+    assert o.sureness == [0.83, 0.41] and o.right
+    assert o.piece_right == [True, False]  # (each quote on its own: does it hold the answer?)
+    nf = Question(2, "fridge?", "not-found", [], [], False)
+    assert run.score(nf, "answered", [], pieces, Holding()).piece_right == [False, False]

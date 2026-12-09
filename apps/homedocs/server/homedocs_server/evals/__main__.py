@@ -107,6 +107,8 @@ def main(argv=None):
                         "seconds": o.seconds,
                         "timings": o.timings,
                         "alone": o.alone,
+                        "sureness": o.sureness,
+                        "piece_right": o.piece_right,
                     }  # fmt: skip
                     for o in outcomes
                 ],

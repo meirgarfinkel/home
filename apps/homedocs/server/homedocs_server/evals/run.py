@@ -200,6 +200,8 @@ class Outcome:
     quote: str = ""  # the pieces' sentences, joined
     seconds: float = 0.0  # question to quote
     timings: dict = field(default_factory=dict)
+    sureness: list = field(default_factory=list)  # each quoted piece's marker score, best first
+    piece_right: list = field(default_factory=list)  # each quoted piece on its own: does it hold the answer?
     alone: dict = field(default_factory=dict)  # each search's own list: the needed passages' place in it, or None
 
     @property
@@ -236,6 +238,8 @@ def score(q: Question, status: str, results, pieces, passages, lists=None) -> Ou
     """One question's outcome from what was found (results, best first), quoted (pieces with .text), and each
     search's own list (name -> [(id, score)])."""
     out = Outcome(q, status, quote=" … ".join(p.text for p in pieces))
+    out.sureness = [round(float(getattr(p, "score", 0.0)), 4) for p in pieces]
+    out.piece_right = [q.answerable and _quoted_ok(q, p.text) for p in pieces]
     ids = [r.chunk_id for r in results]
     if not q.answerable and status == "searched":
         return out
@@ -386,4 +390,5 @@ def parts(questions, docs: Path, data: Path, choice=None, models=None) -> dict:
 class _Piece:
     def __init__(self, p):
         r = p.result
+        self.score = p.score
         self.text = r.text[p.sentence[0] - r.start : p.sentence[1] - r.start]
