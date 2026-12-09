@@ -269,19 +269,40 @@ def read_pdf(path: Path) -> Doc:
             pages.append(pos)
             parts.append(text)
             pos += len(text)
+        text = "".join(parts)
         headings = []
         try:
             for mark in pdf.get_toc(max_depth=6):  # the PDF's bookmarks, as headings at their pages
                 dest, title = mark.get_dest(), " ".join(mark.get_title().split())
                 index = dest.get_index() if dest is not None else None
                 if index is not None and 0 <= index < len(pages) and title:
-                    headings.append((pages[index], mark.level + 1, title))
+                    end = pages[index + 1] if index + 1 < len(pages) else len(text)
+                    at = _heading_line(text, pages[index], end, title)
+                    if at is not None:
+                        headings.append((at, mark.level + 1, title))
         except Exception:
             headings = []  # a broken outline isn't a reason to skip the text
         headings.sort(key=lambda h: h[0])  # (stable: same page keeps the outline's order)
-        return Doc("".join(parts), pages=pages, headings=headings)
+        seen = set()
+        headings = [h for h in headings if not (h[0] in seen or seen.add(h[0]))]  # (one heading a line)
+        return Doc(text, pages=pages, headings=headings)
     finally:
         pdf.close()
+
+
+def _heading_line(text: str, start: int, end: int, title: str) -> int | None:
+    """Where a bookmark's heading starts on its page (text[start:end]): the line that says its title, else the
+    page's first whole line (a page can start mid-sentence, joined to the one before); None if it has none."""
+    want = " ".join(title.lower().split())
+    at = start if start == 0 or text[start - 1] == "\n" else text.find("\n", start, end) + 1 or None
+    first = at
+    while at is not None and at < end:
+        nl = text.find("\n", at, end)
+        line = " ".join(text[at : nl if nl != -1 else end].lower().split())
+        if line and (line == want or line.startswith(want)):
+            return at
+        at = nl + 1 if nl != -1 else None
+    return first if first is not None and first < end else None
 
 
 def _shape(line: str) -> str:

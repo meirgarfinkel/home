@@ -182,3 +182,17 @@ def test_amounts_at_the_top_or_bottom_of_every_page_are_kept(tmp_path):
     assert "Page 2 of 4" not in doc.text  # (a page number is still a running line)
     assert all(f"Balance brought forward ${n}00.00" in doc.text for n in range(1, 5))
     assert all(f"Payroll deposit 1,{n}00.00" in doc.text for n in range(1, 5))
+
+
+def test_a_bookmark_heading_is_placed_at_its_own_line_on_the_page(tmp_path):
+    pages = ["Section A\nWater from the kitchen pipes", "floods the floor.\nSection B\nThe roof is covered."]
+    doc = read(make_pdf(tmp_path / "p.pdf", pages, bookmarks=[("Section A", 0), ("Section B", 1)]))
+    assert "kitchen pipes floods the floor." in doc.text  # (the page break joined)
+    assert [h[0] for h in doc.headings] == [0, doc.text.index("Section B")]
+
+
+def test_a_bookmark_whose_title_isnt_on_its_page_starts_at_a_line(tmp_path):
+    pages = ["Intro\nWater from the kitchen pipes", "floods the floor.\nMore text here."]
+    doc = read(make_pdf(tmp_path / "p.pdf", pages, bookmarks=[("Intro", 0), ("Damage", 1)]))
+    at = doc.headings[1][0]
+    assert doc.text[at - 1] == "\n" and doc.text[at:].startswith("More text here.")
