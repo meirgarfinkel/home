@@ -12,9 +12,6 @@ Updated 2026-12-09.
   3.5 GB at 620,000 passages (over the ~3 GB aim; 8-bit vectors fit but search 3 times slower); indexing at
   13-18 passages/s (arctic-embed-xs is 8 times faster, the owner's later option). Test documents: FinanceBench in
   `~/.cache/homedocs-dev/financebench` (368 PDFs, 150 questions; never in the repo).
-- homepix's search model also sends ONNX Runtime 1.32's telemetry (`apps/homepix/server/homepix_server/search/
-  model.py` calls only `disable_telemetry_events()`); homedocs sets `ORT_DISABLE_TELEMETRY=1` before loading it.
-  The owner's call whether to fix it in homepix too.
 - Put off (the owner, 2026-12-08): homepix's downloads (Linux AppImage, Windows installer).
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan
   `docs/superpowers/plans/2026-12-07-homepix-declutter.md`) is merged (PR #28) after the owner tried it
