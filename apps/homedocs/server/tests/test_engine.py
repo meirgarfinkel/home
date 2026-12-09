@@ -99,3 +99,31 @@ def test_the_api_gives_each_quotes_context_and_sureness(engine, folder):
     body = TestClient(create_app(engine)).post("/api/ask", json={"question": "How much is the monthly rent?"}).json()
     p = body["pieces"][0]
     assert p["sentence"] in p["context"] and isinstance(p["sure"], bool) and len(p["context_at"]) == 2
+
+
+def test_indexing_runs_one_at_a_time_and_leaves_vectors_to_whoever_holds_the_library(engine, monkeypatch):
+    import threading
+
+    from homedocs_server import indexer
+
+    inside, most = [0], [0]
+    real = indexer.index_pass
+
+    def counting(*a, **k):
+        inside[0] += 1
+        most[0] = max(most[0], inside[0])
+        try:
+            return real(*a, **k)
+        finally:
+            inside[0] -= 1
+
+    monkeypatch.setattr(indexer, "index_pass", counting)
+    runs = [threading.Thread(target=engine.index) for _ in range(4)]
+    for t in runs:
+        t.start()
+    for t in runs:
+        t.join()
+    assert most[0] == 1
+    monkeypatch.setattr(indexer, "index_pass", lambda *a, **k: {"elsewhere": True})
+    monkeypatch.setattr(indexer, "dense_pass", lambda *a, **k: pytest.fail("vectors made while another holds it"))
+    assert engine.index() == {"elsewhere": True}

@@ -36,16 +36,20 @@ class Engine:
         )
         self.searcher.refresh()
         self._lock = threading.Lock()  # one question at a time: they share the database connection and the cores
+        self._index_lock = threading.Lock()  # one indexing run at a time in this process
 
     def index(self, should_stop=lambda: False, report=lambda **info: None) -> dict:
         """Read what changed in the folders, then give new passages their vectors and expanded words."""
-        info = indexer.index_pass(self.lib, self.folders, self.left_out, should_stop, report)
-        if self.models["dense"] is not None:
-            info["dense"] = indexer.dense_pass(self.lib, self.models["dense"], should_stop, report)
-        if self.models["sparse"] is not None:
-            info["sparse"] = indexer.sparse_pass(self.lib, self.models["sparse"], should_stop, report)
-        self.searcher.refresh()
-        return info
+        with self._index_lock:
+            info = indexer.index_pass(self.lib, self.folders, self.left_out, should_stop, report)
+            if info.get("elsewhere"):  # another process holds the library: it gives the vectors too
+                return info
+            if self.models["dense"] is not None:
+                info["dense"] = indexer.dense_pass(self.lib, self.models["dense"], should_stop, report)
+            if self.models["sparse"] is not None:
+                info["sparse"] = indexer.sparse_pass(self.lib, self.models["sparse"], should_stop, report)
+            self.searcher.refresh()
+            return info
 
     def ask(self, question: str) -> quote.QuotedAnswer:
         with self._lock:
