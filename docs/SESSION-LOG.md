@@ -796,8 +796,16 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Held back, once: 46 of 69 right, 14 wrong (5 as the answer), 9 missed; on 0.13's 57, 43 right and 7 wrong
   (0.13: 43 and 12). 1.05 s median, 1.30 s slowest.
 
-**Next step**
-- The owner looks at the bake-off table and the open trade-offs (gte-reranker; memory at 620,000; indexing
-  speed); then the final whole-branch review (a fresh reviewer, the most capable model), one fix pass, and the
-  PR. Then slice 2, the app's pages, with its own short design and mockups.
+- homepix: ONNX Runtime's telemetry turned off too (`ORT_DISABLE_TELEMETRY` at package load; the owner asked),
+  on this branch.
+- The owner approved the bake-off table (2026-12-09).
 
+**Next step**
+- On branch `homedocs-engine` (all work committed): the final whole-branch review (a fresh reviewer on the most
+  capable model; `review-package` from the executing-plans skill, merge base `git merge-base main HEAD`, plan
+  `docs/superpowers/plans/2026-12-08-homedocs-1-engine.md`, ledger
+  `.superpowers/sdd/2026-12-08-homedocs-1-engine/progress.md`), one fix pass (each fix test-first), then the
+  `merge-approved` flow: push, PR, every check green, squash-merge. Then slice 2, the app's pages (its own
+  short design and mockups first). After that, the engine's next work (ChatGPT's suggestion, agreed): answers
+  needing two documents, telling look-alikes apart (the thing the question names vs the passage's file and
+  headings), table rows kept whole with their headings.

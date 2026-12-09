@@ -6,12 +6,15 @@ Updated 2026-12-09.
 
 - Now: homedocs, slice 1 (the engine and its proof; design `docs/superpowers/specs/2026-12-08-homedocs-design.md`,
   plan `docs/superpowers/plans/2026-12-08-homedocs-1-engine.md`, ADR 0026) is done on branch `homedocs-engine`:
-  the owner looks at the bake-off table (`docs/apps/homedocs/BAKEOFF.md`) before the PR, then the final
-  whole-branch review. Held back: 46 of 69 right; on 0.13's 57, 43 right and 7 wrong (0.13: 43, 12). Open with
+  the owner approved the bake-off table (`docs/apps/homedocs/BAKEOFF.md`, 2026-12-09); next the final
+  whole-branch review, a fix pass, and the PR. Held back: 46 of 69 right; on 0.13's 57, 43 right and 7 wrong (0.13: 43, 12). Open with
   the owner: gte-reranker as the slower-but-more-accurate option (+6 FinanceBench answers in the top 5, ~3.3 s);
   3.5 GB at 620,000 passages (over the ~3 GB aim; 8-bit vectors fit but search 3 times slower); indexing at
   13-18 passages/s (arctic-embed-xs is 8 times faster, the owner's later option). Test documents: FinanceBench in
   `~/.cache/homedocs-dev/financebench` (368 PDFs, 150 questions; never in the repo).
+- homedocs' engine, after slice 2: answers needing two documents (each document the question names gets a
+  passage among the 5 marked); look-alikes told apart (the thing the question names against the passage's file
+  and headings: the washer's hoses for the dishwasher's); table rows kept whole with their column headings.
 - Put off (the owner, 2026-12-08): homepix's downloads (Linux AppImage, Windows installer).
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan
   `docs/superpowers/plans/2026-12-07-homepix-declutter.md`) is merged (PR #28) after the owner tried it
