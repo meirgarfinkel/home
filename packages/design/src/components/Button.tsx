@@ -2,6 +2,7 @@
 // A text button (plain or primary), optionally with an icon before its label. Pressed straight in.
 import type { ReactNode } from "react";
 import { Button as RACButton, type ButtonProps as RACButtonProps } from "react-aria-components";
+import { buzz } from "../haptics.ts";
 import { classes, type ForcedState, forceStateClass } from "./forceState.ts";
 import "./button.css";
 
@@ -16,6 +17,10 @@ export function Button({ variant = "plain", icon, forceState, children, ...props
   return (
     <RACButton
       {...props}
+      onPressStart={(e) => {
+        buzz();
+        props.onPressStart?.(e);
+      }}
       isDisabled={props.isDisabled || forceState === "disabled"}
       className={classes("ds-button", `ds-button--${variant}`, forceStateClass(forceState))}
     >

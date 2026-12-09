@@ -16,7 +16,12 @@ Updated 2026-12-09.
 - homedocs' engine, after slice 2: answers needing two documents (each document the question names gets a
   passage among the 5 marked); look-alikes told apart (the thing the question names against the passage's file
   and headings: the washer's hoses for the dishwasher's); table rows kept whole with their column headings.
-- Put off (the owner, 2026-12-08): homepix's downloads (Linux AppImage, Windows installer).
+- homepix's Linux downloads (AppImage, .deb; spec `docs/superpowers/specs/2026-12-09-homepix-installers-design.md`,
+  ADR 0027) are built by `.github/workflows/homepix-linux.yml` on a tag `homepix-<version>`. Not yet tried: the
+  tray on a real desktop (the bundle's tray needs a display; checked only under Xvfb). The Windows installer and
+  the update check are the next slices of that spec (Windows needs a Windows machine to check).
+- Release APK for homepix's phone app: the buzz (haptics) needs the VIBRATE permission in a signed release; the
+  debug build on the owner's phone has it. Built with `apps/homepix/phone/android/release.sh` (needs the key).
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan
   `docs/superpowers/plans/2026-12-07-homepix-declutter.md`) is merged (PR #28) after the owner tried it
   ("perfect"); real index version 10. Open with the owner: the old app's 0.6 bar lists 15,961 of 60,724 photos
