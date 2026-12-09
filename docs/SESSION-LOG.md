@@ -800,12 +800,14 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   on this branch.
 - The owner approved the bake-off table (2026-12-09).
 
+- The final whole-branch review (fresh reviewer): 1 critical and 5 important findings, fixed test-first (a
+  file saved over another stopped indexing; running-line removal dropped per-page amounts; a long question
+  failed the re-ranker; PDF bookmark headings at the page start; "empty" said of a library with passages;
+  indexing runs not serialized). Ruled: ask() and index() still share one connection, for slice 2 to give ask
+  its own (slice 2 adds the background indexer). Minors deferred in the ledger.
+
 **Next step**
-- On branch `homedocs-engine` (all work committed): the final whole-branch review (a fresh reviewer on the most
-  capable model; `review-package` from the executing-plans skill, merge base `git merge-base main HEAD`, plan
-  `docs/superpowers/plans/2026-12-08-homedocs-1-engine.md`, ledger
-  `.superpowers/sdd/2026-12-08-homedocs-1-engine/progress.md`), one fix pass (each fix test-first), then the
-  `merge-approved` flow: push, PR, every check green, squash-merge. Then slice 2, the app's pages (its own
-  short design and mockups first). After that, the engine's next work (ChatGPT's suggestion, agreed): answers
-  needing two documents, telling look-alikes apart (the thing the question names vs the passage's file and
-  headings), table rows kept whole with their headings.
+- On branch `homedocs-engine` (all work committed; GitHub unreachable at the last push): the `merge-approved`
+  flow: push, PR, every check green, squash-merge. Then slice 2, the app's pages (its own short design and
+  mockups first; it must give ask() its own read connection). After that, the engine's next work: answers
+  needing two documents, telling look-alikes apart, table rows kept whole with their headings.
