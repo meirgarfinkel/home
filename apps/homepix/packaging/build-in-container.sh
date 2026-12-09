@@ -10,6 +10,7 @@ repo="$(cd "$here/../../.." && pwd)"
 (cd "$repo/packages/tailnet" && go build -o bin/home-tailnet .)
 pnpm --filter @home/homepix-web build
 
+podman unshare rm -rf "$here/build" "$here/dist"
 podman run --rm \
   -v "$repo:/src:ro" \
   -v "$here:/out" \
@@ -23,7 +24,7 @@ cp -r /src /work
 cd /work
 export UV_PROJECT_ENVIRONMENT=/opt/venv
 uv sync --package homepix-server --python 3.13 >/dev/null
-rm -rf /out/build /out/dist
+
 uv run --python 3.13 --with pyinstaller pyinstaller \
   --noconfirm --clean --onedir --name homepix \
   --distpath /out/dist --workpath /out/build --specpath /out/build \
@@ -35,5 +36,5 @@ uv run --python 3.13 --with pyinstaller pyinstaller \
   /work/apps/homepix/packaging/launcher.py
 # libgcc_s comes from the build image (glibc 2.35); every Linux system has its own, so the bundle uses that one
 rm -f /out/dist/homepix/_internal/libgcc_s.so.1
-chown -R "$HOST_UID:$HOST_GID" /out/dist /out/build
+
 '

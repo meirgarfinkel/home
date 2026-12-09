@@ -817,3 +817,25 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   first run with the model download, Ask with the three answer levels and context, Library, Settings); give
   ask() its own read connection once indexing runs in the background. After that, the engine's next work:
   answers needing two documents, telling look-alikes apart, table rows kept whole with their headings.
+
+## 2026-12-09 — homepix: installers (Linux) and haptics
+
+**Done**
+- Linux bundle: PyInstaller one-folder build (`apps/homepix/packaging/build-in-container.sh`, in a
+  manylinux_2_34 container, glibc 2.34 floor; the build image's libgcc is dropped so the system's is used). The
+  frozen web-page lookup fixed (`apps/homepix/server/homepix_server/__main__.py`).
+- AppImage and .deb packed from the bundle (`packaging/make-linux.sh`); both start and answer at localhost in a
+  throwaway data folder (under Xvfb). Release workflow `.github/workflows/homepix-linux.yml` on tag.
+- Haptics: a short buzz on press (Android; design Button, Pebble and the logo button), no tap flash on buttons,
+  VIBRATE permission in the phone app's manifest. The owner checked the buzz on the phone (debug APK over adb).
+- Pushed branch `homepix-installers`; PR and merge after the owner's "merge all".
+
+**Decisions**
+- Linux first; Windows and the update check later. The bundle is built in a container, not on the owner's machine
+  (ADR 0027).
+
+**Unfinished**
+- The tray on a real desktop; the Windows installer; the update check; the release APK.
+
+**Next step**
+- The owner's tray check on the desktop; then the Windows installer slice (spec section 5).

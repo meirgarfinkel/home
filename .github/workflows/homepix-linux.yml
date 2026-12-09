@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# homepix's Linux downloads (the installers spec): on a tag homepix-<version>, the bundle is built in a glibc 2.34
+# container (manylinux_2_34), packed into an AppImage and a .deb, the bundle is started and checked at localhost,
+# and the files with SHA256SUMS go on the GitHub release.
+name: homepix-linux
+on:
+  push:
+    tags:
+      - "homepix-*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: Web page and helper
+        run: |
+          pnpm install --frozen-lockfile
+          (cd packages/tailnet && go build -o bin/home-tailnet .)
+          pnpm --filter @home/homepix-web build
+      - name: Bundle in the glibc 2.34 container
+        run: apps/homepix/packaging/build-in-container.sh
+      - name: Check the glibc floor
+        run: |
+          if find apps/homepix/packaging/dist/homepix -name "*.so*" -exec objdump -T {} \; 2>/dev/null | grep -q "GLIBC_2\.3[5-9]"; then
+            echo "bundle needs glibc 2.35 or newer"; exit 1
+          fi
+      - name: Pack AppImage and .deb
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq dpkg-dev binutils
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          version="${GITHUB_REF_NAME#homepix-}"
+          apps/homepix/packaging/make-linux.sh "$version" "$PWD/appimagetool"
+          (cd apps/homepix/packaging/dist && sha256sum HomePix-*.AppImage homepix_*.deb > SHA256SUMS)
+      - name: Start the bundle and check localhost
+        run: |
+          sudo apt-get install -y -qq xvfb
+          xvfb-run -a apps/homepix/packaging/dist/homepix/homepix --at-login &
+          for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:47250/ || true); [ "$code" = 200 ] && break; sleep 2; done
+          test "$code" = 200
+        env:
+          HOME_DATA_DIR: ${{ runner.temp }}/homepix-data
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" \
+            apps/homepix/packaging/dist/HomePix-*.AppImage \
+            apps/homepix/packaging/dist/homepix_*.deb \
+            apps/homepix/packaging/dist/SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
