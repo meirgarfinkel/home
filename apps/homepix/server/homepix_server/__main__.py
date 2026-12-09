@@ -15,7 +15,9 @@ from .db import Index
 from .indexer import Indexer
 
 PORT = 47250
-WEB_DIR = Path(__file__).resolve().parents[2] / "web" / "dist"
+BUNDLE_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))  # the frozen bundle's data
+SOURCE_ROOT = Path(__file__).resolve().parents[2]
+WEB_DIR = (BUNDLE_ROOT if getattr(sys, "frozen", False) else SOURCE_ROOT) / "web" / "dist"
 ICON = Path(__file__).with_name("homepix-icon.png")  # the old homepix's logo, copied unchanged
 
 
