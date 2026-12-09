@@ -184,11 +184,11 @@ def test_amounts_at_the_top_or_bottom_of_every_page_are_kept(tmp_path):
     assert all(f"Payroll deposit 1,{n}00.00" in doc.text for n in range(1, 5))
 
 
-def test_a_bookmark_heading_is_placed_at_its_own_line_on_the_page(tmp_path):
+def test_a_bookmark_heading_on_a_page_starting_mid_sentence_starts_at_its_next_line(tmp_path):
     pages = ["Section A\nWater from the kitchen pipes", "floods the floor.\nSection B\nThe roof is covered."]
     doc = read(make_pdf(tmp_path / "p.pdf", pages, bookmarks=[("Section A", 0), ("Section B", 1)]))
     assert "kitchen pipes floods the floor." in doc.text  # (the page break joined)
-    assert [h[0] for h in doc.headings] == [0, doc.text.index("Section B")]
+    assert [h[0] for h in doc.headings] == [0, doc.text.index("Section B")]  # (never inside the sentence)
 
 
 def test_a_bookmark_whose_title_isnt_on_its_page_starts_at_a_line(tmp_path):

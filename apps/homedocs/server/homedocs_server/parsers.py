@@ -291,18 +291,13 @@ def read_pdf(path: Path) -> Doc:
 
 
 def _heading_line(text: str, start: int, end: int, title: str) -> int | None:
-    """Where a bookmark's heading starts on its page (text[start:end]): the line that says its title, else the
-    page's first whole line (a page can start mid-sentence, joined to the one before); None if it has none."""
-    want = " ".join(title.lower().split())
-    at = start if start == 0 or text[start - 1] == "\n" else text.find("\n", start, end) + 1 or None
-    first = at
-    while at is not None and at < end:
-        nl = text.find("\n", at, end)
-        line = " ".join(text[at : nl if nl != -1 else end].lower().split())
-        if line and (line == want or line.startswith(want)):
-            return at
-        at = nl + 1 if nl != -1 else None
-    return first if first is not None and first < end else None
+    """Where a bookmark's heading starts: its page's start (the bake-off measured that better than the title's
+    own line), or, when the page starts mid-line (joined to the page before's sentence), its first whole line;
+    None if it has none. (title: kept for a later, measured, placement at the title's line.)"""
+    if start == 0 or text[start - 1] == "\n":
+        return start
+    nl = text.find("\n", start, end)
+    return nl + 1 if nl != -1 and nl + 1 < end else None
 
 
 def _shape(line: str) -> str:
