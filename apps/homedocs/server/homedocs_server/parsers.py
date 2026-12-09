@@ -285,8 +285,13 @@ def read_pdf(path: Path) -> Doc:
 
 
 def _shape(line: str) -> str:
-    """A line as a running header or footer repeats it: its page number (at either end, or any number) aside."""
-    line = re.sub(r"^\s*\d+\s+|\s+\d+\s*$", "", line.lower())
+    """A line as a running header or footer repeats it: its page number (at either end, or any number) aside.
+    A line with an amount in it ($1,500.00, 12.5%) keeps its numbers: a statement's balance at the top of every
+    page is content, and differs from page to page."""
+    line = line.lower()
+    if re.search(r"[$€£%]|\d[.,]\d", line):
+        return " ".join(line.split())
+    line = re.sub(r"^\s*\d+\s+|\s+\d+\s*$", "", line)
     return " ".join(re.sub(r"\d+", "#", line).split())
 
 

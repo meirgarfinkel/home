@@ -170,3 +170,15 @@ def test_a_running_footer_is_found_with_its_page_number_on_either_side_and_mid_p
     doc = read(make_pdf(tmp_path / "guide.pdf", pages))
     assert "Tenant Guide" not in doc.text
     assert all(line in doc.text for line in [*body, "Laundry is in the basement.", "The second column starts here."])
+
+
+def test_amounts_at_the_top_or_bottom_of_every_page_are_kept(tmp_path):
+    pages = [
+        f"Balance brought forward ${n}00.00\n\nRent paid in month {n}.\n\n"
+        f"0{n}/01 Payroll deposit 1,{n}00.00\nPage {n} of 4"
+        for n in range(1, 5)
+    ]
+    doc = read(make_pdf(tmp_path / "statement.pdf", pages))
+    assert "Page 2 of 4" not in doc.text  # (a page number is still a running line)
+    assert all(f"Balance brought forward ${n}00.00" in doc.text for n in range(1, 5))
+    assert all(f"Payroll deposit 1,{n}00.00" in doc.text for n in range(1, 5))
