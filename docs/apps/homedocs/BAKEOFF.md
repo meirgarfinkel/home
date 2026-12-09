@@ -1,0 +1,147 @@
+# homedocs: the bake-off
+
+How homedocs' models and settings were chosen: each candidate measured on the same questions, each part also
+measured on its own, so a gain or loss is put down to the right part. Run on one ordinary laptop's CPU.
+
+## The test sets
+
+- **Tuning**: 156 questions about made-up household documents (a lease, a car policy, a health plan, appliance
+  manuals, a cabin's notes) and real government ones (IRS publications 501, 523, 530, 936; Medicare & You).
+  135 have answers in the documents, 21 don't ("your documents don't say" is the right answer). Every choice
+  below was made on these.
+- **Held back**: 69 more of the same kind (57 of them 0.13's), run once at the end with the choices fixed.
+- **FinanceBench**: 150 questions on 84 company filings (141,000 passages), scored by whether the passage
+  found is on the page the answer is on. Harder and longer documents than a household's; kept out of the
+  repo.
+
+"Right" means the quote holds the answer's facts (all of them, for a question that needs two passages); a
+"wrong" quote is one given that doesn't; "missed" means "your documents don't say" when they do.
+
+## The pipeline
+
+A question is searched two ways, by keywords (BM25) and by meaning (a dense embedding), the two lists merged
+by rank (RRF), the best 20 re-ranked, and the marker reads the best 5 and marks the words that answer it.
+
+## Meaning search (dense), alone: the answer's passage in its top 20
+
+| Model | Tuning (of 135) | FinanceBench (of 150) | Indexing (passages/s) |
+|---|---|---|---|
+| **arctic-m-v2-int8** | **131** | **104** | 18 |
+| arctic-xs-int8 | 121 | 103 | 150 |
+| modernbert-embed-int8 | 125 | 91 | 15 |
+| gte-modernbert | 125 | – | – |
+| qwen3-embedding | 122 | – | (0.19 s a question) |
+| keywords alone (BM25) | 112 | 42 | – |
+
+Chosen: **arctic-m-v2-int8**, the most found on both sets. arctic-xs indexes 8 times faster for 10 fewer
+found on tuning; the owner's call: m-v2 for now, xs as a fast first pass later if indexing speed draws
+complaints. Not added: EmbeddingGemma (Gemma licence), Jina v5 nano (non-commercial licence), Nomic v2 MoE
+(multilingual, runs remote code).
+
+## Merging keywords and meaning (found in the 20 re-ranked / marked in the top 5)
+
+| Fusion | Tuning | FinanceBench |
+|---|---|---|
+| rank (RRF), keywords weight 1 | 128 / 115 | 94 / 62 |
+| rank, keywords 0.5 | 130 / 115 | 106 / 65 |
+| **rank, keywords 0.25** | **131 / 118** | **106 / 66** |
+| rank, keywords 0 (meaning alone) | 131 / 118 | 104 / 66 |
+| score, keywords 0.5 | 131 / 121 | 99 / 64 |
+| score, keywords 0.25 | 131 / 120 | 102 / 66 |
+
+Chosen: **rank fusion, keywords at 0.25**. At equal weight keywords pushed meaning's finds out (12 fewer on
+FinanceBench); at a quarter they still add two.
+
+## Expanded-words search (sparse, os-doc-v3-distill)
+
+Alone it finds 122 of 135 (between keywords' 112 and meaning's 131); merged in at any weight it never beat
+leaving it out (131 / 118 at best, the same as without), and it would halve indexing speed. **Not used.**
+
+## Re-ranker
+
+| Re-ranker | Given fixed candidates: right first / in top 5 (of 135) | Whole pipeline: right / wrong / missed (of 156) | Time to the quote |
+|---|---|---|---|
+| **minilm-l6-int8** | 82 / 122 | **104 / 13 / 39** | **0.80 s** |
+| gte-reranker (full) | 89 / 124 | – | re-rank alone 2.35 s |
+| gte-reranker-int8 | 84 / 122 | – | re-rank 1.83 s |
+| granite-reranker-int8 | 83 / 124 | – | re-rank 1.77 s |
+| mxbai-xsmall-int8 | 92 / 121 | 102 / 17 / 37 | 1.10 s |
+| mxbai-base | 92 / 126 | 104 / 15 / 37 | 2.29 s |
+| minilm, then gte-int8 on its top 10 | – | 104 / 14 / 38 | 1.57 s |
+
+(Whole pipeline with 60-word passages and the marker at 0.65, before the passage clean-up.) On FinanceBench,
+answers in the top 5: minilm 66, gte-reranker 72 (3.3 s to the quote), granite-int8 69, gte-int8 68.
+
+Chosen: **minilm-l6-int8**, 20 candidates (10 lose 8 at found; 30 gain nothing). Better re-rankers put the
+right passage first more often, but the marker reads the top 5 anyway, so the whole pipeline gains nothing.
+The slower-but-more-accurate option, for the owner: gte-reranker keeps 6 more FinanceBench answers in the
+top 5, at about 3.3 s a question.
+
+## Marker
+
+Given the right passage on its own (of 135), and given look-alike passages for the 21 questions with no
+answer (quoted something anyway):
+
+| How sure a mark must be | 0.2 | 0.35 | 0.5 | 0.65 | 0.8 |
+|---|---|---|---|---|---|
+| verbatim-v2 (full) | 109 / 11 | 101 / 9 | 89 / 8 | 82 / 4 | 56 / 3 |
+| verbatim-v2-int8 | 107 / 13 | 99 / 10 | 85 / 6 | 71 / 4 | 54 / 3 |
+| no marker (best sentence by shared words) | 37 / 8 | | | | |
+
+Chosen: **verbatim-v2 (full)**. A cut-off on the re-ranker's score for "your documents don't say"
+(NOT_FOUND_RERANK) lowered right − wrong − missed at every setting tried, so it isn't used.
+
+### How sure: three levels
+
+The marker's sureness orders trust: how often the surest quote holds the answer (tuning, 100-word passages,
+per question):
+
+| Sureness | 0.2–0.35 | 0.35–0.5 | 0.5–0.65 | 0.65–0.8 | 0.8–0.9 | 0.9–1 |
+|---|---|---|---|---|---|---|
+| Right | 36% | 25% | 56% | 75% | 80% | 95% |
+| Questions | 14 | 8 | 18 | 20 | 35 | 38 |
+
+So a quote at **0.8 or more is the answer**, one at **0.35 to 0.8 "this may answer it"**, and below that
+**"your documents don't say"** with the 5 closest passages; each quote comes with the sentence before and
+after it. The owner chose this over one cut-off: more answers reach the person, and the less sure ones say
+so.
+
+## Passages
+
+| Words a passage | Right / wrong / missed (of 156) | As the answer: right / wrong | Time to the quote |
+|---|---|---|---|
+| 60 | 113 / 27 / 16 | 65 / 9 | 0.80 s |
+| **100** | **117 / 25 / 14** | **75 / 7** | 1.06 s |
+
+(Chosen models, the three levels, after the PDF clean-up below.) Before the clean-up 60 words won (40, 100,
+150 tried); a fifth of PDF passages then ended mid-thought: a page's running header or footer, or the next
+section's heading, sat inside them. With running lines dropped, sentences joined across page breaks, and
+unmarked headings starting a passage, 11% end without punctuation (mostly tables and index pages), and 100
+words wins. Chosen: **100 words**, 15 overlapping.
+
+## At size
+
+620,000 made-up passages (a large library), the chosen models: time to the quote median 1.21 s, slowest
+1.73 s (keywords 0.26, meaning 0.10, re-rank 0.28, marker 0.53); indexes load in 5.4 s; memory at most
+3.5 GB. Meaning's vectors stay float32: int8 ones are a quarter of the size but searched 3 times slower.
+
+## The result
+
+| | Tuning (156) | Held back (69) | FinanceBench (150) |
+|---|---|---|---|
+| Right | 117 (75%) | 46 (67%) | – |
+| Wrong, given as the answer | 7 | 5 | – |
+| Wrong, given as "this may answer it" | 18 | 9 | – |
+| Missed | 14 | 9 | – |
+| Answer's page found / in the 5 marked / quoted | – | – | 108 / 73 / 39 (before the passage changes: 106 / 66 / 36) |
+| Time to the quote, median / slowest | 1.06 / 1.43 s | 1.05 / 1.30 s | 1.35 / 1.89 s |
+
+0.13 (homedocs' last version, its own eval's held-back set of 57): 43 right, 12 wrong. The same 57 here:
+43 right, 7 wrong (as many right, 5 fewer wrong).
+
+On the held-back set the sureness levels held, a little lower than on tuning: the surest quote (0.8 or more)
+was right for 84% of 25 questions (91% on tuning), 0.35 to 0.8 for 72% of 25, below 0.35 for 40% of 10. Of
+the 5 quotes wrongly given as the answer, 2 were half of an answer that needs two documents, 1 an older rule
+from the right IRS page, and 2 a near miss from the wrong thing: the washer's inlet hoses for the
+dishwasher's, the home's wifi for the cabin's. "Your documents don't say" was right for 5 of the 10 questions
+without an answer. Those near misses are why each quote shows its file and the sentences around it.
