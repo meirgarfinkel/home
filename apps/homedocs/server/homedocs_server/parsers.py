@@ -8,6 +8,7 @@ same way. A file that can't be read raises ReadError with a reason the Library p
 
 import re
 import zipfile
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from xml.etree import ElementTree
@@ -250,17 +251,21 @@ def read_pdf(path: Path) -> Doc:
             raise ReadError("This PDF is protected by a password.") from None
         raise ReadError("This PDF is damaged, or isn't really a PDF.") from None
     try:
-        parts, pages, pos = [], [], 0
+        texts = []
         for i in range(len(pdf)):
             page = pdf[i]
             textpage = page.get_textpage()
             laid_out = pdf_layout.page_text(textpage)  # (in reading order: see pdf_layout.py)
-            text = _pdf_text(textpage.get_text_bounded() if laid_out is None else laid_out)
+            texts.append(_pdf_text(textpage.get_text_bounded() if laid_out is None else laid_out))
             textpage.close()
             page.close()
+        texts = _without_running_lines(texts)
+        parts, pages, pos = [], [], 0
+        for text in texts:
             if parts:
-                parts.append("\n\n")
-                pos += 2
+                between = _page_break(parts[-1], text)
+                parts.append(between)
+                pos += len(between)
             pages.append(pos)
             parts.append(text)
             pos += len(text)
@@ -277,6 +282,55 @@ def read_pdf(path: Path) -> Doc:
         return Doc("".join(parts), pages=pages, headings=headings)
     finally:
         pdf.close()
+
+
+def _shape(line: str) -> str:
+    """A line as a running header or footer repeats it: its page number (at either end, or any number) aside."""
+    line = re.sub(r"^\s*\d+\s+|\s+\d+\s*$", "", line.lower())
+    return " ".join(re.sub(r"\d+", "#", line).split())
+
+
+def _without_running_lines(texts: list[str], edge: int = 2) -> list[str]:
+    """The pages without the lines that run at their top or bottom (a title, "Page 3 of 9", "Publication 523
+    (2024) 19"): a line the same apart from its numbers within EDGE lines of the top or bottom of at least 3
+    pages and a third of them. Such a line with words in it goes wherever it is on a page (in two columns it
+    can land between them); a bare page number only at the top or bottom. Left in, they'd sit inside passages
+    and split sentences at every page break."""
+    if len(texts) < 3:
+        return texts
+    counts = Counter()
+    for t in texts:
+        lines = [x for x in t.split("\n") if x.strip()]
+        counts.update({_shape(x) for x in lines[:edge] + lines[-edge:]})
+    running = {k for k, n in counts.items() if n >= max(3, len(texts) / 3)}
+    if not running:
+        return texts
+    out = []
+    for t in texts:
+        lines = [x for x in t.split("\n") if not (re.search(r"[a-z]{2}", _shape(x)) and _shape(x) in running)]
+        for _ in range(edge):  # bare numbers, from the top and the bottom
+            while lines and not lines[0].strip():
+                lines.pop(0)
+            if lines and _shape(lines[0]) in running:
+                lines.pop(0)
+            while lines and not lines[-1].strip():
+                lines.pop()
+            if lines and _shape(lines[-1]) in running:
+                lines.pop()
+        out.append(re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip())
+    return out
+
+
+def _page_break(before: str, after: str) -> str:
+    """What goes between two pages' text: a paragraph end after a finished sentence; a space when a sentence
+    runs on to the next page (it ends on a small word or a comma, or the next page starts in lowercase), so it
+    reads as one again; else a line break."""
+    end, start = before.rstrip()[-1:], after.lstrip()[:1]
+    if not end or end in '.!?…:"”’)]':
+        return "\n\n"
+    if end.islower() or end in ",;(-–" or start.islower():
+        return " "
+    return "\n"
 
 
 _LEADER = re.compile(r"[ \t]*(?:\.[ \t]*){4,}")

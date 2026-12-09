@@ -124,3 +124,49 @@ def test_an_empty_file_has_no_text(tmp_path):
     (tmp_path / "empty.txt").write_text("  \n\n")
     with pytest.raises(ReadError, match="no text"):
         read(tmp_path / "empty.txt")
+
+
+def test_a_line_repeated_at_the_top_or_bottom_of_every_page_is_left_out(tmp_path):
+    body = [
+        "Rent is due on the first.",
+        "Pets need approval.",
+        "Parking is in the rear lot.",
+        "Quiet hours start at ten.",
+    ]
+    pages = [f"Maple Court Lease\n\n{line}\n\nPage {n} of 4" for n, line in enumerate(body, 1)]
+    doc = read(make_pdf(tmp_path / "lease.pdf", pages))
+    assert "Maple Court Lease" not in doc.text and "Page 2 of 4" not in doc.text
+    assert all(line in doc.text for line in body)
+    assert doc.text[doc.pages[2] :].startswith("Parking is in the rear lot.")
+
+
+def test_a_title_said_once_and_a_short_pdf_keep_their_lines(tmp_path):
+    doc = read(make_pdf(tmp_path / "a.pdf", ["Lease\nRent is due.", "Pets need approval.\nLease"]))
+    assert doc.text.count("Lease") == 2  # (two pages are too few to tell a running header)
+
+
+def test_a_sentence_broken_by_a_page_break_is_joined(tmp_path):
+    pages = [
+        "Report\n\nThe tax was paid in two installments, with the second payment due\nPage 1 of 3",
+        "Report\n\nAugust 15. The rest is in Part B.\nPage 2 of 3",
+        "Report\n\nPart B\n\nThis part covers the rest.\nPage 3 of 3",
+    ]
+    doc = read(make_pdf(tmp_path / "r.pdf", pages))
+    assert "payment due August 15." in doc.text  # one sentence again, not two paragraphs
+    assert "Part B.\n\nPart B" in doc.text  # a finished sentence keeps the page break as a paragraph end
+    assert doc.text[doc.pages[1] :].startswith("August 15.")
+
+
+def test_a_running_footer_is_found_with_its_page_number_on_either_side_and_mid_page(tmp_path):
+    body = [
+        "Rent is due on the first.",
+        "Pets need approval.",
+        "Parking is in the rear lot.",
+        "Quiet hours start at ten.",
+    ]
+    pages = [f"{line}\n\n{n} Tenant Guide (2024)" if n % 2 == 0 else f"{line}\n\nTenant Guide (2024) {n}"
+             for n, line in enumerate(body, 1)]  # fmt: skip
+    pages.append("Laundry is in the basement.\nTenant Guide (2024)\nThe second column starts here.\n5")  # (two columns)
+    doc = read(make_pdf(tmp_path / "guide.pdf", pages))
+    assert "Tenant Guide" not in doc.text
+    assert all(line in doc.text for line in [*body, "Laundry is in the basement.", "The second column starts here."])

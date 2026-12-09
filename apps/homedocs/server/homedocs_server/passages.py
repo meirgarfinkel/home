@@ -19,8 +19,9 @@ from .parsers import Doc
 
 _PARAGRAPHS = re.compile(r"\n[ \t]*\n\s*")  # a blank line
 # a sentence's end, or a line break inside a paragraph (a list item, a table row), but not one where a printed
-# line just wraps: the next line going on in lowercase (PDF text has a line break at the end of every line)
-_SENTENCE_END = re.compile(r"[.!?…]+[\"'”’)\]]*\s+|\n(?![ \t]*[a-z(,;:])")
+# line just wraps (PDF text has a line break at the end of every line): the line ending on a small word or a
+# comma, or the next going on in lowercase. A list item's bullet always starts its own.
+_SENTENCE_END = re.compile(r"[.!?…]+[\"'”’)\]]*\s+|(?<![a-z,;(\-])\n(?![ \t]*[a-z(,;:])|\n(?=[ \t]*[•▪◦*–\-][ \t])")
 _WORD = re.compile(r"\S+")
 _NOTHING = re.compile(r"(?!)")  # matches nowhere
 
@@ -67,6 +68,61 @@ def _spans(text: str, start: int, end: int, pattern) -> list[tuple[int, int]]:
     return out
 
 
+HEADING_WORDS = 10
+_NUMBERING = re.compile(r"^(?:\d+(?:\.\d+)*\.?|[A-Z]\.|[IVXLC]+\.)\s+")
+
+
+def _looks_like_heading(text: str, s: int, e: int) -> bool:
+    """Is text[s:e] a heading the file didn't mark (most PDFs): a line of its own, of at most HEADING_WORDS
+    words, starting in capitals (after any numbering, "12."), with no number, amount or table bar in it and
+    no closing punctuation, after a finished sentence and before a line that starts one? Table rows, index
+    lines and wrapped lines fail one test or another."""
+    line = text[s:e].strip()
+    if not line or "\n" in line or not 1 <= len(line.split()) <= HEADING_WORDS:
+        return False
+    if (s > 0 and text[s - 1] != "\n") or (e < len(text) and text[e] != "\n"):
+        return False
+    body = _NUMBERING.sub("", line)
+    if not body[:1].isupper() or re.search(r"[\d$%|]", body) or line[-1] in ".!?,;:…":
+        return False
+    before, after = text[:s].rstrip(), text[e:].lstrip()
+    if before and before[-1] not in '.!?…:"”’)]':
+        return False
+    if not after or not (after[0].isupper() or after[0].isdigit() or after[0] in '•-–("“'):
+        return False
+    # a printed line that wraps onto a capital ("...in a corporation / That owns...") fills the width; a
+    # heading is shorter than the line under it, or in Title Case or capitals
+    long = [w for w in body.split() if len(w) > 3]
+    titled = body.isupper() or (bool(long) and sum(w[0].isupper() for w in long) >= 0.6 * len(long))
+    return titled or len(line) < 0.6 * len(after.split("\n", 1)[0])
+
+
+_LIST_NUMBER = re.compile(r"(?:\d+(?:\.\d+)*|[A-Z]|[IVXLC]+)\.")
+
+
+def _sentences(text: str, start: int, end: int) -> list[tuple[int, int]]:
+    """The sentences of text[start:end], a line's own numbering ("12.", "A.", "IV.") kept with the line it
+    numbers rather than taken for a sentence, and a heading's line kept apart from the text under it."""
+    out = []
+    for s, e in _spans(text, start, end, _SENTENCE_END):
+        if (
+            out
+            and _LIST_NUMBER.fullmatch(text[out[-1][0] : out[-1][1]])
+            and (out[-1][0] == 0 or text[out[-1][0] - 1] == "\n")
+        ):
+            out[-1] = (out[-1][0], e)
+        else:
+            out.append((s, e))
+    split_off = []  # a heading's line, run on into its text as a wrapped line would be, split off again
+    for s, e in out:
+        nl = text.find("\n", s, e)
+        if nl != -1 and _looks_like_heading(text, s, nl):
+            split_off += [(s, nl), *_spans(text, nl, e, _NOTHING)]
+        else:
+            split_off.append((s, e))
+    return split_off
+
+
 def _split_long(text: str, start: int, end: int) -> list[_Piece]:
     """A sentence longer than a passage, cut between words into passage-sized parts (or by characters, when
     it has hardly any spaces)."""
@@ -101,12 +157,15 @@ def _pieces(doc: Doc) -> list[_Piece]:
                     pieces.append(_Piece(s, e, _words(text[s:e]), heading=True, starts_paragraph=True))
                     continue
                 first = len(pieces)
-                for ss, se in _spans(text, s, e, _SENTENCE_END):
+                for ss, se in _sentences(text, s, e):
                     n = _words(text[ss:se])
                     if n > PASSAGE_WORDS or se - ss > MAX_PASSAGE_CHARS:
                         pieces += _split_long(text, ss, se)
+                    elif _looks_like_heading(text, ss, se):  # (it starts what follows, like a marked one)
+                        pieces.append(_Piece(ss, se, n, heading=True, starts_paragraph=True))
                     else:
-                        pieces.append(_Piece(ss, se, n))
+                        after_heading = len(pieces) > first and pieces[-1].heading
+                        pieces.append(_Piece(ss, se, n, starts_paragraph=after_heading))
                 if len(pieces) > first:
                     pieces[first].starts_paragraph = True
     return pieces

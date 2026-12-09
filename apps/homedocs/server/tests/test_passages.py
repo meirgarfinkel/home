@@ -129,3 +129,62 @@ def test_no_passage_is_left_too_long_after_a_paragraph_cut():
     check_positions(doc, parts)
     assert all(words(p.text) <= PASSAGE_WORDS for p in parts)
     assert parts[-1].end == len(doc.text)
+
+
+def test_a_short_line_standing_alone_after_a_sentence_is_taken_for_a_heading():
+    body = sentences(MIN_SECTION_WORDS // 8 + 2)
+    notice = "Please give at least two weeks' notice before you go."
+    text = f"{body}\nPerils insured against\nWe cover fire and theft. {body}\n12. Leaving the company\n{notice}"
+    doc = Doc(text)
+    parts = split(doc)
+    check_positions(doc, parts)
+    assert not any(p.text.endswith(("Perils insured against", "Leaving the company")) for p in parts)
+    assert any(p.text.startswith("Perils insured against\nWe cover") for p in parts)
+    assert any(p.text.startswith("12. Leaving the company") for p in parts)
+
+
+def test_table_rows_and_wrapped_lines_arent_taken_for_headings():
+    from homedocs_server.passages import _looks_like_heading
+
+    def first_line_of_second(text):
+        s = text.index("\n") + 1
+        e = text.find("\n", s)
+        return _looks_like_heading(text, s, e if e != -1 else len(text))
+
+    assert first_line_of_second(
+        "We cover these.\nPerils insured against\nFire, theft, vandalism and falling objects are covered."
+    )
+    assert first_line_of_second(
+        "Give notice.\n12. Leaving the company\nPlease give at least two weeks' notice before you leave."
+    )
+    assert not first_line_of_second("Schedule A\nLost apartment key $25\nLost locker key $25")  # (no sentence before)
+    assert not first_line_of_second("Charges below.\nLost apartment key $25\nLost locker key $25")  # (an amount)
+    assert not first_line_of_second("The deposit is.\nreturned within days\nAnd so on.")  # (lowercase)
+    assert not first_line_of_second("It is due.\nThe deposit is returned within\nthirty days.")  # (next goes on)
+    assert not first_line_of_second(
+        "It is due.\nThis line is a very long one with far too many words for a heading\nNext."
+    )
+    assert not first_line_of_second("See the index.\nMedical identity theft 109\nMedical nutrition 41, 48")
+
+
+def test_a_numbered_line_isnt_cut_after_its_number():
+    from homedocs_server.passages import _pieces
+
+    text = (
+        "The lease starts in August.\n12. Leaving the company\nPlease give at least two weeks' notice. Version 2. More."
+    )
+    got = [text[p.start : p.end] for p in _pieces(Doc(text))]
+    assert "12. Leaving the company" in got and "12." not in got
+    assert "Version 2." in got  # (a sentence ending in a number still ends there)
+
+
+def test_a_line_that_wraps_onto_a_capital_goes_on_with_its_sentence():
+    from homedocs_server.passages import _pieces
+
+    text = ("You own shares of stock in a corporation\nThat owns the building. Fill in\nForm 1098 by May.\n"
+            "• Go to the website,\n• Call the office.\nRent $1,850\nDeposit $1,850")  # fmt: skip
+    got = [text[p.start : p.end] for p in _pieces(Doc(text))]
+    assert "You own shares of stock in a corporation\nThat owns the building." in got
+    assert "Fill in\nForm 1098 by May." in got
+    assert "• Go to the website," in got and "• Call the office." in got  # (a list item starts its own)
+    assert "Rent $1,850" in got  # (a line ending in a number ends there)
