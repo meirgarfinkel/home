@@ -52,7 +52,8 @@ class Engine:
             start = time.perf_counter()
             found = self.searcher.search(question)
             t = time.perf_counter()
-            answer = quote.answer(found, self.models["marker"], question)
+            has = found.results or self.lib.db.execute("SELECT 1 FROM chunks LIMIT 1").fetchone() is not None
+            answer = quote.answer(found, self.models["marker"], question, bool(has))
             answer.timings = {**found.timings, "mark": time.perf_counter() - t, "total": time.perf_counter() - start}
             return answer
 

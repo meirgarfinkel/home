@@ -108,8 +108,13 @@ def test_a_mark_too_unsure_doesnt_count(monkeypatch):
 
 
 def test_nothing_found_is_empty():
-    a = quote.answer(found(), FakeMarker(), "anything?")
+    a = quote.answer(found(), FakeMarker(), "anything?", has_passages=False)
     assert a.status == "empty" and a.pieces == [] and a.closest == []
+
+
+def test_nothing_found_in_a_library_with_passages_is_dont_say():
+    a = quote.answer(found(), FakeMarker(), "anything?", has_passages=True)
+    assert a.status == "not_found" and a.closest == []
 
 
 def test_two_files_give_two_pieces_best_first():

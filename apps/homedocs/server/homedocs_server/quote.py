@@ -57,12 +57,13 @@ def sentences(text: str) -> list[tuple[int, int]]:
     return out
 
 
-def answer(found: Found, marker, question: str | None = None) -> QuotedAnswer:
-    """The quoted answer to found's question (marker: a Marker, or None for the baseline)."""
+def answer(found: Found, marker, question: str | None = None, has_passages: bool = True) -> QuotedAnswer:
+    """The quoted answer to found's question (marker: a Marker, or None for the baseline). has_passages: the
+    library has any; nothing found is "empty" only when it hasn't, else "your documents don't say"."""
     question = found.question if question is None else question
     results = found.results
     if not results:
-        return QuotedAnswer("empty", [], [], found)
+        return QuotedAnswer("not_found" if has_passages else "empty", [], [], found)
     closest = results[: config.SHOW_CLOSEST]
     best = results[0].rerank
     if config.NOT_FOUND_RERANK is not None and best is not None and best < config.NOT_FOUND_RERANK:
