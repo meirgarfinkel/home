@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""homedocs' API: POST /api/ask {question} -> the quoted answer, every quote a slice of its file's text."""
+"""homedocs' API: POST /api/ask {question} -> the quoted answer, every quote a slice of its file's text.
+status: answered (the answer), maybe ("this may answer it"), not_found ("your documents don't say", with the
+closest passages) or empty (nothing indexed)."""
 
 from typing import Annotated
 
@@ -31,7 +33,10 @@ def _piece(p: Piece) -> dict:
         "sentence": cut(p.sentence),
         "phrase_at": list(p.phrase),
         "sentence_at": list(p.sentence),
+        "context": cut(p.context),
+        "context_at": list(p.context),
         "score": p.score,
+        "sure": p.sure,
     }
 
 

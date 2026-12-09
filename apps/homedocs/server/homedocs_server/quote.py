@@ -5,8 +5,10 @@ The marker reads the question with each of the best MARK_PASSAGES passages and m
 it. Each kept mark becomes a piece: the marked words (the phrase) and the sentence or sentences they're in,
 both as places in the file's text, so what's shown is always a slice of the file. When nothing is marked
 surely enough (MARK_MIN), or the best passage's re-rank score is under NOT_FOUND_RERANK, the answer is "your
-documents don't say", with the closest passages. Without a marker, the best passage's sentence sharing the
-most words with the question is the piece (the baseline the marker is measured against).
+documents don't say", with the closest passages. A surest mark under SURE_MIN makes it "this may answer it"
+rather than the answer. Each piece also has its context: a sentence or so either side, from its passage.
+Without a marker, the best passage's sentence sharing the most words with the question is the piece (the
+baseline the marker is measured against).
 """
 
 import re
@@ -23,11 +25,13 @@ class Piece:
     phrase: tuple[int, int]  # the marked words, as start and end in the file's text
     sentence: tuple[int, int]  # the sentence(s) they're in, likewise
     score: float
+    context: tuple[int, int] = (0, 0)  # the sentence(s) with CONTEXT_SENTENCES either side, likewise
+    sure: bool = False  # score at SURE_MIN or more
 
 
 @dataclass
 class QuotedAnswer:
-    status: Literal["answered", "not_found", "empty"]
+    status: Literal["answered", "maybe", "not_found", "empty"]  # maybe: "this may answer it"
     pieces: list[Piece]
     closest: list[Result]  # when not_found: the passages nearest the question
     found: Found  # what search found (the eval reads its candidates)
@@ -79,22 +83,28 @@ def answer(found: Found, marker, question: str | None = None) -> QuotedAnswer:
                 continue
             s_start, s_end = _around(r.text, start, end)
             sentence = (r.start + s_start, r.start + s_end)
+            c_start, c_end = _around(r.text, start, end, config.CONTEXT_SENTENCES)
             if any(p.result.file_id == r.file_id and p.sentence[0] < sentence[1] and sentence[0] < p.sentence[1]
                    for p in pieces):  # fmt: skip
                 continue  # the same words through an overlapping passage
-            pieces.append(Piece(r, (r.start + start, r.start + end), sentence, score))
+            context = (r.start + c_start, r.start + c_end)
+            sure = score >= config.SURE_MIN
+            pieces.append(Piece(r, (r.start + start, r.start + end), sentence, score, context, sure))
     pieces = pieces[: config.MAX_PIECES]
     if not pieces:
         return QuotedAnswer("not_found", [], closest, found)
-    return QuotedAnswer("answered", pieces, [], found)
+    return QuotedAnswer("answered" if any(p.sure for p in pieces) else "maybe", pieces, [], found)
 
 
-def _around(text: str, start: int, end: int) -> tuple[int, int]:
-    """The sentences of text the span start..end touches, from the first's start to the last's end."""
-    touched = [(s, e) for s, e in sentences(text) if s < end and e > start]
+def _around(text: str, start: int, end: int, more: int = 0) -> tuple[int, int]:
+    """The sentences of text the span start..end touches, and MORE either side, from the first's start to the
+    last's end."""
+    all_ = sentences(text)
+    touched = [i for i, (s, e) in enumerate(all_) if s < end and e > start]
     if not touched:
         return start, end
-    return min(touched[0][0], start), max(touched[-1][1], end)
+    first, last = max(0, touched[0] - more), min(len(all_) - 1, touched[-1] + more)
+    return min(all_[first][0], start), max(all_[last][1], end)
 
 
 def _baseline(question: str, passages: list[Result]) -> list[list[tuple[int, int, float]]]:

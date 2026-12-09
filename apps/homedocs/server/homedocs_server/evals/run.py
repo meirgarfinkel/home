@@ -194,7 +194,7 @@ class Passages:
 @dataclass
 class Outcome:
     q: Question
-    status: str  # the answer's: answered, not_found, empty (or "searched" with --search)
+    status: str  # the answer's: answered, maybe, not_found, empty (or "searched" with --search)
     lost_at: str | None = None  # the first step that lost it, or None (right)
     steps: dict = field(default_factory=dict)
     quote: str = ""  # the pieces' sentences, joined
@@ -214,8 +214,8 @@ class Outcome:
 
     @property
     def wrong_answer(self) -> bool:
-        """A quote given as the answer that doesn't answer it (the worst kind of wrong)."""
-        return self.status == "answered" and not self.right
+        """A quote given (as the answer, or as "this may answer it") that doesn't answer it."""
+        return self.status in ("answered", "maybe") and not self.right
 
 
 def _place(ranked, holding) -> int | None:
@@ -256,7 +256,7 @@ def score(q: Question, status: str, results, pieces, passages, lists=None) -> Ou
         "marked": all(h & marked for h in holding),
     }
     if status != "searched":
-        out.steps["quoted"] = status == "answered" and _quoted_ok(q, out.quote)
+        out.steps["quoted"] = status in ("answered", "maybe") and _quoted_ok(q, out.quote)
     out.lost_at = next((s for s in STEPS if s in out.steps and not out.steps[s]), None)
     return out
 
@@ -348,7 +348,7 @@ def parts(questions, docs: Path, data: Path, choice=None, models=None) -> dict:
                 a = quote.answer(Found(q.question, _results(db, look), {}), marker, q.question)
                 out["mark_s"].append(time.perf_counter() - t)
                 out["not_found"] += 1
-                out["marker_false"] += a.status == "answered"
+                out["marker_false"] += a.status in ("answered", "maybe")
                 continue
             holding = [passages.holding(n) for n in q.needs]
             if not all(holding):
@@ -379,7 +379,7 @@ def parts(questions, docs: Path, data: Path, choice=None, models=None) -> dict:
             t = time.perf_counter()
             a = quote.answer(Found(q.question, _results(db, gold), {}), marker, q.question)
             out["mark_s"].append(time.perf_counter() - t)
-            out["marker_right"] += a.status == "answered" and _quoted_ok(
+            out["marker_right"] += a.status in ("answered", "maybe") and _quoted_ok(
                 q, " … ".join(_Piece(p).text for p in a.pieces)
             )
     finally:

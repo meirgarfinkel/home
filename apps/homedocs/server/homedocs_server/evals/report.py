@@ -38,6 +38,12 @@ def report(outcomes: list[Outcome], stats: dict) -> str:
     else:
         lines.append(f"Quoted right: {s['right']}/{n} ({100 * s['right'] / max(n, 1):.0f}%)")
         lines.append(f"Wrong, given as answers: {s['wrong_answers']}")
+        sure = [o for o in outcomes if o.status == "answered"]
+        maybe = [o for o in outcomes if o.status == "maybe"]
+        lines.append(
+            f"As the answer: right {sum(o.right for o in sure)}, wrong {sum(o.wrong_answer for o in sure)}; "
+            f"as 'this may answer it': right {sum(o.right for o in maybe)}, wrong {sum(o.wrong_answer for o in maybe)}"
+        )
     lost = Counter(o.lost_at for o in outcomes if o.lost_at)
     lines.append("Lost at: " + ", ".join(f"{step} {lost.get(step, 0)}" for step in STEPS))
     nf = [o for o in outcomes if not o.q.answerable]

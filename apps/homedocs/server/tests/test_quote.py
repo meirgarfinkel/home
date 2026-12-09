@@ -160,3 +160,31 @@ def test_the_same_sentence_from_two_overlapping_passages_is_quoted_once():
     second = result(LEASE, body[body.index("Monthly") :], 2, "lease.txt", 0.9)  # (they overlap on the rent)
     a = quote.answer(found(first, second), Marks({first.text: ["$1,850"], second.text: ["$1,850"]}), "rent?")
     assert [file_slice(p, "phrase") for p in a.pieces] == ["$1,850"]
+
+
+# --- how sure: the answer, "this may answer it", "your documents don't say" ----------------------------------
+
+
+def test_a_sure_mark_is_the_answer_and_a_less_sure_one_may_answer_it(monkeypatch):
+    monkeypatch.setattr(config, "MARK_MIN", 0.35)
+    monkeypatch.setattr(config, "SURE_MIN", 0.8)
+    r = lease_result()
+    sure = quote.answer(found(r), Marks({r.text: ["$1,850"]}, score=0.9), "rent?")
+    assert sure.status == "answered" and sure.pieces[0].sure
+    maybe = quote.answer(found(r), Marks({r.text: ["$1,850"]}, score=0.6), "rent?")
+    assert maybe.status == "maybe" and not maybe.pieces[0].sure and maybe.closest == []
+    under = quote.answer(found(r), Marks({r.text: ["$1,850"]}, score=0.2), "rent?")
+    assert under.status == "not_found"
+
+
+def test_each_quote_comes_with_the_sentences_around_it():
+    r = lease_result()
+    (p,) = quote.answer(found(r), Marks({r.text: ["$1,850"]}), "rent?").pieces
+    assert (
+        file_slice(p, "context")
+        == "The lease starts on June 1. Monthly rent is $1,850, due on the 1st. Pets need approval."
+    )
+
+
+def test_dont_say_shows_five_closest_by_default():
+    assert config.SHOW_CLOSEST == 5

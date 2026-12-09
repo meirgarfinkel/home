@@ -233,3 +233,15 @@ def test_each_quotes_sureness_is_kept():
     assert o.piece_right == [True, False]  # (each quote on its own: does it hold the answer?)
     nf = Question(2, "fridge?", "not-found", [], [], False)
     assert run.score(nf, "answered", [], pieces, Holding()).piece_right == [False, False]
+
+
+def test_this_may_answer_it_counts_as_quoted_and_is_reported_apart():
+    q = Question(1, "rent?", "fact", [{"file": "a.pdf", "quote": "x"}], ["1850"], False)
+    maybe_right = outcome_for(q, "maybe", [7], ["Monthly rent is $1,850."])
+    assert maybe_right.right
+    maybe_wrong = outcome_for(q, "maybe", [7], ["Rent is $900."])
+    assert maybe_wrong.wrong_answer and maybe_wrong.lost_at == "quoted"
+    sure_right = outcome_for(q, "answered", [7], ["Monthly rent is $1,850."])
+    stats = {"models": {}, "speeds": {}, "memory_mb": 1, "passages": 1}
+    text = report.report([maybe_right, maybe_wrong, sure_right], stats)
+    assert "As the answer: right 1, wrong 0; as 'this may answer it': right 1, wrong 1" in text

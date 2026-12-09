@@ -37,7 +37,7 @@ def engine(tmp_path, folder):
 
 def test_a_question_is_answered_with_a_quote_from_the_file(engine, folder):
     a = engine.ask("How much is my monthly rent?")
-    assert a.status == "answered"
+    assert a.status in ("answered", "maybe")  # (the fake marker's sureness is the share of words it shares)
     p = a.pieces[0]
     text = (folder / "lease.txt").read_text()
     assert "$1,850" in text[p.phrase[0] : p.phrase[1]]
@@ -47,7 +47,7 @@ def test_a_question_is_answered_with_a_quote_from_the_file(engine, folder):
 def test_the_route_answers_the_same(engine, folder):
     client = TestClient(create_app(engine))
     body = client.post("/api/ask", json={"question": "How much is my monthly rent?"}).json()
-    assert body["status"] == "answered"
+    assert body["status"] in ("answered", "maybe")
     (piece, *_) = body["pieces"]
     text = (folder / "lease.txt").read_text()
     s, e = piece["phrase_at"]
@@ -89,3 +89,13 @@ def test_two_questions_at_once(engine):
 def test_an_empty_question_is_refused(engine):
     client = TestClient(create_app(engine))
     assert client.post("/api/ask", json={"question": "  "}).status_code == 422
+
+
+def test_the_api_gives_each_quotes_context_and_sureness(engine, folder):
+    from fastapi.testclient import TestClient
+
+    from homedocs_server.api import create_app
+
+    body = TestClient(create_app(engine)).post("/api/ask", json={"question": "How much is the monthly rent?"}).json()
+    p = body["pieces"][0]
+    assert p["sentence"] in p["context"] and isinstance(p["sure"], bool) and len(p["context_at"]) == 2

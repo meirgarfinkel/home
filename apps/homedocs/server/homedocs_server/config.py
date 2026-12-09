@@ -42,14 +42,18 @@ RERANK2_TOP = 5  # a second re-ranker (role rerank2, if chosen) re-orders the fi
 DENSE_INT8 = False  # passage vectors kept 8-bit in memory (a quarter of the memory)
 
 # The quoted answer: the best MARK_PASSAGES (K) passages are marked; a mark counts at MARK_MIN; at most
-# MAX_PIECES pieces (one per passage). "Your documents don't say" when nothing counts, or when the best
-# re-rank score is under NOT_FOUND_RERANK (None: not used; the eval tunes it per re-ranker); then the best
-# SHOW_CLOSEST passages are shown as the closest.
+# MAX_PIECES pieces (one per passage). How sure decides what's said: a mark at SURE_MIN or more is "the answer"
+# (about 9 in 10 right in the bake-off); one at MARK_MIN to SURE_MIN "this may answer it" (about 5-7 in 10);
+# nothing counting is "your documents don't say", as is a best re-rank score under NOT_FOUND_RERANK (None: not
+# used), and then the best SHOW_CLOSEST passages are shown as the closest. Each quote comes with
+# CONTEXT_SENTENCES sentences before and after it, from its passage.
 MARK_PASSAGES = 5
-MARK_MIN = 0.5
+MARK_MIN = 0.35
+SURE_MIN = 0.8
 MAX_PIECES = 3
 NOT_FOUND_RERANK = None
-SHOW_CLOSEST = 3
+SHOW_CLOSEST = 5
+CONTEXT_SENTENCES = 1
 
 # The models used, by role (candidate keys in models.json); the bake-off chooses them
 CHOSEN = {
