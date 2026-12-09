@@ -358,3 +358,30 @@ def test_the_sparse_index_finds_wages_for_income(docs, db, lib, index_pass):
     (best, score), *_ = idx.search({word_id("income"): 1.0}, 3)
     name = db.execute("SELECT f.name FROM chunks c JOIN files f ON f.id = c.file_id WHERE c.id = ?", (best,))
     assert name.fetchone()[0] == "w2.txt" and score > 0
+
+
+def test_loading_the_dense_index_holds_little_more_than_the_index(tmp_path):
+    import sqlite3
+    import tracemalloc
+
+    import numpy as np
+
+    db = sqlite3.connect(tmp_path / "d.db")
+    db.execute("CREATE TABLE dense (chunk_id INTEGER, model TEXT, vec BLOB)")
+    rng = np.random.default_rng(2)
+    db.executemany(
+        "INSERT INTO dense VALUES (?, 'm', ?)",
+        ((i, rng.normal(size=256).astype(np.float32).tobytes()) for i in range(20000)),
+    )
+    tracemalloc.start()
+    index = store.DenseIndex.load(db, "m", 256)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    size = index.rows.nbytes + index.ids.nbytes
+    assert len(index) == 20000 and peak < 1.3 * size  # (at 620,000 passages a copy or two is gigabytes)
+    assert (
+        index.search(
+            np.frombuffer(db.execute("SELECT vec FROM dense WHERE chunk_id = 7").fetchone()[0], np.float32), 1
+        )[0][0]
+        == 7
+    )

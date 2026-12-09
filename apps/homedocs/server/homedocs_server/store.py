@@ -209,13 +209,26 @@ class DenseIndex:
 
     @classmethod
     def load(cls, db: sqlite3.Connection, model: str, dim: int, int8: bool = False) -> "DenseIndex":
+        """(Filled in place, a row at a time: a list of rows and then a copy of them all would need two or three
+        times the index's memory at a large library.)"""
         index = cls(dim, int8)
-        ids, vecs = [], []
+        n = db.execute("SELECT COUNT(*) FROM dense WHERE model = ?", (model,)).fetchone()[0]
+        ids = np.zeros(n, np.int64)
+        rows = np.zeros((n, dim), np.int8 if int8 else np.float32)
+        scales = np.zeros(n if int8 else 0, np.float32)
+        i = 0
         for cid, vec in db.execute("SELECT chunk_id, vec FROM dense WHERE model = ? ORDER BY chunk_id", (model,)):
-            ids.append(cid)
-            vecs.append(np.frombuffer(vec, np.float32))
-        if ids:
-            index.append(ids, np.stack(vecs))
+            if i == n:  # (added to while being read)
+                break
+            v = np.frombuffer(vec, np.float32)
+            ids[i] = cid
+            if int8:
+                scales[i] = max(float(np.abs(v).max()), 1e-12) / 127
+                rows[i] = np.round(v / scales[i])
+            else:
+                rows[i] = v
+            i += 1
+        index.ids, index.rows, index.scales = ids[:i], rows[:i], scales[:i]
         return index
 
     def append(self, ids, vecs: np.ndarray):
