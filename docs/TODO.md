@@ -7,7 +7,7 @@ Updated 2026-12-09.
 - Now: homedocs, slice 1 (the engine and its proof; design `docs/superpowers/specs/2026-12-08-homedocs-design.md`,
   plan `docs/superpowers/plans/2026-12-08-homedocs-1-engine.md`, ADR 0026) is done on branch `homedocs-engine`:
   the owner approved the bake-off table (`docs/apps/homedocs/BAKEOFF.md`, 2026-12-09); next the final
-  whole-branch review, a fix pass, and the PR. Held back: 46 of 69 right; on 0.13's 57, 43 right and 7 wrong (0.13: 43, 12). Open with
+  whole-branch review, a fix pass, and the PR. Held back on the shipped code: 43 of 69 right; on 0.13's 57, 40 right and 9 wrong (0.13: 43, 12). Open with
   the owner: gte-reranker as the slower-but-more-accurate option (+6 FinanceBench answers in the top 5, ~3.3 s);
   3.5 GB at 620,000 passages (over the ~3 GB aim; 8-bit vectors fit but search 3 times slower); indexing at
   13-18 passages/s (arctic-embed-xs is 8 times faster, the owner's later option). Test documents: FinanceBench in

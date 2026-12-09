@@ -806,8 +806,13 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   indexing runs not serialized). Ruled: ask() and index() still share one connection, for slice 2 to give ask
   its own (slice 2 adds the background indexer). Minors deferred in the ledger.
 
+- The fixes re-measured: tuning 117 (the bookmark-heading fix first cost 5 and was narrowed to the bug); held
+  back on the shipped code 43 of 69, on 0.13's 57: 40 right, 9 wrong (0.13: 43, 12), short of the design's
+  "as many right" by 3. Put to the owner before the PR.
+
 **Next step**
-- On branch `homedocs-engine` (all work committed; GitHub unreachable at the last push): the `merge-approved`
+- The owner decides whether to ship at 40/57 right, 9 wrong (fewer wrong than 0.13, 3 fewer right). Then, on
+  branch `homedocs-engine` (all work committed; GitHub unreachable at the last push): the `merge-approved`
   flow: push, PR, every check green, squash-merge. Then slice 2, the app's pages (its own short design and
   mockups first; it must give ask() its own read connection). After that, the engine's next work: answers
   needing two documents, telling look-alikes apart, table rows kept whole with their headings.

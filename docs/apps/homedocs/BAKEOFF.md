@@ -136,7 +136,15 @@ words wins. Chosen: **100 words**, 15 overlapping.
 | Answer's page found / in the 5 marked / quoted | – | – | 108 / 73 / 39 (before the passage changes: 106 / 66 / 36) |
 | Time to the quote, median / slowest | 1.06 / 1.43 s | 1.05 / 1.30 s | 1.35 / 1.89 s |
 
-0.13 (homedocs' last version, its own eval's held-back set of 57): 43 right, 12 wrong. The same 57 here:
+After the final review's fixes (a file saved over another, amounts kept on every page of a statement, PDF
+headings never inside a sentence, a long question): tuning unchanged at 117 right; held back, run again on
+the shipped code, 43 right (62%), 16 wrong (6 as the answer, 10 as "this may answer it"), 10 missed, 1.25 s
+median and 1.71 s slowest; on 0.13's 57, 40 right and 9 wrong. The 3 to 4 questions that moved did so with
+passage boundaries (an IRS passage out of the 5 marked, a look-alike quoted for a question with no answer, a
+tax form's line), not with any model or setting. The held-back set is spent: nothing was tuned on it.
+
+0.13 (homedocs' last version, its own eval's held-back set of 57): 43 right, 12 wrong. The same 57 here
+(before the review's fixes):
 43 right, 7 wrong (as many right, 5 fewer wrong).
 
 On the held-back set the sureness levels held, a little lower than on tuning: the surest quote (0.8 or more)

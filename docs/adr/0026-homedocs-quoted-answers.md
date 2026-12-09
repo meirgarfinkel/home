@@ -38,9 +38,10 @@ on meaning, not the documents' exact wording. The design is
 
 ## Consequences
 
-- Held back, run once: 46 of 69 right, 14 wrong (5 given as the answer), 9 missed; on 0.13's 57, as many
-  right (43) with 5 fewer wrong (7). Time to the quote 1.05 s median, 1.30 s slowest; 1.21 s and 1.73 s at
-  620,000 passages.
+- Held back: 46 of 69 right at the bake-off's end (on 0.13's 57: 43 right, 7 wrong); on the shipped code,
+  after the final review's correctness fixes moved a few passage boundaries, 43 of 69 (on 0.13's 57: 40
+  right, 9 wrong; 0.13: 43 and 12). Fewer wrong than 0.13, 3 fewer right. Time to the quote 1.25 s median,
+  1.71 s slowest; 1.21 s and 1.73 s at 620,000 passages.
 - Indexing is slow with the chosen meaning model: about 13-18 passages a second (a typical 15,000-passage
   library in 15-20 minutes; a very large one, days). arctic-embed-xs indexes 8 times faster for 10 fewer
   found of 135; the owner's call: m-v2 now, xs as a fast first pass if indexing speed draws complaints.
