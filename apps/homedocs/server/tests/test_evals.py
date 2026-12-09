@@ -253,7 +253,7 @@ def test_financebench_reindexes_when_the_splitting_changes():
     before = financebench.index_dir(False)
     old = run.config.PASSAGE_WORDS
     try:
-        run.set_setting("PASSAGE_WORDS", "100")
+        run.set_setting("PASSAGE_WORDS", str(old + 40))
         assert financebench.index_dir(False) != before  # (its filings never change; how they're split does)
     finally:
         run.set_setting("PASSAGE_WORDS", old)

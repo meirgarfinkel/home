@@ -6,8 +6,9 @@ FILE_TYPES = {".pdf": "PDF", ".docx": "Word", ".md": "Markdown", ".markdown": "M
 MAX_FILE_MB = 100  # bigger files are listed as skipped, not read
 
 # Passages: counted in words, not a model's tokens, so changing models never means splitting again.
-# 60 words won 0.13's eval; the bake-off measures again with the new models.
-PASSAGE_WORDS = 60
+# 100 words won the bake-off once PDF passages were cleaned up (running headers and footers out, sentences joined
+# across page breaks): 4 more right of 156 than 60 words, and 10 more of them sure, for 0.26 s more per question.
+PASSAGE_WORDS = 100
 OVERLAP_WORDS = 15  # the end of each passage starts the next, so a sentence near the cut is in both
 MIN_PASSAGE_WORDS = 30  # a full passage ends at the last paragraph's end past this many words, if any
 MIN_SECTION_WORDS = 20  # a heading starts a new passage once the current one has at least this many
@@ -33,7 +34,7 @@ SPARSE_CANDIDATES = 50
 RRF_K = 60
 FUSION = "rrf"  # rrf: by each search's ranks; score: each search's scores scaled to 0-1, weighted, summed
 KEYWORD_WEIGHTS = (1.0, 1.0, 1.0)  # BM25's weight for a word in the file name, the heading, the text
-WEIGHT_KEYWORD = 1.0
+WEIGHT_KEYWORD = 0.25  # (the bake-off: meaning finds far more; keywords at a quarter still add a few)
 WEIGHT_DENSE = 1.0
 WEIGHT_SPARSE = 1.0
 RERANK_CANDIDATES = 20
@@ -56,9 +57,9 @@ SHOW_CLOSEST = 5
 CONTEXT_SENTENCES = 1
 
 # The models used, by role (candidate keys in models.json); the bake-off chooses them
-CHOSEN = {
-    "dense": "arctic-xs-int8",
-    "sparse": "os-doc-v3-distill-int8",
+CHOSEN = {  # the bake-off's (docs/apps/homedocs/BAKEOFF.md)
+    "dense": "arctic-m-v2-int8",
+    "sparse": None,
     "rerank": "minilm-l6-int8",
-    "marker": "verbatim-v2-int8",
+    "marker": "verbatim-v2",
 }
