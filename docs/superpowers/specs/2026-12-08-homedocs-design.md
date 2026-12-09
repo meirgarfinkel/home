@@ -1,6 +1,6 @@
 # homedocs: quoted answers in under 2 seconds
 
-Date: 2026-12-08. Status: approved by the owner, 2026-12-08.
+Date: 2026-12-08. Status: approved by the owner, 2026-12-08; slice 1 merged (PR #30).
 
 ## Intent
 

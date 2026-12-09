@@ -810,10 +810,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   back on the shipped code 43 of 69, on 0.13's 57: 40 right, 9 wrong (0.13: 43, 12), short of the design's
   "as many right" by 3. Put to the owner before the PR.
 
+- Merged as PR #30 after the owner's "ship".
+
 **Next step**
-- The owner said "ship" (2026-12-09) at 40/57 right, 9 wrong. GitHub was unreachable from this computer
-  (pushes and curl time out), so nothing is pushed yet. On branch `homedocs-engine` (all work committed): the
-  `merge-approved`
-  flow: push, PR, every check green, squash-merge. Then slice 2, the app's pages (its own short design and
-  mockups first; it must give ask() its own read connection). After that, the engine's next work: answers
-  needing two documents, telling look-alikes apart, table rows kept whole with their headings.
+- homedocs, slice 2: the app's pages. Brainstorm its short design with mockups first (start-up, tray, helper,
+  first run with the model download, Ask with the three answer levels and context, Library, Settings); give
+  ask() its own read connection once indexing runs in the background. After that, the engine's next work:
+  answers needing two documents, telling look-alikes apart, table rows kept whole with their headings.
