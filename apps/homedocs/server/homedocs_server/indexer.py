@@ -269,7 +269,7 @@ def _read_one(db, row, by_hash, vanished, info):
         old = by_hash.pop(digest, None)
         if old is not None and old["id"] in vanished:  # moved or renamed: it keeps its passages
             del vanished[old["id"]]
-            db.execute("DELETE FROM files WHERE id = ?", (row["id"],))
+            store.drop_file(db, row["id"])  # (its own passages first: a file moved over another one)
             store.rename_file(db, old["id"], path, os.path.basename(path))
             db.execute(
                 f"UPDATE files SET size = ?, mtime = ?, {_AS_BEFORE} WHERE id = ?",

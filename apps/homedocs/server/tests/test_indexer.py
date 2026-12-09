@@ -385,3 +385,14 @@ def test_loading_the_dense_index_holds_little_more_than_the_index(tmp_path):
         )[0][0]
         == 7
     )
+
+
+def test_a_file_moved_over_another_replaces_it(docs, db, index_pass):
+    (docs / "draft.txt").write_text("The draft says the fence is cedar.\n")
+    (docs / "final.txt").write_text("The final says the fence is pine.\n")
+    index_pass()
+    os.replace(docs / "draft.txt", docs / "final.txt")  # saved over: final.txt now holds the draft
+    index_pass()
+    index_pass()  # (and every pass after keeps working)
+    assert found(db, "cedar") == ["final.txt"] and found(db, "pine") == []
+    assert index_is_sound(db)
