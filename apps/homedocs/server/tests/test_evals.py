@@ -245,3 +245,16 @@ def test_this_may_answer_it_counts_as_quoted_and_is_reported_apart():
     stats = {"models": {}, "speeds": {}, "memory_mb": 1, "passages": 1}
     text = report.report([maybe_right, maybe_wrong, sure_right], stats)
     assert "As the answer: right 1, wrong 0; as 'this may answer it': right 1, wrong 1" in text
+
+
+def test_financebench_reindexes_when_the_splitting_changes():
+    from homedocs_server.evals import financebench
+
+    before = financebench.index_dir(False)
+    old = run.config.PASSAGE_WORDS
+    try:
+        run.set_setting("PASSAGE_WORDS", "100")
+        assert financebench.index_dir(False) != before  # (its filings never change; how they're split does)
+    finally:
+        run.set_setting("PASSAGE_WORDS", old)
+    assert financebench.index_dir(False) == before

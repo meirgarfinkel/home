@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .. import config
 from ..engine import Engine
-from .run import CACHE, build
+from .run import CACHE, build, split_key
 
 SOURCE = CACHE.parent / "financebench"
 
@@ -80,10 +80,15 @@ def folder(questions: list[FBQuestion], all_files: bool) -> Path:
     return dest
 
 
+def index_dir(all_files: bool) -> Path:
+    """Where its index is kept: one per way of splitting (the filings themselves never change)."""
+    return CACHE / f"financebench-index{'-all' if all_files else ''}-{split_key()}"
+
+
 def run(choice=None, all_files=False, verbose=False) -> str:
     questions = load()
     docs = folder(questions, all_files)
-    data = CACHE / f"financebench-index{'-all' if all_files else ''}"
+    data = index_dir(all_files)
     engine = Engine(data, [str(docs)], choice=choice)
     try:
         speeds = build(engine, data)

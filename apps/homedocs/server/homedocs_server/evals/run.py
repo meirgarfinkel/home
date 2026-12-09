@@ -151,6 +151,13 @@ def index_key(docs: Path) -> str:
     for p in sorted(docs.rglob("*")):
         if p.is_file():
             h.update(f"{p.relative_to(docs)}:{_sha256(p)}".encode())
+    h.update(split_key().encode())
+    return h.hexdigest()[:12]
+
+
+def split_key() -> str:
+    """What the passages depend on besides the documents: the splitting settings and code."""
+    h = hashlib.sha256()
     for name in SPLIT_SETTINGS:
         h.update(f"{name}={getattr(config, name)}".encode())
     for name in SPLIT_CODE:
