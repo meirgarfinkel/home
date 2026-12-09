@@ -13,4 +13,5 @@ export { SegmentedControl, type SegmentedControlProps } from "./components/Segme
 export { Slider, type SliderProps } from "./components/Slider.tsx";
 export { Switch, type SwitchProps } from "./components/Switch.tsx";
 export { TextField, type TextFieldProps } from "./components/TextField.tsx";
+export { buzz } from "./haptics.ts";
 export { applyTheme, type ThemeChoice } from "./theme.ts";

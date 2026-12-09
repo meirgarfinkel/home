@@ -9,6 +9,13 @@
   box-sizing: border-box;
 }
 
+/* No phone tap flash: the buttons show their own pressed state. */
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   position: relative;
   isolation: isolate;
