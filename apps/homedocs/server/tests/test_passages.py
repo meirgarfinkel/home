@@ -181,10 +181,23 @@ def test_a_numbered_line_isnt_cut_after_its_number():
 def test_a_line_that_wraps_onto_a_capital_goes_on_with_its_sentence():
     from homedocs_server.passages import _pieces
 
-    text = ("You own shares of stock in a corporation\nThat owns the building. Fill in\nForm 1098 by May.\n"
+    text = ("You own shares of stock in a corporation that owns the\nCooperative building. Fill in\nForm 1098 by May.\n"
             "• Go to the website,\n• Call the office.\nRent $1,850\nDeposit $1,850")  # fmt: skip
     got = [text[p.start : p.end] for p in _pieces(Doc(text))]
-    assert "You own shares of stock in a corporation\nThat owns the building." in got
+    assert "You own shares of stock in a corporation that owns the\nCooperative building." in got
     assert "Fill in\nForm 1098 by May." in got
     assert "• Go to the website," in got and "• Call the office." in got  # (a list item starts its own)
     assert "Rent $1,850" in got  # (a line ending in a number ends there)
+
+
+def test_table_rows_ending_in_a_word_stay_rows():
+    from homedocs_server.passages import _pieces
+
+    rows = [
+        "Cycle Use for Time Water",
+        "Normal Everyday loads 2 hr 10 min 3.5 gallons",
+        "Eco Uses the least water 3 hr 2.4 gallons",
+    ]
+    text = "\n".join(rows)
+    got = [text[p.start : p.end] for p in _pieces(Doc(text))]
+    assert got == rows

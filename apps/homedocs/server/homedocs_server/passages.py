@@ -19,9 +19,16 @@ from .parsers import Doc
 
 _PARAGRAPHS = re.compile(r"\n[ \t]*\n\s*")  # a blank line
 # a sentence's end, or a line break inside a paragraph (a list item, a table row), but not one where a printed
-# line just wraps (PDF text has a line break at the end of every line): the line ending on a small word or a
-# comma, or the next going on in lowercase. A list item's bullet always starts its own.
-_SENTENCE_END = re.compile(r"[.!?…]+[\"'”’)\]]*\s+|(?<![a-z,;(\-])\n(?![ \t]*[a-z(,;:])|\n(?=[ \t]*[•▪◦*–\-][ \t])")
+# line just wraps (PDF text has a line break at the end of every line): the next line going on in lowercase, or
+# the line ending on a comma, a hyphen or a bracket (and see _SMALL_WORD_END). A list item's bullet always
+# starts its own.
+_SENTENCE_END = re.compile(r"[.!?…]+[\"'”’)\]]*\s+|(?<![,;(\-])\n(?![ \t]*[a-z(,;:])|\n(?=[ \t]*[•▪◦*–\-][ \t])")
+# a line ending on one of these words wraps onto the next, whatever that starts with ("Fill in / Form 1098")
+_SMALL_WORD_END = re.compile(
+    r"\b(?:a|an|the|of|to|in|on|at|by|for|from|with|and|or|nor|but|as|is|are|was|were|be|your|our|their|its|"
+    r"this|that|these|those|than|per|if|any|each|no|not)$",
+    re.IGNORECASE,
+)
 _WORD = re.compile(r"\S+")
 _NOTHING = re.compile(r"(?!)")  # matches nowhere
 
@@ -113,6 +120,17 @@ def _sentences(text: str, start: int, end: int) -> list[tuple[int, int]]:
             out[-1] = (out[-1][0], e)
         else:
             out.append((s, e))
+    wrapped = []  # a line ending on a small word goes on with the next
+    for s, e in out:
+        if (
+            wrapped
+            and _SMALL_WORD_END.search(text, wrapped[-1][0], wrapped[-1][1])
+            and "\n" in text[wrapped[-1][1] : s]
+        ):
+            wrapped[-1] = (wrapped[-1][0], e)
+        else:
+            wrapped.append((s, e))
+    out = wrapped
     split_off = []  # a heading's line, run on into its text as a wrapped line would be, split off again
     for s, e in out:
         nl = text.find("\n", s, e)
