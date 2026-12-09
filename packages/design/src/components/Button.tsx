@@ -17,9 +17,9 @@ export function Button({ variant = "plain", icon, forceState, children, ...props
   return (
     <RACButton
       {...props}
-      onPress={(e) => {
+      onPressStart={(e) => {
         buzz();
-        props.onPress?.(e);
+        props.onPressStart?.(e);
       }}
       isDisabled={props.isDisabled || forceState === "disabled"}
       className={classes("ds-button", `ds-button--${variant}`, forceStateClass(forceState))}

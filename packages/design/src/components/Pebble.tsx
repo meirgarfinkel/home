@@ -17,9 +17,9 @@ export function Pebble({ label, icon, forceState, ...props }: PebbleProps) {
     <RACButton
       {...props}
       aria-label={label}
-      onPress={(e) => {
+      onPressStart={(e) => {
         buzz();
-        props.onPress?.(e);
+        props.onPressStart?.(e);
       }}
       isDisabled={props.isDisabled || forceState === "disabled"}
       className={classes("ds-pebble", forceStateClass(forceState))}

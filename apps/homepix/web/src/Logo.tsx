@@ -8,15 +8,7 @@ export { logo };
 
 export function HomeButton({ onPress }: { onPress: () => void }) {
   return (
-    <button
-      type="button"
-      className="hp-home"
-      aria-label="HomePix"
-      onClick={() => {
-        buzz();
-        onPress();
-      }}
-    >
+    <button type="button" className="hp-home" aria-label="HomePix" onPointerDown={() => buzz()} onClick={onPress}>
       <img src={logo} alt="" width={40} height={40} />
     </button>
   );
