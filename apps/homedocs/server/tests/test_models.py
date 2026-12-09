@@ -111,3 +111,19 @@ def test_passages_and_questions_get_their_own_prefixes():
     e.embed(["Rent is $1,850."])
     e.embed_question("rent?")
     assert seen == ["search_document: Rent is $1,850.", "search_query: rent?"]
+
+
+def test_a_long_question_is_cut_to_leave_the_passage_room():
+    from types import SimpleNamespace
+
+    from tokenizers import Tokenizer, models, pre_tokenizers
+
+    from homedocs_server.models import _Onnx
+
+    words = ["rent", "is", "due", "on", "the", "first", "[UNK]"]
+    tok = Tokenizer(models.WordLevel({w: i for i, w in enumerate(words)}, unk_token="[UNK]"))
+    tok.pre_tokenizer = pre_tokenizers.Whitespace()
+    fake = SimpleNamespace(tok=tok, spec=SimpleNamespace(max_tokens=16))
+    question = " ".join(["rent"] * 40)  # (longer than the whole budget)
+    (enc,) = _Onnx._encode_pairs(fake, question, ["rent is due on the first"])
+    assert len(enc.ids) <= 16 and enc.ids.count(words.index("first")) == 1  # the passage still read

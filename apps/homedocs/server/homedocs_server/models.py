@@ -129,6 +129,13 @@ class _Onnx:
         return self.tok.encode_batch(texts)
 
     def _encode_pairs(self, question: str, passages: list[str]):
+        """The question with each passage; a question over half the model's tokens is cut to half first (else
+        the passage has no room, and the tokenizer refuses)."""
+        self.tok.no_truncation()
+        half = self.spec.max_tokens // 2
+        q = self.tok.encode(question, add_special_tokens=False)
+        if len(q.ids) > half:
+            question = question[: q.offsets[half - 1][1]]
         self.tok.enable_truncation(self.spec.max_tokens, strategy="only_second")
         return self.tok.encode_batch([(question, p) for p in passages])
 
