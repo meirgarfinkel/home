@@ -779,3 +779,25 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - Make the repo public once the owner decides about the history; then the downloads (Linux AppImage, Windows
   installer).
+
+## 2026-12-09 — homedocs, slice 1: the engine and the bake-off
+
+**Done**
+- The engine (`apps/homedocs/server`): indexing, keyword and meaning search merged by rank, re-ranking, the
+  marker, quotes; `POST /api/ask`. The eval ported and extended to 225 questions, with per-search and per-part
+  scores, FinanceBench and a 620,000-passage scale fixture.
+- The bake-off (`docs/apps/homedocs/BAKEOFF.md`, ADR 0026): arctic-embed-m-v2 (8-bit), keywords at a quarter
+  weight, ms-marco-MiniLM re-ranker, verbatim-v2 marker (full), 100-word passages. Expanded words (sparse) and
+  every larger re-ranker, mxbai and a two-stage re-rank measured and not kept. The owner chose m-v2 over the
+  faster arctic-xs, and three answer levels by the marker's sureness: the answer (0.8+), "this may answer it"
+  (0.35-0.8), "your documents don't say" with the 5 closest; each quote with the sentence either side.
+- PDF passages cleaned (running headers and footers, page-break joins, unmarked headings): FinanceBench 106 ->
+  108 found, 66 -> 73 marked. The dense index loads in place (4.9 -> 3.5 GB at 620,000 passages).
+- Held back, once: 46 of 69 right, 14 wrong (5 as the answer), 9 missed; on 0.13's 57, 43 right and 7 wrong
+  (0.13: 43 and 12). 1.05 s median, 1.30 s slowest.
+
+**Next step**
+- The owner looks at the bake-off table and the open trade-offs (gte-reranker; memory at 620,000; indexing
+  speed); then the final whole-branch review (a fresh reviewer, the most capable model), one fix pass, and the
+  PR. Then slice 2, the app's pages, with its own short design and mockups.
+

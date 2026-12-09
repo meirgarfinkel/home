@@ -11,7 +11,7 @@ internet. They share one tactile design language and nothing else the user can s
 Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton) are done. Phase 3, homepix's
 screens: the timeline and the viewer are done; import automations are under way (slice 1, safe file changes,
 merged; slice 2, folder settings, merged; slice 3, imports, merged; slice 4, receiving from the phone, merged; part 2,
-the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.3), the iPhone app built in CI and sideloaded (homepix-ios-0.1)); search (people, dates, descriptions) merged (PR #23); people, part 1 (faces in new photos) merged (PR #24), part 2 (the People pages) merged (PR #25), part 3 (faces in the viewer) merged (PR #26); duplicates (with the ☰ menu redesign) merged (PR #27); Declutter merged (PR #28). Phase 4, homedocs, started (design approved 2026-12-08; slice 1, the engine, next); homepix's downloads put off.
+the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.3), the iPhone app built in CI and sideloaded (homepix-ios-0.1)); search (people, dates, descriptions) merged (PR #23); people, part 1 (faces in new photos) merged (PR #24), part 2 (the People pages) merged (PR #25), part 3 (faces in the viewer) merged (PR #26); duplicates (with the ☰ menu redesign) merged (PR #27); Declutter merged (PR #28). Phase 4, homedocs, started (design approved 2026-12-08); slice 1, the engine and its bake-off, done on branch `homedocs-engine` (ADR 0026, `docs/apps/homedocs/BAKEOFF.md`), for the owner's review; homepix's downloads put off.
 
 ## Read at the start of every session, in this order
 
@@ -35,8 +35,8 @@ apps/<app>/web/    the app's web UI
 docs/              the project's memory (see the reading order above)
 ```
 
-So far: `packages/design`, `packages/core`, `packages/tailnet`, and `apps/homepix` (with `phone/`: the Go core, the
-Android app, the iPhone app).
+So far: `packages/design`, `packages/core`, `packages/tailnet`, `apps/homepix` (with `phone/`: the Go core, the
+Android app, the iPhone app), and `apps/homedocs/server` (the engine and its eval; no pages yet).
 
 ## Running and testing
 
@@ -92,13 +92,27 @@ Tests:
 
 ```bash
 (cd packages/tailnet && go test ./... && go vet ./...)
-uv run pytest -q && uv run ruff check .              # core and homepix's server
+uv run pytest -q && uv run ruff check .              # core, homepix's and homedocs' servers
 pnpm --filter @home/homepix-web test                 # the page (Vitest)
 pnpm --filter @home/homepix-web exec playwright test # the page in a browser, real server, fake helper:
                                                      # "e2e" on a small synthetic library, "speed" on
                                                      # 250,000 photos (the fixture is built once, ~35 s,
                                                      # into ~/.cache/homepix-dev). With `vite build --watch`
                                                      # running, add E2E_SKIP_BUILD=1
+```
+
+homedocs' models and eval (development tools; the models live in `~/.cache/homedocs-dev/models`, or
+`$HOMEDOCS_MODELS`; the eval's documents, indexes and results in `~/.cache/homedocs-dev/evals`):
+
+```bash
+uv run python apps/homedocs/server/tools/fetch_models.py [KEY ...]  # download models.json's models, sha256-checked
+uv run python -m homedocs_server.evals                # the tuning questions with the chosen models (config.CHOSEN)
+uv run python -m homedocs_server.evals --held-back    # the held-back ones: only to report, never to tune on
+uv run python -m homedocs_server.evals --choose rerank=gte-reranker --set MARK_MIN=0.5   # try a model or setting
+uv run python -m homedocs_server.evals --parts        # the re-ranker and the marker each on fixed inputs
+uv run python -m homedocs_server.evals --financebench # FinanceBench, from ~/.cache/homedocs-dev/financebench
+uv run python -m homedocs_server.evals --scale 620000 # time and memory on a made-up large library
+uv run python -m homedocs_server.evals --fake         # the plumbing with fake models (as CI's tests)
 ```
 
 ## Hard rules

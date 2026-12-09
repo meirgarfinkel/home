@@ -49,10 +49,17 @@ There are no **collections** or albums: homepix uses real folders only (virtual 
 |---|---|
 | **folder** | A folder the owner chose to be searched; its subfolders are included |
 | **file** | One document in a folder (PDF, Word, Markdown, text) |
-| **passage** | About 60 words of a file, with its file, pages and headings; the unit of search |
-| **answer** | The short reply to one question, built only from passages |
-| **source** | The passage sentence the app found behind one sentence of an answer |
+| **passage** | About 100 words of a file, with its file, pages and headings; the unit of search |
+| **quote** | The answer of record: the documents' own words that answer a question, with their file and page |
+| **piece** | One quote: the marked words (the phrase), the sentence they're in, and its context (a sentence either side) |
+| **marker** | The model that reads a question with a passage and marks the words that answer it |
+| **sureness** | The marker's score for a mark, 0 to 1: 0.8 or more is "the answer", 0.35 to 0.8 "this may answer it" |
+| **closest** | The passages shown with "your documents don't say": the nearest the documents come |
+| **expanded words** | Search by a learned sparse model's words for each passage (sparse search); off by default |
+| **answer** | The written reply to a question (slice 3), worked out from the quotes and labelled so |
+| **source** | The quote behind one sentence of a written answer |
 | **eval** | The question set and scoring that every change to search or answering is measured with |
+| **bake-off** | The eval's runs that chose homedocs' models and settings (`docs/apps/homedocs/BAKEOFF.md`) |
 
 ## homeview
 
