@@ -86,8 +86,9 @@ class Searcher:
     """Searches lib with whichever models are given (None: that search is left out). refresh() reloads the
     in-memory indexes after indexing changes them. Safe to use from several threads."""
 
-    def __init__(self, lib: Library, embedder=None, sparse=None, reranker=None):
+    def __init__(self, lib: Library, embedder=None, sparse=None, reranker=None, reranker2=None):
         self.lib, self.embedder, self.sparse, self.reranker = lib, embedder, sparse, reranker
+        self.reranker2 = reranker2  # (a slower, surer one, for the first one's best RERANK2_TOP only)
         self.dense_index: store.DenseIndex | None = None
         self.sparse_index: store.SparseIndex | None = None
         self._lock = threading.Lock()
@@ -144,6 +145,15 @@ class Searcher:
                 r.rerank = s
             results = _blend(results)
         timings["rerank"] = time.perf_counter() - t
+
+        if self.reranker2 is not None and results:
+            t = time.perf_counter()
+            top = results[: config.RERANK2_TOP]
+            texts = [store.model_text(r.name, r.heading, r.text) for r in top]
+            scores = self.reranker2.score(question, texts)
+            order = sorted(range(len(top)), key=lambda i: -scores[i])
+            results = [top[i] for i in order] + results[len(top) :]
+            timings["rerank2"] = time.perf_counter() - t
 
         spans = store.highlights(db, question, [r.chunk_id for r in results])
         for r in results:

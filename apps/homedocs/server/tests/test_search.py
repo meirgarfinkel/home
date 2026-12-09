@@ -159,3 +159,38 @@ def test_keyword_weights_for_name_heading_and_text(lib, tmp_path, monkeypatch):
     assert top().startswith("The deductible is")
     monkeypatch.setattr(config, "KEYWORD_WEIGHTS", (20.0, 1.0, 1.0))
     assert top().startswith("Notes about")
+
+
+def test_a_second_reranker_reorders_only_the_firsts_top(lib, docs, monkeypatch):
+    class Reverse:
+        """Prefers what the first re-ranker liked least."""
+
+        key = "reverse"
+
+        def __init__(self):
+            self.seen = []
+
+        def score(self, question, passages):
+            self.seen.append(len(passages))
+            return [-float(i) for i in range(len(passages))][::-1]
+
+    monkeypatch.setattr(config, "RERANK2_TOP", 2)
+    plain = ready(lib, docs, FakeEmbedder(), None, FakeReranker()).search("deductible car claim router wifi")
+    second = Reverse()
+    s = Searcher(lib, FakeEmbedder(), None, FakeReranker(), second)
+    s.refresh()
+    found = s.search("deductible car claim router wifi")
+    a, b = plain.results[0].chunk_id, plain.results[1].chunk_id
+    assert [r.chunk_id for r in found.results[:2]] == [b, a]  # (its top 2, the other way round)
+    assert [r.chunk_id for r in found.results[2:]] == [r.chunk_id for r in plain.results[2:]]
+    assert second.seen == [2] and "rerank2" in found.timings
+
+
+def test_the_engine_takes_a_second_reranker(tmp_path, docs):
+    from homedocs_server.engine import ROLES, Engine
+
+    assert "rerank2" in ROLES
+    e = Engine(tmp_path / "d2", [str(docs)], models={"dense": None, "sparse": None, "rerank": FakeReranker(),
+                                                     "rerank2": FakeReranker(), "marker": None})  # fmt: skip
+    assert e.searcher.reranker2 is e.models["rerank2"]
+    e.close()

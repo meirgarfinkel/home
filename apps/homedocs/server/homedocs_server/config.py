@@ -38,6 +38,7 @@ WEIGHT_DENSE = 1.0
 WEIGHT_SPARSE = 1.0
 RERANK_CANDIDATES = 20
 RERANK_BLEND = 1.0
+RERANK2_TOP = 5  # a second re-ranker (role rerank2, if chosen) re-orders the first one's best RERANK2_TOP
 DENSE_INT8 = False  # passage vectors kept 8-bit in memory (a quarter of the memory)
 
 # The quoted answer: the best MARK_PASSAGES (K) passages are marked; a mark counts at MARK_MIN; at most

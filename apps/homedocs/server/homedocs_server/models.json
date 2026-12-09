@@ -241,6 +241,62 @@
       "max_tokens": 256
     },
     {
+      "key": "mxbai-xsmall-int8",
+      "role": "rerank",
+      "repo": "mixedbread-ai/mxbai-rerank-xsmall-v1",
+      "revision": "b5c6e9da73abc3711f593f705371cdbe9e0fe422",
+      "files": {
+        "tokenizer.json": "305674b4d785287feecfb5f73f24aa75e9b57c87c579cfe24fbd207987d4b4c4",
+        "onnx/model_quantized.onnx": "15ef19a6de90be7d52b627f2c784107bd806e64826450f41fb75fa4f0179ab30"
+      },
+      "onnx": "onnx/model_quantized.onnx",
+      "licence": "apache-2.0",
+      "max_tokens": 256,
+      "notes": "mixedbread's rerank xsmall v1 (DeBERTa-v3), int8"
+    },
+    {
+      "key": "mxbai-xsmall",
+      "role": "rerank",
+      "repo": "mixedbread-ai/mxbai-rerank-xsmall-v1",
+      "revision": "b5c6e9da73abc3711f593f705371cdbe9e0fe422",
+      "files": {
+        "tokenizer.json": "305674b4d785287feecfb5f73f24aa75e9b57c87c579cfe24fbd207987d4b4c4",
+        "onnx/model.onnx": "536b7183f8964dd212c4e2f4029fcc595cfc03ac233aba03d293546aaa5a875b"
+      },
+      "onnx": "onnx/model.onnx",
+      "licence": "apache-2.0",
+      "max_tokens": 256,
+      "notes": "mixedbread's rerank xsmall v1 (DeBERTa-v3)"
+    },
+    {
+      "key": "mxbai-base-int8",
+      "role": "rerank",
+      "repo": "mixedbread-ai/mxbai-rerank-base-v1",
+      "revision": "800f24c113213a187e65bde9db00c15a2bb12738",
+      "files": {
+        "tokenizer.json": "305674b4d785287feecfb5f73f24aa75e9b57c87c579cfe24fbd207987d4b4c4",
+        "onnx/model_quantized.onnx": "4c2b8acf7c8053c4a1cc0f5625c45939affbd912eedf19998ff8e5c56770858e"
+      },
+      "onnx": "onnx/model_quantized.onnx",
+      "licence": "apache-2.0",
+      "max_tokens": 256,
+      "notes": "mixedbread's rerank base v1 (DeBERTa-v3), int8"
+    },
+    {
+      "key": "mxbai-base",
+      "role": "rerank",
+      "repo": "mixedbread-ai/mxbai-rerank-base-v1",
+      "revision": "800f24c113213a187e65bde9db00c15a2bb12738",
+      "files": {
+        "tokenizer.json": "305674b4d785287feecfb5f73f24aa75e9b57c87c579cfe24fbd207987d4b4c4",
+        "onnx/model.onnx": "acd44aff3ed526079ed44cffac2e549ce70805ea193d70973c98b67e09efec1a"
+      },
+      "onnx": "onnx/model.onnx",
+      "licence": "apache-2.0",
+      "max_tokens": 256,
+      "notes": "mixedbread's rerank base v1 (DeBERTa-v3)"
+    },
+    {
       "key": "verbatim-v2",
       "role": "marker",
       "repo": "KRLabsOrg/verbatim-rag-modern-bert-v2",

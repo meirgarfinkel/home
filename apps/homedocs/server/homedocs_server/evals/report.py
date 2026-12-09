@@ -81,6 +81,8 @@ def report(outcomes: list[Outcome], stats: dict) -> str:
         f"Search: {_times([sum(o.timings.get(k, 0.0) for k in ('keyword', 'dense', 'sparse')) for o in outcomes])}"
     )
     lines.append(f"Re-rank: {_times([o.timings.get('rerank', 0.0) for o in outcomes])}")
+    if any("rerank2" in o.timings for o in outcomes):
+        lines.append(f"Re-rank, second stage: {_times([o.timings.get('rerank2', 0.0) for o in outcomes])}")
     lines.append(f"Mark: {_times([o.timings.get('mark', 0.0) for o in outcomes])}")
     speeds = ", ".join(
         f"{k} {v['passages'] / max(v['seconds'], 1e-9):.0f} passages/s" for k, v in stats["speeds"].items()

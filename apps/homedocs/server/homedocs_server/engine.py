@@ -10,7 +10,7 @@ from . import config, indexer, models, quote
 from .db import Library
 from .search import Searcher
 
-ROLES = ("dense", "sparse", "rerank", "marker")
+ROLES = ("dense", "sparse", "rerank", "rerank2", "marker")
 
 
 class Engine:
@@ -31,7 +31,9 @@ class Engine:
         keys = {**config.CHOSEN, **(choice or {})}
         given = models or {}
         self.models = {role: given[role] if role in given else _load(keys.get(role)) for role in ROLES}
-        self.searcher = Searcher(self.lib, self.models["dense"], self.models["sparse"], self.models["rerank"])
+        self.searcher = Searcher(
+            self.lib, self.models["dense"], self.models["sparse"], self.models["rerank"], self.models["rerank2"]
+        )
         self.searcher.refresh()
         self._lock = threading.Lock()  # one question at a time: they share the database connection and the cores
 
