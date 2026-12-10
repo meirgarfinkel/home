@@ -932,14 +932,16 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - homedocs indexes at start and every 5 minutes (`keeper.py`); before, only adding a folder or document did.
 - The tray's menu on Linux: `home_core.sni` (StatusNotifierItem over D-Bus, jeepney); pystray had no menu
   without PyGObject. Checked on the owner's Xfce panel. Both apps restarted with it.
-- Tests: core Go passes; homedocs server 162; homedocs web 3; both Android apps pass test, lintDebug,
-  assembleDebug.
+- Ask: homepix's search field (`SearchField grows`: wraps and gets taller), emptied after asking, the question
+  above its answer ("Answer"). The library moved to the top of Settings. Both phone apps may buzz (VIBRATE in
+  the shared part).
+- The owner checked it all on their computer and Pixel 7 (answers right and quick) and approved the merge.
+- Tests: Python 818; design 147; homedocs web 4 + 2 browser; core Go; both Android apps test, lint, assemble.
 
 **Not done / to check**
-- Not run on a phone or against a real tailnet. The iPhone HomeDocs app isn't built. No release APK yet.
+- The iPhone HomeDocs app isn't built. No release APK yet. No start-menu entry until homedocs' installer.
 - Gradle here needs the sandbox's proxy passed as JVM properties and temp files in `$TMPDIR`.
 
 **Next step**
-- Owner installs `apps/homedocs/phone/android/app/build/outputs/apk/debug/app-debug.apk`, signs in, scans the
-  code on HomeDocs → ☰ → Use on your phone, asks a question and adds a document; checks HomePix still works on
-  the same phone. Then push the three branches and open stacked PRs.
+- Slice 2 and the phone app are merged (one PR from `homedocs-phone`). Next: homedocs slice 3, the written
+  answer and follow-ups: brainstorm and spec first (which chat model, by the eval; how llama.cpp is packaged).
