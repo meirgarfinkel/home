@@ -13,7 +13,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
-from home_core.gatekeeper import visitor
+from home_core.gatekeeper import require_owner
 from home_core.launch import LaunchContext
 
 from .engine import Engine
@@ -29,8 +29,7 @@ class PathBody(BaseModel):
 
 
 def owner_only(request: Request) -> None:
-    if visitor(request).kind != "owner":
-        raise HTTPException(403, "Only on the computer homedocs runs on.")
+    require_owner(request, "Only on the computer homedocs runs on.")
 
 
 def start_index(engine: Engine) -> None:

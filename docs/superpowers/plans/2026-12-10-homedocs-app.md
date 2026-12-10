@@ -46,6 +46,7 @@ def test_owner_gets_status(client_owner):
     r = client_owner.get("/api/status")
     assert r.status_code == 200 and "ready" in r.json()
 
+
 def test_tailnet_visitor_gets_status(client_tailnet):
     assert client_tailnet.get("/api/status").status_code == 200
 ```

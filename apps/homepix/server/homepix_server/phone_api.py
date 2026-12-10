@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
-from home_core.gatekeeper import visitor
+from home_core.gatekeeper import require_owner, visitor
 
 from . import phones
 from .db import Index, Phone
@@ -91,8 +91,7 @@ def register_pairing(
     own device, sends it back as a Bearer token and gets the phone's own token."""
 
     def owner(request: Request) -> None:
-        if visitor(request).kind != "owner":
-            raise HTTPException(403, "Only on the computer HomePix runs on.")
+        require_owner(request, "Only on the computer HomePix runs on.")
 
     @api.get("/api/phone/pair-code")
     def pair_code(request: Request) -> dict:

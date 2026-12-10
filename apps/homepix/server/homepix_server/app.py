@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from starlette.types import ASGIApp
 
 from home_core.folders import PickerUnavailable, pick_folder
-from home_core.gatekeeper import Gatekeeper, visitor
+from home_core.gatekeeper import Gatekeeper, require_owner, visitor
 from home_core.launch import LaunchContext
 
 from . import drives, fileops, imports_api, info, phone_api, phones, thumbs, views
@@ -51,8 +51,7 @@ Picker = Callable[[str], Path | None | PickerUnavailable]
 
 
 def owner_only(request: Request) -> None:
-    if visitor(request).kind != "owner":
-        raise HTTPException(403, "Only on the computer HomePix runs on.")
+    require_owner(request, "Only on the computer HomePix runs on.")
 
 
 def create_app(

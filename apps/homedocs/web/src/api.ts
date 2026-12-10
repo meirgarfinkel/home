@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // homedocs' API, as the pages use it.
+import { getJson, sendJson, uploadFile } from "@home/design";
 
 export type Settings = {
   folders: string[];
@@ -40,22 +41,8 @@ export type UploadResult = {
   why: string | null;
 };
 
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
-  return (await response.json()) as T;
-}
-
-async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(path, {
-    method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(typeof data?.detail === "string" ? data.detail : `${path}: ${response.status}`);
-  return data as T;
-}
+const get = getJson;
+const send = sendJson;
 
 export const getStatus = () => get<Status>("/api/status");
 export const getSettings = () => get<Settings>("/api/settings");
@@ -68,13 +55,5 @@ export const bringBack = (path: string) => send<Settings>("DELETE", "/api/left-o
 export const firstRunDone = () => send<Settings>("POST", "/api/first-run/done");
 
 /** One file, streamed as the raw body; onProgress gets 0 to 1 as it goes up. */
-export function uploadFile(file: File, onProgress: (fraction: number) => void): Promise<UploadResult> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `/api/documents?name=${encodeURIComponent(file.name)}`);
-    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
-    xhr.onload = () => (xhr.status < 300 ? resolve(JSON.parse(xhr.responseText)) : reject(new Error(xhr.responseText)));
-    xhr.onerror = () => reject(new Error("The upload didn't reach homedocs."));
-    xhr.send(file);
-  });
-}
+export const uploadDocument = (file: File, onProgress: (fraction: number) => void) =>
+  uploadFile<UploadResult>(`/api/documents?name=${encodeURIComponent(file.name)}`, file, onProgress);

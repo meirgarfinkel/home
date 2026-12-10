@@ -2,7 +2,7 @@
 // Add documents: pick files from this device (a phone's files too); each is sent to the Added folder.
 import { ProgressLine } from "@home/design";
 import { useState } from "react";
-import { type UploadResult, uploadFile } from "./api.ts";
+import { type UploadResult, uploadDocument } from "./api.ts";
 
 type Row = { name: string; fraction: number; result?: UploadResult; error?: string };
 
@@ -21,7 +21,7 @@ export function Add() {
     for (const file of Array.from(files)) {
       setRows((r) => [...r, { name: file.name, fraction: 0 }]);
       try {
-        const result = await uploadFile(file, (fraction) =>
+        const result = await uploadDocument(file, (fraction) =>
           setRows((r) => r.map((row) => (row.name === file.name && !row.result ? { ...row, fraction } : row))),
         );
         setRows((r) => r.map((row) => (row.name === file.name && !row.result ? { ...row, fraction: 1, result } : row)));
