@@ -23,5 +23,7 @@ def create_app(ctx: LaunchContext, web_dir: Path | None, *, engine: Engine, sett
     routes.register_device(app, ctx, engine, settings)
     routes.register_models(app, engine)
     routes.register_documents(app, engine, settings)
+    if settings.first_run_done:  # (what changed while the app was closed; then every few minutes)
+        routes.start_index(engine)
     serve_page(app, web_dir, "HomeDocs")  # after the API's routes
     return Gatekeeper(app, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)

@@ -5,7 +5,6 @@ the status is open to both, as homepix's."""
 
 import logging
 import os
-import threading
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -21,6 +20,7 @@ from home_core.helper import phone_view
 from home_core.launch import LaunchContext, start_command
 from home_core.qr import qr_svg
 
+from . import keeper
 from .download import Downloader
 from .engine import Engine
 from .settings import ADDED_FOLDER, Settings
@@ -46,15 +46,9 @@ def owner_only(request: Request) -> None:
 
 
 def start_index(engine: Engine) -> None:
-    """Index in the background; the page shows the library's state as it moves on."""
-
-    def run() -> None:
-        try:
-            engine.index()
-        except Exception:  # noqa: BLE001 - logged; the next start indexes again
-            log.exception("indexing failed")
-
-    threading.Thread(target=run, daemon=True).start()
+    """Index in the background now (the keeper also does every few minutes); the page shows the library's state as
+    it moves on."""
+    keeper.keep(engine).nudge()
 
 
 def _norm(path: str) -> str:
