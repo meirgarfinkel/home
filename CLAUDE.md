@@ -77,12 +77,17 @@ apps/homepix/phone/android/build-core.sh            # the core into app/libs/hom
 apps/homepix/phone/android/release.sh               # the signed release APK (arm64), build/HomePix-<version>.apk
 apps/homedocs/phone/android/build-core.sh           # HomeDocs' app: the same core into its homedocscore.aar
 (cd apps/homedocs/phone/android && ./gradlew test lintDebug assembleDebug)
+apps/homedocs/phone/android/release.sh              # its signed release APK, build/HomeDocs-<version>.apk
 ```
+
+The computer apps' downloads (ADR 0027, 0030) are built by CI from a tag: `git tag homedocs-0.1.0 && git push
+origin homedocs-0.1.0` gives the AppImage, .deb and Windows installer on that release. To try a bundle here:
+`apps/packaging/build-bundle.sh homedocs` (output in `apps/packaging/dist/homedocs/`).
 
 The release key lives outside the repo, in `~/.config/homepix/` (`release.keystore`, and `release.properties`
 with its passwords); keep a backup: every later release must be signed with the same key, or phones can't update.
-A release goes on GitHub's releases page as `homepix-android-<version>` (`gh release create`), which "Get the
-HomePix app" points at.
+A release goes on GitHub's releases page as `homepix-android-<version>` or `homedocs-android-<version>`
+(`gh release create`), which each app's "Get the app" code points at.
 
 Formatting is automatic (ADR 0018): the pre-commit hook formats what you commit (ruff, Biome, gofmt).
 

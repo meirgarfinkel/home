@@ -77,7 +77,7 @@ func TestConnectTakesTheComputersAddressToo(t *testing.T) {
 			t.Errorf("connectHost(%q) = %q, %v", qr, got, err)
 		}
 	}
-	_, err := homedocsApp.connectHost("https://github.com/someone/home/releases")
+	_, err := homedocsApp.connectHost("https://github.com/someone/home/releases?q=homedocs-android")
 	if err == nil || !strings.Contains(err.Error(), "code 2") {
 		t.Errorf("the download code: %v", err)
 	}

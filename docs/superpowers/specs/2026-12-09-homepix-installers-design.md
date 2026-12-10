@@ -57,7 +57,7 @@ installing, telemetry.
 Started 2026-12-09 (the owner: "start the windows installer").
 
 - **Build on Windows only.** PyInstaller can't cross-compile, so `packaging/build-windows.ps1` runs on a Windows
-  runner (`windows-latest` in `.github/workflows/homepix-windows.yml`) and produces `dist\homepix\`.
+  runner (`windows-latest` in `.github/workflows/release-windows.yml`) and produces `dist\homepix\homepix\`.
 - **Installer: Inno Setup** (`packaging/windows/homepix.iss`), compiled on the same runner. Per person, no
   administrator rights: installed to `%LOCALAPPDATA%\Programs\HomePix`, a Start menu entry, an uninstaller. Start
   with this computer stays the app's own setting (`autostart.py`, the per-user Run key), so the installer adds no
@@ -68,3 +68,29 @@ Started 2026-12-09 (the owner: "start the windows installer").
   its page. Not yet checked: a real Windows 10 and 11 install, the tray, and Start with this computer.
 - **Not in this slice:** code signing (Windows SmartScreen will warn "unknown publisher" until signed), the update
   check.
+
+## homedocs too, from the same scripts (2026-12-10)
+
+The owner: "finish installers" for homedocs as well, with no duplicate code. The packaging moved to
+`apps/packaging/` (ADR 0030): one set of scripts (`build-in-container.sh`, `make-linux.sh`, `build-windows.ps1`,
+`windows/app.iss`) and one entry per app in `apps.json`; output in `apps/packaging/dist/<app>/`. The release
+workflows (`release-linux.yml`, `release-windows.yml`) build whichever app the tag names (`homepix-0.2.0`,
+`homedocs-0.1.0`; the phone apps' `<app>-android-…` tags don't match), and on a pull request that touches the
+packaging they build both apps as a trial, releasing nothing. homedocs' bundle holds no models: its first run
+downloads them, as from source.
+
+## The update check (slice 6, 2026-12-10)
+
+As planned above, in `home_core/update.py` for both apps. An installed copy knows its version (`version.txt`,
+written into the bundle at build time) and how it was installed (AppImage, .deb, Windows); from source there is no
+check. A minute after start and then once a day it reads the project's GitHub releases, takes the newest
+`<app>-<version>` above its own (not pre-releases), downloads the file for its system, and checks it against the
+release's `SHA256SUMS` (`SHA256SUMS.windows` for the installer). Only a file that matches is offered, as a tray
+item "Update to <Name> <version>". Choosing it:
+
+- **AppImage**: the new one replaces the running one at the same path (so Start with this computer keeps
+  working), the app quits, and the new one starts quietly in the tray.
+- **Windows**: the installer runs silently (`/SILENT`), closes the app, installs over it, and starts it again.
+- **.deb**: it opens in the system's software installer, which asks for the owner's password (a .deb needs root).
+
+Not checked yet: a real update from one release to the next (it needs two releases); Windows on a real machine.

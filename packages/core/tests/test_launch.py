@@ -45,11 +45,11 @@ def test_run_app_serves_on_localhost_opens_the_browser_and_cleans_up(tmp_path, m
         seen["ctx"] = ctx
         return Starlette(routes=[Route("/api/health", lambda r: JSONResponse({"app": "homepix"}))])
 
-    def fake_tray(app_name, icon, items):
+    def fake_tray(app_name, icon, items, on_ready=None):
         ctx = seen["ctx"]
         with urllib.request.urlopen(f"http://127.0.0.1:{ctx.port}/api/health", timeout=5) as r:
             seen["health"] = json.load(r)
-        seen["labels"] = [i.label for i in items]
+        seen["labels"] = [i.text() for i in items]
         ip = lan_ip()
         seen["reachable_from_network"] = reachable(ip, ctx.port) if ip else False
         for _ in range(100):
@@ -87,7 +87,7 @@ def test_started_at_login_it_waits_quietly_in_the_tray(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME_HELPER_COMMAND", json.dumps([sys.executable, FAKE, "wait"]))
     opened, trayed = [], []
     monkeypatch.setattr(launch.webbrowser, "open", opened.append)
-    monkeypatch.setattr(launch.tray, "run", lambda app_name, icon, items: trayed.append(app_name))
+    monkeypatch.setattr(launch.tray, "run", lambda app_name, icon, items, on_ready=None: trayed.append(app_name))
     launch.run_app(
         "homepix",
         0,
@@ -111,9 +111,9 @@ def test_people_see_the_apps_display_name(tmp_path, monkeypatch):
     monkeypatch.setattr(launch.webbrowser, "open", lambda url: None)
     seen = {}
 
-    def fake_tray(app_name, icon, items):
+    def fake_tray(app_name, icon, items, on_ready=None):
         seen["title"] = app_name
-        seen["first"] = items[0].label
+        seen["first"] = items[0].text()
 
     def make(ctx):
         seen["helper_name"] = ctx.helper.app_name

@@ -22,7 +22,7 @@ import uvicorn
 from PIL.Image import Image
 from starlette.types import ASGIApp
 
-from . import autostart, tray
+from . import autostart, tray, update
 from .helper import Helper, find_helper
 from .instance import Running, claim
 from .places import Places
@@ -74,20 +74,33 @@ def run_app(
         if not at_login:
             webbrowser.open(home)
         command = start_command(module or f"{app_name}_server")
-        tray.run(
-            shown,
-            icon,
-            [
-                tray.TrayItem(f"Open {shown}", lambda: webbrowser.open(home), default=True),
-                tray.TrayItem("Use on your phone", lambda: webbrowser.open(home + "phone")),
+        updater = _make_updater(app_name, shown, places)
+        items = [
+            tray.TrayItem(f"Open {shown}", lambda: webbrowser.open(home), default=True),
+            tray.TrayItem("Use on your phone", lambda: webbrowser.open(home + "phone")),
+            tray.TrayItem(
+                "Start with this computer",
+                lambda: autostart.set(app_name, command, not autostart.enabled(app_name)),
+                checked=lambda: autostart.enabled(app_name),
+            ),
+        ]
+        if updater:
+            items.append(
                 tray.TrayItem(
-                    "Start with this computer",
-                    lambda: autostart.set(app_name, command, not autostart.enabled(app_name)),
-                    checked=lambda: autostart.enabled(app_name),
-                ),
-                tray.TrayItem("Quit", lambda: None, quits=True),
-            ],
-        )
+                    lambda: updater.label,
+                    updater.apply,
+                    quits=lambda: updater.quits,
+                    visible=lambda: updater.offer is not None,
+                )  # fmt: skip
+            )
+        items.append(tray.TrayItem("Quit", lambda: None, quits=True))
+
+        def ready(redraw: Callable[[], None]) -> None:
+            if updater:
+                updater.on_change = redraw
+                updater.start()
+
+        tray.run(shown, icon, items, on_ready=ready)
     finally:
         helper.stop()
         if helper.log is not None:
@@ -113,6 +126,14 @@ def _make_helper(app_name: str, shown: str, places: Places, port: int, secret: s
     return Helper(command, {"HOME_HELPER_SECRET": secret}, app_name=shown, log=log)
 
 
+def _make_updater(app_name: str, shown: str, places: Places) -> update.Updater | None:
+    """The update check, for an installed copy only (a version and a known way it was installed)."""
+    version, kind = update.current_version(), update.install_kind()
+    if not version or kind is None or os.environ.get("HOME_NO_UPDATE_CHECK"):
+        return None
+    return update.Updater(app_name, shown, version, kind, places.data_dir / "updates")
+
+
 def _wait_until_started(server: uvicorn.Server, timeout: float = 10.0) -> None:
     end = time.monotonic() + timeout
     while not server.started:
@@ -127,6 +148,8 @@ AT_LOGIN = "--at-login"
 def start_command(module: str) -> list[str]:
     """How the computer starts this app at sign-in: the app itself when built, or Python when run from source,
     marked as a start at login so it stays in the tray."""
+    if os.environ.get("APPIMAGE"):  # (the AppImage's own path: the one it runs from changes at each start)
+        return [os.environ["APPIMAGE"], AT_LOGIN]
     if getattr(sys, "frozen", False):
         return [sys.executable, AT_LOGIN]
     return [sys.executable, "-m", module, AT_LOGIN]

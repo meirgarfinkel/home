@@ -19,11 +19,11 @@ Updated 2026-12-10.
 - homedocs' engine, after slice 2: answers needing two documents (each document the question names gets a
   passage among the 5 marked); look-alikes told apart (the thing the question names against the passage's file
   and headings: the washer's hoses for the dishwasher's); table rows kept whole with their column headings.
-- homepix's Linux downloads (AppImage, .deb; spec `docs/superpowers/specs/2026-12-09-homepix-installers-design.md`,
-  ADR 0027) are built by `.github/workflows/homepix-linux.yml` on a tag `homepix-<version>`. Not yet tried: the
-  tray on a real desktop (the bundle's tray needs a display; checked only under Xvfb). The Windows installer is built
-  by `.github/workflows/homepix-windows.yml` on the same tag, but is untested: check it on Windows 10 and 11 (install,
-  tray, Start with this computer). The update check is the last slice of that spec.
+- The apps' downloads (AppImage, .deb, Windows installer; spec `docs/superpowers/specs/2026-12-09-homepix-installers-design.md`,
+  ADR 0027, 0030) are built by `.github/workflows/release-linux.yml` and `release-windows.yml` on a tag
+  `<app>-<version>`, from the shared `apps/packaging/`. The update check offers newer releases in the tray. Not
+  yet tried: a real update from one release to the next; the Windows installer on Windows 10 and 11 (install,
+  tray, Start with this computer, the update).
 - Release APK for homepix's phone app: the buzz (haptics) needs the VIBRATE permission in a signed release; the
   debug build on the owner's phone has it. Built with `apps/homepix/phone/android/release.sh` (needs the key).
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan

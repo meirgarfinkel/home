@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The apps' Windows installers (the installers spec): on a tag <app>-<version>, the app's bundle is built on a
+# Windows runner, packed into <Name>-<version>-Setup.exe with Inno Setup, installed, started and checked at
+# localhost, and added to the release with its SHA-256 in SHA256SUMS.windows.
+name: release-windows
+on:
+  push:
+    tags:
+      - "homepix-[0-9]*"
+      - "homedocs-[0-9]*"
+  pull_request: # (a trial build of both apps when the packaging changes: nothing is released)
+    paths:
+      - "apps/packaging/**"
+      - "packages/core/**"
+      - ".github/workflows/release-*.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+    steps:
+      - id: apps
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then echo "apps=[\"${GITHUB_REF_NAME%%-*}\"]" >> "$GITHUB_OUTPUT"
+          else echo 'apps=["homepix","homedocs"]' >> "$GITHUB_OUTPUT"; fi
+  windows:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.13
+      - name: Which app and version
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+            $app = $tag.Split("-")[0]
+            $version = $tag.Substring($app.Length + 1)
+          } else {
+            $app = "${{ matrix.app }}"
+            $version = "0.0.0"
+          }
+          $a = (Get-Content apps\packaging\apps.json -Raw | ConvertFrom-Json).$app
+          "APP=$app" >> $env:GITHUB_ENV
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "NAME=$($a.name)" >> $env:GITHUB_ENV
+          "PORT=$($a.port)" >> $env:GITHUB_ENV
+          "GUID=$($a.windows_id)" >> $env:GITHUB_ENV
+          "PROJECT=$($a.project)" >> $env:GITHUB_ENV
+      - name: Python packages
+        run: uv sync --package $env:PROJECT --python 3.13
+      - name: Bundle
+        run: |
+          pnpm install --frozen-lockfile
+          apps/packaging/build-windows.ps1 -App $env:APP -Version $env:VERSION
+      - name: Installer (Inno Setup)
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DApp=$env:APP" "/DName=$env:NAME" "/DAppGuid=$env:GUID" "/DMyVersion=$env:VERSION" apps\packaging\windows\app.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+      - name: Install and start the installed copy
+        run: |
+          $setup = "apps\packaging\dist\$env:APP\$env:NAME-$env:VERSION-Setup.exe"
+          $env:HOME_DATA_DIR = Join-Path $env:RUNNER_TEMP "app-data"
+          Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\$env:NAME\$env:APP.exe"
+          if (-not (Test-Path $exe)) { throw "not installed: $exe" }
+          $code = 0
+          for ($i = 0; $i -lt 60; $i++) {
+            try { $code = (Invoke-WebRequest -Uri "http://127.0.0.1:$env:PORT/" -UseBasicParsing).StatusCode } catch { $code = 0 }
+            if ($code -eq 200) { break }
+            Start-Sleep -Seconds 2
+          }
+          if ($code -ne 200) { throw "installed $env:NAME did not answer (status $code)" }
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $file = "$env:NAME-$env:VERSION-Setup.exe"
+          $setup = "apps\packaging\dist\$env:APP\$file"
+          $hash = (Get-FileHash -Algorithm SHA256 $setup).Hash.ToLower()
+          "$hash  $file" | Out-File -Encoding ascii apps\packaging\dist\$env:APP\SHA256SUMS.windows
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --title $tag --latest=false }
+          gh release upload $tag $setup apps\packaging\dist\$env:APP\SHA256SUMS.windows --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
