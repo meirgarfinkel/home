@@ -7,12 +7,13 @@ async function open(page: Page, name: string) {
   await page.getByRole("menuitem", { name }).click();
 }
 
-test("the menu has every page, and a document can be added", async ({ page }) => {
+test("the menu has every page (the library is in Settings), and a document can be added", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Menu" }).click();
-  for (const name of ["Add documents", "Library", "Settings", "Use on your phone"]) {
+  for (const name of ["Add documents", "Settings", "Use on your phone"]) {
     await expect(page.getByRole("menuitem", { name })).toBeVisible();
   }
+  await expect(page.getByRole("menuitem", { name: "Library" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await open(page, "Add documents");
   await page.locator('input[type="file"]').setInputFiles({
@@ -24,10 +25,10 @@ test("the menu has every page, and a document can be added", async ({ page }) =>
 });
 
 test("a page's own address opens it, and Back goes back", async ({ page }) => {
-  await page.goto("/library");
-  await expect(page.getByText("documents ready")).toBeVisible();
-  await open(page, "Settings");
-  await expect(page.getByRole("heading", { name: "Folders" })).toBeVisible();
+  await page.goto("/settings");
+  await expect(page.getByText("documents ready")).toBeVisible(); // (the library, at the top of Settings)
+  await open(page, "Add documents");
+  await expect(page.getByRole("heading", { name: "Add documents" })).toBeVisible();
   await page.goBack();
-  await expect(page.getByText("documents ready")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Folders" })).toBeVisible();
 });

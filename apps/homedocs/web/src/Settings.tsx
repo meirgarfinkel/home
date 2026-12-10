@@ -13,6 +13,7 @@ import {
   type Settings as SettingsState,
   setStartWithComputer,
 } from "./api.ts";
+import { Library } from "./Library.tsx";
 
 const folderName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
@@ -59,6 +60,7 @@ export function Settings({ owner }: { owner: boolean }) {
   const leftOutUnder = (folder: string) => settings.left_out.filter((p) => p.startsWith(folder));
   return (
     <section className="hd-settings">
+      <Library />
       <h2>Folders</h2>
       {settings.folders.length === 0 && <p className="hd-muted">No folders yet. Add one to search its documents.</p>}
       {settings.folders.map((f) => (

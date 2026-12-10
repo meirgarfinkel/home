@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // HomeDocs' page, laid out as HomePix's: the bar on top (the logo, which goes home, and the ☰ menu), the page
-// under it. Ask is home; Add documents, Library, Settings and (on the computer) Use on your phone are in the
+// under it. Ask is home; Add documents, Settings (the library at its top) and (on the computer) Use on your phone are in the
 // menu. Each page has its own address, so a phone's back button goes back a page.
 import { Bar, buzz, Menu, Pebble } from "@home/design";
 import { Menu as MenuIcon } from "lucide-react";
@@ -9,22 +9,19 @@ import { Add } from "./Add.tsx";
 import { Ask } from "./Ask.tsx";
 import { getMe, getStatus, type Me, type Status } from "./api.ts";
 import { FirstRun } from "./FirstRun.tsx";
-import { Library } from "./Library.tsx";
 import { Phone } from "./Phone.tsx";
 import { Settings } from "./Settings.tsx";
 
-type Page = "ask" | "add" | "library" | "settings" | "phone";
+type Page = "ask" | "add" | "settings" | "phone";
 const PATHS: Record<Page, string> = {
   ask: "/",
   add: "/add",
-  library: "/library",
   settings: "/settings",
   phone: "/phone",
 };
 const TITLES: Record<Page, string> = {
   ask: "HomeDocs",
   add: "Add documents",
-  library: "Library",
   settings: "Settings",
   phone: "Use on your phone",
 };
@@ -71,7 +68,6 @@ export function App() {
 
   const places = [
     { id: "add", label: "Add documents" },
-    { id: "library", label: "Library" },
     { id: "settings", label: "Settings" },
     ...(owner ? [{ id: "phone", label: "Use on your phone" }] : []),
   ];
@@ -100,7 +96,6 @@ export function App() {
       <main className="hd-main">
         {page === "ask" && <Ask onAdd={() => go("add")} />}
         {page === "add" && <Add />}
-        {page === "library" && <Library />}
         {page === "settings" && <Settings owner={owner} />}
         {page === "phone" && owner && <Phone />}
       </main>

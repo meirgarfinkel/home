@@ -119,10 +119,13 @@
   overflow-wrap: anywhere;
 }
 
+/* (centred on the first line's middle, whatever their size: the ✕ is a larger target on touch screens) */
 .ds-search--grows .ds-search__well > svg {
-  top: calc(var(--ds-space-5) + 0.7em - 8.5px);
+  top: calc(var(--ds-space-5) + 0.7em);
+  transform: translateY(-50%);
 }
 
 .ds-search.ds-search--grows .ds-search__clear {
-  top: calc(var(--ds-space-5) + 0.7em - 14px);
+  top: calc(var(--ds-space-5) + 0.7em);
+  transform: translateY(-50%);
 }
