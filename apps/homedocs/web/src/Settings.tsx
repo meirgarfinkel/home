@@ -17,6 +17,7 @@ export function Settings() {
   const [settings, setSettings] = useState<SettingsState | null>(null);
   const [path, setPath] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [qrReady, setQrReady] = useState(true);
 
   useEffect(() => {
     getSettings()
@@ -38,7 +39,11 @@ export function Settings() {
     <section className="page">
       <h2>On your phone</h2>
       <p>Point your phone's camera at this code, while it's on Tailscale.</p>
-      <img src={TAILNET_QR} alt="QR code for the address on your phone" width={200} height={200} />
+      {qrReady ? (
+        <img src={TAILNET_QR} alt="QR code for the address on your phone" width={200} height={200} />
+      ) : (
+        <p>Tailscale isn't ready on this computer yet, so there's no address to show.</p>
+      )}
       <Switch isSelected={settings.start_with_computer} onChange={(on) => run(() => setStartWithComputer(on))}>
         Start with this computer
       </Switch>
