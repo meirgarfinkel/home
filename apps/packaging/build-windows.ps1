@@ -14,8 +14,10 @@ $dist = Join-Path $here "dist\$App"
 
 Push-Location (Join-Path $repo "packages\tailnet")
 go build -o bin\home-tailnet.exe .
+if ($LASTEXITCODE -ne 0) { throw "the Tailscale helper didn't build" }
 Pop-Location
 pnpm --filter $a.web build
+if ($LASTEXITCODE -ne 0) { throw "the web page didn't build" }
 
 Remove-Item -Recurse -Force $work, $dist -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $work | Out-Null

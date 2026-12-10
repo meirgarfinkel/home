@@ -11,6 +11,7 @@ version="${2:?usage: build-in-container.sh APP VERSION}"
 pnpm --filter "$WEB" build
 
 podman unshare rm -rf "$WORK" "$OUT"
+mkdir -p "$PACK/build" "$PACK/dist"
 podman run --rm \
   -v "$REPO:/src:ro" \
   -v "$PACK/build:/work-build" -v "$PACK/dist:/work-dist" \
