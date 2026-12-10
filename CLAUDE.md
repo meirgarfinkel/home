@@ -35,8 +35,9 @@ apps/<app>/web/    the app's web UI
 docs/              the project's memory (see the reading order above)
 ```
 
-So far: `packages/design`, `packages/core`, `packages/tailnet`, `apps/homepix` (with `phone/`: the Go core, the
-Android app, the iPhone app), and `apps/homedocs/server` (the engine and its eval; no pages yet).
+So far: `packages/design`, `packages/core`, `packages/tailnet`, `apps/homepix` (with `phone/`: the Go core, one for
+both phone apps, the Android app, the iPhone app), `apps/homedocs` (the server, the web page, `phone/android`: its
+Android app), and `apps/phone-shell/android` (what both Android apps share; ADR 0029).
 
 ## Running and testing
 
@@ -74,6 +75,8 @@ network outside the sandbox); `go install golang.org/x/mobile/cmd/{gomobile,gobi
 apps/homepix/phone/android/build-core.sh            # the core into app/libs/homepixcore.aar (~2 min)
 (cd apps/homepix/phone/android && ./gradlew test lintDebug assembleDebug)   # tests, lint, app-debug.apk
 apps/homepix/phone/android/release.sh               # the signed release APK (arm64), build/HomePix-<version>.apk
+apps/homedocs/phone/android/build-core.sh           # HomeDocs' app: the same core into its homedocscore.aar
+(cd apps/homedocs/phone/android && ./gradlew test lintDebug assembleDebug)
 ```
 
 The release key lives outside the repo, in `~/.config/homepix/` (`release.keystore`, and `release.properties`

@@ -15,3 +15,6 @@ dependencyResolutionManagement {
 }
 rootProject.name = "HomePix"
 include(":app")
+// What both phone apps share on Android (apps/phone-shell)
+include(":shell")
+project(":shell").projectDir = file("../../../phone-shell/android")

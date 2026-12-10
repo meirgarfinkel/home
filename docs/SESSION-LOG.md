@@ -917,3 +917,25 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - Owner checks the first run on a real install; then push and open PRs (`homedocs-app`, then `homedocs-app-2`).
 
+
+## 2026-12-10 — homedocs: its own phone app (branch `homedocs-phone`, on `homedocs-app-2`)
+
+**Done**
+- The phone core (`apps/homepix/phone/core`, one for both apps) gained `NewDocs` and `Connect`
+  (`homedocs://connect?host=…`, checked against `/api/status`, no token). Each app is its own tailnet device
+  (`homepix-…`, `homedocs-…`). A real name in a core test replaced with a made-up one.
+- homedocs' Use on your phone: two codes, get the app (`/api/qr?for=app`) and connect it (`?for=connect`).
+- `apps/phone-shell/android`: what both Android apps share (Net, WebPage with the file picker, HomeTheme, the
+  first run's screen). HomePix's app moved onto it.
+- `apps/homedocs/phone/android`: the HomeDocs app (sign in, scan, the page). ADR 0029. CI builds both apps.
+- Tests: core Go passes; homedocs server 162; homedocs web 3; both Android apps pass test, lintDebug,
+  assembleDebug.
+
+**Not done / to check**
+- Not run on a phone or against a real tailnet. The iPhone HomeDocs app isn't built. No release APK yet.
+- Gradle here needs the sandbox's proxy passed as JVM properties and temp files in `$TMPDIR`.
+
+**Next step**
+- Owner installs `apps/homedocs/phone/android/app/build/outputs/apk/debug/app-debug.apk`, signs in, scans the
+  code on HomeDocs → ☰ → Use on your phone, asks a question and adds a document; checks HomePix still works on
+  the same phone. Then push the three branches and open stacked PRs.

@@ -1,12 +1,14 @@
 # TODO
 
-Updated 2026-12-09.
+Updated 2026-12-10.
 
 ## Now
 
-- Now: homedocs, slice 2 (in progress on `homedocs-app`: server and web pages built; model download, QR, e2e left), the app's pages (start-up, tray, helper, first run, Ask, Library, Settings): its own
-  short design with mockups first; it must give ask() its own read connection (the background indexer shares
-  one today). Slice 1, the engine and its bake-off, is merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`):
+- Now: homedocs, slice 2, built on three stacked branches, none pushed (gh's login here is broken): `homedocs-app`
+  (server, pages), `homedocs-app-2` (model download, QR, autostart, homepix-like layout, folder window),
+  `homedocs-phone` (the HomeDocs Android app, ADR 0029). Owner to check on a real install and phone, then PRs in
+  that order. Left: ask() its own read connection (the background indexer shares one today); the HomeDocs
+  iPhone app; the app's APK release (`homedocs-android-0.1`; the download QR points at the releases page). Slice 1, the engine and its bake-off, is merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`):
   held back 43 of 69 right; on 0.13's 57, 40 right and 9 wrong (0.13: 43, 12). Open options: gte-reranker
   (+6 FinanceBench answers in the top 5, ~3.3 s); 3.5 GB at 620,000 passages (over the ~3 GB aim); indexing at
   13-18 passages/s (arctic-embed-xs 8 times faster). Deferred minors: identical passages in two files show

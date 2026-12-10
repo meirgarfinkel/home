@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.provider.Settings
 import app.homepix.homepixcore.Core
+import app.home.shell.Net
 import app.homepix.homepixcore.Homepixcore
 import java.io.File
 
@@ -17,7 +18,7 @@ object CoreHolder {
     }
 
     private fun create(context: Context): Core {
-        Net.watch(context)
+        Net.watch(context) { runCatching { Homepixcore.setInterfaces(it) } }
         val dir = File(context.filesDir, "core").apply { mkdirs() }
         return Homepixcore.new_(dir.path, phoneName(context)).also { it.start() }
     }
