@@ -945,3 +945,23 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - Slice 2 and the phone app are merged (PR #33, from `homedocs-phone`). Next: homedocs slice 3, the written
   answer and follow-ups: brainstorm and spec first (which chat model, by the eval; how llama.cpp is packaged).
+
+## 2026-12-10 — HomeDocs APK, downloads for both apps, the update check (branch `homedocs-release`)
+
+**Done**
+- HomeDocs' Android app released: `homedocs-android-0.1` (signed, arm64, 45 MB), built with the shared
+  `apps/phone-shell/android/release-apk.sh` (HomePix's release.sh calls it too). Each app's "get the app" code
+  now opens only its own releases.
+- `apps/packaging/`: HomePix's packaging made shared (ADR 0030); HomeDocs' bundle builds (203 MB, no models).
+  Release workflows for both apps from tags `<app>-<version>`, trial builds on pull requests.
+- `home_core/update.py`: the daily update check, verify-then-offer in the tray; tray items that change.
+- Tests: Python 827, phone core Go.
+
+**Not done / to check**
+- A bundle couldn't be started here (the sandbox has no writable /tmp for a virtual display, and the owner's
+  HomeDocs holds the port): the pull request's trial builds start both apps in CI.
+- A real update needs two releases: after `homedocs-0.1.0`, a `homedocs-0.1.1` would show "Update to HomeDocs
+  0.1.1" in the tray of the installed 0.1.0.
+
+**Next step**
+- The owner approves the PR; merge; then tag `homedocs-0.1.0` (and `homepix-0.2.0`) for the first downloads.
