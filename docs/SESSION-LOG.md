@@ -838,4 +838,20 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The tray on a real desktop; the Windows installer; the update check; the release APK.
 
 **Next step**
-- The owner's tray check on the desktop; then the Windows installer slice (spec section 5).
+- The owner's tray check on the desktop.
+- Windows installer (spec section 5, `apps/homepix/packaging/windows/homepix.iss`): written and merged, not yet
+  tried on Windows; the owner will check it on Windows 10 and 11 (install, tray, Start with this computer).
+
+## 2026-12-09 — homepix: the Windows installer (written, not yet run on Windows)
+
+**Done**
+- Inno Setup script (per person, `%LOCALAPPDATA%\Programs\HomePix`), a PowerShell bundle build for Windows, and
+  `.github/workflows/homepix-windows.yml` (on tag; installs, starts and checks the installed copy, uploads the
+  installer). Spec section 5 added.
+
+**Unfinished**
+- Untested on Windows: the bundle, the installer and the workflow. Start with this computer and the tray are unchecked.
+- Update check. Code signing.
+
+**Next step**
+- The owner checks the installer on Windows 10 and 11.

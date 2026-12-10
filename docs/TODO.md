@@ -18,8 +18,9 @@ Updated 2026-12-09.
   and headings: the washer's hoses for the dishwasher's); table rows kept whole with their column headings.
 - homepix's Linux downloads (AppImage, .deb; spec `docs/superpowers/specs/2026-12-09-homepix-installers-design.md`,
   ADR 0027) are built by `.github/workflows/homepix-linux.yml` on a tag `homepix-<version>`. Not yet tried: the
-  tray on a real desktop (the bundle's tray needs a display; checked only under Xvfb). The Windows installer and
-  the update check are the next slices of that spec (Windows needs a Windows machine to check).
+  tray on a real desktop (the bundle's tray needs a display; checked only under Xvfb). The Windows installer is built
+  by `.github/workflows/homepix-windows.yml` on the same tag, but is untested: check it on Windows 10 and 11 (install,
+  tray, Start with this computer). The update check is the last slice of that spec.
 - Release APK for homepix's phone app: the buzz (haptics) needs the VIBRATE permission in a signed release; the
   debug build on the owner's phone has it. Built with `apps/homepix/phone/android/release.sh` (needs the key).
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan
