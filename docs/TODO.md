@@ -5,7 +5,7 @@ Updated 2026-12-10.
 ## Now
 
 - Now: homedocs, slice 3 (the written answer and follow-ups): a chat model chosen by the eval, and how llama.cpp
-  is packaged. Slice 2 is merged (ADR 0028, 0029), checked on the owner's computer and Pixel. Left from it:
+  is packaged. Slice 2 is merged (PR #33; ADR 0028, 0029), checked on the owner's computer and Pixel. Left from it:
   ask() its own read connection (the background indexer shares one today); the HomeDocs iPhone app; the app's
   release APK (`homedocs-android-0.1`; the download QR points at the releases page); a start-menu entry comes
   with homedocs' installer (slice 4; a local one is in `~/.local/share/applications` for now). Slice 1 is

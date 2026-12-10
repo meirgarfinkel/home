@@ -943,5 +943,5 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Gradle here needs the sandbox's proxy passed as JVM properties and temp files in `$TMPDIR`.
 
 **Next step**
-- Slice 2 and the phone app are merged (one PR from `homedocs-phone`). Next: homedocs slice 3, the written
+- Slice 2 and the phone app are merged (PR #33, from `homedocs-phone`). Next: homedocs slice 3, the written
   answer and follow-ups: brainstorm and spec first (which chat model, by the eval; how llama.cpp is packaged).

@@ -1,6 +1,6 @@
 # homedocs, slice 2: the app's pages, as homepix (design)
 
-Status: approved (2026-12-10) and built: merged with the HomeDocs phone app (ADR 0028, 0029).
+Status: approved (2026-12-10) and built: merged with the HomeDocs phone app (PR #33) (ADR 0028, 0029).
 
 ## Intent
 
