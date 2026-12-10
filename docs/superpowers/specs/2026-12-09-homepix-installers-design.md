@@ -37,7 +37,7 @@ path is checked. Updates are checked against SHA-256 before anything is offered 
 2. **AppImage:** packed from the bundle; checked by running it on this machine.
 3. **.deb:** packed from the bundle; installs to `/opt/homepix` with a menu entry; checked with `dpkg -i` here.
 4. **CI release workflow** on tag, with `SHA256SUMS`.
-5. **Windows installer** (own spec section when started).
+5. **Windows installer** (section below, started 2026-12-09).
 6. **Update check** in the tray (verify-then-offer).
 
 ## Out of scope
@@ -51,3 +51,20 @@ installing, telemetry.
   fails only at runtime, so the smoke test must exercise faces, search and thumbnails.
 - The bundle must never include the owner's private folder or real photos (hard rules); the smoke test uses the
   synthetic library only.
+
+## Windows installer (slice 5)
+
+Started 2026-12-09 (the owner: "start the windows installer").
+
+- **Build on Windows only.** PyInstaller can't cross-compile, so `packaging/build-windows.ps1` runs on a Windows
+  runner (`windows-latest` in `.github/workflows/homepix-windows.yml`) and produces `dist\homepix\`.
+- **Installer: Inno Setup** (`packaging/windows/homepix.iss`), compiled on the same runner. Per person, no
+  administrator rights: installed to `%LOCALAPPDATA%\Programs\HomePix`, a Start menu entry, an uninstaller. Start
+  with this computer stays the app's own setting (`autostart.py`, the per-user Run key), so the installer adds no
+  startup entry.
+- **Release:** the same tag `homepix-<version>` as the Linux files; the Windows job adds `HomePix-<version>-Setup.exe`
+  and the SHA-256 line to `SHA256SUMS`.
+- **Checked:** the runner starts the installed copy's `homepix.exe` at localhost (throwaway data folder) and reads
+  its page. Not yet checked: a real Windows 10 and 11 install, the tray, and Start with this computer.
+- **Not in this slice:** code signing (Windows SmartScreen will warn "unknown publisher" until signed), the update
+  check.
