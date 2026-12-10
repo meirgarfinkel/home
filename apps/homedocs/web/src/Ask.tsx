@@ -1,23 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Ask: one question, the answer at its level, every quote with its source.
-import { Button, TextField } from "@home/design";
+// Ask: one question, the answer at its level, every quote with its source. The field is homepix's search field
+// (its ✕ clears it); once asked it empties for the next question, and the question stands above its answer.
+import { Button, SearchField } from "@home/design";
 import { type FormEvent, useState } from "react";
 import { type Answer, ask } from "./api.ts";
 
 export function Ask({ onAdd }: { onAdd: () => void }) {
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [answer, setAnswer] = useState<{ question: string; answer: Answer } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!question.trim()) return;
+  async function submit(e?: FormEvent) {
+    e?.preventDefault();
+    const asked = question.trim();
+    if (!asked || busy) return;
     setBusy(true);
     setError(null);
+    setQuestion("");
     try {
-      setAnswer(await ask(question));
+      setAnswer({ question: asked, answer: await ask(asked) });
     } catch {
+      setQuestion(asked); // (not lost: asked again with Ask)
       setError("Couldn't ask just now. Try again.");
     } finally {
       setBusy(false);
@@ -27,13 +31,27 @@ export function Ask({ onAdd }: { onAdd: () => void }) {
   return (
     <section className="hd-ask">
       <form onSubmit={submit} className="hd-ask-form">
-        <TextField label="Ask about your documents" value={question} onChange={setQuestion} />
+        <div className="hd-askbox">
+          <SearchField
+            grows
+            label="Ask about your documents"
+            placeholder="Ask about your documents"
+            value={question}
+            onChange={setQuestion}
+            onSubmit={() => submit()}
+          />
+        </div>
         <Button type="submit" variant="primary" isDisabled={busy}>
           {busy ? "Looking…" : "Ask"}
         </Button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {answer && <Answered answer={answer} onAdd={onAdd} />}
+      {answer && (
+        <article className="hd-answer">
+          <h2 className="hd-asked">{answer.question}</h2>
+          <Answered answer={answer.answer} onAdd={onAdd} />
+        </article>
+      )}
     </section>
   );
 }
@@ -51,8 +69,8 @@ function Answered({ answer, onAdd }: { answer: Answer; onAdd: () => void }) {
   }
   if (answer.status === "not_found") {
     return (
-      <div>
-        <h2>Your documents don't say.</h2>
+      <div className="hd-answer">
+        <h3>Your documents don't say.</h3>
         <p>The closest passages:</p>
         <ul className="hd-quotes">
           {answer.closest.map((c) => (
@@ -69,8 +87,8 @@ function Answered({ answer, onAdd }: { answer: Answer; onAdd: () => void }) {
     );
   }
   return (
-    <div>
-      <h2>{answer.status === "answered" ? "The answer" : "This may answer it"}</h2>
+    <div className="hd-answer">
+      <h3>{answer.status === "answered" ? "Answer" : "This may answer it"}</h3>
       <ul className="hd-quotes">
         {answer.pieces.map((p) => (
           <li key={p.sentence}>

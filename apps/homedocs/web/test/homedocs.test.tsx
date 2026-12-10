@@ -16,9 +16,11 @@ test("a question that's answered shows the answer with its source", async () => 
     closest: [],
   });
   render(<Ask onAdd={() => {}} />);
-  await userEvent.type(screen.getByRole("textbox"), "When is rent due?");
+  await userEvent.type(screen.getByRole("searchbox"), "When is rent due?");
   await userEvent.click(screen.getByRole("button", { name: "Ask" }));
-  expect(await screen.findByText("The answer")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "When is rent due?" })).toBeInTheDocument(); // (the question, above)
+  expect(screen.getByRole("heading", { name: "Answer" })).toBeInTheDocument();
+  expect(screen.getByRole("searchbox")).toHaveValue(""); // (cleared for the next question)
   expect(screen.getByText("Rent is due on the 1st.")).toBeInTheDocument();
   expect(screen.getByText("Lease.txt, p. 2")).toBeInTheDocument();
 });
@@ -30,10 +32,17 @@ test("when the documents don't say, the closest passages are shown", async () =>
     closest: [{ file: "Policy.pdf", where: "", passage: "Deductible is $500." }],
   });
   render(<Ask onAdd={() => {}} />);
-  await userEvent.type(screen.getByRole("textbox"), "Pet policy?");
+  await userEvent.type(screen.getByRole("searchbox"), "Pet policy?");
   await userEvent.click(screen.getByRole("button", { name: "Ask" }));
   expect(await screen.findByText("Your documents don't say.")).toBeInTheDocument();
   expect(screen.getByText("Deductible is $500.")).toBeInTheDocument();
+});
+
+test("the ✕ clears the question", async () => {
+  render(<Ask onAdd={() => {}} />);
+  await userEvent.type(screen.getByRole("searchbox"), "Pet policy?");
+  await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+  expect(screen.getByRole("searchbox")).toHaveValue("");
 });
 
 test("the first run: a folder is chosen in the computer's window, the models come, then reading starts", async () => {

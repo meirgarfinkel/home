@@ -105,3 +105,24 @@
     right: 0;
   }
 }
+
+/* A growing search field: its lines wrap and it gets taller; the icon and ✕ stay by the first line. */
+.ds-search--grows .ds-search__well {
+  align-items: flex-start;
+}
+
+.ds-search--grows .ds-search__input {
+  display: block;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ds-search--grows .ds-search__well > svg {
+  top: calc(var(--ds-space-5) + 0.7em - 8.5px);
+}
+
+.ds-search--grows .ds-search__clear {
+  top: calc(var(--ds-space-5) + 0.7em - 14px);
+}

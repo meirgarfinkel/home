@@ -4,4 +4,6 @@
     <!-- the core reaches the computer over the network, and Net watches it change -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- the page's buzz on a press (navigator.vibrate, design/haptics.ts): the web view needs the app to allow it -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

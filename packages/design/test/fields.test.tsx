@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { ProgressLine, SearchField, TextField } from "../src/index.ts";
 
 test("a text field is found by its label and takes typing", async () => {
@@ -45,4 +46,24 @@ test("a progress line with a value reports it", () => {
 test("a progress line without a value is indeterminate", () => {
   render(<ProgressLine label="Checking for changes" />);
   expect(screen.getByRole("progressbar", { name: "Checking for changes" })).not.toHaveAttribute("aria-valuenow");
+});
+
+function Grows({ onSubmit }: { onSubmit: (q: string) => void }) {
+  const [text, setText] = useState("");
+  return <SearchField label="Ask" grows value={text} onChange={setText} onSubmit={onSubmit} />;
+}
+
+test("a growing search field wraps long words onto more lines, asks on Enter, and clears", async () => {
+  const user = userEvent.setup();
+  const asked: string[] = [];
+  render(<Grows onSubmit={(q) => asked.push(q)} />);
+  const box = screen.getByRole("searchbox", { name: "Ask" });
+  expect(box.tagName).toBe("TEXTAREA");
+  await user.type(box, "When is rent due?{Enter}");
+  expect(asked).toEqual(["When is rent due?"]);
+  expect(box).toHaveValue("When is rent due?"); // (Enter asks; it doesn't add a line)
+  await user.click(screen.getByRole("button", { name: "Clear search" }));
+  expect(box).toHaveValue("");
+  await user.type(box, "Pets?{Escape}");
+  expect(box).toHaveValue("");
 });
