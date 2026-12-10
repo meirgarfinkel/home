@@ -123,6 +123,6 @@
   top: calc(var(--ds-space-5) + 0.7em - 8.5px);
 }
 
-.ds-search--grows .ds-search__clear {
+.ds-search.ds-search--grows .ds-search__clear {
   top: calc(var(--ds-space-5) + 0.7em - 14px);
 }
