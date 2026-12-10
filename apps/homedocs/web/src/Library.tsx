@@ -12,9 +12,9 @@ export function Library() {
       .catch(() => setLib(null));
   }, []);
 
-  if (!lib) return <p>Loading…</p>;
+  if (!lib) return <p className="hd-muted">Loading…</p>;
   return (
-    <section className="page">
+    <section className="hd-card">
       <p>
         {lib.files.indexed} documents ready, {lib.passages} passages.
         {lib.files.pending > 0 && ` ${lib.files.pending} waiting to be read.`}
@@ -27,7 +27,7 @@ export function Library() {
             {lib.unreadable.map((f) => (
               <li key={f.path}>
                 <p>{f.name}</p>
-                <p className="source">{f.why}</p>
+                <p className="hd-muted">{f.why}</p>
               </li>
             ))}
           </ul>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Add documents: pick files from this device (a phone's files too); each is sent to the Added folder.
-import { ProgressLine } from "@home/design";
-import { useState } from "react";
+import { Button, ProgressLine } from "@home/design";
+import { useRef, useState } from "react";
 import { type UploadResult, uploadDocument } from "./api.ts";
 
 type Row = { name: string; fraction: number; result?: UploadResult; error?: string };
@@ -15,6 +15,7 @@ const WORDS: Record<UploadResult["status"], string> = {
 
 export function Add() {
   const [rows, setRows] = useState<Row[]>([]);
+  const input = useRef<HTMLInputElement>(null);
 
   async function addFiles(files: FileList | null) {
     if (!files) return;
@@ -32,12 +33,25 @@ export function Add() {
   }
 
   return (
-    <section className="page">
-      <label className="big-button">
+    <section className="hd-card">
+      <p>
+        Choose documents on this device: PDF, Word, Markdown or text. They're kept on the computer HomeDocs runs on.
+      </p>
+      <Button variant="primary" onPress={() => input.current?.click()}>
         Choose documents
-        <input type="file" multiple hidden onChange={(e) => addFiles(e.target.files)} />
-      </label>
-      <ul className="uploads">
+      </Button>
+      <input
+        ref={input}
+        type="file"
+        multiple
+        hidden
+        accept=".pdf,.docx,.md,.markdown,.txt"
+        onChange={(e) => {
+          addFiles(e.target.files);
+          e.target.value = ""; // (the same file again is a new choice)
+        }}
+      />
+      <ul className="hd-uploads">
         {rows.map((row) => (
           <li key={row.name}>
             <p>{row.name}</p>

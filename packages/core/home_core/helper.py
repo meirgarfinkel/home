@@ -147,3 +147,14 @@ class Helper:
         elif kind == "error":
             self._last_error = event.get("message")
             self._set(HelperStatus("error", message=self._last_error))
+
+
+def phone_view(status) -> dict:
+    """What an app's "Use on your phone" page shows: where Tailscale is, the sign-in link while it needs one,
+    the tailnet address once it's ready, and what went wrong if it can't start."""
+    return {
+        "state": status.state,
+        "signInUrl": status.url if status.state == "needs-login" else None,
+        "address": status.url if status.state == "ready" else None,
+        "message": status.message if status.state == "error" else None,
+    }

@@ -10,13 +10,15 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from starlette.types import ASGIApp
 
 from home_core.folders import PickerUnavailable, pick_folder
-from home_core.gatekeeper import Gatekeeper, require_owner, visitor
+from home_core.gatekeeper import Gatekeeper, require_owner, visitor_view
+from home_core.helper import phone_view
 from home_core.launch import LaunchContext
+from home_core.pages import serve_page
 from home_core.qr import qr_svg
 
 from . import drives, fileops, imports_api, info, phone_api, phones, thumbs, views
@@ -155,21 +157,12 @@ def _who_and_phone(api: FastAPI, ctx: LaunchContext, codes: phones.Codes) -> Non
 
     @api.get("/api/me")
     def me(request: Request) -> dict:
-        v = visitor(request)
-        if v.kind == "owner":
-            return {"kind": "owner"}
-        return {"kind": "tailnet", "login": v.login, "name": v.name, "device": v.device}
+        return visitor_view(request)
 
     @api.get("/api/phone")
     def phone(request: Request) -> dict:
         owner_only(request)
-        s = ctx.helper.status
-        return {
-            "state": s.state,
-            "signInUrl": s.url if s.state == "needs-login" else None,
-            "address": s.url if s.state == "ready" else None,
-            "message": s.message if s.state == "error" else None,
-        }
+        return phone_view(ctx.helper.status)
 
     @api.get("/api/qr")
     def qr(request: Request, which: Literal["app", "pair"] = Query(alias="for")) -> Response:
@@ -442,14 +435,4 @@ def _files(api: FastAPI, find: _Finder, launcher: views.Launcher) -> None:
 
 
 def _page(api: FastAPI, web_dir: Path | None) -> None:
-    @api.get("/{path:path}")
-    def page(path: str) -> Response:
-        if path.startswith(("api/", "thumbs/", "media/")):
-            raise HTTPException(404, "No such address.")
-        if web_dir is None or not (web_dir / "index.html").is_file():
-            return PlainTextResponse("HomePix's web page isn't built yet.", status_code=503)
-        root = web_dir.resolve()
-        wanted = (root / path).resolve()
-        if path and wanted.is_file() and wanted.is_relative_to(root):
-            return FileResponse(wanted)
-        return FileResponse(root / "index.html")
+    serve_page(api, web_dir, "HomePix", reserved=("api/", "thumbs/", "media/"))

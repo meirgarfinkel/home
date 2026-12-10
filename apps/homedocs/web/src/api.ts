@@ -44,6 +44,26 @@ export type UploadResult = {
 const get = getJson;
 const send = sendJson;
 
+export type Me =
+  | { kind: "owner" }
+  | { kind: "tailnet"; login: string | null; name: string | null; device: string | null };
+
+export type PhoneState = {
+  state: "off" | "starting" | "needs-login" | "ready" | "error";
+  signInUrl: string | null;
+  address: string | null;
+  message: string | null;
+};
+
+export type PickResult = Settings &
+  ({ result: "added" | "left-out" | "cancelled" } | { result: "unavailable"; message: string });
+
+export const getMe = () => get<Me>("/api/me");
+export const getPhone = () => get<PhoneState>("/api/phone");
+/** Opens the computer's own folder window; the chosen folder is added. */
+export const pickFolder = () => send<PickResult>("POST", "/api/folders/pick");
+/** Opens the computer's own folder window to choose a folder to leave out (inside a searched one). */
+export const pickLeftOut = () => send<PickResult>("POST", "/api/left-out/pick");
 export const getStatus = () => get<Status>("/api/status");
 export const getSettings = () => get<Settings>("/api/settings");
 export const getLibrary = () => get<Library>("/api/library");

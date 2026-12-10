@@ -4,7 +4,7 @@ import { Button, TextField } from "@home/design";
 import { type FormEvent, useState } from "react";
 import { type Answer, ask } from "./api.ts";
 
-export function Ask() {
+export function Ask({ onAdd }: { onAdd: () => void }) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,32 +25,39 @@ export function Ask() {
   }
 
   return (
-    <section className="page">
-      <form onSubmit={submit} className="ask-form">
+    <section className="hd-ask">
+      <form onSubmit={submit} className="hd-ask-form">
         <TextField label="Ask about your documents" value={question} onChange={setQuestion} />
         <Button type="submit" variant="primary" isDisabled={busy}>
           {busy ? "Looking…" : "Ask"}
         </Button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {answer && <Answered answer={answer} />}
+      {answer && <Answered answer={answer} onAdd={onAdd} />}
     </section>
   );
 }
 
-function Answered({ answer }: { answer: Answer }) {
+function Answered({ answer, onAdd }: { answer: Answer; onAdd: () => void }) {
   if (answer.status === "empty") {
-    return <p>Nothing is indexed yet. Add documents or choose folders in Settings.</p>;
+    return (
+      <div className="hd-card">
+        <p>There's nothing to search yet. Add documents, or a folder in Settings.</p>
+        <Button variant="primary" onPress={onAdd}>
+          Add documents
+        </Button>
+      </div>
+    );
   }
   if (answer.status === "not_found") {
     return (
       <div>
         <h2>Your documents don't say.</h2>
         <p>The closest passages:</p>
-        <ul className="quotes">
+        <ul className="hd-quotes">
           {answer.closest.map((c) => (
             <li key={c.passage}>
-              <p className="source">
+              <p className="hd-source">
                 {c.file}
                 {c.where ? `, ${c.where}` : ""}
               </p>
@@ -64,10 +71,10 @@ function Answered({ answer }: { answer: Answer }) {
   return (
     <div>
       <h2>{answer.status === "answered" ? "The answer" : "This may answer it"}</h2>
-      <ul className="quotes">
+      <ul className="hd-quotes">
         {answer.pieces.map((p) => (
           <li key={p.sentence}>
-            <p className="source">
+            <p className="hd-source">
               {p.file}
               {p.where ? `, ${p.where}` : ""}
             </p>

@@ -15,7 +15,9 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import Response
 
 from home_core import autostart
-from home_core.gatekeeper import require_owner
+from home_core.folders import PickerUnavailable, pick_folder
+from home_core.gatekeeper import require_owner, visitor_view
+from home_core.helper import phone_view
 from home_core.launch import LaunchContext, start_command
 from home_core.qr import qr_svg
 
@@ -69,6 +71,13 @@ def _sync(
     settings.save()
 
 
+def _add(engine: Engine, settings: Settings, path: str) -> None:
+    path = _norm(path)
+    if path not in settings.folders:
+        _sync(engine, settings, folders=[*settings.folders, path])
+        start_index(engine)
+
+
 def _settings_view(engine: Engine, settings: Settings) -> dict:
     return {
         "folders": settings.folders,
@@ -97,9 +106,7 @@ def register(api: FastAPI, ctx: LaunchContext, engine: Engine, settings: Setting
         path = _norm(body.path)
         if not os.path.isdir(path):
             raise HTTPException(400, "That folder isn't there.")
-        if path not in settings.folders:
-            _sync(engine, settings, folders=[*settings.folders, path])
-            start_index(engine)
+        _add(engine, settings, path)
         return _settings_view(engine, settings)
 
     @api.delete("/api/folders")
@@ -158,8 +165,54 @@ def library_view(engine: Engine) -> dict:
     return {"files": counts, "unreadable": unreadable, "passages": passages}
 
 
+def register_pickers(api: FastAPI, engine: Engine, settings: Settings) -> None:
+    """Choosing folders the way people always do: the computer's own folder window (as homepix)."""
+
+    @api.post("/api/folders/pick")
+    def pick(request: Request) -> dict:
+        """Opens the computer's own folder window (as homepix does); the chosen folder is added."""
+        owner_only(request)
+        chosen = pick_folder("Add a folder to HomeDocs")  # blocks while the window is open (a worker thread)
+        if isinstance(chosen, PickerUnavailable):
+            return {"result": "unavailable", "message": chosen.reason, **_settings_view(engine, settings)}
+        if chosen is None:
+            return {"result": "cancelled", **_settings_view(engine, settings)}
+        _add(engine, settings, str(chosen))
+        return {"result": "added", **_settings_view(engine, settings)}
+
+    @api.post("/api/left-out/pick")
+    def pick_left_out(request: Request) -> dict:
+        """Opens the computer's folder window to choose a folder inside a searched one, to leave out."""
+        owner_only(request)
+        chosen = pick_folder("Leave out a folder")
+        if isinstance(chosen, PickerUnavailable):
+            return {"result": "unavailable", "message": chosen.reason, **_settings_view(engine, settings)}
+        if chosen is None:
+            return {"result": "cancelled", **_settings_view(engine, settings)}
+        path = _norm(str(chosen))
+        if not any(path != f and path.startswith(f.rstrip(os.sep) + os.sep) for f in settings.folders):
+            return {"result": "unavailable", "message": "Choose a folder inside one HomeDocs searches.",
+                    **_settings_view(engine, settings)}  # fmt: skip
+        if path not in settings.left_out:
+            _sync(engine, settings, left_out=[*settings.left_out, path])
+        return {"result": "left-out", **_settings_view(engine, settings)}
+
+
 def register_device(api: FastAPI, ctx: LaunchContext, engine: Engine, settings: Settings) -> None:
     """The tailnet QR code for the phone, and Start with this computer (the tray's item, the same switch)."""
+
+    @api.get("/api/me")
+    def me(request: Request) -> dict:
+        return visitor_view(request)
+
+    @api.get("/api/phone")
+    def phone(request: Request) -> dict:
+        """Tailscale's state for "Use on your phone": signing in once, then the address (ADR 0017)."""
+        owner_only(request)
+        if ctx.helper is None:
+            return {"state": "error", "signInUrl": None, "address": None,
+                    "message": "Tailscale isn't part of this copy of HomeDocs."}  # fmt: skip
+        return phone_view(ctx.helper.status)
 
     @api.get("/api/qr")
     def tailnet_qr() -> Response:

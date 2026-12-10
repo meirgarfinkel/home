@@ -15,7 +15,7 @@ test("a question that's answered shows the answer with its source", async () => 
     ],
     closest: [],
   });
-  render(<Ask />);
+  render(<Ask onAdd={() => {}} />);
   await userEvent.type(screen.getByRole("textbox"), "When is rent due?");
   await userEvent.click(screen.getByRole("button", { name: "Ask" }));
   expect(await screen.findByText("The answer")).toBeInTheDocument();
@@ -29,23 +29,30 @@ test("when the documents don't say, the closest passages are shown", async () =>
     pieces: [],
     closest: [{ file: "Policy.pdf", where: "", passage: "Deductible is $500." }],
   });
-  render(<Ask />);
+  render(<Ask onAdd={() => {}} />);
   await userEvent.type(screen.getByRole("textbox"), "Pet policy?");
   await userEvent.click(screen.getByRole("button", { name: "Ask" }));
   expect(await screen.findByText("Your documents don't say.")).toBeInTheDocument();
   expect(screen.getByText("Deductible is $500.")).toBeInTheDocument();
 });
 
-test("the first run: a folder is added, then reading starts", async () => {
-  const add = vi.spyOn(api, "addFolder").mockResolvedValue({} as api.Settings);
+test("the first run: a folder is chosen in the computer's window, the models come, then reading starts", async () => {
+  const chosen = {
+    folders: ["/home/ann/Documents"],
+    left_out: [],
+    start_with_computer: false,
+    first_run_done: false,
+    added_folder: "",
+  };
+  const pick = vi.spyOn(api, "pickFolder").mockResolvedValue({ ...chosen, result: "added" });
   const done = vi.spyOn(api, "firstRunDone").mockResolvedValue({} as api.Settings);
   vi.spyOn(api, "startModels").mockResolvedValue({ state: "downloading", done: 0, total: 10, file: null, error: null });
   vi.spyOn(api, "getModels").mockResolvedValue({ state: "done", done: 10, total: 10, file: null, error: null });
-  const onDone = vi.fn();
-  render(<FirstRun onDone={onDone} />);
-  await userEvent.type(screen.getByRole("textbox"), "/home/ann/Documents");
+  render(<FirstRun onDone={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "Choose a folder" }));
+  expect(await screen.findByText("/home/ann/Documents")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Continue" }));
   await waitFor(() => expect(screen.getByText("Reading your documents")).toBeInTheDocument(), { timeout: 3000 });
-  expect(add).toHaveBeenCalledWith("/home/ann/Documents");
+  expect(pick).toHaveBeenCalled();
   expect(done).toHaveBeenCalled();
 });

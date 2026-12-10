@@ -119,3 +119,38 @@ def test_model_download_reports_and_is_owner_only(client, monkeypatch):
     assert client.post("/api/models/download", headers=AWAY).status_code == 403
     assert client.post("/api/models/download", headers=OWNER).json()["state"] == "downloading"
     assert client.get("/api/models", headers=AWAY).json()["state"] == "downloading"
+
+
+def test_a_pages_own_address_serves_the_page(tmp_path, monkeypatch):
+    web = tmp_path / "dist"
+    web.mkdir()
+    (web / "index.html").write_text("<!doctype html><title>HomeDocs</title>")
+    monkeypatch.setenv("HOME_DATA_DIR", str(tmp_path / "data"))
+    places = Places("homedocs")
+    ctx = LaunchContext(places=places, helper=None, secret=SECRET, port=PORT, tailnet_host=lambda: None)
+    settings = Settings.load(places.data_dir / "settings.json")
+    engine = Engine(places.data_dir, [], [], models=dict.fromkeys(ROLES))
+    with TestClient(create_app(ctx, web, engine=engine, settings=settings), client=("127.0.0.1", 50000)) as c:
+        assert "HomeDocs" in c.get("/settings", headers=OWNER).text
+        assert c.get("/api/nothing", headers=OWNER).status_code == 404
+    engine.close()
+
+
+def test_the_folder_window_adds_the_chosen_folder(client, tmp_path, monkeypatch):
+    folder = tmp_path / "Papers"
+    folder.mkdir()
+    monkeypatch.setattr(routes, "pick_folder", lambda title: folder)
+    assert client.post("/api/folders/pick", headers=AWAY).status_code == 403
+    r = client.post("/api/folders/pick", headers=OWNER).json()
+    assert r["result"] == "added" and r["folders"] == [str(folder)]
+
+
+def test_leaving_out_needs_a_folder_inside_a_searched_one(client, tmp_path, monkeypatch):
+    folder, inside = tmp_path / "Papers", tmp_path / "Papers" / "Old"
+    inside.mkdir(parents=True)
+    monkeypatch.setattr(routes, "pick_folder", lambda title: folder)
+    client.post("/api/folders/pick", headers=OWNER)
+    assert client.post("/api/left-out/pick", headers=OWNER).json()["result"] == "unavailable"  # the folder itself
+    monkeypatch.setattr(routes, "pick_folder", lambda title: inside)
+    r = client.post("/api/left-out/pick", headers=OWNER).json()
+    assert r["result"] == "left-out" and r["left_out"] == [str(inside)]
