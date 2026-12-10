@@ -55,6 +55,15 @@ export const bringBack = (path: string) => send<Settings>("DELETE", "/api/left-o
 export const setStartWithComputer = (on: boolean) => send<Settings>("PUT", "/api/start-with-computer", { on });
 /** The tailnet address as a QR code (an SVG); 409 until Tailscale is ready. */
 export const TAILNET_QR = "/api/qr";
+export type ModelsState = {
+  state: "idle" | "downloading" | "done" | "error";
+  done: number;
+  total: number;
+  file: string | null;
+  error: string | null;
+};
+export const getModels = () => get<ModelsState>("/api/models");
+export const startModels = () => send<ModelsState>("POST", "/api/models/download");
 export const firstRunDone = () => send<Settings>("POST", "/api/first-run/done");
 
 /** One file, streamed as the raw body; onProgress gets 0 to 1 as it goes up. */

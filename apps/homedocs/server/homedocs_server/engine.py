@@ -28,15 +28,36 @@ class Engine:
     ):
         self.lib = Library(data_dir)
         self.folders, self.left_out = list(folders), list(left_out or [])
-        keys = {**config.CHOSEN, **(choice or {})}
-        given = models or {}
-        self.models = {role: given[role] if role in given else _load(keys.get(role)) for role in ROLES}
+        self._keys = {**config.CHOSEN, **(choice or {})}
+        self._given = models or {}
+        self.models = {
+            role: self._given[role] if role in self._given else _load(self._keys.get(role)) for role in ROLES
+        }
+        self.searcher = None
+        self._build_searcher()
+        self._lock = threading.Lock()  # one question at a time: they share the database connection and the cores
+        self._index_lock = threading.Lock()  # one indexing run at a time in this process
+
+    def chosen_specs(self) -> list:
+        """The model specs this engine uses (the ones the first run downloads)."""
+        return [models.CANDIDATES[k] for k in self._keys.values() if k]
+
+    def _build_searcher(self) -> None:
         self.searcher = Searcher(
             self.lib, self.models["dense"], self.models["sparse"], self.models["rerank"], self.models["rerank2"]
         )
         self.searcher.refresh()
-        self._lock = threading.Lock()  # one question at a time: they share the database connection and the cores
-        self._index_lock = threading.Lock()  # one indexing run at a time in this process
+
+    def load_missing_models(self) -> None:
+        """Loads the models that weren't there when the engine started (after the first run's download)."""
+        with self._index_lock, self._lock:
+            changed = False
+            for role in ROLES:
+                if self.models[role] is None and role not in self._given:
+                    self.models[role] = _load(self._keys.get(role))
+                    changed = changed or self.models[role] is not None
+            if changed:
+                self._build_searcher()
 
     def index(self, should_stop=lambda: False, report=lambda **info: None) -> dict:
         """Read what changed in the folders, then give new passages their vectors and expanded words."""

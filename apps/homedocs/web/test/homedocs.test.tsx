@@ -39,11 +39,13 @@ test("when the documents don't say, the closest passages are shown", async () =>
 test("the first run: a folder is added, then reading starts", async () => {
   const add = vi.spyOn(api, "addFolder").mockResolvedValue({} as api.Settings);
   const done = vi.spyOn(api, "firstRunDone").mockResolvedValue({} as api.Settings);
+  vi.spyOn(api, "startModels").mockResolvedValue({ state: "downloading", done: 0, total: 10, file: null, error: null });
+  vi.spyOn(api, "getModels").mockResolvedValue({ state: "done", done: 10, total: 10, file: null, error: null });
   const onDone = vi.fn();
   render(<FirstRun onDone={onDone} />);
   await userEvent.type(screen.getByRole("textbox"), "/home/ann/Documents");
   await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-  await waitFor(() => expect(screen.getByText("Reading your documents")).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText("Reading your documents")).toBeInTheDocument(), { timeout: 3000 });
   expect(add).toHaveBeenCalledWith("/home/ann/Documents");
   expect(done).toHaveBeenCalled();
 });

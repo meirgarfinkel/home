@@ -898,3 +898,22 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The model download (reuse `apps/homedocs/server/tools/fetch_models.py`'s sha256 checks, moved into the server),
   then the Playwright tests.
 
+## 2026-12-10 — homedocs, slice 2: the model download and browser tests (branch `homedocs-app-2`)
+
+**Done**
+- First run downloads the chosen models: `download.py` (moved from `tools/fetch_models.py`, which now uses it),
+  a background `Downloader` with progress and retry; `GET /api/models`, `POST /api/models/download` (owner).
+  The engine loads the models after the download (`Engine.load_missing_models`).
+- First run page: folders, then "Getting the models" with a progress bar, then reading.
+- Browser tests (Playwright, Pixel 7 viewport): tabs, adding a document, the library, against the real server
+  (`tests/serve_for_e2e.py`).
+- Tests: homedocs 158 passed, core passes, web 3 + 2 browser tests pass.
+
+**Not done / to check**
+- The model download has not run against Hugging Face here (the sandbox blocks it). Check it on the owner's
+  computer: `GET /api/models` should go to `done`, then the Ask page answers.
+- Ask with indexed documents in the browser tests (needs the models).
+
+**Next step**
+- Owner checks the first run on a real install; then push and open PRs (`homedocs-app`, then `homedocs-app-2`).
+

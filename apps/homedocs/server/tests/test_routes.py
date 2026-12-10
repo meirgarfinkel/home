@@ -109,3 +109,13 @@ def test_start_with_computer_is_the_owners_switch(client, monkeypatch):
     assert client.put("/api/start-with-computer", json={"on": True}, headers=AWAY).status_code == 403
     r = client.put("/api/start-with-computer", json={"on": True}, headers=OWNER)
     assert r.json()["start_with_computer"] is True and written == {"app": "homedocs", "on": True}
+
+
+def test_model_download_reports_and_is_owner_only(client, monkeypatch):
+    from homedocs_server import download
+
+    monkeypatch.setattr(download.Downloader, "pending", lambda self: [object()])
+    monkeypatch.setattr(download.Downloader, "_run", lambda self: None)  # the thread does nothing here
+    assert client.post("/api/models/download", headers=AWAY).status_code == 403
+    assert client.post("/api/models/download", headers=OWNER).json()["state"] == "downloading"
+    assert client.get("/api/models", headers=AWAY).json()["state"] == "downloading"

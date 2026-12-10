@@ -19,6 +19,7 @@ from home_core.gatekeeper import require_owner
 from home_core.launch import LaunchContext, start_command
 from home_core.qr import qr_svg
 
+from .download import Downloader
 from .engine import Engine
 from .settings import ADDED_FOLDER, Settings
 from .upload import Upload, known_hashes
@@ -173,6 +174,21 @@ def register_device(api: FastAPI, ctx: LaunchContext, engine: Engine, settings: 
         owner_only(request)
         autostart.set(APP_NAME, start_command(MODULE), body.on)
         return _settings_view(engine, settings)
+
+
+def register_models(api: FastAPI, engine: Engine) -> None:
+    """The first run's model download: start it (the owner's), and its progress for the page to show."""
+    downloader = Downloader(engine.chosen_specs(), on_done=engine.load_missing_models)
+
+    @api.get("/api/models")
+    def models_status() -> dict:
+        return downloader.status()
+
+    @api.post("/api/models/download")
+    def start_download(request: Request) -> dict:
+        owner_only(request)
+        downloader.start()
+        return downloader.status()
 
 
 def register_documents(api: FastAPI, engine: Engine, settings: Settings) -> None:
