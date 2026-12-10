@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -32,17 +33,38 @@ func NewDocs(stateDir, deviceName string) *Core {
 	return c
 }
 
-// Connect connects to the computer in the scanned QR (homedocs://connect?host=…): it checks HomeDocs answers there
+func (a app) notACode() error {
+	return errors.New("That isn't a " + a.name + " code. On your computer, open " + a.name + " → ☰ → Use on your phone, and scan code 2.")
+}
+
+// connectHost is the computer's tailnet name in a scanned code: the connect code (homedocs://connect?host=…), or
+// the computer's own address (https://<name>.ts.net/, the code for a phone's browser), so either works. The code
+// for getting the app says so.
+func (a app) connectHost(qr string) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(qr))
+	if err != nil {
+		return "", a.notACode()
+	}
+	switch {
+	case u.Scheme == a.scheme && u.Host == "connect" && u.Query().Get("host") != "":
+		return u.Query().Get("host"), nil
+	case u.Scheme == "https" && strings.HasSuffix(u.Hostname(), ".ts.net") && u.Port() == "":
+		return u.Hostname(), nil
+	case u.Scheme == "https" && u.Host == "github.com":
+		return "", errors.New("That code is for getting the app, and you have it. Scan code 2, under it.")
+	}
+	return "", a.notACode()
+}
+
+// Connect connects to the computer in the scanned QR (see connectHost): it checks HomeDocs answers there
 // over Tailscale, then remembers it.
 func (c *Core) Connect(qr string) error {
-	notACode := errors.New("That isn't a " + c.app.name + " code. On your computer, open " + c.app.name + " → ☰ → Use on your phone.")
-	u, err := url.Parse(qr)
-	if err != nil || u.Scheme != c.app.scheme || u.Host != "connect" || u.Query().Get("host") == "" {
-		return notACode
+	host, err := c.app.connectHost(qr)
+	if err != nil {
+		return err
 	}
-	host := u.Query().Get("host")
 	if !c.hostOK(host) {
-		return notACode
+		return c.app.notACode()
 	}
 	c.mu.Lock()
 	client := c.client

@@ -5,6 +5,7 @@ package homepixcore
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -63,5 +64,26 @@ func TestConnectNeedsHomeDocsThere(t *testing.T) {
 func TestEachAppIsItsOwnDevice(t *testing.T) {
 	if deviceHost("homedocs", "Ann's Pixel 8") != "homedocs-anns-pixel-8" || hostName("Ann's Pixel 8") != "homepix-anns-pixel-8" {
 		t.Fatal("the tailnet names clash")
+	}
+}
+
+func TestConnectTakesTheComputersAddressToo(t *testing.T) {
+	for qr, want := range map[string]string{
+		"homedocs://connect?host=homedocs.tail1.ts.net": "homedocs.tail1.ts.net",
+		"https://homedocs.tail1.ts.net/":                "homedocs.tail1.ts.net",
+		" https://homedocs.tail1.ts.net ":               "homedocs.tail1.ts.net",
+	} {
+		if got, err := homedocsApp.connectHost(qr); err != nil || got != want {
+			t.Errorf("connectHost(%q) = %q, %v", qr, got, err)
+		}
+	}
+	_, err := homedocsApp.connectHost("https://github.com/someone/home/releases")
+	if err == nil || !strings.Contains(err.Error(), "code 2") {
+		t.Errorf("the download code: %v", err)
+	}
+	for _, qr := range []string{"https://example.com/", "https://homedocs.tail1.ts.net:8443/", "homepix://pair?host=a.ts.net&code=x"} {
+		if _, err := homedocsApp.connectHost(qr); err == nil {
+			t.Errorf("connectHost(%q) took it", qr)
+		}
 	}
 }
