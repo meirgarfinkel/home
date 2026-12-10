@@ -9,14 +9,16 @@ import threading
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, StringConstraints
+from starlette.concurrency import run_in_threadpool
 
 from home_core.gatekeeper import visitor
 from home_core.launch import LaunchContext
 
 from .engine import Engine
 from .settings import ADDED_FOLDER, Settings
+from .upload import Upload, known_hashes
 
 log = logging.getLogger("homedocs.routes")
 PathText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4096)]
@@ -145,3 +147,23 @@ def library_view(engine: Engine) -> dict:
             unreadable.append({"path": path, "name": Path(path).name, "why": error or ""})
     passages = db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
     return {"files": counts, "unreadable": unreadable, "passages": passages}
+
+
+def register_documents(api: FastAPI, engine: Engine, settings: Settings) -> None:
+    """Documents added from a phone or the computer: the raw file is the request body, streamed to disk.
+    Anyone who can reach homedocs (the computer or the tailnet, as the gatekeeper lets them) may add one."""
+
+    @api.post("/api/documents")
+    async def add_document(request: Request, name: str = Query(max_length=1000)) -> dict:
+        added = engine.lib.data_dir / ADDED_FOLDER
+        up = await run_in_threadpool(Upload, added, name)
+        async for chunk in request.stream():
+            if not await run_in_threadpool(up.write, chunk):
+                break
+        known = await run_in_threadpool(known_hashes, engine.lib.db)
+        result = await run_in_threadpool(up.finish, known) if up.refused is None else up.refused
+        if result["status"] == "saved":
+            if str(added) not in settings.folders:
+                _sync(engine, settings, folders=[*settings.folders, str(added)])
+            start_index(engine)
+        return result

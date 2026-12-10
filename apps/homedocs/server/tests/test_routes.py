@@ -78,3 +78,11 @@ def test_library_is_empty_at_first(client):
 def test_ask_on_an_empty_library_says_so(client):
     r = client.post("/api/ask", json={"question": "What is the deductible?"}, headers=OWNER)
     assert r.status_code == 200 and r.json()["status"] == "empty"
+
+
+def test_phone_adds_a_document_and_the_same_again_is_already_here(client):
+    headers = {**AWAY, "Content-Type": "application/octet-stream"}
+    first = client.post("/api/documents?name=Lease%20%C3%A9t%C3%A9.txt", content=b"the lease", headers=headers)
+    assert first.json()["status"] == "saved"
+    again = client.post("/api/documents?name=copy.txt", content=b"the lease", headers=headers)
+    assert again.json()["status"] == "already_here"

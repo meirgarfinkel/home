@@ -19,6 +19,7 @@ from .settings import Settings
 def create_app(ctx: LaunchContext, web_dir: Path | None, *, engine: Engine, settings: Settings) -> ASGIApp:
     app: FastAPI = api.create_app(engine)
     routes.register(app, ctx, engine, settings)
+    routes.register_documents(app, engine, settings)
     if web_dir is not None and web_dir.is_dir():
         app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")  # after the API: /api wins
     return Gatekeeper(app, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)
