@@ -930,6 +930,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - `apps/homedocs/phone/android`: the HomeDocs app (sign in, scan, the page). ADR 0029. CI builds both apps.
   Installed on the owner's phone; it also takes the computer's address code.
 - homedocs indexes at start and every 5 minutes (`keeper.py`); before, only adding a folder or document did.
+- The tray's menu on Linux: `home_core.sni` (StatusNotifierItem over D-Bus, jeepney); pystray had no menu
+  without PyGObject. Checked on the owner's Xfce panel. Both apps restarted with it.
 - Tests: core Go passes; homedocs server 162; homedocs web 3; both Android apps pass test, lintDebug,
   assembleDebug.
 
