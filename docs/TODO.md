@@ -4,7 +4,7 @@ Updated 2026-12-09.
 
 ## Now
 
-- Now: homedocs, slice 2, the app's pages (start-up, tray, helper, first run, Ask, Library, Settings): its own
+- Now: homedocs, slice 2 (in progress on `homedocs-app`: server and web pages built; model download, QR, e2e left), the app's pages (start-up, tray, helper, first run, Ask, Library, Settings): its own
   short design with mockups first; it must give ask() its own read connection (the background indexer shares
   one today). Slice 1, the engine and its bake-off, is merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`):
   held back 43 of 69 right; on 0.13's 57, 40 right and 9 wrong (0.13: 43, 12). Open options: gte-reranker

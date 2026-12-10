@@ -855,3 +855,27 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - The owner checks the installer on Windows 10 and 11.
+
+## 2026-12-10 — homedocs, slice 2: the app's pages (in progress)
+
+**Done** (branch `homedocs-app`)
+- Design (approved) `docs/superpowers/specs/2026-12-10-homedocs-app-design.md`; plan
+  `docs/superpowers/plans/2026-12-10-homedocs-app.md`; ADR 0028.
+- Server: start-up with `run_app` on port 47260 (`__main__.py`, `app.py`); settings (`settings.py`); owner-only
+  folder and left-out routes, first run, library state (`routes.py`); streamed document upload with dedupe and
+  name clashes (`upload.py`). `uv run pytest apps/homedocs/server/tests` 151 passed; ruff clean.
+- Web app `apps/homedocs/web`: Ask (three levels), Add, Library, Settings, first run; Vitest 3 passed; typecheck,
+  Biome and build clean. Smoke-tested: the server serves `/api/status` and the page.
+
+**Not done**
+- The model download in the first run (no route yet); the "start with this computer" switch (the setting exists,
+  no route); the phone's QR code on the start page (the tailnet URL is shown as text); Playwright end-to-end tests;
+  the tray and the Tailscale helper on a real desktop.
+- The app's icon is homepix's logo, copied; a homedocs icon is the owner's call.
+- Dependencies: `pnpm install` needs `--ignore-scripts` here because `.git/config.lock` is a sandbox placeholder;
+  core.hooksPath is already set.
+
+**Next step**
+- Finish the first run's model download, the QR code, and the Playwright tests; then the owner checks the page on
+  the phone over Tailscale.
+

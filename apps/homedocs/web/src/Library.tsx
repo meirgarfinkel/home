@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Library: how many documents are read, and the ones that couldn't be, with the reason.
+import { useEffect, useState } from "react";
+import { getLibrary, type Library as LibraryState } from "./api.ts";
+
+export function Library() {
+  const [lib, setLib] = useState<LibraryState | null>(null);
+
+  useEffect(() => {
+    getLibrary()
+      .then(setLib)
+      .catch(() => setLib(null));
+  }, []);
+
+  if (!lib) return <p>Loading…</p>;
+  return (
+    <section className="page">
+      <p>
+        {lib.files.indexed} documents ready, {lib.passages} passages.
+        {lib.files.pending > 0 && ` ${lib.files.pending} waiting to be read.`}
+        {lib.files.offline > 0 && ` ${lib.files.offline} on a drive that isn't connected.`}
+      </p>
+      {lib.unreadable.length > 0 && (
+        <>
+          <h2>Couldn't be read</h2>
+          <ul>
+            {lib.unreadable.map((f) => (
+              <li key={f.path}>
+                <p>{f.name}</p>
+                <p className="source">{f.why}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
