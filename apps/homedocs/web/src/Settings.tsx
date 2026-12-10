@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Settings: the folders searched and what's left out. Changing them is the computer's owner only; a phone sees.
-import { Button, TextField } from "@home/design";
+import { Button, Switch, TextField } from "@home/design";
 import { useEffect, useState } from "react";
-import { addFolder, bringBack, getSettings, leaveOut, removeFolder, type Settings as SettingsState } from "./api.ts";
+import {
+  addFolder,
+  bringBack,
+  getSettings,
+  leaveOut,
+  removeFolder,
+  type Settings as SettingsState,
+  setStartWithComputer,
+  TAILNET_QR,
+} from "./api.ts";
 
 export function Settings() {
   const [settings, setSettings] = useState<SettingsState | null>(null);
@@ -27,6 +36,12 @@ export function Settings() {
   if (!settings) return <p>Loading…</p>;
   return (
     <section className="page">
+      <h2>On your phone</h2>
+      <p>Point your phone's camera at this code, while it's on Tailscale.</p>
+      <img src={TAILNET_QR} alt="QR code for the address on your phone" width={200} height={200} />
+      <Switch isSelected={settings.start_with_computer} onChange={(on) => run(() => setStartWithComputer(on))}>
+        Start with this computer
+      </Switch>
       <h2>Folders</h2>
       <form
         onSubmit={(e) => {

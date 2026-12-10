@@ -16,7 +16,6 @@ class Settings:
     path: Path
     folders: list[str] = field(default_factory=list)
     left_out: list[str] = field(default_factory=list)
-    start_with_computer: bool = False
     first_run_done: bool = False
 
     @classmethod
@@ -28,7 +27,6 @@ class Settings:
             path,
             folders=list(data.get("folders", [])),
             left_out=list(data.get("left_out", [])),
-            start_with_computer=bool(data.get("start_with_computer", False)),
             first_run_done=bool(data.get("first_run_done", False)),
         )
 
@@ -36,7 +34,6 @@ class Settings:
         body = {
             "folders": self.folders,
             "left_out": self.left_out,
-            "start_with_computer": self.start_with_computer,
             "first_run_done": self.first_run_done,
         }
         tmp = self.path.with_name(self.path.name + ".tmp")

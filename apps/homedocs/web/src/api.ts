@@ -52,6 +52,9 @@ export const addFolder = (path: string) => send<Settings>("POST", "/api/folders"
 export const removeFolder = (path: string) => send<Settings>("DELETE", "/api/folders", { path });
 export const leaveOut = (path: string) => send<Settings>("POST", "/api/left-out", { path });
 export const bringBack = (path: string) => send<Settings>("DELETE", "/api/left-out", { path });
+export const setStartWithComputer = (on: boolean) => send<Settings>("PUT", "/api/start-with-computer", { on });
+/** The tailnet address as a QR code (an SVG); 409 until Tailscale is ready. */
+export const TAILNET_QR = "/api/qr";
 export const firstRunDone = () => send<Settings>("POST", "/api/first-run/done");
 
 /** One file, streamed as the raw body; onProgress gets 0 to 1 as it goes up. */

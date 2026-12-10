@@ -20,14 +20,16 @@ AWAY = {"Host": TAILNET, "Home-Helper-Secret": SECRET, "Origin": f"https://{TAIL
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    tailnet = {"host": TAILNET}  # a test can set it to None: Tailscale not ready yet
     monkeypatch.setenv("HOME_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(routes, "start_index", lambda engine: None)  # no background indexing in these tests
     places = Places("homedocs")
-    ctx = LaunchContext(places=places, helper=None, secret=SECRET, port=PORT, tailnet_host=lambda: TAILNET)
+    ctx = LaunchContext(places=places, helper=None, secret=SECRET, port=PORT, tailnet_host=lambda: tailnet["host"])
     settings = Settings.load(places.data_dir / "settings.json")
     engine = Engine(places.data_dir, settings.folders, settings.left_out, models=dict.fromkeys(ROLES))
     app = create_app(ctx, None, engine=engine, settings=settings)
     with TestClient(app, client=("127.0.0.1", 50000)) as c:
+        c.tailnet = tailnet
         yield c
     engine.close()
 
@@ -86,3 +88,24 @@ def test_phone_adds_a_document_and_the_same_again_is_already_here(client):
     assert first.json()["status"] == "saved"
     again = client.post("/api/documents?name=copy.txt", content=b"the lease", headers=headers)
     assert again.json()["status"] == "already_here"
+
+
+def test_qr_shows_the_tailnet_address(client):
+    r = client.get("/api/qr", headers=AWAY)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/svg+xml"
+
+
+def test_qr_waits_for_tailscale(client):
+    client.tailnet["host"] = None
+    assert client.get("/api/qr", headers=OWNER).status_code == 409
+
+
+def test_start_with_computer_is_the_owners_switch(client, monkeypatch):
+    from home_core import autostart
+
+    written = {}
+    monkeypatch.setattr(autostart, "set", lambda app, command, on: written.update(app=app, on=on))
+    monkeypatch.setattr(autostart, "enabled", lambda app: written.get("on", False))
+    assert client.put("/api/start-with-computer", json={"on": True}, headers=AWAY).status_code == 403
+    r = client.put("/api/start-with-computer", json={"on": True}, headers=OWNER)
+    assert r.json()["start_with_computer"] is True and written == {"app": "homedocs", "on": True}

@@ -879,3 +879,22 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Finish the first run's model download, the QR code, and the Playwright tests; then the owner checks the page on
   the phone over Tailscale.
 
+## 2026-12-10 — homedocs, slice 2 continued (branch `homedocs-app-2`, on `homedocs-app`)
+
+**Done**
+- The phone QR code: `home_core.qr.qr_svg` (shared; homepix's `/api/qr` uses it too), `GET /api/qr` for the
+  tailnet address (409 until Tailscale is ready), shown in Settings.
+- Start with this computer: not a new setting. `home_core`'s tray item already owns it; homedocs' Settings
+  switch calls the same `autostart.set` (`PUT /api/start-with-computer`, owner only).
+- Removed the duplicate `start_with_computer` field from homedocs' settings file.
+- Tests: homedocs 154 passed; homepix 587 passed; core passes. Web: 3 tests, typecheck, build.
+
+**Not done**
+- The model download in the first run (next). The first-run step still goes straight to Reading.
+- The browser end-to-end tests. The QR image shows broken before Tailscale is ready (no placeholder yet).
+- Push and PR: waiting on GitHub login; this branch is stacked on `homedocs-app`.
+
+**Next step**
+- The model download (reuse `apps/homedocs/server/tools/fetch_models.py`'s sha256 checks, moved into the server),
+  then the Playwright tests.
+

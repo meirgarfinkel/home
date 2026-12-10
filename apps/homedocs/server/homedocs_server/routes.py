@@ -12,16 +12,25 @@ from typing import Annotated
 from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, StringConstraints
 from starlette.concurrency import run_in_threadpool
+from starlette.responses import Response
 
+from home_core import autostart
 from home_core.gatekeeper import require_owner
-from home_core.launch import LaunchContext
+from home_core.launch import LaunchContext, start_command
+from home_core.qr import qr_svg
 
 from .engine import Engine
 from .settings import ADDED_FOLDER, Settings
 from .upload import Upload, known_hashes
 
 log = logging.getLogger("homedocs.routes")
+APP_NAME = "homedocs"
+MODULE = "homedocs_server"
 PathText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4096)]
+
+
+class OnBody(BaseModel):
+    on: bool
 
 
 class PathBody(BaseModel):
@@ -63,7 +72,7 @@ def _settings_view(engine: Engine, settings: Settings) -> dict:
     return {
         "folders": settings.folders,
         "left_out": settings.left_out,
-        "start_with_computer": settings.start_with_computer,
+        "start_with_computer": autostart.enabled(APP_NAME),
         "first_run_done": settings.first_run_done,
         "added_folder": str(engine.lib.data_dir / ADDED_FOLDER),
     }
@@ -146,6 +155,24 @@ def library_view(engine: Engine) -> dict:
             unreadable.append({"path": path, "name": Path(path).name, "why": error or ""})
     passages = db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
     return {"files": counts, "unreadable": unreadable, "passages": passages}
+
+
+def register_device(api: FastAPI, ctx: LaunchContext, engine: Engine, settings: Settings) -> None:
+    """The tailnet QR code for the phone, and Start with this computer (the tray's item, the same switch)."""
+
+    @api.get("/api/qr")
+    def tailnet_qr() -> Response:
+        """The tailnet address as a QR code, for the phone's camera; 409 until Tailscale is ready."""
+        host = ctx.tailnet_host()
+        if not host:
+            raise HTTPException(409, "HomeDocs isn't on Tailscale yet.")
+        return Response(qr_svg(f"https://{host}/"), media_type="image/svg+xml")
+
+    @api.put("/api/start-with-computer")
+    def start_with_computer(body: OnBody, request: Request) -> dict:
+        owner_only(request)
+        autostart.set(APP_NAME, start_command(MODULE), body.on)
+        return _settings_view(engine, settings)
 
 
 def register_documents(api: FastAPI, engine: Engine, settings: Settings) -> None:

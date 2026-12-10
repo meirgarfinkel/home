@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """homepix's server: who is here, setting up the phone (ADR 0011, 0017), and the timeline (phase 3)."""
 
-import io
 import logging
 import re
 from collections.abc import Callable
@@ -10,7 +9,6 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-import segno
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel
@@ -19,6 +17,7 @@ from starlette.types import ASGIApp
 from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, require_owner, visitor
 from home_core.launch import LaunchContext
+from home_core.qr import qr_svg
 
 from . import drives, fileops, imports_api, info, phone_api, phones, thumbs, views
 from .changes import Changes
@@ -183,9 +182,7 @@ def _who_and_phone(api: FastAPI, ctx: LaunchContext, codes: phones.Codes) -> Non
             if not host:
                 raise HTTPException(409, "HomePix isn't on Tailscale yet.")
             target = phones.pair_link(host, codes.new()[0])
-        out = io.BytesIO()  # a standalone SVG file (with xmlns), so <img> can show it
-        segno.make(target, error="m").save(out, kind="svg", scale=6, border=2)
-        return Response(out.getvalue(), media_type="image/svg+xml")
+        return Response(qr_svg(target), media_type="image/svg+xml")
 
 
 def _timeline(api: FastAPI, index: Index, indexer: Indexer, thumbs_dir: Path) -> None:

@@ -11,6 +11,7 @@ dependencies = [
     "pillow>=11",
     "platformdirs>=4",
     "pystray>=0.19",
+    "segno>=1.6",
     "starlette>=0.40",
     "uvicorn>=0.32",
 ]
