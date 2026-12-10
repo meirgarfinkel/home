@@ -1,12 +1,15 @@
 # TODO
 
-Updated 2026-12-09.
+Updated 2026-12-10.
 
 ## Now
 
-- Now: homedocs, slice 2, the app's pages (start-up, tray, helper, first run, Ask, Library, Settings): its own
-  short design with mockups first; it must give ask() its own read connection (the background indexer shares
-  one today). Slice 1, the engine and its bake-off, is merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`):
+- Now: homedocs, slice 3 (the written answer and follow-ups): a chat model chosen by the eval, and how llama.cpp
+  is packaged. Slice 2 is merged (PR #33; ADR 0028, 0029), checked on the owner's computer and Pixel. Left from it:
+  ask() its own read connection (the background indexer shares one today); the HomeDocs iPhone app; the app's
+  release APK (`homedocs-android-0.1`; the download QR points at the releases page); a start-menu entry comes
+  with homedocs' installer (slice 4; a local one is in `~/.local/share/applications` for now). Slice 1 is
+  merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`):
   held back 43 of 69 right; on 0.13's 57, 40 right and 9 wrong (0.13: 43, 12). Open options: gte-reranker
   (+6 FinanceBench answers in the top 5, ~3.3 s); 3.5 GB at 620,000 passages (over the ~3 GB aim); indexing at
   13-18 passages/s (arctic-embed-xs 8 times faster). Deferred minors: identical passages in two files show

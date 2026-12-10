@@ -855,3 +855,93 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - The owner checks the installer on Windows 10 and 11.
+
+## 2026-12-10 — homedocs, slice 2: the app's pages (in progress)
+
+**Done** (branch `homedocs-app`)
+- Design (approved) `docs/superpowers/specs/2026-12-10-homedocs-app-design.md`; plan
+  `docs/superpowers/plans/2026-12-10-homedocs-app.md`; ADR 0028.
+- Server: start-up with `run_app` on port 47260 (`__main__.py`, `app.py`); settings (`settings.py`); owner-only
+  folder and left-out routes, first run, library state (`routes.py`); streamed document upload with dedupe and
+  name clashes (`upload.py`). `uv run pytest apps/homedocs/server/tests` 151 passed; ruff clean.
+- Web app `apps/homedocs/web`: Ask (three levels), Add, Library, Settings, first run; Vitest 3 passed; typecheck,
+  Biome and build clean. Smoke-tested: the server serves `/api/status` and the page.
+
+**Not done**
+- The model download in the first run (no route yet); the "start with this computer" switch (the setting exists,
+  no route); the phone's QR code on the start page (the tailnet URL is shown as text); Playwright end-to-end tests;
+  the tray and the Tailscale helper on a real desktop.
+- The app's icon is homepix's logo, copied; a homedocs icon is the owner's call.
+- Dependencies: `pnpm install` needs `--ignore-scripts` here because `.git/config.lock` is a sandbox placeholder;
+  core.hooksPath is already set.
+
+**Next step**
+- Finish the first run's model download, the QR code, and the Playwright tests; then the owner checks the page on
+  the phone over Tailscale.
+
+## 2026-12-10 — homedocs, slice 2 continued (branch `homedocs-app-2`, on `homedocs-app`)
+
+**Done**
+- The phone QR code: `home_core.qr.qr_svg` (shared; homepix's `/api/qr` uses it too), `GET /api/qr` for the
+  tailnet address (409 until Tailscale is ready), shown in Settings.
+- Start with this computer: not a new setting. `home_core`'s tray item already owns it; homedocs' Settings
+  switch calls the same `autostart.set` (`PUT /api/start-with-computer`, owner only).
+- Removed the duplicate `start_with_computer` field from homedocs' settings file.
+- Tests: homedocs 154 passed; homepix 587 passed; core passes. Web: 3 tests, typecheck, build.
+
+**Not done**
+- The model download in the first run (next). The first-run step still goes straight to Reading.
+- The browser end-to-end tests. The QR image shows broken before Tailscale is ready (no placeholder yet).
+- Push and PR: waiting on GitHub login; this branch is stacked on `homedocs-app`.
+
+**Next step**
+- The model download (reuse `apps/homedocs/server/tools/fetch_models.py`'s sha256 checks, moved into the server),
+  then the Playwright tests.
+
+## 2026-12-10 — homedocs, slice 2: the model download and browser tests (branch `homedocs-app-2`)
+
+**Done**
+- First run downloads the chosen models: `download.py` (moved from `tools/fetch_models.py`, which now uses it),
+  a background `Downloader` with progress and retry; `GET /api/models`, `POST /api/models/download` (owner).
+  The engine loads the models after the download (`Engine.load_missing_models`).
+- First run page: folders, then "Getting the models" with a progress bar, then reading.
+- Browser tests (Playwright, Pixel 7 viewport): tabs, adding a document, the library, against the real server
+  (`tests/serve_for_e2e.py`).
+- Tests: homedocs 158 passed, core passes, web 3 + 2 browser tests pass.
+
+**Not done / to check**
+- The model download has not run against Hugging Face here (the sandbox blocks it). Check it on the owner's
+  computer: `GET /api/models` should go to `done`, then the Ask page answers.
+- Ask with indexed documents in the browser tests (needs the models).
+
+**Next step**
+- Owner checks the first run on a real install; then push and open PRs (`homedocs-app`, then `homedocs-app-2`).
+
+
+## 2026-12-10 — homedocs: its own phone app (branch `homedocs-phone`, on `homedocs-app-2`)
+
+**Done**
+- The phone core (`apps/homepix/phone/core`, one for both apps) gained `NewDocs` and `Connect`
+  (`homedocs://connect?host=…`, checked against `/api/status`, no token). Each app is its own tailnet device
+  (`homepix-…`, `homedocs-…`). A real name in a core test replaced with a made-up one.
+- homedocs' Use on your phone: two codes, get the app (`/api/qr?for=app`) and connect it (`?for=connect`).
+- `apps/phone-shell/android`: what both Android apps share (Net, WebPage with the file picker, HomeTheme, the
+  first run's screen). HomePix's app moved onto it.
+- `apps/homedocs/phone/android`: the HomeDocs app (sign in, scan, the page). ADR 0029. CI builds both apps.
+  Installed on the owner's phone; it also takes the computer's address code.
+- homedocs indexes at start and every 5 minutes (`keeper.py`); before, only adding a folder or document did.
+- The tray's menu on Linux: `home_core.sni` (StatusNotifierItem over D-Bus, jeepney); pystray had no menu
+  without PyGObject. Checked on the owner's Xfce panel. Both apps restarted with it.
+- Ask: homepix's search field (`SearchField grows`: wraps and gets taller), emptied after asking, the question
+  above its answer ("Answer"). The library moved to the top of Settings. Both phone apps may buzz (VIBRATE in
+  the shared part).
+- The owner checked it all on their computer and Pixel 7 (answers right and quick) and approved the merge.
+- Tests: Python 818; design 147; homedocs web 4 + 2 browser; core Go; both Android apps test, lint, assemble.
+
+**Not done / to check**
+- The iPhone HomeDocs app isn't built. No release APK yet. No start-menu entry until homedocs' installer.
+- Gradle here needs the sandbox's proxy passed as JVM properties and temp files in `$TMPDIR`.
+
+**Next step**
+- Slice 2 and the phone app are merged (PR #33, from `homedocs-phone`). Next: homedocs slice 3, the written
+  answer and follow-ups: brainstorm and spec first (which chat model, by the eval; how llama.cpp is packaged).

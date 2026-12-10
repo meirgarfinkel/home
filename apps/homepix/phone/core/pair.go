@@ -26,6 +26,7 @@ type pairing struct {
 	Host  string `json:"host"`
 	Token string `json:"token"`
 	Name  string `json:"name"`
+	Open  bool   `json:"open,omitempty"` // connected (HomeDocs): the page only, no token (connect.go)
 }
 
 func loadPairing(stateDir string) *pairing {
@@ -34,7 +35,7 @@ func loadPairing(stateDir string) *pairing {
 		return nil
 	}
 	var p pairing
-	if json.Unmarshal(b, &p) != nil || p.Host == "" || p.Token == "" {
+	if json.Unmarshal(b, &p) != nil || p.Host == "" || (p.Token == "" && !p.Open) {
 		return nil
 	}
 	return &p

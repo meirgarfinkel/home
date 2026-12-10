@@ -1,0 +1,234 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* HomeDocs' page, on the shared design system's tokens and spacing, laid out as HomePix's: the bar on top, the
+   page under it; cards on layer 1; one main button per screen. */
+.hd-page {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--ds-space-6) var(--ds-space-7) var(--ds-space-9);
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-8);
+}
+
+.hd-page .ds-bar {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+.hd-home {
+  all: unset;
+  display: grid;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.hd-home img {
+  display: block;
+}
+
+.hd-home:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: 2px;
+}
+
+.hd-bar-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hd-bar-end {
+  margin-left: auto;
+}
+
+.hd-main {
+  display: grid;
+  gap: var(--ds-space-8);
+  align-content: start;
+}
+
+.hd-main h1,
+.hd-main h2,
+.hd-main p,
+.hd-first-run h1,
+.hd-first-run p {
+  margin: 0;
+}
+
+.hd-muted {
+  color: var(--ds-color-muted);
+}
+
+/* a card: one thing on layer 1 */
+.hd-card,
+.hd-folder {
+  display: grid;
+  gap: var(--ds-space-6);
+  justify-items: start;
+  padding: var(--ds-space-7) var(--ds-space-8);
+  border-radius: var(--ds-radius-dialog);
+  background: var(--ds-color-layer-1);
+  box-shadow: var(--ds-elevation-bar);
+}
+
+/* Ask */
+.hd-ask {
+  display: grid;
+  gap: var(--ds-space-8);
+}
+
+.hd-ask-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--ds-space-6);
+}
+
+.hd-ask-form .ds-field {
+  min-width: 0;
+}
+
+/* The field's name is for screen readers: its placeholder says it (as homepix's search box). */
+.hd-askbox .ds-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.hd-answer {
+  display: grid;
+  gap: var(--ds-space-5);
+  align-content: start;
+}
+
+.hd-asked {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.hd-answer h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ds-color-muted);
+}
+
+@media (max-width: 30rem) {
+  .hd-ask-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hd-quotes,
+.hd-uploads,
+.hd-chosen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ds-space-6);
+  width: 100%;
+}
+
+.hd-quotes li,
+.hd-uploads li {
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-7) var(--ds-space-8);
+  border-radius: var(--ds-radius-dialog);
+  background: var(--ds-color-layer-1);
+  box-shadow: var(--ds-elevation-bar);
+}
+
+.hd-source {
+  color: var(--ds-color-muted);
+  font-size: 0.9rem;
+}
+
+/* Settings: one card per folder, its left-out folders under it */
+.hd-settings {
+  display: grid;
+  gap: var(--ds-space-6);
+}
+
+.hd-settings > :not(.hd-folder) {
+  justify-self: start;
+}
+
+.hd-settings h2:not(:first-child) {
+  margin-top: var(--ds-space-7);
+}
+
+.hd-folder {
+  justify-items: stretch;
+  gap: var(--ds-space-5);
+}
+
+.hd-folder-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-4) var(--ds-space-5);
+}
+
+.hd-folder-name {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: var(--ds-space-1);
+}
+
+.hd-folder-left {
+  padding-top: var(--ds-space-5);
+  border-top: 1px solid var(--ds-color-layer-2);
+}
+
+/* Use on your phone */
+.hd-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ds-space-9);
+}
+
+.hd-steps li {
+  display: grid;
+  gap: var(--ds-space-5);
+  justify-items: start;
+}
+
+.hd-qr {
+  width: 192px;
+  height: 192px;
+  border-radius: var(--ds-space-4);
+  background: #fff;
+}
+
+.hd-address {
+  overflow-wrap: anywhere;
+}
+
+/* the first run: one step at a time, in the middle of the screen */
+.hd-first-run {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: var(--ds-space-9) var(--ds-space-7);
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--ds-space-7);
+  align-content: center;
+  justify-items: start;
+}
+
+.hd-chosen li {
+  overflow-wrap: anywhere;
+}

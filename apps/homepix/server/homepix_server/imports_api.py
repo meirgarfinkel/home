@@ -13,7 +13,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from home_core.folders import PickerUnavailable
-from home_core.gatekeeper import visitor
+from home_core.gatekeeper import require_owner
 
 from . import drives, fileops, imports, phones, receive, suggest
 from .changes import Changes
@@ -58,8 +58,7 @@ class Deps:
 
 
 def _owner_only(request: Request) -> None:
-    if visitor(request).kind != "owner":
-        raise HTTPException(403, "Only on the computer HomePix runs on.")
+    require_owner(request, "Only on the computer HomePix runs on.")
 
 
 def known(d: Deps, import_id: int) -> ImportRow:

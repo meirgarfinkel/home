@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Literal
 from urllib.parse import unquote
 
+from fastapi import HTTPException
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -43,6 +44,20 @@ OWNER = Visitor(kind="owner")
 def visitor(request: Request) -> Visitor:
     """Who sent this request, as the gatekeeper found."""
     return request.state.visitor
+
+
+def visitor_view(request: Request) -> dict:
+    """Who is asking, for an app's page: the owner, or a tailnet visitor with their login, name and device."""
+    v = visitor(request)
+    if v.kind == "owner":
+        return {"kind": "owner"}
+    return {"kind": "tailnet", "login": v.login, "name": v.name, "device": v.device}
+
+
+def require_owner(request: Request, message: str = "Only on the computer this app runs on.") -> None:
+    """For routes that change things on the computer: a phone or a tailnet visitor gets a 403 with `message`."""
+    if visitor(request).kind != "owner":
+        raise HTTPException(403, message)
 
 
 class Gatekeeper:

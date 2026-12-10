@@ -40,3 +40,10 @@ Option 1.
   Windows installer, Mac disk image); their details are ported when phase 3 packages homepix.
 - The browser never touches files on the device it runs on, except uploads the person picks and downloads
   (export).
+
+## Update (2026-12-10): the tray's menu on Linux
+pystray's Linux menus need PyGObject, which pip can't build without the system's headers; without it pystray
+shows an X11 icon with no menu, so on Linux the menu never appeared. `home_core.sni` now shows the icon as a
+StatusNotifierItem with a dbusmenu menu, over D-Bus with jeepney (pure Python). Xfce, KDE, Cinnamon, MATE, Budgie
+and GNOME with its AppIndicator extension show it; a left click opens the app, the menu has the rest. Where no
+desktop takes one (no StatusNotifierWatcher), pystray is used as before. It has no hover tooltip.

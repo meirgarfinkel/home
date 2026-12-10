@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The tray icon (ADR 0013): the app's only window of its own."""
 
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -17,7 +18,13 @@ class TrayItem:
 
 
 def run(app_name: str, icon: Image, items: list[TrayItem]) -> None:
-    """Show the tray icon and block until an item that quits is chosen."""
+    """Show the tray icon and block until an item that quits is chosen. On Linux, a StatusNotifierItem with its
+    menu (sni.py) where the desktop takes one; otherwise pystray."""
+    if sys.platform == "linux":
+        from . import sni
+
+        if sni.run(app_name, icon, items):
+            return
     import pystray  # loaded here: it needs a desktop, which tests and CI don't have
 
     def menu_item(item: TrayItem) -> pystray.MenuItem:

@@ -30,6 +30,11 @@ apps/homepix/phone/android/.gradle/
 apps/homepix/phone/android/local.properties
 apps/homepix/phone/android/app/libs/
 apps/homepix/phone/android/**/build/
+apps/homedocs/phone/android/.gradle/
+apps/homedocs/phone/android/local.properties
+apps/homedocs/phone/android/app/libs/
+apps/homedocs/phone/android/**/build/
+apps/phone-shell/android/build/
 apps/homepix/phone/ios/HomePix/Frameworks/
 apps/homepix/phone/ios/HomePix.xcodeproj/
 apps/homepix/phone/ios/HomePix/Info.plist

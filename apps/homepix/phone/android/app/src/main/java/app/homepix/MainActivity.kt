@@ -9,15 +9,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,10 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import app.home.shell.HomeTheme
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -41,7 +35,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { Themed { App() } }
+        setContent { HomeTheme { App() } }
     }
 }
 
@@ -120,21 +114,5 @@ private fun App() {
                 },
             )
         }
-    }
-}
-
-@Composable
-private fun Themed(content: @Composable () -> Unit) {
-    // The design system's colours (packages/design/tokens): layer 0, ink, muted, the accent.
-    val accent = Color(0xFFAD552B)
-    val scheme = if (isSystemInDarkTheme()) {
-        darkColorScheme(primary = accent, onPrimary = Color(0xFFFFF3E8), background = Color(0xFF1B1C21), surface = Color(0xFF1B1C21),
-            onBackground = Color(0xFFEEF0F2), onSurface = Color(0xFFEEF0F2), secondary = Color(0xFFEFB08C))
-    } else {
-        lightColorScheme(primary = accent, onPrimary = Color(0xFFFFF7EE), background = Color(0xFFE9EBED), surface = Color(0xFFE9EBED),
-            onBackground = Color(0xFF1F2226), onSurface = Color(0xFF1F2226), secondary = Color(0xFF9C4824))
-    }
-    MaterialTheme(colorScheme = scheme) {
-        Surface(Modifier.fillMaxSize().background(scheme.background), color = scheme.background) { content() }
     }
 }

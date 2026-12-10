@@ -11,7 +11,7 @@ internet. They share one tactile design language and nothing else the user can s
 Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton) are done. Phase 3, homepix's
 screens: the timeline and the viewer are done; import automations are under way (slice 1, safe file changes,
 merged; slice 2, folder settings, merged; slice 3, imports, merged; slice 4, receiving from the phone, merged; part 2,
-the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.3), the iPhone app built in CI and sideloaded (homepix-ios-0.1)); search (people, dates, descriptions) merged (PR #23); people, part 1 (faces in new photos) merged (PR #24), part 2 (the People pages) merged (PR #25), part 3 (faces in the viewer) merged (PR #26); duplicates (with the ☰ menu redesign) merged (PR #27); Declutter merged (PR #28). Phase 4, homedocs, started (design approved 2026-12-08); slice 1, the engine and its bake-off, merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`); slice 2, the app's pages, next; homepix's downloads: Linux (AppImage, .deb) merged (PR #31); Windows installer merged (PR #32), untested on Windows; the update check still to come.
+the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.3), the iPhone app built in CI and sideloaded (homepix-ios-0.1)); search (people, dates, descriptions) merged (PR #23); people, part 1 (faces in new photos) merged (PR #24), part 2 (the People pages) merged (PR #25), part 3 (faces in the viewer) merged (PR #26); duplicates (with the ☰ menu redesign) merged (PR #27); Declutter merged (PR #28). Phase 4, homedocs, started (design approved 2026-12-08); slice 1, the engine and its bake-off, merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`); slice 2, the app's pages, with its own Android app (ADR 0028, 0029), merged (PR #33) and checked on the owner's computer and phone; slice 3, the written answer and follow-ups, next; homepix's downloads: Linux (AppImage, .deb) merged (PR #31); Windows installer merged (PR #32), untested on Windows; the update check still to come.
 
 ## Read at the start of every session, in this order
 
@@ -35,8 +35,9 @@ apps/<app>/web/    the app's web UI
 docs/              the project's memory (see the reading order above)
 ```
 
-So far: `packages/design`, `packages/core`, `packages/tailnet`, `apps/homepix` (with `phone/`: the Go core, the
-Android app, the iPhone app), and `apps/homedocs/server` (the engine and its eval; no pages yet).
+So far: `packages/design`, `packages/core`, `packages/tailnet`, `apps/homepix` (with `phone/`: the Go core, one for
+both phone apps, the Android app, the iPhone app), `apps/homedocs` (the server, the web page, `phone/android`: its
+Android app), and `apps/phone-shell/android` (what both Android apps share; ADR 0029).
 
 ## Running and testing
 
@@ -74,6 +75,8 @@ network outside the sandbox); `go install golang.org/x/mobile/cmd/{gomobile,gobi
 apps/homepix/phone/android/build-core.sh            # the core into app/libs/homepixcore.aar (~2 min)
 (cd apps/homepix/phone/android && ./gradlew test lintDebug assembleDebug)   # tests, lint, app-debug.apk
 apps/homepix/phone/android/release.sh               # the signed release APK (arm64), build/HomePix-<version>.apk
+apps/homedocs/phone/android/build-core.sh           # HomeDocs' app: the same core into its homedocscore.aar
+(cd apps/homedocs/phone/android && ./gradlew test lintDebug assembleDebug)
 ```
 
 The release key lives outside the repo, in `~/.config/homepix/` (`release.keystore`, and `release.properties`

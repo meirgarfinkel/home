@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { getJson, sendJson } from "@home/design";
 // homepix's API, as the page uses it.
 
 export type Me =
@@ -12,11 +13,7 @@ export type PhoneState = {
   message: string | null;
 };
 
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
-  return (await response.json()) as T;
-}
+const get = getJson;
 
 export const getMe = () => get<Me>("/api/me");
 export const getPhone = () => get<PhoneState>("/api/phone");
@@ -174,14 +171,7 @@ export type ChooseResult =
   | { result: "unavailable"; message: string };
 export type ReviewFile = { path: string; goesTo: string; kind: "photo" | "video" };
 
-async function send<T>(path: string, method: string, body?: unknown): Promise<T> {
-  const response = await fetch(path, {
-    method,
-    ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-  });
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
-  return (await response.json()) as T;
-}
+const send = <T>(path: string, method: string, body?: unknown) => sendJson<T>(method, path, body);
 
 export const getImports = () => get<ImportInfo[]>("/api/imports");
 export type Suggestions = {
