@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Use on your phone (on the computer only): HomeDocs signs into Tailscale once (built in, nothing to install on
-// the computer, ADR 0017), then shows its address as a QR code for the phone's camera.
+// Use on your phone (on the computer only), as HomePix's: HomeDocs signs into Tailscale once (built in, nothing to
+// install, ADR 0017); then two QR codes: get the HomeDocs app, and connect it (the app scans the computer's
+// address; its own Tailscale is built in too).
 import { Button, ProgressLine } from "@home/design";
 import { useEffect, useState } from "react";
-import { getPhone, type PhoneState, TAILNET_QR } from "./api.ts";
+import { getPhone, type PhoneState } from "./api.ts";
 
 const POLL_MS = 2000;
 
@@ -44,12 +45,21 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
       );
     case "ready":
       return (
-        <>
-          <h2>Scan this with your phone's camera</h2>
-          <img className="hd-qr" src={TAILNET_QR} alt="QR code: HomeDocs' address for your phone" />
-          <p className="hd-address">{phone.address}</p>
-          <p className="hd-muted">Your phone needs to be on the same Tailscale network.</p>
-        </>
+        <ol className="hd-steps">
+          <li>
+            <h2>1. Get the HomeDocs app</h2>
+            <p>Scan this with your phone's camera and install the app.</p>
+            <img className="hd-qr" src="/api/qr?for=app" alt="QR code: get the HomeDocs app" />
+          </li>
+          <li>
+            <h2>2. Scan this with the HomeDocs app</h2>
+            <p>Open the app, sign in with Tailscale, then scan this code.</p>
+            <img className="hd-qr" src="/api/qr?for=connect" alt="QR code: connect the HomeDocs app" />
+            <p className="hd-muted">
+              Already have Tailscale's own app on the phone? Open {phone.address} in its browser.
+            </p>
+          </li>
+        </ol>
       );
     case "error":
       return (

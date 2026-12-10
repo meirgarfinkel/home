@@ -40,6 +40,7 @@ type Core struct {
 	page    *pageServer
 	sending sendState
 	hostOK  func(string) bool // which computers may be paired with: tailnet names only (tests allow theirs)
+	app     app               // which app this core is for (HomePix, or HomeDocs: see connect.go)
 }
 
 // New makes the core: stateDir is the app's private folder for it, deviceName the phone's name.
@@ -49,7 +50,7 @@ func New(stateDir, deviceName string) *Core {
 
 // newCore is New with the way to the computer given (tests use a test server's client).
 func newCore(stateDir, deviceName string, client *http.Client) *Core {
-	c := &Core{stateDir: stateDir, device: deviceName, client: client, hostOK: isTailnetHost}
+	c := &Core{stateDir: stateDir, device: deviceName, client: client, hostOK: isTailnetHost, app: homepixApp}
 	_ = os.MkdirAll(stateDir, 0o700)
 	c.paired = loadPairing(stateDir)
 	return c
@@ -57,13 +58,17 @@ func newCore(stateDir, deviceName string, client *http.Client) *Core {
 
 var notHostChars = regexp.MustCompile(`[^a-z0-9]+`)
 
-// hostName is the phone's name on the tailnet: homepix-<its name, in letters, digits and dashes>.
-func hostName(device string) string {
+// hostName is the HomePix phone's name on the tailnet: homepix-<its name, in letters, digits and dashes>.
+func hostName(device string) string { return deviceHost("homepix", device) }
+
+// deviceHost is the phone's name on the tailnet for an app: <app>-<its name, in letters, digits and dashes>, so
+// HomePix and HomeDocs on one phone are two devices that don't clash.
+func deviceHost(app, device string) string {
 	name := strings.Trim(notHostChars.ReplaceAllString(strings.ToLower(strings.ReplaceAll(device, "'", "")), "-"), "-")
 	if name == "" {
 		name = "phone"
 	}
-	return "homepix-" + name
+	return app + "-" + name
 }
 
 // Start brings Tailscale up (it returns at once; SignIn says when it's in).
@@ -74,7 +79,7 @@ func (c *Core) Start() error {
 		return nil
 	}
 	prepareEnv(c.stateDir)
-	ts := &tsnet.Server{Hostname: hostName(c.device), Dir: filepath.Join(c.stateDir, "tailscale"), Logf: func(string, ...any) {}}
+	ts := &tsnet.Server{Hostname: deviceHost(c.app.scheme, c.device), Dir: filepath.Join(c.stateDir, "tailscale"), Logf: func(string, ...any) {}}
 	if err := ts.Start(); err != nil {
 		return errors.New("Tailscale couldn't start on this phone: " + err.Error())
 	}

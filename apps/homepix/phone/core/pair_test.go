@@ -102,10 +102,10 @@ func TestCantReachTheComputer(t *testing.T) {
 
 func TestHostName(t *testing.T) {
 	for in, want := range map[string]string{
-		"Meir's Pixel 8": "homepix-meirs-pixel-8",
-		"iPhone 15":      "homepix-iphone-15",
-		"  ":             "homepix-phone",
-		"Zoë—Phone":      "homepix-zo-phone",
+		"Ann's Pixel 8": "homepix-anns-pixel-8",
+		"iPhone 15":     "homepix-iphone-15",
+		"  ":            "homepix-phone",
+		"Zoë—Phone":     "homepix-zo-phone",
 	} {
 		if got := hostName(in); got != want {
 			t.Errorf("hostName(%q) = %q, want %q", in, got, want)

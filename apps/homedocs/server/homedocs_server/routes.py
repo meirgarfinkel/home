@@ -7,7 +7,7 @@ import logging
 import os
 import threading
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, StringConstraints
@@ -28,6 +28,7 @@ from .upload import Upload, known_hashes
 
 log = logging.getLogger("homedocs.routes")
 APP_NAME = "homedocs"
+APP_DOWNLOAD = "https://github.com/meirgarfinkel/home/releases"  # (the HomeDocs phone app's APK)
 MODULE = "homedocs_server"
 PathText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4096)]
 
@@ -215,12 +216,17 @@ def register_device(api: FastAPI, ctx: LaunchContext, engine: Engine, settings: 
         return phone_view(ctx.helper.status)
 
     @api.get("/api/qr")
-    def tailnet_qr() -> Response:
-        """The tailnet address as a QR code, for the phone's camera; 409 until Tailscale is ready."""
+    def qr(which: Literal["address", "connect", "app"] = Query("address", alias="for")) -> Response:
+        """A QR code for the phone's camera: the HomeDocs app's download (app), the code the app scans to connect
+        (connect, homedocs://connect?host=…), or the tailnet address for a phone's browser (address). The last
+        two wait for Tailscale (409)."""
+        if which == "app":
+            return Response(qr_svg(APP_DOWNLOAD), media_type="image/svg+xml")
         host = ctx.tailnet_host()
         if not host:
             raise HTTPException(409, "HomeDocs isn't on Tailscale yet.")
-        return Response(qr_svg(f"https://{host}/"), media_type="image/svg+xml")
+        target = f"homedocs://connect?host={host}" if which == "connect" else f"https://{host}/"
+        return Response(qr_svg(target), media_type="image/svg+xml")
 
     @api.put("/api/start-with-computer")
     def start_with_computer(body: OnBody, request: Request) -> dict:

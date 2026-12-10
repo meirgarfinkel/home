@@ -154,3 +154,12 @@ def test_leaving_out_needs_a_folder_inside_a_searched_one(client, tmp_path, monk
     monkeypatch.setattr(routes, "pick_folder", lambda title: inside)
     r = client.post("/api/left-out/pick", headers=OWNER).json()
     assert r["result"] == "left-out" and r["left_out"] == [str(inside)]
+
+
+def test_the_phone_apps_codes(client):
+    for which in ("app", "connect", "address"):
+        r = client.get(f"/api/qr?for={which}", headers=OWNER)
+        assert r.status_code == 200 and r.headers["content-type"] == "image/svg+xml"
+    client.tailnet["host"] = None
+    assert client.get("/api/qr?for=app", headers=OWNER).status_code == 200  # (the download needs no Tailscale)
+    assert client.get("/api/qr?for=connect", headers=OWNER).status_code == 409
