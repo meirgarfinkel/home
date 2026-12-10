@@ -928,6 +928,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - `apps/phone-shell/android`: what both Android apps share (Net, WebPage with the file picker, HomeTheme, the
   first run's screen). HomePix's app moved onto it.
 - `apps/homedocs/phone/android`: the HomeDocs app (sign in, scan, the page). ADR 0029. CI builds both apps.
+  Installed on the owner's phone; it also takes the computer's address code.
+- homedocs indexes at start and every 5 minutes (`keeper.py`); before, only adding a folder or document did.
 - Tests: core Go passes; homedocs server 162; homedocs web 3; both Android apps pass test, lintDebug,
   assembleDebug.
 
