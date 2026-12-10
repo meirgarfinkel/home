@@ -64,8 +64,8 @@ built on top.
   junk finder over the search readings, photos selected as files are, kept or moved to the Trash (both undoable);
   merged (PR #28) after the owner tried it ("perfect").
 - Downloads (the installers spec `docs/superpowers/specs/2026-12-09-homepix-installers-design.md`, ADR 0027): Linux
-  AppImage and .deb built in a glibc 2.34 container and released from a tag (merged); the tray on a desktop and
-  the Windows installer and update check still to come.
+  AppImage and .deb built in a glibc 2.34 container and released from a tag (merged); the Windows installer
+  (Inno Setup, per person; untested on Windows, to check on Windows 10 and 11) and the update check still to come.
   Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 
 ## Phase 4: homedocs
