@@ -978,7 +978,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   apps find their Tailscale helper in the bundle's own folder; Mac downloads (ADR 0031, branch `mac-downloads`).
 - Updates in the app (ADR 0032, branch `in-app-updates`): the version, Check now and Update in each app's
   Settings on the computer; the tray can be stopped from the page.
-- Tests: Python 802 (1 fails as root only: root can still write to a locked folder), design 156; homepix web has 4 share
+- The portable copy (PIX-1.5, ADR 0033, branch `library-data`): each library folder keeps
+  `.homepix/portable.db`, written after each pass and on closing, read before a folder's first pass on a new
+  computer (files not read again; names, readings and choices kept).
+- Tests: Python 809 (1 fails as root only: root can still write to a locked folder), design 156; homepix web has 4 share
   tests failing here before and after (node 22, the repo wants 24).
 
 **Not done / to check**

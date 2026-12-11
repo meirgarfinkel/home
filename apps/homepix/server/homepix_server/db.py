@@ -446,6 +446,7 @@ class Index:
             # its id may be given to the next folder added: that one hasn't had the old app's folders yet
             db.execute("DELETE FROM kv WHERE key = ?", (f"oldapp-left-out:{library_id}",))
             db.execute("DELETE FROM kv WHERE key = ?", (f"oldapp-search:{library_id}",))
+            db.execute("DELETE FROM kv WHERE key = ?", (f"portable-in:{library_id}",))
 
     def libraries(self) -> list[Library]:
         with self.lock:

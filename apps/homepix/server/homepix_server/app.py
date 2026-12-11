@@ -22,7 +22,7 @@ from home_core.launch import LaunchContext
 from home_core.pages import serve_page
 from home_core.qr import qr_svg
 
-from . import drives, fileops, imports_api, info, phone_api, phones, thumbs, views
+from . import drives, fileops, imports_api, info, phone_api, phones, portable, thumbs, views
 from .changes import Changes
 from .db import Index
 from .declutter import api as declutter_api
@@ -94,9 +94,11 @@ def create_app(
         oldlibrary.bring_in(index)
         oldlibrary.bring_in_face_marks(index)  # (which photos it read for faces: not read again)
         oldlibrary.bring_in_duplicates(index)  # (what it was told aren't duplicates)
+        keeper.keep()  # each library folder's portable copy, up to date with what the pass and readers found
         for r in background:
             r.wake()
 
+    keeper = portable.Keeper(index)
     indexer.on_pass = after_pass
 
     @asynccontextmanager
@@ -119,6 +121,9 @@ def create_app(
                 for r in background:
                     r.stop()
             shut_down(indexer if run_indexer else None, changes)
+            if run_indexer:
+                keeper.keep()  # (what changed since the last pass: names given, choices made)
+            keeper.close()
 
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     codes = phones.Codes()

@@ -3,11 +3,13 @@ import datetime as dt
 import hashlib
 import os
 import random
+import shutil
 
 import pytest
 from synthetic import make_library, set_video_clock, write_photo, write_video
 
-from homepix_server import thumbs
+from homepix_server import indexer as indexing
+from homepix_server import portable, thumbs
 from homepix_server.db import Index
 from homepix_server.indexer import Indexer
 
@@ -349,3 +351,25 @@ def test_a_left_out_folder_is_not_read_and_not_forgotten(setup):
     indexer.run_pass()
     assert index.item_at(lib_id, f"{year}/NEW_1.jpg") is not None
     assert index.item_at(lib_id, rel(old)) is None
+
+
+def test_a_library_folder_copied_to_another_computer_isnt_read_again(setup, tmp_path, monkeypatch):
+    lib, info, index, indexer = setup
+    indexer.add_folder(lib)
+    indexer.run_pass()
+    assert portable.Keeper(index).keep() == [index.libraries()[0].id]
+
+    copy = tmp_path / "other computer" / "Pictures"
+    shutil.copytree(lib, copy)  # (times kept, as a copy to a drive or another computer keeps them)
+    other = Index(tmp_path / "other" / "index.db")
+    again = Indexer(other, tmp_path / "other" / "thumbs")
+    read = []
+    real = indexing.quick_hash
+    monkeypatch.setattr(indexing, "quick_hash", lambda p, size: read.append(p) or real(p, size))
+    again.add_folder(copy)
+    again.run_pass()
+    assert sorted(p.name for p in read) == sorted(p.name for p in info.unreadable)  # (only those: tried again)
+    assert sum(c for _, c in other.months()) == info.items
+    for month, _ in other.months():
+        for fp in other.month_items(month).fingerprints:
+            assert thumbs.exists(again.thumbs_dir, fp)  # (made again by the previews pass)

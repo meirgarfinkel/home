@@ -4,6 +4,10 @@ Updated 2026-12-11.
 
 ## Now
 
+- The owner's list of 2026-12-11, in order (one PR each, stacked): installers (PR #34, Mac #35), updates on the
+  app's page (#36), the portable copy in each library folder (PIX-1.5, ADR 0033), then multi-select with long
+  press, rotate, Organize in the menu, HomeDocs: open a quote's source, search by name or date. The portable
+  copy is untested with a real second computer: copy a library folder to another one and add it there.
 - Now: homedocs, slice 3 (the written answer and follow-ups): a chat model chosen by the eval, and how llama.cpp
   is packaged. Slice 2 is merged (PR #33; ADR 0028, 0029), checked on the owner's computer and Pixel. Left from it:
   ask() its own read connection (the background indexer shares one today); the HomeDocs iPhone app; the app's
