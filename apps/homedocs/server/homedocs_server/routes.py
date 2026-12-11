@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, StringConstraints
 from starlette.concurrency import run_in_threadpool
-from starlette.responses import Response
+from starlette.responses import FileResponse, Response
 
 from home_core import autostart
 from home_core.folders import PickerUnavailable, pick_folder
@@ -28,6 +28,14 @@ from .upload import Upload, known_hashes
 
 log = logging.getLogger("homedocs.routes")
 APP_NAME = "homedocs"
+# What a document is sent as, from its suffix (config.FILE_TYPES' kinds)
+MEDIA_TYPES = {
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".md": "text/markdown; charset=utf-8",
+    ".markdown": "text/markdown; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
+}
 # The HomeDocs phone app's APKs, newest first.
 APP_DOWNLOAD = "https://github.com/meirgarfinkel/home/releases?q=homedocs-android"
 MODULE = "homedocs_server"
@@ -248,6 +256,18 @@ def register_models(api: FastAPI, engine: Engine) -> None:
 def register_documents(api: FastAPI, engine: Engine, settings: Settings) -> None:
     """Documents added from a phone or the computer: the raw file is the request body, streamed to disk.
     Anyone who can reach homedocs (the computer or the tailnet, as the gatekeeper lets them) may add one."""
+
+    @api.get("/api/file/{file_id}")
+    def open_document(file_id: int) -> FileResponse:
+        """A quote's document, to open (the open-source design): by its number in the index, never a path from
+        the page, so only what HomeDocs has read is sent, to whoever the gatekeeper lets in. Shown in the browser
+        where it can be (a PDF, text); a Word file is downloaded."""
+        row = engine.lib.db.execute("SELECT path, offline FROM files WHERE id = ?", (file_id,)).fetchone()
+        path = Path(row[0]) if row else None
+        if path is None or row[1] or not path.is_file():
+            raise HTTPException(404, "This document isn't here now.")
+        kind = MEDIA_TYPES.get(path.suffix.lower(), "application/octet-stream")
+        return FileResponse(path, media_type=kind, filename=path.name, content_disposition_type="inline")
 
     @api.post("/api/documents")
     async def add_document(request: Request, name: str = Query(max_length=1000)) -> dict:

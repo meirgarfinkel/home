@@ -30,6 +30,7 @@ def client(tmp_path, monkeypatch):
     app = create_app(ctx, None, engine=engine, settings=settings)
     with TestClient(app, client=("127.0.0.1", 50000)) as c:
         c.tailnet = tailnet
+        c.engine = engine
         yield c
     engine.close()
 
@@ -170,3 +171,41 @@ def test_the_page_sees_the_version_and_only_the_computer_can_update(client):
     assert body == {"version": None, "can_update": False, "offer": None, "restarts": False}
     assert client.post("/api/update", headers=AWAY).status_code == 403
     assert client.post("/api/update", headers=OWNER).status_code == 409  # (run from source: nothing to update)
+
+
+def _file_row(client, path, offline=0) -> int:
+    db = client.engine.lib.db
+    cur = db.execute(
+        "INSERT INTO files (path, name, size, mtime, status, offline) VALUES (?, ?, 1, 0, 'indexed', ?)",
+        (str(path), path.name, offline),
+    )
+    db.commit()
+    return cur.lastrowid
+
+
+def test_a_document_opens_by_its_number(client, tmp_path):
+    doc = tmp_path / "Home insurance – 2024.pdf"
+    doc.write_bytes(b"%PDF-1.4 a policy")
+    n = _file_row(client, doc)
+    for headers in (OWNER, AWAY):
+        r = client.get(f"/api/file/{n}", headers=headers)
+        assert r.status_code == 200 and r.content == b"%PDF-1.4 a policy"
+        assert r.headers["content-type"] == "application/pdf"
+        assert r.headers["content-disposition"].startswith("inline")
+        assert "2024.pdf" in r.headers["content-disposition"]
+
+
+def test_a_text_document_is_shown_as_text(client, tmp_path):
+    doc = tmp_path / "notes.md"
+    doc.write_text("# Notes", encoding="utf-8")
+    r = client.get(f"/api/file/{_file_row(client, doc)}", headers=OWNER)
+    assert r.headers["content-type"] == "text/markdown; charset=utf-8"
+
+
+def test_a_missing_or_unplugged_document_isnt_sent(client, tmp_path):
+    gone = tmp_path / "gone.pdf"
+    unplugged = tmp_path / "unplugged.pdf"
+    unplugged.write_bytes(b"x")
+    for n in (999, _file_row(client, gone), _file_row(client, unplugged, offline=1)):
+        r = client.get(f"/api/file/{n}", headers=OWNER)
+        assert r.status_code == 404 and r.json()["detail"] == "This document isn't here now."

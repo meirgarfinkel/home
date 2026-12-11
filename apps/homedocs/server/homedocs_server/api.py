@@ -18,8 +18,8 @@ class Ask(BaseModel):
 
 
 def _place(r: Result) -> dict:
-    return {"file": r.name, "path": r.path, "page": r.page, "where": r.where(), "heading": r.heading,
-            "passage": r.text, "passage_at": [r.start, r.end], "offline": r.offline}  # fmt: skip
+    return {"file": r.name, "file_id": r.file_id, "path": r.path, "page": r.page, "where": r.where(),
+            "heading": r.heading, "passage": r.text, "passage_at": [r.start, r.end], "offline": r.offline}  # fmt: skip
 
 
 def _piece(p: Piece) -> dict:
