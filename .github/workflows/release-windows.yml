@@ -34,6 +34,7 @@ jobs:
       matrix:
         app: ${{ fromJSON(needs.plan.outputs.apps) }}
     runs-on: windows-latest
+    timeout-minutes: 40
     defaults:
       run:
         shell: pwsh
@@ -80,7 +81,10 @@ jobs:
         run: |
           $setup = "apps\packaging\dist\$env:APP\$env:NAME-$env:VERSION-Setup.exe"
           $env:HOME_DATA_DIR = Join-Path $env:RUNNER_TEMP "app-data"
-          Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          # (-Wait would also wait for the app the silent install starts, as an update does: wait for Setup only)
+          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru
+          if (-not $p.WaitForExit(600000)) { throw "Setup did not finish" }
+          if ($p.ExitCode -ne 0) { throw "Setup failed ($($p.ExitCode))" }
           $exe = Join-Path $env:LOCALAPPDATA "Programs\$env:NAME\$env:APP.exe"
           if (-not (Test-Path $exe)) { throw "not installed: $exe" }
           $code = 0
