@@ -7,7 +7,8 @@ Updated 2026-12-11.
 - The owner's list of 2026-12-11, in order: installers (PR #34, Mac #35), updates on the app's page (#36), the
   portable copy in each library folder (PIX-1.5, ADR 0033, #37): all merged. Rotate and Organize library
   (PIX-6.1, PIX-3.2; spec `docs/superpowers/specs/2026-12-11-homepix-organize-rotate-design.md`): built on branch
-  `organize-rotate`, waiting for the owner's check. Next (the owner, 2026-12-11): multi-select in the library (with
+  `organize-rotate`, checked by the owner; with it, Share at original or smaller size (phone app 0.4 built, to
+  install with adb when the owner is home). Next (the owner, 2026-12-11): multi-select in the library (with
   long press), then rotating a selection; then HomeDocs: open a quote's source, search by name or date. The
   portable copy is untested with a real second computer: copy a library folder to another one and add it there.
 - The page textures: the owner finds today's background blurry rather than textured. Comparisons were sent

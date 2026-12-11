@@ -1019,6 +1019,13 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Not done / to check**
 - The owner's check, then the PR. HEIC photos without a rotation box say they can't be rotated.
 
+- Share at Original quality or Smaller, quicker to send (Settings → Sharing from this phone, kept on each phone;
+  spec `docs/superpowers/specs/2026-12-11-homepix-share-size-design.md`); "Getting the photo…" at once; the app's
+  shared copy deleted when it starts. Phone app 0.4 built (`apps/homepix/phone/android/build/HomePix-0.4.apk`), not
+  released. Rotate and Organize: the owner checked ("Ok works").
+
 **Next step**
-- The owner checks Rotate and Organize library; if approved, merge (merge-approved). Then multi-select in the
-  library (the owner, 2026-12-11: "afterwards do multiselect on library"): brainstorm it first.
+- When the owner is home and says so: install HomePix 0.4 on their phone with adb (`adb install -r
+  apps/homepix/phone/android/build/HomePix-0.4.apk`; Gradle needs `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR` in the
+  sandbox), check Share both ways, then merge `organize-rotate` (merge-approved). Then multi-select in the library
+  (the owner, 2026-12-11: "afterwards do multiselect on library"): brainstorm it first.
