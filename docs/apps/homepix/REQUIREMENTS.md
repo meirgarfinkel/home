@@ -12,7 +12,8 @@ date and description, in one box; people are those the old homepix named; faces 
 Photo's motion still to come), PIX-2.9 (the info panel, with the people in the photo), PIX-G3 and PIX-4.6 (every change to files journaled, undoable,
 recovered after a crash, to the system Trash, one at a time), PIX-4.4 (Delete in the computer's viewer, Undo
 and Redo in the ☰ menu; on a phone, Share and Delete in a row of icons along the viewer's bottom; not yet for
-many photos at once), and the parts of PIX-1.1 to 1.4,
+several at once from the selection bar), PIX-4.1 in part (selecting in the timeline, search results and a person's
+photos: Ctrl/⌘-click, Shift-click, a dragged box, a long press on a phone; the selection bar), and the parts of PIX-1.1 to 1.4,
 PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs; PIX-9 (import automations), and the phone's sending
 on the computer's side (PIX-9.13), pairing (PIX-9.14), and the phone app on Android (PIX-10; the iPhone app is
 written, to be built on the owner's Mac). Everything else here is still to build.
@@ -93,7 +94,13 @@ written, to be built on the owner's Mac). Everything else here is still to build
 
 ## 4. File operations
 
-- **PIX-4.1 Selection:** click, Ctrl/Shift-click, Ctrl+A (on the photos page only), dragging a box, keyboard.
+- **PIX-4.1 Selection:** a click opens a photo; Ctrl/⌘-click and Shift-click (a range, across months) select, as
+  does dragging a box; on a phone a long press (a buzz), then taps add or remove. Once anything is selected a
+  plain click adds or removes. The selection bar takes the top bar's place: ✕, "N selected", Share (where Share
+  is; up to 100 at a time; the phone app from 0.5), Rotate (exactly one: the owner, 2026-12-11, didn't want many
+  turned at once), Download (one as itself, several as one zip of the originals), Delete (one change; more than
+  20 asks first). On a phone the actions sit along the bottom. Escape, ✕, an action or leaving the page clears
+  it. Still to come: Ctrl+A, the keyboard.
 - **PIX-4.2** Right-click menu, a main menu, keyboard shortcuts.
 - **PIX-4.3** Move into folders (and copy within the library); rename, single and batch.
 - **PIX-4.4** Delete to the computer's system Trash (the Recycle Bin on Windows); undo and redo
@@ -127,7 +134,7 @@ written, to be built on the owner's Mac). Everything else here is still to build
 - **PIX-6.1** Lossless **Rotate**: a quarter turn clockwise each time (four come back to the start; no flip, no
   turning the other way: the owner, 2026-12-11), written as the orientation tag only (a HEIC's rotation box).
   In the viewer's photo menu, the R key, and on a phone a button along the bottom; photos only. Undoable; its
-  size, face boxes, thumbnails and previews turn with it. On a selection: with multi-select.
+  size, face boxes, thumbnails and previews turn with it. In the selection bar when one photo is selected.
 - **PIX-6.2** No in-app editing beyond rotate.
 
 ## 7. AI (photos only)

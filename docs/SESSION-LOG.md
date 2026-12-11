@@ -1029,3 +1029,26 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   apps/homepix/phone/android/build/HomePix-0.4.apk`; Gradle needs `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR` in the
   sandbox), check Share both ways, then merge `organize-rotate` (merge-approved). Then multi-select in the library
   (the owner, 2026-12-11: "afterwards do multiselect on library"): brainstorm it first.
+
+## 2026-12-11 — Multi-select (branch `multi-select`, on top of `organize-rotate`)
+
+**Done**
+- The owner chose "A": a click opens; Ctrl/⌘-click, Shift-click, a dragged box select; once anything is selected
+  a plain click adds or removes; on a phone a long press. "Remove rotate after more than [one] is selected."
+  Spec and plan: `docs/superpowers/specs|plans/2026-12-11-homepix-multi-select*`.
+- Server: `POST /api/items/delete` (one change, one Undo, Live Photo clips and sidecars with it) and
+  `POST /api/items/download` (one as itself, several as a stored, streamed `HomePix N photos.zip`; JSON or the
+  page's form). `Picked` moved to `picked.py`.
+- Page: `timeline/selection.tsx` (the selection, the box and range arithmetic from the layout),
+  `timeline/usePicking.ts` (clicks, long press, `useSweep` box), `timeline/SelectionBar.tsx` (in the top bar's
+  place; on a phone its actions sit along the bottom). Works in the library, search results and a person's photos.
+- Share of several: the browser's Web Share, or the app's `shareMany` (core `FetchMany`, `ACTION_SEND_MULTIPLE`);
+  phone app 0.5 built (`apps/homepix/phone/android/build/HomePix-0.5.apk`), not released. An older app shows no
+  Share for several.
+- Tests: Python 887 passed (2 skipped), web 307, Go core ok, Android test/lint/assemble ok, browser e2e 49 (a new
+  `select-changes` project, phone included).
+
+**Next step**
+- The owner's check of multi-select (the dev server reloads by itself; phone: `adb install -r
+  apps/homepix/phone/android/build/HomePix-0.5.apk` when home, which also covers 0.4's Share size). Then merge
+  `organize-rotate` and `multi-select` (merge-approved; one PR from `multi-select` holds both).

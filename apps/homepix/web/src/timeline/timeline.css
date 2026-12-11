@@ -166,6 +166,8 @@
 
 /* The selection bar (SelectionBar): ✕ and the count at the start, the actions at the end */
 .hp-select-count {
+  flex: none;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: var(--ds-space-3);
@@ -173,6 +175,8 @@
 }
 
 .hp-select-actions {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -191,4 +195,25 @@
   background: var(--ds-color-layer-3);
   color: var(--ds-color-ink);
   box-shadow: 0 2px 8px var(--ds-color-shadow);
+}
+
+/* On a phone the actions don't fit beside the count: they sit along the bottom, in reach of a thumb */
+@media (max-width: 640px) {
+  .hp-select-actions {
+    position: fixed;
+    z-index: 4;
+    left: var(--ds-space-3);
+    right: var(--ds-space-3);
+    bottom: calc(var(--ds-space-3) + env(safe-area-inset-bottom));
+    justify-content: space-around;
+    flex-wrap: nowrap;
+    padding: var(--ds-space-2);
+    border-radius: var(--ds-radius-field);
+    background: var(--ds-color-layer-3);
+    box-shadow: 0 2px 8px var(--ds-color-shadow);
+  }
+
+  .hp-select-note {
+    bottom: calc(var(--ds-space-5) + 4rem + env(safe-area-inset-bottom));
+  }
 }

@@ -67,6 +67,14 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
     },
     {
+      // selecting, Delete and its Undo: after Organize's, so no Undo takes back another test's change
+      name: "select-changes",
+      testDir: "e2e",
+      testMatch: /select-changes\.spec\.ts/,
+      dependencies: ["organize-changes"],
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
+    },
+    {
       name: "speed",
       testDir: "e2e",
       testMatch: /speed\.spec\.ts/,
