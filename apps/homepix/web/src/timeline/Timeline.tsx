@@ -12,7 +12,6 @@ import { isMonth, length, monthName, photos } from "./format.ts";
 import { keepThumb } from "./keptThumbs.ts";
 import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, revealOffset, tileSize } from "./layout.ts";
 import { Scrubber } from "./Scrubber.tsx";
-import type { Picked } from "./selection.tsx";
 import { usePicking } from "./usePicking.ts";
 import type { useTimeline } from "./useTimeline.ts";
 import "./timeline.css";
