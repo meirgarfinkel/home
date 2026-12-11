@@ -998,3 +998,23 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The owner chooses the textures (night B or C, day D, E or F; see TODO), then make them the real ones.
 - Then the next item on the owner's list: multi-select with long press.
+
+## 2026-12-11 — Rotate and Organize library (branch `organize-rotate`)
+
+**Done**
+- The owner narrowed both: "Just do entire library organise and only rotate one direction, don't need flip and can
+  rotate all the way around for the other way." Spec and plan: `docs/superpowers/specs|plans/2026-12-11-homepix-organize-rotate*`.
+- Organize library (PIX-3.2): ☰ → Organize library, a preview (renamed / moved to year folders / to Unsorted,
+  examples, photos still being added left for next time), one change, one Undo. `organize.py` ports the old
+  planner onto the index.
+- Rotate (PIX-6.1): a quarter turn clockwise, orientation tag only (HEIC: its rotation box); viewer menu, R, and a
+  button along the bottom on a phone. Size, face boxes, thumbnails and previews turn with it; Undo turns all back.
+  The timeline now re-asks a month after a rotate (`reload`), else the viewer kept the old pictures.
+- Tests: Python 879 passed (2 skipped), web 278, browser e2e 44 (a new `organize-changes` project).
+
+**Not done / to check**
+- The owner's check, then the PR. HEIC photos without a rotation box say they can't be rotated.
+
+**Next step**
+- The owner checks Rotate and Organize library; if approved, merge (merge-approved). Then multi-select in the
+  library (the owner, 2026-12-11: "afterwards do multiselect on library"): brainstorm it first.
