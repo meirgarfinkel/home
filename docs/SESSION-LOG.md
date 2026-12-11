@@ -1049,6 +1049,6 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   `select-changes` project, phone included).
 
 **Next step**
-- The owner's check of multi-select (the dev server reloads by itself; phone: `adb install -r
-  apps/homepix/phone/android/build/HomePix-0.5.apk` when home, which also covers 0.4's Share size). Then merge
-  `organize-rotate` and `multi-select` (merge-approved; one PR from `multi-select` holds both).
+- Merged (PR #38), with `organize-rotate`. Phone app 0.5 is on the owner's phone (a development build, over 0.3's;
+  adb paired over Wi-Fi). Next (the owner, 2026-12-11): "do the source and filename search and then slice 3" of
+  HomeDocs: brainstorm opening a quote's source and searching by file name or date first.

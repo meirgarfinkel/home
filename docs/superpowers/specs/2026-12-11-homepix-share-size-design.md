@@ -2,7 +2,7 @@
 
 Status: asked for by the owner (2026-12-11): "in settings add a setting for share photos full quality or
 'optimized quality' it compressed or a better word"; with "Getting the photo…" at once and the shared copy
-cleaned up (the owner's yes to both).
+cleaned up (the owner's yes to both). Merged (PR #38).
 
 ## Why
 

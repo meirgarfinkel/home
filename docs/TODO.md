@@ -5,13 +5,10 @@ Updated 2026-12-11.
 ## Now
 
 - The owner's list of 2026-12-11, in order: installers (PR #34, Mac #35), updates on the app's page (#36), the
-  portable copy in each library folder (PIX-1.5, ADR 0033, #37): all merged. Rotate and Organize library
-  (PIX-6.1, PIX-3.2; spec `docs/superpowers/specs/2026-12-11-homepix-organize-rotate-design.md`): built on branch
-  `organize-rotate`, checked by the owner; with it, Share at original or smaller size (phone app 0.4 built, to
-  install with adb when the owner is home). Multi-select (PIX-4.1; spec
-  `docs/superpowers/specs/2026-12-11-homepix-multi-select-design.md`): built on branch `multi-select` (on top of
-  `organize-rotate`), with phone app 0.5 (`apps/homepix/phone/android/build/HomePix-0.5.apk`: Share of several);
-  waiting for the owner's check. Then HomeDocs: open a quote's source, search by name or date. The
+  portable copy in each library folder (PIX-1.5, ADR 0033, #37): all merged. Rotate, Organize library, Share size and
+  multi-select: merged (PR #38); phone app 0.5 installed on the owner's phone as a development build (the phone
+  had 0.3's development build; a release build needs one uninstall and pairing again). Not released.
+  Next (the owner, 2026-12-11): HomeDocs: open a quote's source, search by file name or date, then slice 3. The
   portable copy is untested with a real second computer: copy a library folder to another one and add it there.
 - The page textures: the owner finds today's background blurry rather than textured. Comparisons were sent
   (kept outside the repo, `~/.cache/home-dev/texture-compare/`): night "lit grain" (the grain lit from above, with

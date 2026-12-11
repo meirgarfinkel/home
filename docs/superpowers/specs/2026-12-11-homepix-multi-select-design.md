@@ -1,6 +1,7 @@
 # homepix: selecting photos in the library, and the bar for what's selected
 
-Status: approved approach (the owner, 2026-12-11); design awaiting the owner's approval.
+Status: approved (the owner, 2026-12-11); merged (PR #38) after the owner's check. Rotate was left out of the
+selection bar (the owner: only from the viewer), and its actions are icons in the top bar.
 
 Requirements: PIX-4.1 (selection), PIX-4.2 (a bar of actions), PIX-4.4 (Delete asks first above 20).
 

@@ -71,6 +71,9 @@ built on top.
 - Updates on each app's Settings page (ADR 0032): merged (PR #36). The portable copy (PIX-1.5, ADR 0033): each
   library folder keeps `.homepix/portable.db`, so another computer or a reinstall picks up what HomePix knows:
   merged (PR #37).
+- Rotate (PIX-6.1, a quarter turn clockwise, from the viewer only), Organize library (PIX-3.2), Share at original or
+  smaller size, and multi-select (PIX-4.1: Ctrl/Shift-click, a box, a long press; the selection bar with Share,
+  Download, Delete; phone app 0.5): merged (PR #38) after the owner's check.
   Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 
 ## Phase 4: homedocs
