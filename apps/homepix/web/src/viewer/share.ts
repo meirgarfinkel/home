@@ -4,7 +4,11 @@
 // through its own Tailscale and opens Android's or iPhone's share menu). In a phone's browser, the Web Share API
 // with the file. Elsewhere there's no Share.
 
-type Bridge = { share: (id: string) => void; shareSized?: (id: string, smaller: boolean) => void };
+type Bridge = {
+  share: (id: string) => void;
+  shareSized?: (id: string, smaller: boolean) => void;
+  shareMany?: (idsJson: string, smaller: boolean) => void; // (the app from 0.5)
+};
 const bridge = () => (window as unknown as { HomePixApp?: Bridge }).HomePixApp;
 
 /** Share photos as (Settings → Sharing from this phone): the original, or smaller and quicker to send (2,048 px
@@ -67,4 +71,52 @@ async function shareFile(file: File): Promise<string | null> {
 
 function failed(e: unknown): string | null {
   return e instanceof DOMException && e.name === "AbortError" ? null : "Couldn't share this photo.";
+}
+
+/** Can several be shared at once here: in a phone's browser, or the HomePix app from 0.5 (an older app can't). */
+export function canShareMany(): boolean {
+  const app = bridge();
+  if (app && typeof app.share === "function") return typeof app.shareMany === "function";
+  return canShare();
+}
+
+/** Several photos in one share menu, each at the size Settings says (videos as they are). */
+export async function shareMany(ids: number[]): Promise<Shared> {
+  const smaller = shareSize() === "smaller";
+  const app = bridge();
+  if (app && typeof app.shareMany === "function") {
+    app.shareMany(JSON.stringify(ids), smaller);
+    return null;
+  }
+  try {
+    const files = await Promise.all(
+      ids.map(async (id) => {
+        const response = await fetch(`/media/${id}/download${smaller ? "?size=2048" : ""}`);
+        if (!response.ok) throw new Error(String(response.status));
+        const blob = await response.blob();
+        const disposition = response.headers.get("content-disposition") ?? "";
+        const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `photo-${id}`;
+        const type = response.headers.get("content-type")?.split(";")[0] || blob.type;
+        return new File([blob], name, { type });
+      }),
+    );
+    try {
+      await navigator.share({ files });
+      return null;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "NotAllowedError") return () => shareFiles(files);
+      throw e;
+    }
+  } catch (e) {
+    return failed(e);
+  }
+}
+
+async function shareFiles(files: File[]): Promise<string | null> {
+  try {
+    await navigator.share({ files });
+    return null;
+  } catch (e) {
+    return failed(e);
+  }
 }

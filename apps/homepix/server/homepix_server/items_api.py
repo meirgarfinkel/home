@@ -6,8 +6,9 @@ Everyone the gatekeeper lets in (ADR 0015); a POST only from the page itself."""
 import io
 from collections.abc import Iterator
 from pathlib import Path
+from urllib.parse import parse_qs
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 
 from . import fileops, info
@@ -91,7 +92,15 @@ def register(api: FastAPI, index: Index, changes: Changes) -> None:
         return {"ok": True, "done": changes.done(ticket), "unplugged": unplugged}
 
     @api.post("/api/items/download")
-    def download(body: Picked):
+    async def download(request: Request):
+        # JSON, or a form's "picked" field holding it (the page's form, so the browser saves the file itself)
+        raw = await request.body()
+        if request.headers.get("content-type", "").startswith("application/x-www-form-urlencoded"):
+            raw = (parse_qs(raw.decode()).get("picked") or ["{}"])[0].encode()
+        try:
+            body = Picked.model_validate_json(raw)
+        except ValueError as e:
+            raise HTTPException(422, "Which photos?") from e
         paths, _ = _files(index, body)
         if not paths:
             raise HTTPException(404, "Those photos aren't here now.")

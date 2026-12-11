@@ -84,3 +84,13 @@ def test_download_many_is_a_zip(server):
     assert z.namelist() == ["IMG_1.jpg", "IMG_2.jpg", "IMG_1 (2).jpg"]
     assert z.read("IMG_1 (2).jpg") == (lib / "2023/IMG_1.jpg").read_bytes()
     assert all(i.compress_type == zipfile.ZIP_STORED for i in z.infolist())
+
+
+def test_download_from_a_form(server):
+    """The page posts a form so the browser saves the answer itself (a big zip never sits in the page)."""
+    import json
+
+    lib, index, client = server
+    body = {"picked": json.dumps(picked(index, "2024/IMG_1.jpg", "2024/IMG_2.jpg"))}
+    r = client.post("/api/items/download", data=body, headers=OWNER)
+    assert r.status_code == 200 and r.headers["content-type"] == "application/zip"

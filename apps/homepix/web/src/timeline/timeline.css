@@ -163,3 +163,32 @@
   color: var(--ds-color-accent-on-fill);
   font-weight: 700;
 }
+
+/* The selection bar (SelectionBar): ✕ and the count at the start, the actions at the end */
+.hp-select-count {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  font-weight: 600;
+}
+
+.hp-select-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ds-space-2);
+}
+
+.hp-select-note {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: var(--ds-space-5);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: var(--ds-space-2) var(--ds-space-4);
+  border-radius: var(--ds-radius-field);
+  background: var(--ds-color-layer-3);
+  color: var(--ds-color-ink);
+  box-shadow: 0 2px 8px var(--ds-color-shadow);
+}
