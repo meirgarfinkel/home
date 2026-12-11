@@ -978,7 +978,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   apps find their Tailscale helper in the bundle's own folder; Mac downloads (ADR 0031, branch `mac-downloads`).
 - Updates in the app (ADR 0032, branch `in-app-updates`): the version, Check now and Update in each app's
   Settings on the computer; the tray can be stopped from the page.
-- Tests: Python 793 (1 fails as root only: a folder root can still write), design 161; homepix web has 4 share
+- Tests: Python 802 (1 fails as root only: root can still write to a locked folder), design 156; homepix web has 4 share
   tests failing here before and after (node 22, the repo wants 24).
 
 **Not done / to check**
