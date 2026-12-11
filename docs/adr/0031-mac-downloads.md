@@ -10,7 +10,7 @@ homepix. The owner asked for the system installers first (2026-12-11).
 
 ## Decision
 - **One download per app:** `<Name>-<version>-arm64.dmg` with `<Name>.app` and a link to Applications, built on
-  GitHub's Apple-chip Macs (`macos-14`) by `release-mac.yml` from the same tag `<app>-<version>` as the other
+  GitHub's Apple-chip Macs (`macos-15`) by `release-mac.yml` from the same tag `<app>-<version>` as the other
   systems (`apps/packaging/build-mac.sh`). Apple-chip only: Intel Macs aren't built for.
 - **Signed ad hoc** (Apple chips run nothing unsigned): there is no Apple developer account, so macOS asks once
   to allow the app (System Settings, Privacy & Security, Open Anyway). Notarizing comes with a developer account.
