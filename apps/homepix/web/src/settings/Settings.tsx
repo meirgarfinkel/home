@@ -1,18 +1,49 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Settings (☰ → Settings, on the computer and the phone): the library's folders, then imports, then (on the
-// computer) the version and its update. Add, and Leave out a folder…, need the computer's own folder window, so
+// Settings (☰ → Settings, on the computer and the phone): the library's folders, then imports, then (where Share
+// is) how photos are shared from this phone, then (on the computer) the version and its update. Add, and Leave out a folder…, need the computer's own folder window, so
 // elsewhere they're replaced by words; Remove and Bring back work from anywhere. Nothing here touches a file:
 // HomePix only forgets, hides or shows.
-import { Button, Dialog, UpdateOffer } from "@home/design";
+import { Button, Dialog, SegmentedControl, UpdateOffer } from "@home/design";
 import { useCallback, useEffect, useState } from "react";
 import { bringBack, getLibraries, type LibraryFolder, leaveOut, type Me, pickFolder, removeLibrary } from "../api.ts";
 import { addFolderMessage } from "../timeline/addFolder.ts";
 import { photos } from "../timeline/format.ts";
+import { canShare, type ShareSize, setShareSize, shareSize } from "../viewer/share.ts";
 import { Imports } from "./Imports.tsx";
 import { leaveOutMessage } from "./leaveOut.ts";
 import "./settings.css";
 
 type Props = { me: Me; onChanged: () => void }; // onChanged: the timeline has something new to show
+
+const SIZES: Record<ShareSize, string> = {
+  original: "The photo exactly as it is, at full quality. Slower to send.",
+  smaller:
+    "2,048 pixels on the long side: quicker to send and still sharp on a phone. Its date and place are kept. Videos are always sent as they are.",
+};
+
+/** Sharing from this phone: how photos are shared from here (kept on this phone only). */
+function SharingHere() {
+  const [size, setSize] = useState<ShareSize>(shareSize);
+  return (
+    <>
+      <h2>Sharing from this phone</h2>
+      <p>Share photos as</p>
+      <SegmentedControl
+        label="Share photos as"
+        options={[
+          { id: "original", label: "Original quality" },
+          { id: "smaller", label: "Smaller, quicker to send" },
+        ]}
+        selected={size}
+        onChange={(s) => {
+          setShareSize(s);
+          setSize(s);
+        }}
+      />
+      <p className="hp-muted">{SIZES[size]}</p>
+    </>
+  );
+}
 
 export function Settings({ me, onChanged }: Props) {
   const onComputer = me.kind === "owner";
@@ -95,6 +126,7 @@ export function Settings({ me, onChanged }: Props) {
       ))}
       {onComputer && <Button onPress={addFolder}>Add folder</Button>}
       <Imports me={me} onChanged={onChanged} />
+      {canShare() && <SharingHere />}
       {onComputer && (
         <>
           <h2>This computer</h2>

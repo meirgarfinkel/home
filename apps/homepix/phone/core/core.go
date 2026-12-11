@@ -52,6 +52,7 @@ func New(stateDir, deviceName string) *Core {
 func newCore(stateDir, deviceName string, client *http.Client) *Core {
 	c := &Core{stateDir: stateDir, device: deviceName, client: client, hostOK: isTailnetHost, app: homepixApp}
 	_ = os.MkdirAll(stateDir, 0o700)
+	clearShared(stateDir)
 	c.paired = loadPairing(stateDir)
 	return c
 }

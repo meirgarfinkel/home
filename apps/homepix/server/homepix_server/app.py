@@ -466,19 +466,27 @@ def _media(api: FastAPI, index: Index, views_dir: Path, launcher: views.Launcher
         made, media = views.full(path, ref.fingerprint, views_dir)
         return FileResponse(made, media_type=media, headers={"Cache-Control": FOREVER})
 
-    _files(api, find, launcher)
+    _files(api, find, launcher, views_dir)
 
 
-def _files(api: FastAPI, find: _Finder, launcher: views.Launcher) -> None:
+def _files(api: FastAPI, find: _Finder, launcher: views.Launcher, views_dir: Path) -> None:
     @api.get("/media/{item_id}/video")
     def video(item_id: int) -> Response:
         path = find.file(item_id)
         return FileResponse(path, media_type=views.video_type(path))
 
     @api.get("/media/{item_id}/download")
-    def download(item_id: int) -> Response:
-        path = find.file(item_id)
-        return FileResponse(path, filename=path.name)
+    def download(item_id: int, size: int | None = None) -> Response:
+        """The original; with size=2048 a photo made smaller to share (a video is always the original)."""
+        ref, path = find(item_id)
+        if path is None:
+            raise HTTPException(404, UNPLUGGED)
+        if size is None or ref.kind == "video":
+            return FileResponse(path, filename=path.name)
+        if size != views.SHARE_SIZE:
+            raise HTTPException(404, "No such size.")
+        made = views.share_copy(path, ref.fingerprint, views_dir)
+        return FileResponse(made, media_type="image/jpeg", filename=path.stem + ".jpg")
 
     @api.post("/api/item/{item_id}/open")
     def open_item(request: Request, item_id: int) -> dict:

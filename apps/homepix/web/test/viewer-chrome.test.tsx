@@ -295,3 +295,21 @@ test("on a phone, Rotate is a button in the row along the bottom", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Rotate" }));
   expect(onRotate).toHaveBeenCalled();
 });
+
+test("in a phone's browser, Share says Getting the photo… at once, until the share menu opens", async () => {
+  let release: (r: Response) => void = () => {};
+  vi.stubGlobal("navigator", { ...navigator, canShare: () => true, share: vi.fn(async () => {}) });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise<Response>((r) => (release = r))),
+  );
+  try {
+    setup({ touch: true });
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Getting the photo…");
+    await act(async () => release(new Response(new Blob(["jpg"], { type: "image/jpeg" }))));
+    expect(screen.queryByText("Getting the photo…")).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

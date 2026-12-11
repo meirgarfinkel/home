@@ -70,8 +70,11 @@ written, to be built on the owner's Mac). Everything else here is still to build
   its bottom that fade while it plays: play/pause, time, a bar to jump with, sound on/off (kept for the
   session). Click or Space/K/Enter plays or pauses, J and L jump 10 s, M mutes, double-click is full screen;
   it stops on leaving it. Its menu has **Share** first wherever the phone can share: the phone's own share
-  menu with the original photo or video (in the HomePix app, through the app; in a phone's browser, the Web
-  Share API).
+  menu with the photo or video (in the HomePix app, through the app; in a phone's browser, the Web Share API).
+  It says "Getting the photo…" at once (the photo comes from the computer first). Settings → **Sharing from this
+  phone**, kept on that phone: share photos as **Original quality** (the default) or **Smaller, quicker to send**
+  (2,048 px JPEG, its date and place kept); videos are always sent as they are. The app's shared copy is deleted
+  before the next Share and when the app starts.
 - **PIX-2.9 Info panel:** date and where it came from, camera, size, dimensions, GPS, people, path.
 
 ## 3. Organizing (real folders only; no virtual albums)

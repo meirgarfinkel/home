@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The library: the HomePix page itself, in a web view on the core's way in. The page's Share calls the app
-// (window.HomePixApp.share), which has the core fetch the original and opens Android's share menu; ☰'s Sending
+// (window.HomePixApp.shareSized), which has the core fetch the photo and opens Android's share menu; ☰'s Sending
 // from this phone calls window.HomePixApp.settings.
 package app.homepix
 
@@ -32,10 +32,17 @@ private class Bridge(private val activity: Activity, private val core: Core, pri
     @JavascriptInterface
     fun settings() = activity.runOnUiThread(onSettings)
 
+    /** Share, as the page asks in older versions: the original. */
     @JavascriptInterface
-    fun share(id: String) {
+    fun share(id: String) = shareSized(id, false)
+
+    /** Share: the original, or (smaller) a 2,048 px JPEG, as Settings → Sharing from this phone says. It says
+     * "Getting the photo…" at once: the photo comes from the computer before the share menu can open. */
+    @JavascriptInterface
+    fun shareSized(id: String, smaller: Boolean) {
+        activity.runOnUiThread { Toast.makeText(activity, "Getting the photo…", Toast.LENGTH_SHORT).show() }
         Thread {
-            val shared = runCatching { JSONObject(core.fetch(id)) }
+            val shared = runCatching { JSONObject(core.fetchSized(id, smaller)) }
             activity.runOnUiThread {
                 shared.onSuccess { got ->
                     val uri: Uri = FileProvider.getUriForFile(activity, "app.homepix.files", File(got.getString("path")))

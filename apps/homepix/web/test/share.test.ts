@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { vi } from "vitest";
-import { canShare, share } from "../src/viewer/share.ts";
+import { canShare, setShareSize, share, shareSize } from "../src/viewer/share.ts";
 
 type Bridge = { share: (id: string) => void };
 const win = window as unknown as { HomePixApp?: Bridge };
@@ -8,6 +8,7 @@ const item = { id: 7, path: "2026/IMG_7.jpg" };
 
 afterEach(() => {
   delete win.HomePixApp;
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -78,4 +79,45 @@ test("when the download took too long for the browser, a second tap shares the f
   expect(await (result as () => Promise<string | null>)()).toBeNull();
   expect(fetched).toHaveBeenCalledTimes(1);
   expect(shared.mock.calls[1]?.[0].files?.[0]?.name).toBe("VID_9.mp4");
+});
+
+test("Share photos as: Original quality at first, then what this phone chose", () => {
+  expect(shareSize()).toBe("original");
+  setShareSize("smaller");
+  expect(shareSize()).toBe("smaller");
+});
+
+test("smaller, in a phone's browser: the 2,048 px JPEG is fetched, named .jpg", async () => {
+  setShareSize("smaller");
+  const shared = stubWebShare();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(new Blob(["jpg"]), { headers: { "Content-Type": "image/jpeg" } })),
+  );
+  expect(await share({ id: 7, path: "2026/IMG_7.HEIC", kind: "photo" })).toBeNull();
+  expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe("/media/7/download?size=2048");
+  expect(shared.mock.calls[0]?.[0].files?.[0]?.name).toBe("IMG_7.jpg");
+});
+
+test("smaller never changes a video: it's sent as it is", async () => {
+  setShareSize("smaller");
+  stubWebShare();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(new Blob(["mp4"], { type: "video/mp4" }))),
+  );
+  await share({ id: 8, path: "2026/clip.mp4", kind: "video" });
+  expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe("/media/8/download");
+});
+
+test("in the HomePix app, the choice goes to the app (an older app without it: the original)", async () => {
+  setShareSize("smaller");
+  const bridge = { share: vi.fn(), shareSized: vi.fn() };
+  win.HomePixApp = bridge;
+  await share({ id: 7, path: "a.jpg", kind: "photo" });
+  expect(bridge.shareSized).toHaveBeenCalledWith("7", true);
+  const older = { share: vi.fn() };
+  win.HomePixApp = older;
+  await share({ id: 7, path: "a.jpg", kind: "photo" });
+  expect(older.share).toHaveBeenCalledWith("7");
 });

@@ -102,11 +102,22 @@ function useSharing(info: ItemInfo | null) {
     const t = setTimeout(() => setSaid(null), 4000);
     return () => clearTimeout(t);
   }, [said]);
+  const [getting, setGetting] = useState(false); // the photo coming to the phone before the share menu opens
   const start = () => {
-    if (info) share(info).then((r) => (typeof r === "function" ? setAgain(() => r) : setSaid(r)));
+    if (!info) return;
+    const app = typeof (window as { HomePixApp?: { share?: unknown } }).HomePixApp?.share === "function";
+    if (!app) setGetting(true); // (the HomePix app says so itself)
+    share(info)
+      .then((r) => (typeof r === "function" ? setAgain(() => r) : setSaid(r)))
+      .finally(() => setGetting(false));
   };
   const notes = (
     <>
+      {getting && (
+        <p className="hp-viewer-said" role="status">
+          Getting the photo…
+        </p>
+      )}
       {said && (
         <p className="hp-viewer-said" role="status">
           {said}

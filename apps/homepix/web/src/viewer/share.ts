@@ -4,8 +4,15 @@
 // through its own Tailscale and opens Android's or iPhone's share menu). In a phone's browser, the Web Share API
 // with the file. Elsewhere there's no Share.
 
-type Bridge = { share: (id: string) => void };
+type Bridge = { share: (id: string) => void; shareSized?: (id: string, smaller: boolean) => void };
 const bridge = () => (window as unknown as { HomePixApp?: Bridge }).HomePixApp;
+
+/** Share photos as (Settings → Sharing from this phone): the original, or smaller and quicker to send (2,048 px
+ * JPEG, its date and place kept). Each phone chooses; kept in the page's storage on it. */
+export type ShareSize = "original" | "smaller";
+const SIZE_KEY = "homepix.shareSize";
+export const shareSize = (): ShareSize => (localStorage.getItem(SIZE_KEY) === "smaller" ? "smaller" : "original");
+export const setShareSize = (size: ShareSize) => localStorage.setItem(SIZE_KEY, size);
 
 export function canShare(): boolean {
   if (typeof bridge()?.share === "function") return true;
@@ -21,17 +28,20 @@ export function canShare(): boolean {
  * already here. */
 export type Shared = string | null | (() => Promise<string | null>);
 
-export async function share(item: { id: number; path: string }): Promise<Shared> {
+export async function share(item: { id: number; path: string; kind?: string }): Promise<Shared> {
+  const smaller = shareSize() === "smaller" && item.kind !== "video"; // (a video is always sent as it is)
   const app = bridge();
   if (app && typeof app.share === "function") {
-    app.share(String(item.id));
+    if (typeof app.shareSized === "function") app.shareSized(String(item.id), smaller);
+    else app.share(String(item.id)); // (an older app: the original)
     return null;
   }
   try {
-    const response = await fetch(`/media/${item.id}/download`);
+    const response = await fetch(`/media/${item.id}/download${smaller ? "?size=2048" : ""}`);
     if (!response.ok) throw new Error(String(response.status));
     const blob = await response.blob();
-    const name = item.path.split("/").pop() || "photo";
+    const whole = item.path.split("/").pop() || "photo";
+    const name = smaller ? `${whole.replace(/\.[^.]*$/, "")}.jpg` : whole;
     const type = response.headers.get("content-type")?.split(";")[0] || blob.type;
     const file = new File([blob], name, { type });
     try {
