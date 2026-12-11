@@ -97,8 +97,7 @@ written, to be built on the owner's Mac). Everything else here is still to build
 - **PIX-4.1 Selection:** a click opens a photo; Ctrl/⌘-click and Shift-click (a range, across months) select, as
   does dragging a box; on a phone a long press (a buzz), then taps add or remove. Once anything is selected a
   plain click adds or removes. The selection bar takes the top bar's place: ✕, "N selected", Share (where Share
-  is; up to 100 at a time; the phone app from 0.5), Rotate (exactly one: the owner, 2026-12-11, didn't want many
-  turned at once), Download (one as itself, several as one zip of the originals), Delete (one change; more than
+  is; up to 100 at a time; the phone app from 0.5), Download (one as itself, several as one zip of the originals), Delete (one change; more than
   20 asks first), as icons beside the count. Escape, ✕, an action or leaving the page clears
   it. Still to come: Ctrl+A, the keyboard.
 - **PIX-4.2** Right-click menu, a main menu, keyboard shortcuts.
@@ -134,7 +133,8 @@ written, to be built on the owner's Mac). Everything else here is still to build
 - **PIX-6.1** Lossless **Rotate**: a quarter turn clockwise each time (four come back to the start; no flip, no
   turning the other way: the owner, 2026-12-11), written as the orientation tag only (a HEIC's rotation box).
   In the viewer's photo menu, the R key, and on a phone a button along the bottom; photos only. Undoable; its
-  size, face boxes, thumbnails and previews turn with it. In the selection bar when one photo is selected.
+  size, face boxes, thumbnails and previews turn with it. Only in the viewer, never on a selection (the owner,
+  2026-12-11).
 - **PIX-6.2** No in-app editing beyond rotate.
 
 ## 7. AI (photos only)

@@ -22,7 +22,7 @@ test("Ctrl-click two, Delete them as one change; Undo brings both back", async (
   const bar = page.getByRole("toolbar", { name: "Selection" });
   await expect(bar.getByText("2 selected")).toBeVisible();
   await expect(page.locator(".hp-tile.is-picked")).toHaveCount(2);
-  await expect(bar.getByRole("button", { name: "Rotate" })).toHaveCount(0); // (only for one)
+  await expect(bar.getByRole("button", { name: "Rotate" })).toHaveCount(0); // (only in the viewer)
   await page.screenshot({ path: shot("selected") });
   await bar.getByRole("button", { name: "Delete" }).click();
   await expect(bar).toHaveCount(0);

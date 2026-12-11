@@ -5,8 +5,6 @@ import { vi } from "vitest";
 
 const api = vi.hoisted(() => ({
   deleteItems: vi.fn(),
-  getItem: vi.fn(),
-  rotateItem: vi.fn(),
 }));
 vi.mock("../src/api.ts", () => api);
 const share = vi.hoisted(() => ({ canShareMany: vi.fn(() => false), shareMany: vi.fn(async () => null) }));
@@ -27,7 +25,6 @@ function setup(n: number) {
 
 beforeEach(() => {
   api.deleteItems.mockReset().mockResolvedValue({ ok: true, done: true, unplugged: 0 });
-  api.getItem.mockReset().mockResolvedValue({ id: 1, kind: "photo", canRotate: true });
   share.canShareMany.mockReturnValue(false);
 });
 
@@ -38,13 +35,8 @@ test("the count in words, and ✕ clears", async () => {
   expect(onClear).toHaveBeenCalled();
 });
 
-test("Rotate only when exactly one is selected (and it can be turned)", async () => {
+test("no Rotate in the bar (only in the viewer: the owner, 2026-12-11)", () => {
   setup(1);
-  expect(await screen.findByRole("button", { name: "Rotate" })).toBeInTheDocument();
-});
-
-test("no Rotate for two", () => {
-  setup(2);
   expect(screen.queryByRole("button", { name: "Rotate" })).toBeNull();
 });
 

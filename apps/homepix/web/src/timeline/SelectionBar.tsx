@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The bar for what's selected (the multi-select design): it takes the top bar's place while anything is selected.
-// ✕ and "N selected", then Share (where Share is; up to 100 at a time), Rotate (exactly one: the owner didn't want
-// many turned at once), Download (one as itself, several as one zip) and Delete (more than 20 asks first). Each is
+// ✕ and "N selected", then Share (where Share is; up to 100 at a time), Download (one as itself, several as one zip) and Delete (more than 20 asks first). Each is
 // one change with one Undo in ☰; the selection goes once it's done. Escape clears it too.
 import { Bar, Button, Dialog, Pebble } from "@home/design";
-import { Download, RotateCw, Share2, Trash2, X } from "lucide-react";
+import { Download, Share2, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { deleteItems, getItem, rotateItem } from "../api.ts";
+import { deleteItems } from "../api.ts";
 import { canShareMany, shareMany } from "../viewer/share.ts";
 import { number } from "./format.ts";
 import type { Picked } from "./selection.tsx";
@@ -26,22 +25,8 @@ const photos = (n: number) => `${number(n)} ${n === 1 ? "photo" : "photos"}`;
 export function SelectionBar({ picked, onClear, changed, onSaid }: Props) {
   const ids = [...picked.keys()];
   const body = { ids, fingerprints: ids.map((id) => picked.get(id)!.fingerprint) };
-  const one = ids.length === 1 ? ids[0]! : null;
-  const [canRotate, setCanRotate] = useState(false);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-
-  useEffect(() => {
-    setCanRotate(false);
-    if (one === null) return;
-    let live = true;
-    getItem(one)
-      .then((i) => live && setCanRotate(!!i.canRotate))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [one]);
 
   useEffect(() => {
     if (!note) return;
@@ -80,13 +65,6 @@ export function SelectionBar({ picked, onClear, changed, onSaid }: Props) {
     });
   };
 
-  const rotate = () => {
-    if (one === null) return;
-    const done = rotateItem(one);
-    changed(done);
-    done.then(onClear).catch((e) => onSaid(e instanceof Error ? e.message : "The photo couldn't be rotated."));
-  };
-
   const download = () => {
     // a form, so the browser saves what comes back as it comes (a big zip is never held in the page)
     const form = document.createElement("form");
@@ -112,7 +90,6 @@ export function SelectionBar({ picked, onClear, changed, onSaid }: Props) {
         <span className="hp-bar-end hp-select-actions">
           {/* icons only (the owner, 2026-12-11), as the viewer's row on a phone; their names for screen readers */}
           {canShareMany() && <Pebble label="Share" icon={<Share2 />} onPress={share} />}
-          {one !== null && canRotate && <Pebble label="Rotate" icon={<RotateCw />} onPress={rotate} />}
           <Pebble label="Download" icon={<Download />} onPress={download} />
           <Pebble
             label="Delete"
