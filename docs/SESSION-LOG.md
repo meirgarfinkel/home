@@ -1045,7 +1045,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Share of several: the browser's Web Share, or the app's `shareMany` (core `FetchMany`, `ACTION_SEND_MULTIPLE`);
   phone app 0.5 built (`apps/homepix/phone/android/build/HomePix-0.5.apk`), not released. An older app shows no
   Share for several.
-- Tests: Python 887 passed (2 skipped), web 307, Go core ok, Android test/lint/assemble ok, browser e2e 49 (a new
+- Tests: Python 887 passed (2 skipped), web 309, Go core ok, Android test/lint/assemble ok, browser e2e 49 (a new
   `select-changes` project, phone included).
 
 **Next step**
