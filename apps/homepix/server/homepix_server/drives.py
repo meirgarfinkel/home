@@ -27,6 +27,8 @@ def identify(path: Path) -> DriveRef:
     path = path.resolve()
     if sys.platform == "win32":
         return _identify_windows(path)
+    if sys.platform == "darwin":
+        return _identify_mac(path)
     mount = _linux_mount_of(path)
     inside = path.relative_to(mount.point).as_posix() if path != mount.point else ""
     uuid = _linux_uuid_of(mount.source)
@@ -124,6 +126,30 @@ def _linux_locate_uuid(uuid: str, rel_root: str) -> Path | None:
         if best is None or len(root) > best[0]:
             best = (len(root), candidate)
     return best[1] if best else None
+
+
+# --- Mac ---------------------------------------------------------------------------------------------
+
+
+def _device(path: Path) -> int:
+    return os.stat(path).st_dev
+
+
+def _mount_point(path: Path) -> Path:
+    """The top folder of the drive a path is on: the last folder up that's still on the same drive."""
+    dev = _device(path)
+    while path.parent != path and _device(path.parent) == dev:
+        path = path.parent
+    return path
+
+
+def _identify_mac(path: Path) -> DriveRef:
+    """A Mac names its drives by where they're mounted (/Volumes/<name>), which stays the same each time one is
+    plugged in, so the mount point is the drive's name here (the "mount:" kind of id)."""
+    mount = _mount_point(path)
+    inside = path.relative_to(mount).as_posix() if path != mount else ""
+    label = path.name if inside else (mount.name or str(mount))
+    return DriveRef(drive_id=f"mount:{mount}", rel_root=inside, mount=mount, label=label)
 
 
 # --- Windows -----------------------------------------------------------------------------------------

@@ -96,3 +96,41 @@ def test_from_source_there_is_no_update_check(monkeypatch):
 def test_start_with_this_computer_uses_the_appimages_own_path(monkeypatch):
     monkeypatch.setenv("APPIMAGE", "/home/ann/Apps/HomePix.AppImage")
     assert launch.start_command("homepix_server") == ["/home/ann/Apps/HomePix.AppImage", launch.AT_LOGIN]
+
+
+def test_a_mac_copy_is_known_by_its_app_bundle(monkeypatch):
+    exe = "/Applications/HomePix.app/Contents/MacOS/homepix"
+    assert update.mac_bundle(exe) == update.Path("/Applications/HomePix.app")
+    assert update.mac_bundle("/opt/homepix/homepix") is None
+    monkeypatch.setattr(update.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(update.sys, "platform", "darwin")
+    monkeypatch.setattr(update.sys, "executable", exe)
+    monkeypatch.delenv("APPIMAGE", raising=False)
+    assert update.install_kind() == "mac"
+
+
+def test_a_mac_takes_the_disk_image_and_its_own_sha256_list(tmp_path):
+    dmg = b"the new disk image"
+    good = hashlib.sha256(dmg).hexdigest()
+    releases = [release("homepix-0.2.0", ["HomePix-0.2.0-arm64.dmg", "SHA256SUMS.mac"])]
+
+    def get(url, timeout=30):
+        if url == update.RELEASES:
+            return io.BytesIO(json.dumps(releases).encode())
+        if url.endswith("SHA256SUMS.mac"):
+            return io.BytesIO(f"{good}  HomePix-0.2.0-arm64.dmg\n".encode())
+        return io.BytesIO(dmg)
+
+    u = update.Updater("homepix", "HomePix", "0.1.0", "mac", tmp_path / "updates", get=get)
+    offer = u.check()
+    assert offer.path.name == "HomePix-0.2.0-arm64.dmg" and offer.path.read_bytes() == dmg and u.quits
+
+
+def test_a_mac_update_waits_for_this_copy_then_replaces_the_app(tmp_path, monkeypatch):
+    started = []
+    monkeypatch.setattr(update.subprocess, "Popen", lambda args, **kw: started.append(args))
+    update.apply_mac(tmp_path / "HomePix-0.2.0-arm64.dmg", update.Path("/Applications/HomePix.app"), "HomePix")
+    args = started[0]
+    assert args[:3] == ["/bin/sh", "-c", update.MAC_SCRIPT]
+    dmg = str(tmp_path / "HomePix-0.2.0-arm64.dmg")
+    assert args[4:] == [str(update.os.getpid()), dmg, "/Applications/HomePix.app", "HomePix"]

@@ -112,12 +112,17 @@ class Launcher:
     def open(self, path: Path) -> None:
         if sys.platform == "win32":
             os.startfile(path)  # noqa: S606 - a file in the owner's own library, opened on the owner's request
+        elif sys.platform == "darwin":
+            subprocess.Popen(["/usr/bin/open", str(path)], start_new_session=True)
         else:
             subprocess.Popen(["xdg-open", str(path)], start_new_session=True)
 
     def show(self, path: Path) -> None:
         if sys.platform == "win32":
             subprocess.Popen(["explorer", f"/select,{path}"])
+            return
+        if sys.platform == "darwin":  # (the Finder, with the file selected)
+            subprocess.Popen(["/usr/bin/open", "-R", str(path)], start_new_session=True)
             return
         uri = path.as_uri()
         shown = subprocess.run(

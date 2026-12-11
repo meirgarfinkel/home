@@ -23,7 +23,10 @@ Updated 2026-12-10.
   ADR 0027, 0030) are built by `.github/workflows/release-linux.yml` and `release-windows.yml` on a tag
   `<app>-<version>`, from the shared `apps/packaging/`. The update check offers newer releases in the tray. Not
   yet tried: a real update from one release to the next; the Windows installer on Windows 10 and 11 (install,
-  tray, Start with this computer, the update).
+  tray, Start with this computer, the update). Mac downloads (ADR 0031, `release-mac.yml`, Apple-chip, signed ad
+  hoc): built and started in CI only; to try on a Mac: allowing it once, the menu-bar icon, Add folder's window,
+  Start with this computer, the Trash, Show in Finder, an update. Notarizing needs an Apple developer account.
+  The three release workflows each make the release if it isn't there yet: two at once could both try.
 - Release APK for homepix's phone app: the buzz (haptics) needs the VIBRATE permission in a signed release; the
   debug build on the owner's phone has it. Built with `apps/homepix/phone/android/release.sh` (needs the key).
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`, plan

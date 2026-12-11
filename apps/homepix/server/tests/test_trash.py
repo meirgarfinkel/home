@@ -132,3 +132,19 @@ def test_windows_lists_and_restores_what_goes_to_the_recycle_bin(tmp_path, monke
     assert "homepix-recycle-test" in listed
     trash.restore(dest, f)
     assert f.read_bytes() == b"photo" and not os.path.exists(dest)
+
+
+def test_a_mac_lets_macos_choose_the_name_and_records_where_it_went(tmp_path, monkeypatch):
+    from homepix_server import trash
+
+    monkeypatch.setattr(trash.sys, "platform", "darwin")
+    monkeypatch.delenv("HOMEPIX_FREEDESKTOP_TRASH", raising=False)
+    monkeypatch.setattr(trash.Path, "home", lambda: tmp_path / "home")
+    sent = []
+    monkeypatch.setattr(trash, "_mac_trash", lambda p: sent.append(p) or str(tmp_path / "home/.Trash/a 2.jpg"))
+    photo = tmp_path / "a.jpg"
+    photo.write_bytes(b"x")
+    reserved = trash.reserve(photo)
+    assert reserved == str(tmp_path / "home" / ".Trash" / "a.jpg")
+    assert trash.send(photo, reserved) == str(tmp_path / "home/.Trash/a 2.jpg") and sent == [str(photo)]
+    trash.unreserve(reserved)  # (nothing to remove on a Mac)

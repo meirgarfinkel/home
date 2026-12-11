@@ -66,7 +66,8 @@ built on top.
 - Downloads (the installers spec `docs/superpowers/specs/2026-12-09-homepix-installers-design.md`, ADR 0027, 0030):
   for HomePix and HomeDocs from one packaging (`apps/packaging/`), Linux AppImage and .deb (glibc 2.34) and a
   Windows installer (Inno Setup, per person), released from a tag `<app>-<version>`, with the update check offered
-  in the tray: merged (PR #34). Still to try by hand: Windows 10 and 11, and a real update between two releases.
+  in the tray: merged (PR #34). An Apple-chip Mac disk image for each app (ADR 0031): merged (PR #35). Still to
+  try by hand: Windows 10 and 11, a real Mac, and a real update between two releases.
   Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 
 ## Phase 4: homedocs
