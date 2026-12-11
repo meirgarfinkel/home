@@ -323,3 +323,14 @@ export async function trashDuplicates(token: string): Promise<Moved> {
   if (!response.ok) throw new Error(`move all: ${response.status}`);
   return (await response.json()) as Moved;
 }
+
+/** What Organize library would do (PIX-3.2): counts, and a few of its changes, library-relative. */
+export type OrganizePreview = {
+  files: number;
+  renamed: number;
+  moved: number;
+  unsorted: number;
+  examples: { from: string; to: string }[];
+};
+export const previewOrganize = () => send<OrganizePreview>("/api/organize/preview", "POST");
+export const organizeLibrary = () => send<Done>("/api/organize", "POST");

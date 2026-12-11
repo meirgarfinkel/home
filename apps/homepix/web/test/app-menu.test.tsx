@@ -188,3 +188,12 @@ test("what went wrong in the last change shows even when an earlier change can b
   expect(within(menu.parentElement!).getByText("Couldn't delete IMG_2.jpg: permission denied")).toBeTruthy();
   expect(screen.getByRole("menuitem", { name: "Undo" })).toBeTruthy();
 });
+
+test("☰ has Organize library, which opens its preview", async () => {
+  const onOrganize = vi.fn();
+  render(<AppMenu status={idle} owner onSettings={() => {}} onPhone={() => {}} onOrganize={onOrganize} />);
+  await open();
+  expect(rows()).toEqual(["Organize library", "Settings", "Use on your phone"]);
+  await userEvent.click(screen.getByRole("menuitem", { name: "Organize library" }));
+  expect(onOrganize).toHaveBeenCalled();
+});

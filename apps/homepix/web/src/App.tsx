@@ -31,6 +31,7 @@ import { useGroups } from "./search/useGroups.ts";
 import { useSearch } from "./search/useSearch.ts";
 import { Settings } from "./settings/Settings.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
+import { OrganizeDialog } from "./timeline/OrganizeDialog.tsx";
 import { SizeButtons } from "./timeline/SizeButtons.tsx";
 import { TimelineView } from "./timeline/Timeline.tsx";
 import { useCols } from "./timeline/useCols.ts";
@@ -64,6 +65,7 @@ export function App() {
   const [path, params, go] = usePath();
   const timeline = useTimeline();
   const touch = useTouch();
+  const [organizing, setOrganizing] = useState(false); // Organize library's preview, open
   const [fieldOpen, setFieldOpen] = useState(false); // the search field, open (on a phone: in − and +'s place)
   // A search (/search?q=...): its results, also walked by the viewer opened from them.
   const onSearch = path === "/search";
@@ -288,12 +290,14 @@ export function App() {
               onPeople={() => go("/people")}
               onDuplicates={() => go("/duplicates")}
               onDeclutter={() => go("/declutter")}
+              onOrganize={() => setOrganizing(true)}
               onUndo={() => afterChange(undoChange())}
               onRedo={() => afterChange(redoChange())}
             />
           )}
         </span>
       </Bar>
+      <OrganizeDialog isOpen={organizing} onClose={() => setOrganizing(false)} changed={afterChange} />
       {failed && <p>HomePix isn't answering. Check that it's running on its computer, then reload this page.</p>}
       {me &&
         (onPhone ? (

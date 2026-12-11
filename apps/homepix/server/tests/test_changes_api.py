@@ -149,3 +149,24 @@ def test_a_delete_without_the_right_origin_is_refused(server):
     bad = OWNER | {"Origin": "http://evil.example"}
     assert client.post(f"/api/item/{item_id(index, '2024/IMG_1.jpg')}/delete", headers=bad).status_code == 403
     assert (lib / "2024/IMG_1.jpg").exists()
+
+
+def test_organize_preview_counts(server):
+    lib, index, client, tmp = server
+    r = client.post("/api/organize/preview", headers=OWNER)
+    assert r.status_code == 200
+    p = r.json()
+    assert (p["files"], p["renamed"], p["moved"], p["unsorted"]) == (2, 2, 0, 0)
+    assert {"from": "2024/IMG_1.jpg", "to": "2024/2024_05_01_10_00_00.jpg"} in p["examples"]
+    assert (lib / "2024/IMG_1.jpg").exists()  # a preview changes nothing
+
+
+def test_organize_runs_and_undoes(server):
+    lib, index, client, tmp = server
+    r = client.post("/api/organize", headers=OWNER)
+    assert r.status_code == 200 and r.json()["done"] is True
+    names = {p.name for p in (lib / "2024").iterdir()}
+    assert names == {"2024_05_01_10_00_00.jpg", "2024_05_01_10_00_00.jpg.xmp", "2024_05_01_11_00_00.jpg"}
+    assert client.post("/api/organize", headers=OWNER).status_code == 409  # nothing left to do
+    assert client.post("/api/changes/undo", headers=OWNER).status_code == 200
+    assert {p.name for p in (lib / "2024").iterdir()} == {"IMG_1.jpg", "IMG_1.jpg.xmp", "IMG_2.jpg"}

@@ -116,3 +116,16 @@
   display: inline-flex;
   gap: var(--ds-space-3);
 }
+
+/* Organize library's preview */
+.hp-organize p {
+  margin: 0 0 var(--ds-space-3);
+}
+
+.hp-organize__list {
+  margin: 0 0 var(--ds-space-3);
+  padding-left: var(--ds-space-6);
+  max-height: 12rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

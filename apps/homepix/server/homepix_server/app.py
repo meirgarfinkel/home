@@ -22,7 +22,7 @@ from home_core.launch import LaunchContext
 from home_core.pages import serve_page
 from home_core.qr import qr_svg
 
-from . import drives, fileops, imports_api, info, phone_api, phones, portable, thumbs, views
+from . import drives, fileops, imports_api, info, organize, phone_api, phones, portable, thumbs, views
 from .changes import Changes
 from .db import Index
 from .declutter import api as declutter_api
@@ -346,6 +346,24 @@ def _changes(api: FastAPI, index: Index, changes: Changes) -> None:
         changes.wait(ticket, WAIT)
         if why := changes.failure(ticket):
             raise HTTPException(409, f"Couldn't delete {path.name}: {why}")
+        return {"ok": True, "done": changes.done(ticket)}
+
+    @api.post("/api/organize/preview")
+    def organize_preview() -> dict:
+        p = organize.plan(index)
+        examples = [{"from": a, "to": b} for a, b in p.examples]
+        return {"files": p.files, "renamed": p.renamed, "moved": p.moved, "unsorted": p.unsorted, "examples": examples}
+
+    @api.post("/api/organize")
+    def organize_library() -> dict:
+        p = organize.plan(index)
+        if not p.steps:
+            raise HTTPException(409, "Nothing to organize.")
+        # (worked out again when it runs: another change may come first)
+        ticket = changes.submit("move", organize.summary(p), lambda: organize.plan(index).steps)
+        changes.wait(ticket, WAIT)
+        if why := changes.failure(ticket):
+            raise HTTPException(409, f"Couldn't organize the library: {why}")
         return {"ok": True, "done": changes.done(ticket)}
 
     @api.get("/api/changes/last")
