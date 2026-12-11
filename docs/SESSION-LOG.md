@@ -978,13 +978,23 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   apps find their Tailscale helper in the bundle's own folder; Mac downloads (ADR 0031, branch `mac-downloads`).
 - Updates in the app (ADR 0032, branch `in-app-updates`): the version, Check now and Update in each app's
   Settings on the computer; the tray can be stopped from the page.
-- Tests: Python 802 (1 fails as root only: root can still write to a locked folder), design 156; homepix web has 4 share
+- The portable copy (PIX-1.5, ADR 0033, branch `library-data`): each library folder keeps
+  `.homepix/portable.db`, written after each pass and on closing, read before a folder's first pass on a new
+  computer (files not read again; names, readings and choices kept).
+- Tests: Python 809 (1 fails as root only: root can still write to a locked folder), design 156; homepix web has 4 share
   tests failing here before and after (node 22, the repo wants 24).
 
 **Not done / to check**
 - Pushing was refused at first (the GitHub app's access for this organization); later pushed as PRs #35-#37.
 - Mac and Windows untested on real machines; a real update needs two releases.
 
+**Later (in this session, after Duet stopped)**
+- Duet's branches rebased onto main one at a time and fixed: the Mac runner (`macos-14` no longer offered:
+  `macos-15`). Merged with the owner's approval: #35 (Mac downloads), #36 (updates on Settings), #37 (the
+  portable copy). Every platform's trial build passed (both apps built, installed where there's an installer,
+  started and answering on Linux, Windows and a Mac). Settings' update section checked by screenshot, day and
+  night, with a made-up offer.
+
 **Next step**
-- Bring Duet's stacked PRs onto main one at a time: #35 (Mac downloads), #36 (updates on Settings), #37 (the
-  portable copy in each library folder); then tag `homedocs-0.1.0` and `homepix-0.2.0` (ask the owner first).
+- The owner chooses the textures (night B or C, day D, E or F; see TODO), then make them the real ones.
+- Then the next item on the owner's list: multi-select with long press.

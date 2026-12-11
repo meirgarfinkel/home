@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
 
-from . import drives, oldapp, thumbs, views
+from . import drives, oldapp, portable, thumbs, views
 from .db import READ_ERROR, Index, ItemRow
 from .media import dates, scan
 from .media.fingerprint import quick_hash
@@ -172,6 +172,8 @@ class Indexer:
             later = plan = None
             with self.held:  # the scan and what it removes agree with each other: no change in between
                 root = drives.locate(lib.drive_id, lib.rel_root)
+                if root is not None:  # (first time here: what its portable copy knows, so it isn't read again)
+                    portable.bring_in(self.index, lib.id, root)
                 found = scan.scan(root, self._stop.is_set) if root else None
                 if self._stop.is_set():
                     return
@@ -256,13 +258,15 @@ class Indexer:
         return lambda: self._make_missing_previews(rest, rel, known, movies, root)
 
     def _make_missing_previews(self, groups, rel, known, movies, root: Path) -> None:
-        """Previews for photos indexed before previews existed (those read in this pass got theirs then)."""
+        """Previews for photos indexed before previews existed (those read in this pass got theirs then), and
+        thumbnails for photos brought in from a portable copy (made on another computer)."""
         missing = []
         for g in groups:
             k = known.get(rel[g.main])
             if rel[g.main] in movies or k is None or k.error or not k.fingerprint:
                 continue
-            if not views.screen_path(self.views_dir, k.fingerprint, views.PREVIEW).is_file():
+            has_preview = views.screen_path(self.views_dir, k.fingerprint, views.PREVIEW).is_file()
+            if not has_preview or not thumbs.exists(self.thumbs_dir, k.fingerprint):
                 missing.append((g, k.fingerprint))
         for n, (g, fingerprint) in enumerate(missing):
             if self._stop.is_set():
@@ -271,8 +275,11 @@ class Indexer:
                 self._set(state="indexing", done=n, total=len(missing), scanning=None)
             try:
                 path = Path(g.main)
-                image = video_frame(path, views.PREVIEW) if g.kind == "video" else load_photo(path, views.PREVIEW)
+                size = max(views.PREVIEW, *thumbs.SIZES)
+                image = video_frame(path, size) if g.kind == "video" else load_photo(path, size)
                 if image is not None:
+                    if not thumbs.exists(self.thumbs_dir, fingerprint):
+                        thumbs.make(image, fingerprint, self.thumbs_dir)
                     views.save_preview(image, fingerprint, self.views_dir)
             except OSError:
                 if not root.is_dir():

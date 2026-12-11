@@ -38,4 +38,4 @@ and Rachel Porter on a boat in 2026"; "may 4, 2026" alone). The old homepix had 
 
 - Faces in new photos come with the faces work (PIX-2.3, 7.3); until then people search finds what the old
   app named.
-- Search data lives in the app's database, not yet in the library folder (PIX-1.5's portable copy).
+- Search data lives in the app's database, mirrored into each library folder's portable copy (ADR 0033).

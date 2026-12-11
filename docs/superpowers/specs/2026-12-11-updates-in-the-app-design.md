@@ -1,5 +1,7 @@
 # Updates in the app (short design)
 
+Status: merged (PR #36); a real update not yet tried (it needs two releases).
+
 **Why**: the owner's list of 2026-12-11, item 2, "updates in-app". The tray already offers a checked update
 (ADR 0030); the owner spends their time in the app's page, so the page shows and chooses it too.
 
