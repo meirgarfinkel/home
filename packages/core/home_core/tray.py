@@ -31,11 +31,12 @@ def run(
     app_name: str,
     icon: Image,
     items: list[TrayItem],
-    on_ready: Callable[[Callable[[], None]], None] | None = None,
+    on_ready: Callable[[Callable[[], None], Callable[[], None]], None] | None = None,
 ) -> None:
     """Show the tray icon and block until an item that quits is chosen. On Linux, a StatusNotifierItem with its
-    menu (sni.py) where the desktop takes one; otherwise pystray. `on_ready` is given a function that redraws the
-    menu (an item's words or visibility changed)."""
+    menu (sni.py) where the desktop takes one; otherwise pystray. `on_ready` is given two functions, callable from
+    any thread: one redraws the menu (an item's words or visibility changed), the other ends the tray as Quit does
+    (the page chose the update)."""
     if sys.platform == "linux":
         from . import sni
 
@@ -57,5 +58,5 @@ def run(
 
     tray_icon = pystray.Icon(app_name, icon, app_name, menu=pystray.Menu(*(menu_item(i) for i in items)))
     if on_ready:
-        on_ready(tray_icon.update_menu)
+        on_ready(tray_icon.update_menu, tray_icon.stop)
     tray_icon.run()

@@ -41,6 +41,7 @@ ITEM_IFACE = "org.kde.StatusNotifierItem"
 MENU_IFACE = "com.canonical.dbusmenu"
 PROPS_IFACE = "org.freedesktop.DBus.Properties"
 INTROSPECT_IFACE = "org.freedesktop.DBus.Introspectable"
+PEER_IFACE = "org.freedesktop.DBus.Peer"
 ICON_SIZES = (16, 22, 24, 32, 48, 64)
 
 
@@ -153,6 +154,8 @@ class StatusNotifier:
         path, iface, member = f.get(HeaderFields.path), f.get(HeaderFields.interface), f.get(HeaderFields.member)
         if iface == PROPS_IFACE:
             return self.answer_props(path, member, msg.body)
+        if iface == PEER_IFACE:
+            return ("", ()) if member == "Ping" else None
         if iface == INTROSPECT_IFACE or member == "Introspect":
             return ("s", (INTROSPECTION.get(path, "<node/>"),))
         if path == ITEM_PATH:
@@ -202,6 +205,12 @@ class StatusNotifier:
         return None
 
     # The bus.
+    def stop(self) -> None:
+        """End run() from another thread (the page chose the update): a call to itself wakes the loop."""
+        self.running = False
+        me = DBusAddress(ITEM_PATH, bus_name=self.name, interface=PEER_IFACE)
+        self.send(new_method_call(me, "Ping"))
+
     def register(self) -> None:
         """Tell the panel's watcher about this icon (sent, not waited on: the watcher calls back at once)."""
         watcher = DBusAddress("/StatusNotifierWatcher", bus_name=WATCHER, interface=WATCHER)
@@ -242,7 +251,8 @@ def watcher_present(conn: DBusConnection) -> bool:
 
 
 def run(app_name: str, icon: Image.Image, items: Sequence[TrayItem], on_ready=None) -> bool:
-    """Show the icon if this desktop takes StatusNotifierItems, and block until an item that quits is chosen.
+    """Show the icon if this desktop takes StatusNotifierItems, and block until an item that quits is chosen (or
+    the stop function given to `on_ready`, with the redraw one, is called).
     False (at once) if it doesn't, or there's no session bus."""
     try:
         conn = open_dbus_connection(bus="SESSION")
@@ -253,7 +263,7 @@ def run(app_name: str, icon: Image.Image, items: Sequence[TrayItem], on_ready=No
             return False
         tray = StatusNotifier(app_name, icon, items, conn)
         if on_ready:
-            on_ready(tray.refresh)
+            on_ready(tray.refresh, tray.stop)
         tray.run()
         return True
     finally:

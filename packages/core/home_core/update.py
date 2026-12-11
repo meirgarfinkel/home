@@ -134,6 +134,7 @@ class Updater:
         self._get = get
         self.offer: Offer | None = None
         self._stop = threading.Event()
+        self._checking = threading.Lock()  # (the daily check and the page's Check now: one at a time)
 
     def start(self) -> None:
         threading.Thread(target=self._loop, name="update-check", daemon=True).start()
@@ -152,6 +153,10 @@ class Updater:
 
     def check(self) -> Offer | None:
         """Look once; download and check a newer version if there is one."""
+        with self._checking:
+            return self._check()
+
+    def _check(self) -> Offer | None:
         with self._get(RELEASES) as resp:
             found = newest(json.load(resp), self.app, self.version)
         if found is None:

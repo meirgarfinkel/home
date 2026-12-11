@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from starlette.types import ASGIApp
 
+from home_core import update_api
 from home_core.gatekeeper import Gatekeeper
 from home_core.launch import LaunchContext
 from home_core.pages import serve_page
@@ -23,6 +24,7 @@ def create_app(ctx: LaunchContext, web_dir: Path | None, *, engine: Engine, sett
     routes.register_device(app, ctx, engine, settings)
     routes.register_models(app, engine)
     routes.register_documents(app, engine, settings)
+    update_api.register(app, ctx.updates, "HomeDocs")
     if settings.first_run_done:  # (what changed while the app was closed; then every few minutes)
         routes.start_index(engine)
     serve_page(app, web_dir, "HomeDocs")  # after the API's routes

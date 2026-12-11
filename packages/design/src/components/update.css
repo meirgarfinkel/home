@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ds-update {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ds-space-3);
+}
+
+.ds-update p {
+  margin: 0;
+}
+
+.ds-update__version,
+.ds-update__said {
+  color: var(--ds-color-muted);
+}

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Settings, laid out as HomePix's: one card per folder (its left-out folders under it), then Add folder, which
 // opens the computer's own folder window. Adding, leaving out and Start with this computer are the computer's
-// own (a phone sees the folders; the server refuses changes from it).
-import { Button, Dialog, Switch } from "@home/design";
+// own (a phone sees the folders; the server refuses changes from it), as is the version and its update.
+import { Button, Dialog, Switch, UpdateOffer } from "@home/design";
 import { useEffect, useState } from "react";
 import {
   bringBack,
@@ -92,6 +92,7 @@ export function Settings({ owner }: { owner: boolean }) {
           <Switch isSelected={settings.start_with_computer} onChange={(on) => run(() => setStartWithComputer(on))}>
             Start with this computer
           </Switch>
+          <UpdateOffer app="HomeDocs" />
         </>
       )}
       <Dialog
