@@ -1052,3 +1052,20 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Merged (PR #38), with `organize-rotate`. Phone app 0.5 is on the owner's phone (a development build, over 0.3's;
   adb paired over Wi-Fi). Next (the owner, 2026-12-11): "do the source and filename search and then slice 3" of
   HomeDocs: brainstorm opening a quote's source and searching by file name or date first.
+
+## 2026-12-11 — HomeDocs: open a quote's source (branch `homedocs-open-source`)
+
+**Done**
+- PR #38 merged (Rotate, Organize library, Share size, multi-select). HomePix 0.5 on the owner's phone (a
+  development build over 0.3's; adb paired over Wi-Fi).
+- The owner: HomeDocs should be "a better file system"; finding a document by name or contents is a Documents page
+  of its own, held back ("I'm not ready to build that"); open a quote's source now (approach A). Spec and plan:
+  `docs/superpowers/specs|plans/2026-12-11-homedocs-open-source*`.
+- `GET /api/file/{id}` (by index number only; inline; 404 "This document isn't here now." when gone or
+  unplugged); quotes carry `file_id`; the page's `Source` link (a PDF at `#page=N`); phone core `FetchDocument`;
+  HomeDocs app 0.2 (`HomeDocsApp.open`, `ACTION_VIEW` through a FileProvider), release APK built, not released.
+- Tests: homedocs server 170, its page 8, Go core ok, the HomeDocs app's test/lint/build ok.
+
+**Next step**
+- The owner's check (a quote's name opens its document on the computer; on the phone after installing
+  `apps/homedocs/phone/android/build/HomeDocs-0.2.apk`), then merge; then HomeDocs slice 3 (brainstorm first).

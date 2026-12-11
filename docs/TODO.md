@@ -8,7 +8,9 @@ Updated 2026-12-11.
   portable copy in each library folder (PIX-1.5, ADR 0033, #37): all merged. Rotate, Organize library, Share size and
   multi-select: merged (PR #38); phone app 0.5 installed on the owner's phone as a development build (the phone
   had 0.3's development build; a release build needs one uninstall and pairing again). Not released.
-  Next (the owner, 2026-12-11): HomeDocs: open a quote's source, search by file name or date, then slice 3. The
+  HomeDocs: opening a quote's source built (branch `homedocs-open-source`, HomeDocs app 0.2 at
+  `apps/homedocs/phone/android/build/HomeDocs-0.2.apk`, not released), waiting for the owner's check; finding a
+  document by name or contents held back (the owner: a Documents page later). Then slice 3. The
   portable copy is untested with a real second computer: copy a library folder to another one and add it there.
 - The page textures: the owner finds today's background blurry rather than textured. Comparisons were sent
   (kept outside the repo, `~/.cache/home-dev/texture-compare/`): night "lit grain" (the grain lit from above, with

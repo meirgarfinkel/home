@@ -1,6 +1,6 @@
 # homedocs: open a quote's source
 
-Status: approach chosen by the owner (2026-12-11, "A"); design awaiting the owner's approval.
+Status: approved by the owner (2026-12-11); built on branch `homedocs-open-source`, waiting for the owner's check.
 
 ## Why
 
