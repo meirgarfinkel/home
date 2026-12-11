@@ -1,6 +1,6 @@
 # homedocs: open a quote's source
 
-Status: approved by the owner (2026-12-11); built on branch `homedocs-open-source`, waiting for the owner's check.
+Status: approved by the owner (2026-12-11); built, checked by the owner and merged (PR #39).
 
 ## Why
 

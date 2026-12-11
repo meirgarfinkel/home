@@ -1064,8 +1064,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - `GET /api/file/{id}` (by index number only; inline; 404 "This document isn't here now." when gone or
   unplugged); quotes carry `file_id`; the page's `Source` link (a PDF at `#page=N`); phone core `FetchDocument`;
   HomeDocs app 0.2 (`HomeDocsApp.open`, `ACTION_VIEW` through a FileProvider), release APK built, not released.
+- Ask is a round send button (a filled plane pointing right) inside the question field (the owner's asks); the
+  design system's `SearchField` gets an `end` slot.
 - Tests: homedocs server 170, its page 8, Go core ok, the HomeDocs app's test/lint/build ok.
+- The owner checked it ("It works well", "Perfect, merge"); merged as PR #39.
 
 **Next step**
-- The owner's check (a quote's name opens its document on the computer; on the phone after installing
-  `apps/homedocs/phone/android/build/HomeDocs-0.2.apk`), then merge; then HomeDocs slice 3 (brainstorm first).
+- HomeDocs slice 3, the written answer and follow-ups (brainstorm first).
