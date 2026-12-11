@@ -77,8 +77,12 @@ written, to be built on the owner's Mac). Everything else here is still to build
 ## 3. Organizing (real folders only; no virtual albums)
 
 - **PIX-3.1** Keywords, written into the file.
-- **PIX-3.2 Organizer:** rename to `YYYY_MM_DD_HH_MM_SS.ext` and sort into `<library>/<year>/`; no real date
-  goes to `Unsorted/`. Two modes: organize a folder, and tidy the library. Manual, previewed, undoable.
+- **PIX-3.2 Organizer:** rename to `YYYY_MM_DD_HH_MM_SS.ext` (then `_1`, `_2` for others in the same second) and
+  sort into `<library>/<year>/`; no real date goes to `Unsorted/` with its own name. A year folder's own
+  subfolders are kept (renamed in place); a Live Photo's clip and sidecars go with their photo. ☰ → **Organize
+  library** organizes every library folder: a preview (how many renamed, moved to year folders, moved to
+  Unsorted, and examples), then one change, undone from ☰. Organizing one folder: later (the owner chose the
+  whole library, 2026-12-11).
 - **PIX-3.3** Every date is the time on the clock where it was taken (local time). A video's clock and a Pixel's
   `PXL_` name are UTC and are turned into local time; a name and the file that say the same moment a time zone
   apart (a quarter hour to 14 hours, to the quarter hour) are one date, the file's; a name with only a day
@@ -117,8 +121,11 @@ written, to be built on the owner's Mac). Everything else here is still to build
 
 ## 6. Editing
 
-- **PIX-6.1** Lossless rotate and flip (orientation tag), from the right-click menu.
-- **PIX-6.2** No in-app editing beyond rotate and flip.
+- **PIX-6.1** Lossless **Rotate**: a quarter turn clockwise each time (four come back to the start; no flip, no
+  turning the other way: the owner, 2026-12-11), written as the orientation tag only (a HEIC's rotation box).
+  In the viewer's photo menu, the R key, and on a phone a button along the bottom; photos only. Undoable; its
+  size, face boxes, thumbnails and previews turn with it. On a selection: with multi-select.
+- **PIX-6.2** No in-app editing beyond rotate.
 
 ## 7. AI (photos only)
 

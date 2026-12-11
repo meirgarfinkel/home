@@ -201,3 +201,12 @@ def test_rotate_twice_quickly_turns_twice(server):
     client.post(f"/api/item/{one}/rotate", headers=OWNER)
     p = str(lib / "2024/IMG_1.jpg")
     assert metadata.read([p])[p].orientation == 3
+
+
+def test_organize_preview_says_when_photos_are_still_being_added(server, monkeypatch):
+    from homepix_server.indexer import Indexer, IndexStatus
+
+    lib, index, client, tmp = server
+    assert client.post("/api/organize/preview", headers=OWNER).json()["reading"] == 0
+    monkeypatch.setattr(Indexer, "status", property(lambda self: IndexStatus(state="indexing", done=2, total=9)))
+    assert client.post("/api/organize/preview", headers=OWNER).json()["reading"] == 7

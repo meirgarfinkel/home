@@ -59,6 +59,9 @@ export function OrganizeDialog({ isOpen, onClose, changed }: Props) {
       {problem && <p>{problem}</p>}
       {!p && !problem && <p>Working out what changes…</p>}
       {p && p.files === 0 && <p>Everything is already organized.</p>}
+      {p && (p.reading ?? 0) > 0 && (
+        <p>{`HomePix is still adding ${number(p.reading ?? 0)} ${p.reading === 1 ? "photo" : "photos"}: they're left as they are until next time.`}</p>
+      )}
       {p && p.files > 0 && (
         <div className="hp-organize">
           <p>

@@ -133,7 +133,7 @@ def create_app(
     _items(api, index)
     _media(api, index, views_dir, launcher or views.Launcher())
     _changes(api, index, changes)
-    _edits(api, index, changes)
+    _edits(api, index, changes, indexer)
     imports_api.register(api, imports_api.Deps(index, indexer, importer, changes, pick, ctx.places.data_dir))
     phone_api.register(api, index, Receiver(index, ctx.places.data_dir), importer)
     phone_api.register_pairing(api, index, ctx.places.data_dir, codes, ctx.tailnet_host)
@@ -330,7 +330,7 @@ UNPLUGGED = "This photo's drive is unplugged."
 WAIT = 10  # seconds a request waits for its change (one ahead of it in the queue: it answers "not done yet")
 
 
-def _edits(api: FastAPI, index: Index, changes: Changes) -> None:
+def _edits(api: FastAPI, index: Index, changes: Changes, indexer: Indexer) -> None:
     """Rotate a photo (PIX-6.1) and Organize library (PIX-3.2): changes to files like delete, for everyone the
     gatekeeper lets in (ADR 0015), a POST only from the page itself."""
 
@@ -356,7 +356,12 @@ def _edits(api: FastAPI, index: Index, changes: Changes) -> None:
     def organize_preview() -> dict:
         p = organize.plan(index)
         examples = [{"from": a, "to": b} for a, b in p.examples]
-        return {"files": p.files, "renamed": p.renamed, "moved": p.moved, "unsorted": p.unsorted, "examples": examples}
+        st = indexer.status
+        reading = max(st.total - st.done, 0) if st.state == "indexing" else 0  # (left for next time)
+        return {
+            "files": p.files, "renamed": p.renamed, "moved": p.moved, "unsorted": p.unsorted,
+            "examples": examples, "reading": reading,
+        }  # fmt: skip
 
     @api.post("/api/organize")
     def organize_library() -> dict:

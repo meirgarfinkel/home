@@ -39,3 +39,11 @@ test("nothing to do says so, and there's nothing to press", async () => {
   expect(await screen.findByText("Everything is already organized.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /^Organize/ })).toBeNull();
 });
+
+test("photos still being added are said to be left for next time", async () => {
+  api.previewOrganize.mockResolvedValue({ files: 0, renamed: 0, moved: 0, unsorted: 0, examples: [], reading: 18 });
+  render(<OrganizeDialog isOpen onClose={() => {}} changed={() => {}} />);
+  expect(
+    await screen.findByText("HomePix is still adding 18 photos: they're left as they are until next time."),
+  ).toBeInTheDocument();
+});

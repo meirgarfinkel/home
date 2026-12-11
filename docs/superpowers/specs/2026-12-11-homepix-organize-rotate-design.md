@@ -1,6 +1,7 @@
 # homepix: Organize library, and Rotate
 
-Status: approved by the owner (2026-12-11); plan `docs/superpowers/plans/2026-12-11-homepix-organize-rotate.md`.
+Status: approved by the owner (2026-12-11); plan `docs/superpowers/plans/2026-12-11-homepix-organize-rotate.md`;
+built on branch `organize-rotate`. On a phone (no photo menu there) Rotate is a button along the bottom.
 
 Requirements: PIX-3.2 (the organizer), PIX-6.1 (rotate).
 

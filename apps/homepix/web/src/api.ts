@@ -333,6 +333,7 @@ export type OrganizePreview = {
   moved: number;
   unsorted: number;
   examples: { from: string; to: string }[];
+  reading?: number; // photos HomePix is still adding (not in the preview: left for next time)
 };
 export const previewOrganize = () => send<OrganizePreview>("/api/organize/preview", "POST");
 export const organizeLibrary = () => send<Done>("/api/organize", "POST");
