@@ -2,8 +2,9 @@
 """Opening the computer's own folder window, so people choose folders the way they always do (phase 3 design).
 
 Linux: the desktop portal (the standard picker of whatever desktop is running), then zenity, then kdialog.
-Windows: the system folder dialog. Each way is a function taking the window's title and returning the chosen
-folder, None when cancelled, or raising Unavailable when it can't be shown here.
+Windows: the system folder dialog. A Mac: the Finder's folder window (osascript). Each way is a function taking
+the window's title and returning the chosen folder, None when cancelled, or raising Unavailable when it can't be
+shown here.
 """
 
 import secrets
@@ -40,6 +41,8 @@ def pick_folder(title: str, backends: Sequence[Backend] | None = None) -> Path |
 def default_backends() -> list[Backend]:
     if sys.platform == "win32":
         return [windows]
+    if sys.platform == "darwin":
+        return [mac]
     return [portal, zenity, kdialog]
 
 
@@ -105,6 +108,22 @@ def zenity(title: str, run=subprocess.run, which=shutil.which) -> Path | None:
 
 def kdialog(title: str, run=subprocess.run, which=shutil.which) -> Path | None:
     return _ask(["kdialog", "--getexistingdirectory", str(Path.home()), "--title", title], run, which)
+
+
+# --- Mac -----------------------------------------------------------------------------------------------
+
+
+def mac(title: str, run=subprocess.run, which=shutil.which) -> Path | None:
+    """The Finder's folder window, in front of the browser. Cancelling makes osascript fail (error -128)."""
+    script = (
+        "on run argv\n"
+        "  tell application (path to frontmost application as text)\n"
+        "    return POSIX path of (choose folder with prompt (item 1 of argv))\n"
+        "  end tell\n"
+        "end run"
+    )
+    chosen = _ask(["osascript", "-e", script, title], run, which)
+    return Path(str(chosen).rstrip("/") or "/") if chosen else None
 
 
 # --- Windows -----------------------------------------------------------------------------------------

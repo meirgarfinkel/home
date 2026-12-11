@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The apps' Mac downloads (ADR 0031): on a tag <app>-<version>, the app is built on an Apple-chip Mac into
+# <Name>.app, signed ad hoc, packed into <Name>-<version>-arm64.dmg, started and checked at localhost, and the disk
+# image goes on the release with its SHA-256 in SHA256SUMS.mac.
+name: release-mac
+on:
+  push:
+    tags:
+      - "homepix-[0-9]*"
+      - "homedocs-[0-9]*"
+  pull_request: # (a trial build of both apps when the packaging changes: nothing is released)
+    paths:
+      - "apps/packaging/**"
+      - "packages/core/**"
+      - ".github/workflows/release-*.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+    steps:
+      - id: apps
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then echo "apps=[\"${GITHUB_REF_NAME%%-*}\"]" >> "$GITHUB_OUTPUT"
+          else echo 'apps=["homepix","homedocs"]' >> "$GITHUB_OUTPUT"; fi
+  mac:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    runs-on: macos-15 # (Apple chip; GitHub no longer offers macos-14)
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.13
+      - name: Which app and version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "APP=${GITHUB_REF_NAME%%-*}" >> "$GITHUB_ENV"
+            echo "VERSION=${GITHUB_REF_NAME#*-}" >> "$GITHUB_ENV"
+          else
+            echo "APP=${{ matrix.app }}" >> "$GITHUB_ENV"
+            echo "VERSION=0.0.0" >> "$GITHUB_ENV"
+          fi
+      - run: pnpm install --frozen-lockfile
+      - name: Build the app and its disk image
+        run: apps/packaging/build-mac.sh "$APP" "$VERSION"
+      - name: Start the app and check localhost
+        run: |
+          source apps/packaging/app.sh "$APP"
+          "apps/packaging/dist/$APP/$NAME.app/Contents/MacOS/$APP" --at-login > "$RUNNER_TEMP/app.log" 2>&1 &
+          for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/" || true); [ "$code" = 200 ] && break; sleep 2; done
+          if [ "$code" != 200 ]; then cat "$RUNNER_TEMP/app.log"; exit 1; fi
+        env:
+          HOME_DATA_DIR: ${{ runner.temp }}/app-data
+          HOME_NO_UPDATE_CHECK: "1"
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          source apps/packaging/app.sh "$APP"
+          cd "apps/packaging/dist/$APP"
+          shasum -a 256 "$NAME-$VERSION-arm64.dmg" > SHA256SUMS.mac
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --latest=false
+          gh release upload "$GITHUB_REF_NAME" --clobber "$NAME-$VERSION-arm64.dmg" SHA256SUMS.mac
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+import plistlib
 import sys
 
 import pytest
@@ -38,3 +39,28 @@ def test_windows_adds_and_removes_a_run_entry():
     finally:
         autostart.set("homepix-test", ["x"], False)
     assert not autostart.enabled("homepix-test")
+
+
+def test_a_mac_writes_and_removes_a_launch_agent(tmp_path, monkeypatch):
+    monkeypatch.setattr(autostart.sys, "platform", "darwin")
+    monkeypatch.setattr(autostart.Path, "home", lambda: tmp_path)
+    exe = "/Applications/HomePix.app/Contents/MacOS/homepix"
+    assert not autostart.enabled("homepix")
+    autostart.set("homepix", [exe, "--at-login"], True)
+    entry = tmp_path / "Library" / "LaunchAgents" / "home.homepix.plist"
+    plist = plistlib.loads(entry.read_bytes())
+    assert plist["Label"] == "home.homepix" and plist["RunAtLoad"] is True
+    assert plist["ProgramArguments"] == [
+        "/usr/bin/open", "-g", "-a", "/Applications/HomePix.app", "--args", "--at-login",
+    ]  # fmt: skip
+    assert autostart.enabled("homepix")
+    autostart.set("homepix", [exe, "--at-login"], False)
+    assert not entry.exists() and not autostart.enabled("homepix")
+
+
+def test_a_mac_runs_python_itself_when_run_from_source(tmp_path, monkeypatch):
+    monkeypatch.setattr(autostart.sys, "platform", "darwin")
+    monkeypatch.setattr(autostart.Path, "home", lambda: tmp_path)
+    autostart.set("homepix", ["/usr/local/bin/python3", "-m", "homepix_server", "--at-login"], True)
+    plist = plistlib.loads((tmp_path / "Library" / "LaunchAgents" / "home.homepix.plist").read_bytes())
+    assert plist["ProgramArguments"] == ["/usr/local/bin/python3", "-m", "homepix_server", "--at-login"]

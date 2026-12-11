@@ -64,3 +64,21 @@ def test_when_nothing_can_show_a_window_it_says_so():
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux backends")
 def test_linux_tries_the_portal_then_zenity_then_kdialog():
     assert [b.__name__ for b in folders.default_backends()] == ["portal", "zenity", "kdialog"]
+
+
+def test_a_mac_gives_the_folder_without_its_last_slash_and_cancel_is_none():
+    have = lambda name: f"/usr/bin/{name}"  # noqa: E731
+    seen = []
+
+    def run(cmd, **kw):
+        seen.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout="/Users/ann/Pictures/\n", stderr="")
+
+    assert folders.mac("Add folder", run=run, which=have) == Path("/Users/ann/Pictures")
+    assert seen[0][0] == "osascript" and seen[0][-1] == "Add folder"  # (the title as an argument, never in code)
+    assert folders.mac("Add folder", run=fake_run(1), which=have) is None
+
+
+def test_a_mac_uses_its_own_folder_window(monkeypatch):
+    monkeypatch.setattr(folders.sys, "platform", "darwin")
+    assert folders.default_backends() == [folders.mac]

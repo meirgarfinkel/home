@@ -26,3 +26,4 @@ for homedocs' installers and the update check for both apps, and doesn't want du
 - Updates trust GitHub's HTTPS and the release's own SHA-256 list (no signatures: no code-signing keys yet).
 - A .deb update needs the owner's password, as any system package does.
 - Adding the third app (homeview) is an entry in `apps.json` and a tag.
+- Macs came after (ADR 0031): `release-mac.yml`, the same tag, `SHA256SUMS.mac`.

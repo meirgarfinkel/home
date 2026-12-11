@@ -4,8 +4,9 @@ a newer `<app>-<version>`, downloads the file for how it was installed, checks i
 list, and only then offers "Update to <Name> <version>" in the tray. Nothing installs itself: the owner chooses.
 
 Choosing it: an AppImage is replaced where it lies and started again; on Windows the installer runs silently and
-starts the app again; a .deb opens in the system's software installer (it needs the owner's password). An app
-run from source has no version and checks nothing.
+starts the app again; a .deb opens in the system's software installer (it needs the owner's password); on a Mac
+the app is copied out of the new disk image over the old one and started again. An app run from source has no
+version and checks nothing.
 """
 
 from __future__ import annotations
@@ -43,13 +44,15 @@ def current_version() -> str:
 
 
 def install_kind() -> str | None:
-    """How this copy was installed: appimage, deb or windows; None from source (or anything else)."""
+    """How this copy was installed: appimage, deb, windows or mac; None from source (or anything else)."""
     if not getattr(sys, "frozen", False):
         return None
     if os.environ.get("APPIMAGE"):
         return "appimage"
     if sys.platform == "win32":
         return "windows"
+    if sys.platform == "darwin" and mac_bundle() is not None:
+        return "mac"
     if sys.platform == "linux" and sys.executable.startswith("/opt/"):
         return "deb"
     return None
@@ -64,11 +67,20 @@ def asset_name(app: str, name: str, version: str, kind: str) -> str:
         "appimage": f"{name}-{version}-x86_64.AppImage",
         "deb": f"{app}_{version}_amd64.deb",
         "windows": f"{name}-{version}-Setup.exe",
+        "mac": f"{name}-{version}-arm64.dmg",
     }[kind]
 
 
 def sums_name(kind: str) -> str:
-    return "SHA256SUMS.windows" if kind == "windows" else "SHA256SUMS"
+    return {"windows": "SHA256SUMS.windows", "mac": "SHA256SUMS.mac"}.get(kind, "SHA256SUMS")
+
+
+def mac_bundle(executable: str | None = None) -> Path | None:
+    """The .app a Mac copy runs from (<Name>.app/Contents/MacOS/<app>), or None."""
+    exe = Path(executable or sys.executable)
+    if len(exe.parents) > 2 and exe.parent.name == "MacOS" and exe.parents[2].suffix == ".app":
+        return exe.parents[2]
+    return None
 
 
 @dataclass(frozen=True)
@@ -184,7 +196,7 @@ class Updater:
     @property
     def quits(self) -> bool:
         """Whether choosing the update closes the app (it starts again updated): yes but for a .deb."""
-        return self.kind in ("appimage", "windows")
+        return self.kind in ("appimage", "windows", "mac")
 
     def apply(self) -> None:
         offer = self.offer
@@ -197,6 +209,10 @@ class Updater:
             subprocess.Popen(  # noqa: S603 - the checked installer
                 [str(offer.path), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], creationflags=flags, close_fds=True
             )
+        elif self.kind == "mac":
+            bundle = mac_bundle()
+            if bundle is not None:
+                apply_mac(offer.path, bundle, self.name)
         elif self.kind == "deb":
             subprocess.Popen(["xdg-open", str(offer.path)], start_new_session=True)  # noqa: S603, S607
 
@@ -210,4 +226,31 @@ def apply_appimage(new: Path, appimage: Path) -> None:
     os.replace(staged, appimage)
     subprocess.Popen(  # noqa: S603, S607 - waits for this copy to let go, then starts the new one
         ["sh", "-c", 'sleep 3; exec "$0" --at-login', str(appimage)], start_new_session=True, close_fds=True
+    )
+
+
+# Run once this copy has quit: the disk image is opened where nobody sees it, its app copied beside the old one,
+# put in its place, and started again in the tray. Should anything fail, the old app stays.
+MAC_SCRIPT = r"""
+pid="$1"; dmg="$2"; bundle="$3"; name="$4"
+while kill -0 "$pid" 2>/dev/null; do sleep 1; done
+mnt="$(mktemp -d)"
+hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" >/dev/null || exit 1
+new="$bundle.new"
+rm -rf "$new"
+if ditto "$mnt/$name.app" "$new"; then
+  rm -rf "$bundle.old" && mv "$bundle" "$bundle.old" && mv "$new" "$bundle" && rm -rf "$bundle.old"
+fi
+hdiutil detach "$mnt" >/dev/null
+rmdir "$mnt" 2>/dev/null
+exec /usr/bin/open -g -a "$bundle" --args --at-login
+"""
+
+
+def apply_mac(dmg: Path, bundle: Path, name: str) -> None:
+    """Replace the running .app from the checked disk image once this copy has quit, then start it again."""
+    subprocess.Popen(  # noqa: S603, S607 - the checked disk image, the app's own bundle
+        ["/bin/sh", "-c", MAC_SCRIPT, "sh", str(os.getpid()), str(dmg), str(bundle), name],
+        start_new_session=True,
+        close_fds=True,
     )
