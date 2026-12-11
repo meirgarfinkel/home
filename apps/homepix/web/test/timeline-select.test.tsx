@@ -123,3 +123,27 @@ test("a mouse drag sweeps a box: the tiles it touches are selected, and nothing 
   expect(picked()).toBe("1,2");
   expect(onOpen).not.toHaveBeenCalled();
 });
+
+test("Shift-click with nothing selected selects that one (it doesn't open)", async () => {
+  const { onOpen, tile, picked } = await setup();
+  fireEvent.click(tile(3), { shiftKey: true });
+  expect(picked()).toBe("3");
+  expect(onOpen).not.toHaveBeenCalled();
+});
+
+test("a long press the browser ends without a click: the next tap still counts", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const { tile, picked } = await setup();
+    fireEvent.pointerDown(tile(1), { pointerType: "touch", pointerId: 1 });
+    act(() => vi.advanceTimersByTime(600));
+    fireEvent.pointerUp(tile(1), { pointerType: "touch", pointerId: 1 }); // (no click came)
+    expect(picked()).toBe("1");
+    fireEvent.pointerDown(tile(1), { pointerType: "touch", pointerId: 1 });
+    fireEvent.pointerUp(tile(1), { pointerType: "touch", pointerId: 1 });
+    fireEvent.click(tile(1));
+    expect(picked()).toBe("");
+  } finally {
+    vi.useRealTimers();
+  }
+});

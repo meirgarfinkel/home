@@ -98,7 +98,7 @@ export function usePicking({ data, items, want, rows, cols, tile, gap, scroller,
       anchor.current = id;
       return addRange(from, id);
     }
-    if (e.ctrlKey || e.metaKey || picked.size > 0) return toggle(id, month);
+    if (e.shiftKey || e.ctrlKey || e.metaKey || picked.size > 0) return toggle(id, month);
     onOpen?.({ id, month });
   };
 
