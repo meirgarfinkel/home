@@ -11,7 +11,17 @@ test("a question that's answered shows the answer with its source", async () => 
   vi.spyOn(api, "ask").mockResolvedValue({
     status: "answered",
     pieces: [
-      { file: "Lease.txt", where: "p. 2", phrase: "", sentence: "Rent is due on the 1st.", context: "", sure: true },
+      {
+        file: "Lease.txt",
+        file_id: 1,
+        page: 2,
+        offline: false,
+        where: "p. 2",
+        phrase: "",
+        sentence: "Rent is due on the 1st.",
+        context: "",
+        sure: true,
+      },
     ],
     closest: [],
   });
@@ -22,14 +32,17 @@ test("a question that's answered shows the answer with its source", async () => 
   expect(screen.getByRole("heading", { name: "Answer" })).toBeInTheDocument();
   expect(screen.getByRole("searchbox")).toHaveValue(""); // (cleared for the next question)
   expect(screen.getByText("Rent is due on the 1st.")).toBeInTheDocument();
-  expect(screen.getByText("Lease.txt, p. 2")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Lease.txt" })).toBeInTheDocument();
+  expect(screen.getByText(", p. 2")).toBeInTheDocument();
 });
 
 test("when the documents don't say, the closest passages are shown", async () => {
   vi.spyOn(api, "ask").mockResolvedValue({
     status: "not_found",
     pieces: [],
-    closest: [{ file: "Policy.pdf", where: "", passage: "Deductible is $500." }],
+    closest: [
+      { file: "Policy.pdf", file_id: 2, page: null, offline: false, where: "", passage: "Deductible is $500." },
+    ],
   });
   render(<Ask onAdd={() => {}} />);
   await userEvent.type(screen.getByRole("searchbox"), "Pet policy?");

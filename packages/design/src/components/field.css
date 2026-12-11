@@ -129,3 +129,32 @@
   top: calc(var(--ds-space-5) + 0.7em);
   transform: translateY(-50%);
 }
+
+/* A control at the field's end (SearchField's end): inside the well on the right, the ✕ moved left of it, centred on
+   the first line as the ✕ is. */
+.ds-search--has-end .ds-search__input {
+  padding-right: 84px;
+}
+
+.ds-search__end {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+}
+
+.ds-search--grows .ds-search__end {
+  top: calc(var(--ds-space-5) + 0.7em);
+}
+
+.ds-search.ds-search--has-end .ds-search__clear {
+  right: 46px;
+}
+
+@media (pointer: coarse) {
+  .ds-search.ds-search--has-end .ds-search__clear {
+    right: 40px;
+  }
+}

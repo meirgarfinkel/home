@@ -3,7 +3,7 @@
 // wraps onto more lines and the well gets taller (for questions), Enter still submits; it is then controlled
 // (value and onChange).
 import { Search, X } from "lucide-react";
-import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "react";
 import {
   Button,
   Input,
@@ -21,15 +21,17 @@ export type SearchFieldProps = Omit<RACSearchFieldProps, "className" | "children
   placeholder?: string;
   forceState?: ForcedState;
   grows?: boolean;
+  /** A control inside the field at its end, after the ✕ (HomeDocs' send button). */
+  end?: ReactNode;
 };
 
-export function SearchField({ label, placeholder, forceState, grows, ...props }: SearchFieldProps) {
-  if (grows) return <GrowingSearchField label={label} placeholder={placeholder} {...props} />;
+export function SearchField({ label, placeholder, forceState, grows, end, ...props }: SearchFieldProps) {
+  if (grows) return <GrowingSearchField label={label} placeholder={placeholder} end={end} {...props} />;
   return (
     <RACSearchField
       {...props}
       isDisabled={props.isDisabled || forceState === "disabled"}
-      className="ds-field ds-search"
+      className={classes("ds-field ds-search", end ? "ds-search--has-end" : undefined)}
     >
       <Label className="ds-field__label">{label}</Label>
       <div className="ds-search__well">
@@ -41,6 +43,7 @@ export function SearchField({ label, placeholder, forceState, grows, ...props }:
         <Button className="ds-search__clear" aria-label="Clear search">
           <X aria-hidden="true" />
         </Button>
+        {end && <span className="ds-search__end">{end}</span>}
       </div>
     </RACSearchField>
   );
@@ -55,6 +58,7 @@ function GrowingSearchField({
   onClear,
   isDisabled,
   autoFocus,
+  end,
 }: Omit<SearchFieldProps, "grows" | "forceState">) {
   const area = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -82,7 +86,7 @@ function GrowingSearchField({
       onChange={onChange}
       isDisabled={isDisabled}
       autoFocus={autoFocus}
-      className="ds-field ds-search ds-search--grows"
+      className={classes("ds-field ds-search ds-search--grows", end ? "ds-search--has-end" : undefined)}
       data-empty={value === "" || undefined}
     >
       <Label className="ds-field__label">{label}</Label>
@@ -107,6 +111,7 @@ function GrowingSearchField({
         >
           <X aria-hidden="true" />
         </Button>
+        {end && <span className="ds-search__end">{end}</span>}
       </div>
     </RACTextField>
   );

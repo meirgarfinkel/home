@@ -130,3 +130,31 @@ func TestFetchManyKeepsAllOfThem(t *testing.T) {
 		t.Fatal("ids that aren't numbers were fetched")
 	}
 }
+
+func TestFetchDocumentAsksForTheDocument(t *testing.T) {
+	pc := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/file/12" {
+			http.Error(w, "This document isn't here now.", http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/pdf")
+		w.Header().Set("Content-Disposition", `inline; filename="Home policy.pdf"`)
+		_, _ = w.Write([]byte("%PDF"))
+	})
+	c, _, _, _ := pagedCore(t, pc)
+	out, err := c.FetchDocument("12")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ Path, Type string }
+	_ = json.Unmarshal([]byte(out), &got)
+	if filepath.Base(got.Path) != "Home policy.pdf" || got.Type != "application/pdf" {
+		t.Fatalf("got %+v", got)
+	}
+	if _, err := c.FetchDocument("13"); err == nil || err.Error() != "Couldn't get this document from your computer." {
+		t.Fatalf("missing: %v", err)
+	}
+	if _, err := c.FetchDocument("../x"); err == nil {
+		t.Fatal("a number that isn't one was fetched")
+	}
+}

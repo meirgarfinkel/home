@@ -15,7 +15,10 @@ import (
 	"time"
 )
 
-var errNoOriginal = errors.New("Couldn't get this photo from your computer.")
+var (
+	errNoOriginal = errors.New("Couldn't get this photo from your computer.")
+	errNoDocument = errors.New("Couldn't get this document from your computer.")
+)
 
 // Fetch gets an item's original for Share (see FetchSized).
 func (c *Core) Fetch(itemID string) (string, error) { return c.FetchSized(itemID, false) }
@@ -25,12 +28,36 @@ func (c *Core) Fetch(itemID string) (string, error) { return c.FetchSized(itemID
 // or with smaller a photo made smaller to send (2,048 px JPEG; a video is always the original). It asks as the page
 // does (/media/<id>/download), not with the phone's sending token.
 func (c *Core) FetchSized(itemID string, smaller bool) (string, error) {
-	got, err := c.fetchAll([]string{itemID}, smaller)
+	if _, err := strconv.Atoi(itemID); err != nil {
+		return "", errNoOriginal
+	}
+	got, err := c.fetchAll([]string{mediaPath(itemID, smaller)}, errNoOriginal)
 	if err != nil {
 		return "", err
 	}
 	b, _ := json.Marshal(got[0])
 	return string(b), nil
+}
+
+// FetchDocument gets one of HomeDocs' documents (/api/file/<id>, a quote's source) into the share folder, as
+// FetchSized does a photo, for the app to open in the phone's own app for its kind; JSON {path, type}.
+func (c *Core) FetchDocument(fileID string) (string, error) {
+	if _, err := strconv.Atoi(fileID); err != nil {
+		return "", errNoDocument
+	}
+	got, err := c.fetchAll([]string{"/api/file/" + fileID}, errNoDocument)
+	if err != nil {
+		return "", err
+	}
+	b, _ := json.Marshal(got[0])
+	return string(b), nil
+}
+
+func mediaPath(id string, smaller bool) string {
+	if smaller {
+		return "/media/" + id + "/download?size=2048"
+	}
+	return "/media/" + id + "/download"
 }
 
 // FetchMany gets several items for one Share (the timeline's selection), as FetchSized does each, and returns JSON
@@ -40,11 +67,11 @@ func (c *Core) FetchMany(idsJSON string, smaller bool) (string, error) {
 	if err := json.Unmarshal([]byte(idsJSON), &nums); err != nil || len(nums) == 0 {
 		return "", errNoOriginal
 	}
-	ids := make([]string, len(nums))
+	paths := make([]string, len(nums))
 	for i, n := range nums {
-		ids[i] = strconv.Itoa(n)
+		paths[i] = mediaPath(strconv.Itoa(n), smaller)
 	}
-	got, err := c.fetchAll(ids, smaller)
+	got, err := c.fetchAll(paths, errNoOriginal)
 	if err != nil {
 		return "", err
 	}
@@ -57,12 +84,9 @@ type fetched struct {
 	Type string `json:"type"`
 }
 
-func (c *Core) fetchAll(ids []string, smaller bool) ([]fetched, error) {
-	for _, id := range ids {
-		if _, err := strconv.Atoi(id); err != nil {
-			return nil, errNoOriginal
-		}
-	}
+// fetchAll gets each of the computer's paths into the share folder (emptied first), as the page asks for them; one
+// that can't be had fails them all, as missing.
+func (c *Core) fetchAll(paths []string, missing error) ([]fetched, error) {
 	c.mu.Lock()
 	p, client := c.paired, c.client
 	c.mu.Unlock()
@@ -78,9 +102,9 @@ func (c *Core) fetchAll(ids []string, smaller bool) ([]fetched, error) {
 			_ = os.Remove(filepath.Join(dir, e.Name()))
 		}
 	}
-	out := make([]fetched, 0, len(ids))
-	for _, id := range ids {
-		f, err := fetchOne(withTimeout(client, 10*time.Minute), p.Host, id, smaller, dir)
+	out := make([]fetched, 0, len(paths))
+	for _, path := range paths {
+		f, err := fetchOne(withTimeout(client, 10*time.Minute), "https://"+p.Host+path, missing, dir)
 		if err != nil {
 			return nil, err
 		}
@@ -89,18 +113,14 @@ func (c *Core) fetchAll(ids []string, smaller bool) ([]fetched, error) {
 	return out, nil
 }
 
-func fetchOne(client *http.Client, host, id string, smaller bool, dir string) (fetched, error) {
-	url := "https://" + host + "/media/" + id + "/download"
-	if smaller {
-		url += "?size=2048"
-	}
+func fetchOne(client *http.Client, url string, missing error, dir string) (fetched, error) {
 	resp, err := client.Get(url)
 	if err != nil {
 		return fetched{}, errNoReach
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fetched{}, errNoOriginal
+		return fetched{}, missing
 	}
 	name := "photo"
 	if _, params, err := mime.ParseMediaType(resp.Header.Get("Content-Disposition")); err == nil && params["filename"] != "" {
@@ -117,7 +137,7 @@ func fetchOne(client *http.Client, host, id string, smaller bool, dir string) (f
 	if _, err := io.Copy(f, resp.Body); err != nil {
 		f.Close()
 		_ = os.Remove(path)
-		return fetched{}, errNoOriginal
+		return fetched{}, missing
 	}
 	if err := f.Close(); err != nil {
 		return fetched{}, err

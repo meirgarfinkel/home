@@ -1052,3 +1052,22 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Merged (PR #38), with `organize-rotate`. Phone app 0.5 is on the owner's phone (a development build, over 0.3's;
   adb paired over Wi-Fi). Next (the owner, 2026-12-11): "do the source and filename search and then slice 3" of
   HomeDocs: brainstorm opening a quote's source and searching by file name or date first.
+
+## 2026-12-11 — HomeDocs: open a quote's source (branch `homedocs-open-source`)
+
+**Done**
+- PR #38 merged (Rotate, Organize library, Share size, multi-select). HomePix 0.5 on the owner's phone (a
+  development build over 0.3's; adb paired over Wi-Fi).
+- The owner: HomeDocs should be "a better file system"; finding a document by name or contents is a Documents page
+  of its own, held back ("I'm not ready to build that"); open a quote's source now (approach A). Spec and plan:
+  `docs/superpowers/specs|plans/2026-12-11-homedocs-open-source*`.
+- `GET /api/file/{id}` (by index number only; inline; 404 "This document isn't here now." when gone or
+  unplugged); quotes carry `file_id`; the page's `Source` link (a PDF at `#page=N`); phone core `FetchDocument`;
+  HomeDocs app 0.2 (`HomeDocsApp.open`, `ACTION_VIEW` through a FileProvider), release APK built, not released.
+- Ask is a round send button (a filled plane pointing right) inside the question field (the owner's asks); the
+  design system's `SearchField` gets an `end` slot.
+- Tests: homedocs server 170, its page 8, Go core ok, the HomeDocs app's test/lint/build ok.
+- The owner checked it ("It works well", "Perfect, merge"); merged as PR #39.
+
+**Next step**
+- HomeDocs slice 3, the written answer and follow-ups (brainstorm first).

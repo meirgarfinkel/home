@@ -3,6 +3,7 @@ package app.homedocs
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Box
@@ -64,7 +65,9 @@ private fun App() {
     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         val page = address
         if (state == SetupState.Docs && page != null) {
-            WebPage(page)
+            val activity = LocalActivity.current
+            val documents = remember(activity) { activity?.let { Documents(it) } }
+            WebPage(page, bridgeName = "HomeDocsApp", bridge = documents)
         } else {
             SetupScreen(
                 state = state,

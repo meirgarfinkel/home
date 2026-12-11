@@ -50,6 +50,8 @@ writing; a web app on this computer and the person's other devices (Tailscale), 
 | The answer: the marked words, their sentence and one either side, with the file and page; every character from the file | v1 (done) |
 | How sure: "the answer" (sureness 0.8+), "this may answer it" (0.35-0.8), else "your documents don't say" with the 5 closest passages | v1 (done) |
 | Answers from more than one place (two documents, two passages): a quote from each | v1 (done) |
+| A quote's file name opens its document: a browser tab (a PDF at the quoted page); in the phone app, the phone's own app for its kind (app 0.2); a document on an unplugged drive says so | v1 (done) |
+| Finding a document by its name or contents (a Documents page of its own) | held back (the owner, 2026-12-11) |
 | Under 2 s from question to quote, the slowest question included, on a fully indexed library | aim (measured 1.3 s slowest; 1.7 s at 620,000 passages) |
 | The Ask page, Library page and Settings, in the shared design system | v1 (slice 2) |
 | A written answer after the quote, labelled, from the quoted passages only; the app does the sums; each sentence checked | v1 (slice 3) |

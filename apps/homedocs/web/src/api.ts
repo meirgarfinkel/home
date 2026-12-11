@@ -12,16 +12,17 @@ export type Settings = {
 
 export type Status = { first_run_done: boolean; tailnet_url: string | null };
 
-export type Piece = {
-  file: string;
-  where: string;
+/** Where a quote is: its document (its number in the index, to open it) and the place in it. */
+export type Place = { file: string; file_id: number; page: number | null; offline: boolean; where: string };
+
+export type Piece = Place & {
   phrase: string;
   sentence: string;
   context: string;
   sure: boolean;
 };
 
-export type Closest = { file: string; where: string; passage: string };
+export type Closest = Place & { passage: string };
 
 export type Answer = {
   status: "answered" | "maybe" | "not_found" | "empty";

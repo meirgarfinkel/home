@@ -2,8 +2,10 @@
 // Ask: one question, the answer at its level, every quote with its source. The field is homepix's search field
 // (its ✕ clears it); once asked it empties for the next question, and the question stands above its answer.
 import { Button, SearchField } from "@home/design";
+import { SendHorizontal } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { type Answer, ask } from "./api.ts";
+import { Source } from "./Source.tsx";
 
 export function Ask({ onAdd }: { onAdd: () => void }) {
   const [question, setQuestion] = useState("");
@@ -39,12 +41,20 @@ export function Ask({ onAdd }: { onAdd: () => void }) {
             value={question}
             onChange={setQuestion}
             onSubmit={() => submit()}
+            end={
+              // a round send button inside the field (the owner, 2026-12-11: no big Ask button)
+              <button type="submit" className="hd-send" aria-label="Ask" disabled={busy || !question.trim()}>
+                <SendHorizontal aria-hidden="true" fill="currentColor" strokeWidth={1.5} />
+              </button>
+            }
           />
         </div>
-        <Button type="submit" variant="primary" isDisabled={busy}>
-          {busy ? "Looking…" : "Ask"}
-        </Button>
       </form>
+      {busy && (
+        <p className="hd-muted" role="status">
+          Looking…
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {answer && (
         <article className="hd-answer">
@@ -75,10 +85,7 @@ function Answered({ answer, onAdd }: { answer: Answer; onAdd: () => void }) {
         <ul className="hd-quotes">
           {answer.closest.map((c) => (
             <li key={c.passage}>
-              <p className="hd-source">
-                {c.file}
-                {c.where ? `, ${c.where}` : ""}
-              </p>
+              <Source place={c} />
               <p>{c.passage}</p>
             </li>
           ))}
@@ -92,10 +99,7 @@ function Answered({ answer, onAdd }: { answer: Answer; onAdd: () => void }) {
       <ul className="hd-quotes">
         {answer.pieces.map((p) => (
           <li key={p.sentence}>
-            <p className="hd-source">
-              {p.file}
-              {p.where ? `, ${p.where}` : ""}
-            </p>
+            <Source place={p} />
             <p>{p.sentence}</p>
           </li>
         ))}
