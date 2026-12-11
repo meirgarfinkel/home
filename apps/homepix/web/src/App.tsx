@@ -31,7 +31,10 @@ import { useGroups } from "./search/useGroups.ts";
 import { useSearch } from "./search/useSearch.ts";
 import { Settings } from "./settings/Settings.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
+import { OrganizeDialog } from "./timeline/OrganizeDialog.tsx";
+import { SelectionBar } from "./timeline/SelectionBar.tsx";
 import { SizeButtons } from "./timeline/SizeButtons.tsx";
+import { SelectionProvider, useSelection } from "./timeline/selection.tsx";
 import { TimelineView } from "./timeline/Timeline.tsx";
 import { useCols } from "./timeline/useCols.ts";
 import { useTimeline } from "./timeline/useTimeline.ts";
@@ -59,11 +62,29 @@ function usePath(): [string, URLSearchParams, (path: string, state?: unknown) =>
 }
 
 export function App() {
+  return (
+    <SelectionProvider>
+      <Page />
+    </SelectionProvider>
+  );
+}
+
+function Page() {
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
   const [path, params, go] = usePath();
   const timeline = useTimeline();
   const touch = useTouch();
+  const [organizing, setOrganizing] = useState(false); // Organize library's preview, open
+  const selection = useSelection(); // photos selected in the grid: the selection bar takes the top bar's place
+  const [said, setSaid] = useState<string | null>(null); // what an action on them couldn't do, in words
+  // biome-ignore lint/correctness/useExhaustiveDependencies: leaving the page clears the selection
+  useEffect(() => selection.clear(), [path]);
+  useEffect(() => {
+    if (!said) return;
+    const t = setTimeout(() => setSaid(null), 6000);
+    return () => clearTimeout(t);
+  }, [said]);
   const [fieldOpen, setFieldOpen] = useState(false); // the search field, open (on a phone: in − and +'s place)
   // A search (/search?q=...): its results, also walked by the viewer opened from them.
   const onSearch = path === "/search";
@@ -248,52 +269,63 @@ export function App() {
                 : (theirs.result?.name ?? "");
   return (
     <div className="hp-page">
-      <Bar label="HomePix">
-        {aside ? (
-          <>
-            {/* a page of its own: the logo (home; a phone's own back works too), its title in the middle, the menu */}
-            <span className="hp-bar-start">
-              <HomeButton onPress={() => go("/")} />
-            </span>
-            <h1 className="hp-bar-title">{title}</h1>
-          </>
-        ) : (
-          <>
-            {onSearch ? (
-              <HomeButton onPress={() => go("/")} />
-            ) : (
-              <img className="hp-logo" src={logo} alt="HomePix" width={40} height={40} />
-            )}
-            {me && (
-              <SearchBox
-                touch={touch}
-                value={onSearch ? (searchQ ?? "") : ""}
-                onSearch={searchFor}
-                onOpen={setFieldOpen}
-                onEmpty={() => onSearch && go("/")}
+      {said && (
+        <p className="hp-select-note" role="alert">
+          {said}
+        </p>
+      )}
+      {selection.picked.size > 0 ? (
+        <SelectionBar picked={selection.picked} onClear={selection.clear} changed={afterChange} onSaid={setSaid} />
+      ) : (
+        <Bar label="HomePix">
+          {aside ? (
+            <>
+              {/* a page of its own: the logo (home; a phone's own back works too), its title in the middle, the menu */}
+              <span className="hp-bar-start">
+                <HomeButton onPress={() => go("/")} />
+              </span>
+              <h1 className="hp-bar-title">{title}</h1>
+            </>
+          ) : (
+            <>
+              {onSearch ? (
+                <HomeButton onPress={() => go("/")} />
+              ) : (
+                <img className="hp-logo" src={logo} alt="HomePix" width={40} height={40} />
+              )}
+              {me && (
+                <SearchBox
+                  touch={touch}
+                  value={onSearch ? (searchQ ?? "") : ""}
+                  onSearch={searchFor}
+                  onOpen={setFieldOpen}
+                  onEmpty={() => onSearch && go("/")}
+                />
+              )}
+            </>
+          )}
+          <span className={aside ? "hp-bar-end hp-bar-side" : "hp-bar-end"}>
+            {/* (on a phone the open search field takes their room: pinching sizes the grid) */}
+            {me && (!aside || onPerson) && !(touch && fieldOpen) && <SizeButtons cols={cols} onChange={setCols} />}
+            {me && timeline.data && (
+              <AppMenu
+                status={timeline.data.status}
+                owner={me.kind === "owner"}
+                change={change}
+                onSettings={() => go("/settings")}
+                onPhone={() => go("/phone")}
+                onPeople={() => go("/people")}
+                onDuplicates={() => go("/duplicates")}
+                onDeclutter={() => go("/declutter")}
+                onOrganize={() => setOrganizing(true)}
+                onUndo={() => afterChange(undoChange())}
+                onRedo={() => afterChange(redoChange())}
               />
             )}
-          </>
-        )}
-        <span className={aside ? "hp-bar-end hp-bar-side" : "hp-bar-end"}>
-          {/* (on a phone the open search field takes their room: pinching sizes the grid) */}
-          {me && (!aside || onPerson) && !(touch && fieldOpen) && <SizeButtons cols={cols} onChange={setCols} />}
-          {me && timeline.data && (
-            <AppMenu
-              status={timeline.data.status}
-              owner={me.kind === "owner"}
-              change={change}
-              onSettings={() => go("/settings")}
-              onPhone={() => go("/phone")}
-              onPeople={() => go("/people")}
-              onDuplicates={() => go("/duplicates")}
-              onDeclutter={() => go("/declutter")}
-              onUndo={() => afterChange(undoChange())}
-              onRedo={() => afterChange(redoChange())}
-            />
-          )}
-        </span>
-      </Bar>
+          </span>
+        </Bar>
+      )}
+      <OrganizeDialog isOpen={organizing} onClose={() => setOrganizing(false)} changed={afterChange} />
       {failed && <p>HomePix isn't answering. Check that it's running on its computer, then reload this page.</p>}
       {me &&
         (onPhone ? (

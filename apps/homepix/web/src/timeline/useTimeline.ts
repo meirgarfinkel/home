@@ -74,6 +74,41 @@ export function useTimeline() {
     }
   }, []);
 
+  // one photo's new fingerprint and shape (a rotated photo), swapped in where it's shown: nothing asked again
+  const patch = useCallback((month: string, id: number, fingerprint: string, shape: [number, number] | null) => {
+    const have = cache.current.get(month);
+    if (!have) return;
+    const next = patched(have, id, fingerprint, shape);
+    if (next === have) return;
+    cache.current.set(month, next);
+    setVersion((v) => v + 1);
+  }, []);
+
+  // a month asked again though its count is the same (a rotate the server hadn't finished when it answered)
+  const reload = useCallback(
+    (month: string) => {
+      if (!cache.current.has(month)) return;
+      stale.current.add(month);
+      want([month]);
+    },
+    [want],
+  );
+
   const items = useCallback((month: string) => cache.current.get(month), []);
-  return { data, items, want, refresh };
+  return { data, items, want, refresh, reload, patch };
+}
+
+/** The list with one photo's fingerprint and shape replaced (the same list when it isn't in it). */
+export function patched(list: MonthItems, id: number, fingerprint: string, shape: [number, number] | null): MonthItems {
+  const i = list.ids.indexOf(id);
+  if (i < 0) return list;
+  const fingerprints = list.fingerprints.slice();
+  fingerprints[i] = fingerprint;
+  let shapes = list.shapes;
+  if (shape && shapes) {
+    shapes = shapes.slice();
+    shapes[2 * i] = shape[0];
+    shapes[2 * i + 1] = shape[1];
+  }
+  return { ...list, fingerprints, shapes };
 }

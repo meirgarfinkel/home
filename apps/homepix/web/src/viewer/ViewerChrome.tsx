@@ -7,7 +7,7 @@
 // middle as plain text ("Dec 2, 2026", like Google Photos'; the owner's words), fading with the computer's bar.
 import { Bar, Button, Menu, Pebble } from "@home/design";
 import { useGesture } from "@use-gesture/react";
-import { ArrowLeft, Info, Menu as MenuIcon, ScanFace, Share2, Trash2 } from "lucide-react";
+import { ArrowLeft, Info, Menu as MenuIcon, RotateCw, ScanFace, Share2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Face, ItemInfo } from "../api.ts";
 import { length } from "../timeline/format.ts";
@@ -25,6 +25,7 @@ type Props = {
   onOpenElsewhere: () => void;
   onShowInFolder: () => void;
   onDelete: () => void; // to the Trash (undoable from the app's menu)
+  onRotate?: () => void; // a quarter turn clockwise (offered when info.canRotate; undoable from the app's menu)
   faces?: Face[]; // the faces in the photo (its people are listed in the info)
   onToggleFaces?: (() => void) | null; // the boxes on the faces, on or off (null: a video, which has none)
   onPerson?: (id: number) => void; // a name in the info: their page
@@ -61,7 +62,9 @@ export function ViewerChrome(props: Props) {
         <button type="button" className="hp-viewer-back" aria-label="Back" onClick={onBack}>
           <ArrowLeft />
         </button>
-        {!infoOpen && <PhoneActions info={info} onDelete={props.onDelete} onToggleFaces={onToggleFaces} />}
+        {!infoOpen && (
+          <PhoneActions info={info} onDelete={props.onDelete} onRotate={props.onRotate} onToggleFaces={onToggleFaces} />
+        )}
         {infoOpen && info && (
           <Sheet onDown={onToggleInfo}>
             <InfoList info={info} faces={faces} onPerson={onPerson} />
@@ -99,11 +102,22 @@ function useSharing(info: ItemInfo | null) {
     const t = setTimeout(() => setSaid(null), 4000);
     return () => clearTimeout(t);
   }, [said]);
+  const [getting, setGetting] = useState(false); // the photo coming to the phone before the share menu opens
   const start = () => {
-    if (info) share(info).then((r) => (typeof r === "function" ? setAgain(() => r) : setSaid(r)));
+    if (!info) return;
+    const app = typeof (window as { HomePixApp?: { share?: unknown } }).HomePixApp?.share === "function";
+    if (!app) setGetting(true); // (the HomePix app says so itself)
+    share(info)
+      .then((r) => (typeof r === "function" ? setAgain(() => r) : setSaid(r)))
+      .finally(() => setGetting(false));
   };
   const notes = (
     <>
+      {getting && (
+        <p className="hp-viewer-said" role="status">
+          Getting the photo…
+        </p>
+      )}
       {said && (
         <p className="hp-viewer-said" role="status">
           {said}
@@ -131,10 +145,12 @@ function useSharing(info: ItemInfo | null) {
 function PhoneActions({
   info,
   onDelete,
+  onRotate,
   onToggleFaces,
 }: {
   info: ItemInfo | null;
   onDelete: () => void;
+  onRotate?: () => void;
   onToggleFaces: (() => void) | null;
 }) {
   const sharing = useSharing(info);
@@ -151,6 +167,11 @@ function PhoneActions({
             <Share2 />
           </button>
         )}
+        {info?.canRotate && onRotate && (
+          <button type="button" aria-label="Rotate" onClick={onRotate}>
+            <RotateCw />
+          </button>
+        )}
         <button type="button" aria-label="Delete" onClick={onDelete}>
           <Trash2 />
         </button>
@@ -160,7 +181,7 @@ function PhoneActions({
   );
 }
 
-function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: Props) {
+function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete, onRotate }: Props) {
   const sharing = useSharing(info);
   const items = [
     ...(canShare() ? [{ id: "share", label: "Share" }] : []),
@@ -170,6 +191,7 @@ function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: 
           { id: "show", label: "Show in folder" },
         ]
       : []),
+    ...(info?.canRotate && onRotate ? [{ id: "rotate", label: "Rotate" }] : []),
     { id: "download", label: "Download" },
     { id: "delete", label: "Delete" },
   ];
@@ -182,6 +204,7 @@ function ViewerMenu({ owner, info, onOpenElsewhere, onShowInFolder, onDelete }: 
         onAction={(id) => {
           if (id === "share") sharing.start();
           else if (id === "delete") onDelete();
+          else if (id === "rotate") onRotate?.();
           else if (id === "open") onOpenElsewhere();
           else if (id === "show") onShowInFolder();
           else if (id === "download" && info) {

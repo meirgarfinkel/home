@@ -998,3 +998,57 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The owner chooses the textures (night B or C, day D, E or F; see TODO), then make them the real ones.
 - Then the next item on the owner's list: multi-select with long press.
+
+## 2026-12-11 — Rotate and Organize library (branch `organize-rotate`)
+
+**Done**
+- The owner narrowed both: "Just do entire library organise and only rotate one direction, don't need flip and can
+  rotate all the way around for the other way." Spec and plan: `docs/superpowers/specs|plans/2026-12-11-homepix-organize-rotate*`.
+- Organize library (PIX-3.2): ☰ → Organize library, a preview (renamed / moved to year folders / to Unsorted,
+  examples, photos still being added left for next time), one change, one Undo. `organize.py` ports the old
+  planner onto the index.
+- Rotate (PIX-6.1): a quarter turn clockwise, orientation tag only (HEIC: its rotation box); viewer menu, R, and a
+  button along the bottom on a phone. Size, face boxes, thumbnails and previews turn with it; Undo turns all back.
+  After a rotate the server answers with the photo's new fingerprint and shape and the page swaps that one
+  picture (`patch`); its month is asked again only if the rotate was still queued (the owner: reloading the whole
+  month was too much).
+- The dev server had been running since Dec 10 without its watcher (old server code: no Rotate anywhere);
+  restarted with `vite build --watch` and the watchfiles server.
+- Tests: Python 879 passed (2 skipped), web 279, browser e2e 45 (a new `organize-changes` project, phone included).
+
+**Not done / to check**
+- The owner's check, then the PR. HEIC photos without a rotation box say they can't be rotated.
+
+- Share at Original quality or Smaller, quicker to send (Settings → Sharing from this phone, kept on each phone;
+  spec `docs/superpowers/specs/2026-12-11-homepix-share-size-design.md`); "Getting the photo…" at once; the app's
+  shared copy deleted when it starts. Phone app 0.4 built (`apps/homepix/phone/android/build/HomePix-0.4.apk`), not
+  released. Rotate and Organize: the owner checked ("Ok works").
+
+**Next step**
+- When the owner is home and says so: install HomePix 0.4 on their phone with adb (`adb install -r
+  apps/homepix/phone/android/build/HomePix-0.4.apk`; Gradle needs `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR` in the
+  sandbox), check Share both ways, then merge `organize-rotate` (merge-approved). Then multi-select in the library
+  (the owner, 2026-12-11: "afterwards do multiselect on library"): brainstorm it first.
+
+## 2026-12-11 — Multi-select (branch `multi-select`, on top of `organize-rotate`)
+
+**Done**
+- The owner chose "A": a click opens; Ctrl/⌘-click, Shift-click, a dragged box select; once anything is selected
+  a plain click adds or removes; on a phone a long press. "Remove rotate after more than [one] is selected."
+  Spec and plan: `docs/superpowers/specs|plans/2026-12-11-homepix-multi-select*`.
+- Server: `POST /api/items/delete` (one change, one Undo, Live Photo clips and sidecars with it) and
+  `POST /api/items/download` (one as itself, several as a stored, streamed `HomePix N photos.zip`; JSON or the
+  page's form). `Picked` moved to `picked.py`.
+- Page: `timeline/selection.tsx` (the selection, the box and range arithmetic from the layout),
+  `timeline/usePicking.ts` (clicks, long press, `useSweep` box), `timeline/SelectionBar.tsx` (in the top bar's
+  place; its actions as icons beside the count, on a phone too; no Rotate: only in the viewer, the owner's call). Works in the library, search results and a person's photos.
+- Share of several: the browser's Web Share, or the app's `shareMany` (core `FetchMany`, `ACTION_SEND_MULTIPLE`);
+  phone app 0.5 built (`apps/homepix/phone/android/build/HomePix-0.5.apk`), not released. An older app shows no
+  Share for several.
+- Tests: Python 887 passed (2 skipped), web 309, Go core ok, Android test/lint/assemble ok, browser e2e 49 (a new
+  `select-changes` project, phone included).
+
+**Next step**
+- Merged (PR #38), with `organize-rotate`. Phone app 0.5 is on the owner's phone (a development build, over 0.3's;
+  adb paired over Wi-Fi). Next (the owner, 2026-12-11): "do the source and filename search and then slice 3" of
+  HomeDocs: brainstorm opening a quote's source and searching by file name or date first.

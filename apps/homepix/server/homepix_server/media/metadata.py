@@ -1,12 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The details HomePix writes into a photo's own file (description, keywords, date taken, location), and which
-tags each one is kept in. Ported from the old homepix, without turning photos (not needed yet).
+tags each one is kept in, and a photo's orientation (Rotate). Ported from the old homepix.
 
 Each detail is written to the standard tag that other photo apps read (XMP for the description
 and keywords; EXIF for the date and location), and to the older tags too where
 the file already has them, so they don't disagree. Tags are named with ExifTool's family 1 groups
 (IFD0:Orientation, XMP-dc:Subject, ...), so a change reads and writes the same names, and can be
 undone by writing back the values it had.
+
+Orientation follows EXIF's eight values. HEIC photos are turned by their own rotation box instead (viewers ignore
+EXIF orientation there). HomePix only turns a photo a quarter turn clockwise (the owner's choice: four turns come
+back to the start), never flips one.
 """
 
 import datetime as dt
@@ -29,8 +33,11 @@ PHOTO_DATES = (
 )
 VIDEO_DATES = ("QuickTime:CreateDate", "Keys:CreationDate")  # its clock (the date, see dates.py); local
 GPS = ("GPS:GPSLatitude", "GPS:GPSLatitudeRef", "GPS:GPSLongitude", "GPS:GPSLongitudeRef")
-NUMERIC = {"GPS:GPSLatitude", "GPS:GPSLongitude"}
-ALL = DESCRIPTION + KEYWORDS + PHOTO_DATES + VIDEO_DATES + GPS + ("File:FileType",)
+ORIENTATION = ("IFD0:Orientation", "QuickTime:Rotation")
+NUMERIC = {"GPS:GPSLatitude", "GPS:GPSLongitude", "IFD0:Orientation", "QuickTime:Rotation"}
+ALL = DESCRIPTION + KEYWORDS + PHOTO_DATES + VIDEO_DATES + GPS + ORIENTATION + ("File:FileType",)
+# Photo types ExifTool writes an orientation into (and HomePix shows turned)
+ROTATABLE = {"JPEG", "PNG", "TIFF", "WEBP", "HEIC", "HEIF", "AVIF", "DNG", "CR2", "NEF", "ARW", "ORF", "RW2", "PEF"}
 
 # What cameras put in ImageDescription when nobody wrote one
 _JUNK = re.compile(r"^(|[A-Z ]*DIGITAL CAMERA|SONY DSC|DCIM|default|Untitled|Image)$", re.I)
@@ -38,6 +45,73 @@ _JUNK = re.compile(r"^(|[A-Z ]*DIGITAL CAMERA|SONY DSC|DCIM|default|Untitled|Ima
 
 class MetadataError(OSError):
     pass
+
+
+# --- orientation -----------------------------------------------------------------------------------
+# Each EXIF orientation maps a point of the stored image (u, v, from 0 to 1) to where it's shown:
+# shown = M @ (u, v) + t.
+_MAPS = {
+    1: ((1, 0, 0, 1), (0, 0)),
+    2: ((-1, 0, 0, 1), (1, 0)),
+    3: ((-1, 0, 0, -1), (1, 1)),
+    4: ((1, 0, 0, -1), (0, 1)),
+    5: ((0, 1, 1, 0), (0, 0)),
+    6: ((0, -1, 1, 0), (1, 0)),
+    7: ((0, -1, -1, 0), (1, 1)),
+    8: ((0, 1, -1, 0), (0, 1)),
+}
+_CLOCKWISE = ((0, -1, 1, 0), (1, 0))  # turning what's shown a quarter turn clockwise: shown' = M @ shown + t
+HEIC_ROTATION = {1: 0, 8: 90, 3: 180, 6: 270}  # degrees counter-clockwise
+
+
+def _compose(a, b):
+    """The map doing b, then a."""
+    (a11, a12, a21, a22), (at1, at2) = a
+    (b11, b12, b21, b22), (bt1, bt2) = b
+    m = (a11 * b11 + a12 * b21, a11 * b12 + a12 * b22, a21 * b11 + a22 * b21, a21 * b12 + a22 * b22)
+    return m, (a11 * bt1 + a12 * bt2 + at1, a21 * bt1 + a22 * bt2 + at2)
+
+
+def turned(orientation: int) -> int:
+    """The orientation after turning what's shown a quarter turn clockwise."""
+    want = _compose(_CLOCKWISE, _MAPS.get(orientation, _MAPS[1]))
+    return next(o for o, m in _MAPS.items() if m == want)
+
+
+def quarter_turns(old: int, new: int) -> int:
+    """How many quarter turns clockwise take what's shown with orientation old to new (0 to 3)."""
+    o = old if old in _MAPS else 1
+    for k in range(4):
+        if o == (new if new in _MAPS else 1):
+            return k
+        o = turned(o)
+    return 0  # (a flip apart: never made here)
+
+
+def move_box(box, old: int, new: int):
+    """A box (x, y, w, h, as parts of the shown photo) moved to where it is once the photo is shown with
+    orientation new instead of old."""
+    (m11, m12, m21, m22), (t1, t2) = _MAPS.get(old, _MAPS[1])
+    inverse = ((m11, m21, m12, m22), (-(m11 * t1 + m21 * t2), -(m12 * t1 + m22 * t2)))  # M is orthogonal
+    (n11, n12, n21, n22), (s1, s2) = _compose(_MAPS.get(new, _MAPS[1]), inverse)
+    x, y, w, h = box
+    corners = [(n11 * u + n12 * v + s1, n21 * u + n22 * v + s2) for u, v in ((x, y), (x + w, y + h))]
+    xs, ys = sorted(c[0] for c in corners), sorted(c[1] for c in corners)
+    return xs[0], ys[0], xs[1] - xs[0], ys[1] - ys[0]
+
+
+def _quarter_turn_units() -> bool:
+    """Does ExifTool give QuickTime:Rotation (HEIC's rotation box) in quarter turns (0-3)? It has since 12.85;
+    before, in degrees."""
+    return exiftool().version() >= 12.85
+
+
+def heic_degrees(raw) -> int:
+    return int(raw or 0) * (90 if _quarter_turn_units() else 1) % 360
+
+
+def heic_raw(degrees: int) -> int:
+    return degrees // 90 if _quarter_turn_units() else degrees
 
 
 # --- reading ---------------------------------------------------------------------------------------
@@ -50,6 +124,7 @@ class Details:
     taken: dt.datetime | None = None  # the date written in it (for a video, its clock, as stored)
     gps: tuple | None = None  # (latitude, longitude)
     kind: str = ""  # ExifTool's file type: JPEG, PNG, HEIC, DNG, MOV, ...
+    orientation: int = 1  # EXIF's (for a HEIC, from its rotation box)
     tags: dict = field(default_factory=dict)  # the tags above that the file has, as ExifTool gives them
 
 
@@ -82,6 +157,14 @@ def parse_details(path, tags: dict) -> Details:
             d.gps = (round(lat, 7), round(lon, 7))
     except (KeyError, TypeError, ValueError):
         pass
+    if d.kind in ("HEIC", "HEIF", "AVIF") and "QuickTime:Rotation" in tags:
+        degrees = {v: k for k, v in HEIC_ROTATION.items()}
+        d.orientation = degrees.get(heic_degrees(tags["QuickTime:Rotation"]), 1)
+    else:
+        try:
+            d.orientation = int(tags.get("IFD0:Orientation") or 1)
+        except (TypeError, ValueError):
+            d.orientation = 1
     return d
 
 
@@ -200,6 +283,23 @@ def _date_changes(has, d: Details, edit: Edit, shown, video: bool) -> dict:
             new = _moved_date(has.get(t) if t in has else (_fmt(base) if base else ""), edit)
             if new:
                 out[t] = new
+    return out
+
+
+def rotate_changes(path, d: Details) -> dict:
+    """{tag: new value} that turn the photo a quarter turn clockwise. Raises CantChange with the reason."""
+    if is_video(path):
+        raise CantChange("videos can't be rotated here (your video player can)")
+    if d.kind not in ROTATABLE:
+        raise CantChange(f"{d.kind or 'this kind of'} photos can't be rotated")
+    new = turned(d.orientation)
+    if d.kind not in ("HEIC", "HEIF", "AVIF"):
+        return {"IFD0:Orientation": new}
+    if "QuickTime:Rotation" not in d.tags or new not in HEIC_ROTATION:
+        raise CantChange("this HEIC photo can't be rotated")
+    out = {"QuickTime:Rotation": heic_raw(HEIC_ROTATION[new])}
+    if "IFD0:Orientation" in d.tags:
+        out["IFD0:Orientation"] = new
     return out
 
 

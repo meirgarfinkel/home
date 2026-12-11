@@ -71,6 +71,7 @@ export type ItemInfo = {
   library: string;
   path: string;
   offline: boolean;
+  canRotate?: boolean; // Rotate is offered (a photo of a type that can be turned, without re-encoding it)
 };
 
 export const getItem = (id: number) => get<ItemInfo>(`/api/item/${id}`);
@@ -129,6 +130,13 @@ export async function bringBack(id: number, path: string): Promise<void> {
 }
 
 export const deleteItem = (id: number) => post(`/api/item/${id}/delete`);
+/** A quarter turn clockwise; once done, its new fingerprint and shape (its pictures are new). */
+export type Rotated = { done: boolean; fingerprint?: string | null; shape?: [number, number] | null };
+/** Selected photos, each with the fingerprint it showed (one whose id now names another photo is left alone). */
+export type Selected = { ids: number[]; fingerprints: string[] };
+export const deleteItems = (p: Selected) =>
+  send<{ ok: boolean; done: boolean; unplugged: number }>("/api/items/delete", "POST", p);
+export const rotateItem = (id: number) => send<Rotated>(`/api/item/${id}/rotate`, "POST");
 export const lastChange = () => get<LastChange | null>("/api/changes/last");
 export const undoChange = () => post("/api/changes/undo");
 export const redoChange = () => post("/api/changes/redo");
@@ -323,3 +331,15 @@ export async function trashDuplicates(token: string): Promise<Moved> {
   if (!response.ok) throw new Error(`move all: ${response.status}`);
   return (await response.json()) as Moved;
 }
+
+/** What Organize library would do (PIX-3.2): counts, and a few of its changes, library-relative. */
+export type OrganizePreview = {
+  files: number;
+  renamed: number;
+  moved: number;
+  unsorted: number;
+  examples: { from: string; to: string }[];
+  reading?: number; // photos HomePix is still adding (not in the preview: left for next time)
+};
+export const previewOrganize = () => send<OrganizePreview>("/api/organize/preview", "POST");
+export const organizeLibrary = () => send<Done>("/api/organize", "POST");

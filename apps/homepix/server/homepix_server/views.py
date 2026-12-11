@@ -102,6 +102,27 @@ def full(path: Path, fingerprint: str, folder: Path) -> tuple[Path, str]:
     return target, "image/jpeg"
 
 
+SHARE_SIZE = 2048  # Share's "Smaller, quicker to send": the long side, as a JPEG
+
+
+def share_copy(path: Path, fingerprint: str, folder: Path) -> Path:
+    """A photo made smaller to share: 2,048 pixels on its long side, upright, a JPEG with the original's details
+    (its date and place) kept. Made once, kept by fingerprint."""
+    target = folder / "share" / fingerprint[:2] / f"{fingerprint}-{SHARE_SIZE}.jpg"
+
+    def make() -> Path:
+        with Image.open(path) as src:
+            exif = src.getexif()
+            for ifd in (0x8769, 0x8825):  # (the date's and the place's own parts, so they're written too)
+                exif.get_ifd(ifd)
+        exif.pop(0x0112, None)  # turned upright already
+        img = load_photo(path, SHARE_SIZE).convert("RGB")
+        img.thumbnail((SHARE_SIZE, SHARE_SIZE))
+        return _atomic_save(img, target, "JPEG", quality=85, exif=exif.tobytes())
+
+    return _made_once(target, make)
+
+
 def video_type(path: Path) -> str:
     return VIDEO_TYPES.get(path.suffix.lower(), "application/octet-stream")
 

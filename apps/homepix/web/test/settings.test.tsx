@@ -113,3 +113,28 @@ test("Remove says so when it didn't work", async () => {
   await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
   expect(await within(dialog).findByText("HomePix couldn't remove the folder. Try again.")).toBeInTheDocument();
 });
+
+test("on a phone that can share: Sharing from this phone, Original quality first, Smaller kept for next time", async () => {
+  mockApi({ "/api/libraries": [pictures] });
+  const win = window as unknown as { HomePixApp?: { share: () => void } };
+  win.HomePixApp = { share: () => {} };
+  try {
+    render(<Settings me={visitor} onChanged={() => {}} />);
+    expect(await screen.findByRole("heading", { name: "Sharing from this phone" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Original quality" })).toBeChecked();
+    expect(screen.getByText(/exactly as it is/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Smaller, quicker to send" }));
+    expect(screen.getByText(/2,048 pixels/)).toBeInTheDocument();
+    expect(localStorage.getItem("homepix.shareSize")).toBe("smaller");
+  } finally {
+    delete win.HomePixApp;
+    localStorage.clear();
+  }
+});
+
+test("where there's no Share (the computer's browser), no sharing section", async () => {
+  mockApi({ "/api/libraries": [pictures] });
+  render(<Settings me={owner} onChanged={() => {}} />);
+  await screen.findByRole("heading", { name: "Library folders" });
+  expect(screen.queryByRole("heading", { name: "Sharing from this phone" })).toBeNull();
+});

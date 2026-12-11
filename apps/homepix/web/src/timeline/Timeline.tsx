@@ -12,6 +12,7 @@ import { isMonth, length, monthName, photos } from "./format.ts";
 import { keepThumb } from "./keptThumbs.ts";
 import { anchorAt, GAP, HEAD, rows as makeRows, offsetFor, type Row, revealOffset, tileSize } from "./layout.ts";
 import { Scrubber } from "./Scrubber.tsx";
+import { usePicking } from "./usePicking.ts";
 import type { useTimeline } from "./useTimeline.ts";
 import "./timeline.css";
 
@@ -158,6 +159,8 @@ function Grid({ data, cols, items, want, onOpen, reveal, heading }: GridProps) {
     if (nearKey) want(nearKey.split(","));
   }, [nearKey, want, data.months]);
 
+  const picking = usePicking({ data, items, want, rows, cols, tile, gap: GAP, scroller, onOpen });
+
   const size =
     tile * (window.devicePixelRatio || 1) > data.thumbs.sizes[0]! ? data.thumbs.sizes.at(-1)! : data.thumbs.sizes[0]!;
   return (
@@ -165,10 +168,12 @@ function Grid({ data, cols, items, want, onOpen, reveal, heading }: GridProps) {
       <div
         ref={scroller}
         className="hp-grid"
+        {...picking.sweep.handlers}
         onScroll={(e) => {
           lastOffset.current = e.currentTarget.scrollTop;
         }}
       >
+        {picking.sweep.band}
         <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
           {visible.map((v) => (
             <div key={v.key} className="hp-row" style={{ transform: `translateY(${v.start}px)`, height: v.size }}>
@@ -181,6 +186,7 @@ function Grid({ data, cols, items, want, onOpen, reveal, heading }: GridProps) {
                 ext={data.thumbs.format}
                 onOpen={onOpen}
                 heading={heading}
+                picking={picking}
               />
             </div>
           ))}
@@ -257,9 +263,10 @@ type RowProps = {
   size: number;
   ext: string;
   heading?: Heading;
+  picking: ReturnType<typeof usePicking>;
 };
 
-function RowView({ row, count, items, tile, size, ext, onOpen, heading }: RowProps) {
+function RowView({ row, count, items, tile, size, ext, onOpen, heading, picking }: RowProps) {
   if (row.kind === "head") {
     const title = heading ? heading(row.month) : monthName(row.month);
     return <MonthHead title={title} count={count} />;
@@ -270,28 +277,40 @@ function RowView({ row, count, items, tile, size, ext, onOpen, heading }: RowPro
     const fp = month?.fingerprints[i];
     const id = month?.ids[i];
     const duration = id !== undefined ? month?.durations[String(id)] : undefined;
+    const isPicked = id !== undefined && picking.picked.has(id);
     cells.push(
       <button
         type="button"
         key={i}
         data-id={id}
-        className="hp-tile"
+        data-tick-id={id}
+        className={isPicked ? "hp-tile is-picked" : "hp-tile"}
+        aria-pressed={picking.selecting ? isPicked : undefined}
         style={{ width: tile, height: tile }}
-        onClick={() => id !== undefined && onOpen?.({ id, month: row.month })}
-        onPointerDown={() =>
-          onOpen &&
-          id !== undefined &&
-          fp &&
-          primeOpen({
-            id,
-            fingerprint: fp,
-            kind: month?.kinds[i] ?? "p",
-            shape: [month?.shapes?.[2 * i] ?? 4, month?.shapes?.[2 * i + 1] ?? 3],
-          })
-        }
+        onClick={(e) => id !== undefined && picking.click(e, id, row.month)}
+        onPointerDown={(e) => {
+          if (id === undefined) return;
+          picking.touch.down(e, id, row.month);
+          if (onOpen && fp && !picking.selecting)
+            primeOpen({
+              id,
+              fingerprint: fp,
+              kind: month?.kinds[i] ?? "p",
+              shape: [month?.shapes?.[2 * i] ?? 4, month?.shapes?.[2 * i + 1] ?? 3],
+            });
+        }}
+        onPointerMove={picking.touch.move}
+        onPointerUp={picking.touch.up}
+        onPointerCancel={picking.touch.cancel}
+        onContextMenu={picking.touch.menu}
       >
         {fp && <Thumb src={`/thumbs/${fp}-${size}.${ext}`} alt={KIND_NAME[month?.kinds[i] ?? "p"]!} />}
         {duration !== undefined && <span className="hp-length">{length(duration)}</span>}
+        {isPicked && (
+          <span className="hp-tile-tick" aria-hidden>
+            ✓
+          </span>
+        )}
       </button>,
     );
   }
@@ -324,6 +343,7 @@ function Thumb({ src, alt }: { src: string; alt: string }) {
   }, [missing]);
   return (
     <img
+      draggable={false}
       src={attempt ? `${src}?try=${attempt}` : src}
       alt={alt}
       decoding="async"

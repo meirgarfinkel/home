@@ -259,3 +259,34 @@ def test_photos_indexed_before_previews_existed_get_them_on_the_next_pass(built,
     indexer = Indexer(index, tmp_path / "data" / "thumbs")
     indexer.run_pass()
     assert len(list((tmp_path / "data" / "views").rglob("*-480.webp"))) == 3
+
+
+def test_download_smaller_is_a_2048_jpeg_upright_with_its_date(built):
+    import io
+
+    from PIL import Image
+
+    lib, index, client, _ = built
+    ref = find(index, "big.jpg")  # 3000 × 2000 stored, shown turned a quarter (orientation 6)
+    r = client.get(f"/media/{ref.id}/download?size=2048", headers=OWNER)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    assert 'filename="big.jpg"' in r.headers["content-disposition"]
+    with Image.open(io.BytesIO(r.content)) as im:
+        assert im.size == (1365, 2048)  # upright, the long side 2,048
+        exif = im.getexif()
+        assert exif.get(0x0112, 1) == 1  # (turned already: no orientation left to apply)
+        assert exif.get_ifd(0x8769).get(0x9003) == "2024:05:01 00:00:00"  # its date kept
+
+
+def test_download_smaller_of_a_heic_is_named_jpg(built):
+    lib, index, client, _ = built
+    ref = find(index, "phone.heic")
+    r = client.get(f"/media/{ref.id}/download?size=2048", headers=OWNER)
+    assert r.headers["content-type"] == "image/jpeg" and 'filename="phone.jpg"' in r.headers["content-disposition"]
+
+
+def test_download_smaller_of_a_video_is_the_original(built):
+    lib, index, client, _ = built
+    ref = find(index, "clip.mp4")
+    r = client.get(f"/media/{ref.id}/download?size=2048", headers=OWNER)
+    assert r.content == (lib / "clip.mp4").read_bytes()

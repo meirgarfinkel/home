@@ -22,7 +22,7 @@ from home_core.launch import LaunchContext
 from home_core.pages import serve_page
 from home_core.qr import qr_svg
 
-from . import drives, fileops, imports_api, info, phone_api, phones, portable, thumbs, views
+from . import drives, fileops, imports_api, info, items_api, organize, phone_api, phones, portable, thumbs, views
 from .changes import Changes
 from .db import Index
 from .declutter import api as declutter_api
@@ -133,6 +133,7 @@ def create_app(
     _items(api, index)
     _media(api, index, views_dir, launcher or views.Launcher())
     _changes(api, index, changes)
+    _edits(api, index, changes, indexer)
     imports_api.register(api, imports_api.Deps(index, indexer, importer, changes, pick, ctx.places.data_dir))
     phone_api.register(api, index, Receiver(index, ctx.places.data_dir), importer)
     phone_api.register_pairing(api, index, ctx.places.data_dir, codes, ctx.tailnet_host)
@@ -140,6 +141,7 @@ def create_app(
     people_api.register(api, index, changes, thumbs_dir)
     dups_api.register(api, index, changes, DupFinder(index))
     declutter_api.register(api, index, changes, Declutter(index, search))
+    items_api.register(api, index, changes)
     update_api.register(api, ctx.updates, "HomePix")
     _page(api, web_dir)
     return Gatekeeper(
@@ -329,6 +331,56 @@ UNPLUGGED = "This photo's drive is unplugged."
 WAIT = 10  # seconds a request waits for its change (one ahead of it in the queue: it answers "not done yet")
 
 
+def _edits(api: FastAPI, index: Index, changes: Changes, indexer: Indexer) -> None:
+    """Rotate a photo (PIX-6.1) and Organize library (PIX-3.2): changes to files like delete, for everyone the
+    gatekeeper lets in (ADR 0015), a POST only from the page itself."""
+
+    @api.post("/api/item/{item_id}/rotate")
+    def rotate(item_id: int) -> dict:
+        ref = index.item(item_id)
+        if ref is None:
+            raise HTTPException(404, "No such photo.")
+        path = info.resolve(index, ref)
+        if path is None:
+            raise HTTPException(409, UNPLUGGED)
+        if not info.can_rotate(ref.kind, path):
+            raise HTTPException(409, f"{path.name} can't be rotated.")
+        # (read when its turn comes: a rotate queued behind another turns from where that one left it)
+        ticket = changes.submit("details", f"Rotated {path.name}", lambda: fileops.plan_rotate(index, path))
+        changes.wait(ticket, WAIT)
+        why = changes.failure(ticket) or (str(e) if (e := changes.error(ticket)) else None)
+        if why:
+            raise HTTPException(409, f"Couldn't rotate {path.name}: {why}")
+        if not changes.done(ticket):
+            return {"ok": True, "done": False}
+        now = index.item(item_id)  # its new fingerprint and shape: the page swaps that one picture
+        shape = [now.width, now.height] if now and now.width and now.height else None
+        return {"ok": True, "done": True, "fingerprint": now.fingerprint if now else None, "shape": shape}
+
+    @api.post("/api/organize/preview")
+    def organize_preview() -> dict:
+        p = organize.plan(index)
+        examples = [{"from": a, "to": b} for a, b in p.examples]
+        st = indexer.status
+        reading = max(st.total - st.done, 0) if st.state == "indexing" else 0  # (left for next time)
+        return {
+            "files": p.files, "renamed": p.renamed, "moved": p.moved, "unsorted": p.unsorted,
+            "examples": examples, "reading": reading,
+        }  # fmt: skip
+
+    @api.post("/api/organize")
+    def organize_library() -> dict:
+        p = organize.plan(index)
+        if not p.steps:
+            raise HTTPException(409, "Nothing to organize.")
+        # (worked out again when it runs: another change may come first)
+        ticket = changes.submit("move", organize.summary(p), lambda: organize.plan(index).steps)
+        changes.wait(ticket, WAIT)
+        if why := changes.failure(ticket):
+            raise HTTPException(409, f"Couldn't organize the library: {why}")
+        return {"ok": True, "done": changes.done(ticket)}
+
+
 def _changes(api: FastAPI, index: Index, changes: Changes) -> None:
     """Delete (to the Trash), the last change, undo and redo: for everyone the gatekeeper lets in (ADR 0015),
     a POST only from the page itself (the Origin check)."""
@@ -415,19 +467,27 @@ def _media(api: FastAPI, index: Index, views_dir: Path, launcher: views.Launcher
         made, media = views.full(path, ref.fingerprint, views_dir)
         return FileResponse(made, media_type=media, headers={"Cache-Control": FOREVER})
 
-    _files(api, find, launcher)
+    _files(api, find, launcher, views_dir)
 
 
-def _files(api: FastAPI, find: _Finder, launcher: views.Launcher) -> None:
+def _files(api: FastAPI, find: _Finder, launcher: views.Launcher, views_dir: Path) -> None:
     @api.get("/media/{item_id}/video")
     def video(item_id: int) -> Response:
         path = find.file(item_id)
         return FileResponse(path, media_type=views.video_type(path))
 
     @api.get("/media/{item_id}/download")
-    def download(item_id: int) -> Response:
-        path = find.file(item_id)
-        return FileResponse(path, filename=path.name)
+    def download(item_id: int, size: int | None = None) -> Response:
+        """The original; with size=2048 a photo made smaller to share (a video is always the original)."""
+        ref, path = find(item_id)
+        if path is None:
+            raise HTTPException(404, UNPLUGGED)
+        if size is None or ref.kind == "video":
+            return FileResponse(path, filename=path.name)
+        if size != views.SHARE_SIZE:
+            raise HTTPException(404, "No such size.")
+        made = views.share_copy(path, ref.fingerprint, views_dir)
+        return FileResponse(made, media_type="image/jpeg", filename=path.stem + ".jpg")
 
     @api.post("/api/item/{item_id}/open")
     def open_item(request: Request, item_id: int) -> dict:

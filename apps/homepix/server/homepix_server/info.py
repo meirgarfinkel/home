@@ -13,6 +13,7 @@ from PIL import ExifTags, Image
 
 from . import drives
 from .db import Index, ItemRef
+from .media import exiftool
 from .media.video import video_size
 
 GPS_IFD = 0x8825
@@ -102,6 +103,31 @@ def human_size(n: int) -> str:
     return f"{n:.1f} GB"
 
 
+ROTATABLE = {
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".tif",
+    ".tiff",
+    ".webp",
+    ".heic",
+    ".heif",
+    ".avif",
+    ".dng",
+    ".cr2",
+    ".nef",
+    ".arw",
+    ".orf",
+    ".rw2",
+    ".pef",
+}  # fmt: skip  (metadata.ROTATABLE's types, by name)
+
+
+def can_rotate(kind: str, path) -> bool:
+    """Is Rotate offered for it: a photo of a type ExifTool writes an orientation into, with ExifTool here."""
+    return kind in ("photo", "live") and Path(path).suffix.lower() in ROTATABLE and exiftool.available()
+
+
 def item_info(index: Index, item: ItemRef) -> dict:
     lib = index.library(item.library_id)
     out = {
@@ -124,6 +150,7 @@ def item_info(index: Index, item: ItemRef) -> dict:
         return out
     try:
         out["size"] = human_size(os.stat(path).st_size)
+        out["canRotate"] = can_rotate(item.kind, path)
         if item.kind in ("photo", "live"):
             out.update(read_exif(path))
         elif dims := video_size(path):

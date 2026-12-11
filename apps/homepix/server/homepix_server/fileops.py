@@ -228,7 +228,8 @@ def _update_index(db, places: Places, step) -> dict:
     elif action == "kept":
         _kept(db, json.loads(step["before"])["new"])
     elif action == "meta":
-        return _reread(db, a, src)
+        before = step["before"]
+        return _reread(db, a, src, json.loads(before) if isinstance(before, str) else before)
     else:
         raise ValueError(f"unknown step {action}")
     return {}
@@ -252,9 +253,11 @@ def _apart(db, state: dict) -> None:
         db.executemany("DELETE FROM dup_apart WHERE a = ? AND b = ?", pairs)
 
 
-def _reread(db, a, path: str) -> dict:
+def _reread(db, a, path: str, before: dict | None = None) -> dict:
     """A file whose details were just written: its row read again (its size, time and fingerprint changed; its
-    date may have), and what's known by its old fingerprint follows the new one. Returns {"fp": [old, new]}."""
+    date may have), and what's known by its old fingerprint follows the new one. Returns {"fp": [old, new]}.
+    A rotated photo (before["orientation"]: [old, new]) has its size swapped and its face boxes turned (those it
+    brought with it, not ones its new fingerprint already had: a copy shown that way)."""
     if a is None:
         return {}
     r = db.execute("SELECT id, fingerprint, kind FROM items WHERE library_id = ? AND rel_path = ?", a).fetchone()
@@ -269,7 +272,19 @@ def _reread(db, a, path: str) -> dict:
         "sha256 = NULL WHERE id = ?",
         (st.st_size, st.st_mtime, new, taken, source, int(taken[:4] + taken[5:7]), item_id),
     )
+    turn = (before or {}).get("orientation")
+    had_faces = turn and db.execute("SELECT 1 FROM faces WHERE fingerprint = ? LIMIT 1", (new,)).fetchone()
     keyed.follow(db, old, new)
+    if turn and metadata.quarter_turns(*turn) % 2:
+        db.execute("UPDATE items SET width = height, height = width WHERE id = ?", (item_id,))
+    if turn and not had_faces and old != new:
+        rows = db.execute("SELECT id, x, y, w, h FROM faces WHERE fingerprint = ?", (new,)).fetchall()
+        for face_id, *box in rows:
+            if None not in box:
+                db.execute(
+                    "UPDATE faces SET x = ?, y = ?, w = ?, h = ? WHERE id = ?",
+                    (*metadata.move_box(box, *turn), face_id),
+                )
     return {"fp": [old, new]}
 
 
@@ -336,6 +351,22 @@ def plan_into(paths, folder, action: str) -> list[dict]:
         taken.add(name)
         steps.append({"action": "copy", "src": os.path.abspath(p), "dst": os.path.join(folder, name)})
     return with_sidecars(steps)
+
+
+def plan_rotate(index: Index, path) -> list[dict]:
+    """Turn a photo a quarter turn clockwise (only its orientation is written). Raises metadata.CantChange with
+    the reason, or metadata.MetadataError when ExifTool can't read it."""
+    path = os.path.abspath(path)
+    d = metadata.read([path]).get(path)
+    if d is None:
+        raise metadata.MetadataError("ExifTool couldn't read it")
+    new = metadata.rotate_changes(path, d)
+    before = {
+        "old": metadata.values_before(d, new),
+        "new": new,
+        "orientation": [d.orientation, metadata.turned(d.orientation)],
+    }
+    return [{"action": "meta", "src": path, "dst": path, "before": before}]
 
 
 def plan_trash(paths) -> list[dict]:
@@ -829,11 +860,14 @@ def _renamed_to(db, op_id: int, src: str) -> str | None:
 
 def _media_follow(index: Index, op_id: int, seq: int) -> None:
     """A file with new details has a new fingerprint: its thumbnails and previews are the same pictures, so
-    they're linked to its new name (else they'd be made again; a failure here only means that)."""
+    they're linked to its new name (else they'd be made again; a failure here only means that). A rotated
+    photo's are turned copies."""
     dirs = getattr(index, "media_dirs", None)
     with index.lock:
-        r = index.db.execute("SELECT after FROM op_steps WHERE op_id = ? AND seq = ?", (op_id, seq)).fetchone()
+        r = index.db.execute("SELECT after, before FROM op_steps WHERE op_id = ? AND seq = ?", (op_id, seq)).fetchone()
     fp = json.loads(r[0] or "{}").get("fp") if r else None
+    turn = json.loads(r[1] or "{}").get("orientation") if r else None
+    turns = metadata.quarter_turns(*turn) if turn else 0
     if not dirs or not fp:
         return
     from . import thumbs, views  # (views loads image decoders)
@@ -842,13 +876,29 @@ def _media_follow(index: Index, op_id: int, seq: int) -> None:
     pairs = [(thumbs.path(thumbs_dir, fp[0], s), thumbs.path(thumbs_dir, fp[1], s)) for s in thumbs.SIZES]
     pairs += [(views.screen_path(views_dir, fp[0], s), views.screen_path(views_dir, fp[1], s)) for s in views.SIZES]
     for old, new in pairs:
-        if old.is_file() and not new.exists():
+        if old.is_file() and not new.exists() and turns:
+            with contextlib.suppress(OSError):
+                _turned_copy(old, new, turns)
+        elif old.is_file() and not new.exists():
             try:
                 new.parent.mkdir(parents=True, exist_ok=True)
                 os.link(old, new)
             except OSError:
                 with contextlib.suppress(OSError):
                     shutil.copyfile(old, new)
+
+
+def _turned_copy(old: Path, new: Path, turns: int) -> None:
+    """A thumbnail or preview, turned clockwise a number of quarter turns, saved under the new name."""
+    from PIL import Image
+
+    with Image.open(old) as im:
+        fmt = im.format
+        out = im.rotate(-90 * turns, expand=True)
+    new.parent.mkdir(parents=True, exist_ok=True)
+    tmp = new.with_name(new.name + ".tmp")
+    out.save(tmp, format=fmt, quality=90)
+    os.replace(tmp, new)
 
 
 def _second_phase_started(index, places, op_id) -> bool:
@@ -917,7 +967,10 @@ def inverse(index: Index, op_id: int) -> list[dict]:
             out.append((r["action"], None, None, {"old": before["new"], "new": before["old"]}))
         elif r["action"] == "meta":
             before = json.loads(r["before"])
-            out.append(("meta", r["src"], r["src"], {"old": before["new"], "new": before["old"]}))
+            back = {"old": before["new"], "new": before["old"]}
+            if "orientation" in before:
+                back["orientation"] = before["orientation"][::-1]
+            out.append(("meta", r["src"], r["src"], back))
     moves = plan_moves(
         [(s, d) for a, s, d, _ in out if a == "move"],  # (trash making room goes first)
         freed=[s for a, s, _, _ in out if a == "trash"],

@@ -12,7 +12,8 @@ date and description, in one box; people are those the old homepix named; faces 
 Photo's motion still to come), PIX-2.9 (the info panel, with the people in the photo), PIX-G3 and PIX-4.6 (every change to files journaled, undoable,
 recovered after a crash, to the system Trash, one at a time), PIX-4.4 (Delete in the computer's viewer, Undo
 and Redo in the ☰ menu; on a phone, Share and Delete in a row of icons along the viewer's bottom; not yet for
-many photos at once), and the parts of PIX-1.1 to 1.4,
+several at once from the selection bar), PIX-4.1 in part (selecting in the timeline, search results and a person's
+photos: Ctrl/⌘-click, Shift-click, a dragged box, a long press on a phone; the selection bar), and the parts of PIX-1.1 to 1.4,
 PIX-3.3, PIX-G2, G4 and G5 that indexing a library needs; PIX-9 (import automations), and the phone's sending
 on the computer's side (PIX-9.13), pairing (PIX-9.14), and the phone app on Android (PIX-10; the iPhone app is
 written, to be built on the owner's Mac). Everything else here is still to build.
@@ -70,15 +71,22 @@ written, to be built on the owner's Mac). Everything else here is still to build
   its bottom that fade while it plays: play/pause, time, a bar to jump with, sound on/off (kept for the
   session). Click or Space/K/Enter plays or pauses, J and L jump 10 s, M mutes, double-click is full screen;
   it stops on leaving it. Its menu has **Share** first wherever the phone can share: the phone's own share
-  menu with the original photo or video (in the HomePix app, through the app; in a phone's browser, the Web
-  Share API).
+  menu with the photo or video (in the HomePix app, through the app; in a phone's browser, the Web Share API).
+  It says "Getting the photo…" at once (the photo comes from the computer first). Settings → **Sharing from this
+  phone**, kept on that phone: share photos as **Original quality** (the default) or **Smaller, quicker to send**
+  (2,048 px JPEG, its date and place kept); videos are always sent as they are. The app's shared copy is deleted
+  before the next Share and when the app starts.
 - **PIX-2.9 Info panel:** date and where it came from, camera, size, dimensions, GPS, people, path.
 
 ## 3. Organizing (real folders only; no virtual albums)
 
 - **PIX-3.1** Keywords, written into the file.
-- **PIX-3.2 Organizer:** rename to `YYYY_MM_DD_HH_MM_SS.ext` and sort into `<library>/<year>/`; no real date
-  goes to `Unsorted/`. Two modes: organize a folder, and tidy the library. Manual, previewed, undoable.
+- **PIX-3.2 Organizer:** rename to `YYYY_MM_DD_HH_MM_SS.ext` (then `_1`, `_2` for others in the same second) and
+  sort into `<library>/<year>/`; no real date goes to `Unsorted/` with its own name. A year folder's own
+  subfolders are kept (renamed in place); a Live Photo's clip and sidecars go with their photo. ☰ → **Organize
+  library** organizes every library folder: a preview (how many renamed, moved to year folders, moved to
+  Unsorted, and examples), then one change, undone from ☰. Organizing one folder: later (the owner chose the
+  whole library, 2026-12-11).
 - **PIX-3.3** Every date is the time on the clock where it was taken (local time). A video's clock and a Pixel's
   `PXL_` name are UTC and are turned into local time; a name and the file that say the same moment a time zone
   apart (a quarter hour to 14 hours, to the quarter hour) are one date, the file's; a name with only a day
@@ -86,7 +94,12 @@ written, to be built on the owner's Mac). Everything else here is still to build
 
 ## 4. File operations
 
-- **PIX-4.1 Selection:** click, Ctrl/Shift-click, Ctrl+A (on the photos page only), dragging a box, keyboard.
+- **PIX-4.1 Selection:** a click opens a photo; Ctrl/⌘-click and Shift-click (a range, across months) select, as
+  does dragging a box; on a phone a long press (a buzz), then taps add or remove. Once anything is selected a
+  plain click adds or removes. The selection bar takes the top bar's place: ✕, "N selected", Share (where Share
+  is; up to 100 at a time; the phone app from 0.5), Download (one as itself, several as one zip of the originals), Delete (one change; more than
+  20 asks first), as icons beside the count. Escape, ✕, an action or leaving the page clears
+  it. Still to come: Ctrl+A, the keyboard.
 - **PIX-4.2** Right-click menu, a main menu, keyboard shortcuts.
 - **PIX-4.3** Move into folders (and copy within the library); rename, single and batch.
 - **PIX-4.4** Delete to the computer's system Trash (the Recycle Bin on Windows); undo and redo
@@ -117,8 +130,12 @@ written, to be built on the owner's Mac). Everything else here is still to build
 
 ## 6. Editing
 
-- **PIX-6.1** Lossless rotate and flip (orientation tag), from the right-click menu.
-- **PIX-6.2** No in-app editing beyond rotate and flip.
+- **PIX-6.1** Lossless **Rotate**: a quarter turn clockwise each time (four come back to the start; no flip, no
+  turning the other way: the owner, 2026-12-11), written as the orientation tag only (a HEIC's rotation box).
+  In the viewer's photo menu, the R key, and on a phone a button along the bottom; photos only. Undoable; its
+  size, face boxes, thumbnails and previews turn with it. Only in the viewer, never on a selection (the owner,
+  2026-12-11).
+- **PIX-6.2** No in-app editing beyond rotate.
 
 ## 7. AI (photos only)
 

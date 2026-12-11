@@ -10,6 +10,7 @@ const month = (n: number) => ({
   kinds: "p".repeat(n),
   durations: {},
   fingerprints: Array.from({ length: n }, (_, i) => String(i).padStart(40, "0")),
+  shapes: Array.from({ length: 2 * n }, (_, i) => (i % 2 ? 3 : 4)),
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -49,4 +50,31 @@ test("a month whose count changed is fetched again, and shows its old tiles mean
   act(() => result.current.want(["2026-03"]));
   await waitFor(() => expect(result.current.items("2026-03")?.ids).toHaveLength(5));
   expect(fetchMock.mock.calls.filter(([u]) => String(u) === "/api/timeline/2026-03")).toHaveLength(2);
+});
+
+test("patch swaps one photo's fingerprint and shape (a rotated photo), asking nothing again", async () => {
+  const fetchMock = serve({ count: 3 });
+  const { result } = renderHook(() => useTimeline());
+  await waitFor(() => expect(result.current.data).not.toBeNull());
+  act(() => result.current.want(["2026-03"]));
+  await waitFor(() => expect(result.current.items("2026-03")?.ids).toHaveLength(3));
+  const asked = fetchMock.mock.calls.length;
+  act(() => result.current.patch("2026-03", 1, "f".repeat(40), [3, 4]));
+  const list = result.current.items("2026-03")!;
+  expect(list.fingerprints[1]).toBe("f".repeat(40));
+  expect(list.fingerprints[0]).toBe("0".repeat(40));
+  expect(list.shapes?.slice(2, 4)).toEqual([3, 4]);
+  expect(fetchMock.mock.calls.length).toBe(asked);
+});
+
+test("reload asks a month again though its count is the same (a rotate still queued when it answered)", async () => {
+  const fetchMock = serve({ count: 3 });
+  const { result } = renderHook(() => useTimeline());
+  await waitFor(() => expect(result.current.data).not.toBeNull());
+  act(() => result.current.want(["2026-03"]));
+  await waitFor(() => expect(result.current.items("2026-03")?.ids).toHaveLength(3));
+  act(() => result.current.reload("2026-03"));
+  await waitFor(() =>
+    expect(fetchMock.mock.calls.filter(([u]) => String(u) === "/api/timeline/2026-03")).toHaveLength(2),
+  );
 });
