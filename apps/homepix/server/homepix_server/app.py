@@ -22,7 +22,7 @@ from home_core.launch import LaunchContext
 from home_core.pages import serve_page
 from home_core.qr import qr_svg
 
-from . import drives, fileops, imports_api, info, organize, phone_api, phones, portable, thumbs, views
+from . import drives, fileops, imports_api, info, items_api, organize, phone_api, phones, portable, thumbs, views
 from .changes import Changes
 from .db import Index
 from .declutter import api as declutter_api
@@ -141,6 +141,7 @@ def create_app(
     people_api.register(api, index, changes, thumbs_dir)
     dups_api.register(api, index, changes, DupFinder(index))
     declutter_api.register(api, index, changes, Declutter(index, search))
+    items_api.register(api, index, changes)
     update_api.register(api, ctx.updates, "HomePix")
     _page(api, web_dir)
     return Gatekeeper(

@@ -4,31 +4,15 @@ Move to Trash, each one change in the journal which Undo takes back. For everyon
 only from the page itself (the Origin check), as Delete."""
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
 
 from .. import fileops, info
 from ..changes import Changes
 from ..db import Index
+from ..picked import Picked
 from ..search.model import ModelMissing
 from .find import Declutter
 
 WAIT = 60  # seconds a request waits for its change (many photos at once)
-
-
-class Picked(BaseModel):
-    ids: list[int]
-    # what each showed when picked: an id whose photo is now another (its own gone, the id given to a new photo
-    # since the page was opened) is left alone
-    fingerprints: list[str] | None = None
-
-    def refs(self, index: Index) -> list:
-        fps = self.fingerprints if self.fingerprints is not None else [None] * len(self.ids)
-        out = []
-        for i, fp in zip(self.ids, fps, strict=False):
-            ref = index.item(i)
-            if ref is not None and fp in (None, ref.fingerprint):
-                out.append(ref)
-        return out
 
 
 def _photos(n: int) -> str:
