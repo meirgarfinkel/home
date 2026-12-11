@@ -84,9 +84,35 @@
 
 .hd-ask-form {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: var(--ds-space-6);
+}
+
+/* Ask's send button, round, inside the field at its end */
+.hd-send {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  cursor: pointer;
+  background: var(--ds-color-accent-fill);
+  color: var(--ds-color-accent-on-fill);
+}
+
+.hd-send svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hd-send:disabled {
+  cursor: default;
+  background: var(--ds-color-well);
+  color: var(--ds-color-muted);
+}
+
+.hd-send:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: var(--ds-focus-gap);
 }
 
 .hd-ask-form .ds-field {
