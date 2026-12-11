@@ -34,10 +34,11 @@ class HelperStatus:
 def find_helper() -> Path | None:
     """The helper binary: next to the app when it's a built download, in the repo when run from source."""
     if getattr(sys, "frozen", False):
-        found = Path(sys.executable).parent / BINARY
+        # (PyInstaller puts it in the bundle's own folder, _MEIPASS: _internal, or Contents/Frameworks on a Mac)
+        places = [Path(getattr(sys, "_MEIPASS", "")) / BINARY, Path(sys.executable).parent / BINARY]
     else:
-        found = REPO_ROOT / "packages" / "tailnet" / "bin" / BINARY
-    return found if found.is_file() else None
+        places = [REPO_ROOT / "packages" / "tailnet" / "bin" / BINARY]
+    return next((p for p in places if p.is_file()), None)
 
 
 class Helper:
