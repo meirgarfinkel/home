@@ -196,24 +196,3 @@
   color: var(--ds-color-ink);
   box-shadow: 0 2px 8px var(--ds-color-shadow);
 }
-
-/* On a phone the actions don't fit beside the count: they sit along the bottom, in reach of a thumb */
-@media (max-width: 640px) {
-  .hp-select-actions {
-    position: fixed;
-    z-index: 4;
-    left: var(--ds-space-3);
-    right: var(--ds-space-3);
-    bottom: calc(var(--ds-space-3) + env(safe-area-inset-bottom));
-    justify-content: space-around;
-    flex-wrap: nowrap;
-    padding: var(--ds-space-2);
-    border-radius: var(--ds-radius-field);
-    background: var(--ds-color-layer-3);
-    box-shadow: 0 2px 8px var(--ds-color-shadow);
-  }
-
-  .hp-select-note {
-    bottom: calc(var(--ds-space-5) + 4rem + env(safe-area-inset-bottom));
-  }
-}

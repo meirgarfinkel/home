@@ -1041,7 +1041,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   page's form). `Picked` moved to `picked.py`.
 - Page: `timeline/selection.tsx` (the selection, the box and range arithmetic from the layout),
   `timeline/usePicking.ts` (clicks, long press, `useSweep` box), `timeline/SelectionBar.tsx` (in the top bar's
-  place; on a phone its actions sit along the bottom). Works in the library, search results and a person's photos.
+  place; its actions as icons beside the count, on a phone too). Works in the library, search results and a person's photos.
 - Share of several: the browser's Web Share, or the app's `shareMany` (core `FetchMany`, `ACTION_SEND_MULTIPLE`);
   phone app 0.5 built (`apps/homepix/phone/android/build/HomePix-0.5.apk`), not released. An older app shows no
   Share for several.

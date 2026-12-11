@@ -99,7 +99,7 @@ written, to be built on the owner's Mac). Everything else here is still to build
   plain click adds or removes. The selection bar takes the top bar's place: ✕, "N selected", Share (where Share
   is; up to 100 at a time; the phone app from 0.5), Rotate (exactly one: the owner, 2026-12-11, didn't want many
   turned at once), Download (one as itself, several as one zip of the originals), Delete (one change; more than
-  20 asks first). On a phone the actions sit along the bottom. Escape, ✕, an action or leaving the page clears
+  20 asks first), as icons beside the count. Escape, ✕, an action or leaving the page clears
   it. Still to come: Ctrl+A, the keyboard.
 - **PIX-4.2** Right-click menu, a main menu, keyboard shortcuts.
 - **PIX-4.3** Move into folders (and copy within the library); rename, single and batch.
