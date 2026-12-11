@@ -969,5 +969,22 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   tighter versions B, C and day "dark hollows" D, E, F awaiting a choice), kept outside the repo.
 
 **Next step**
+- The owner approves; merged as PR #34 (2026-12-11).
+
+## 2026-12-11 — The owner's next eight features, in order (branches stacked on `homedocs-release`)
+
+**Done**
+- Installers: the Windows trial waits for the installer alone (PR #34's runs hung on the app it starts); built
+  apps find their Tailscale helper in the bundle's own folder; Mac downloads (ADR 0031, branch `mac-downloads`).
+- Updates in the app (ADR 0032, branch `in-app-updates`): the version, Check now and Update in each app's
+  Settings on the computer; the tray can be stopped from the page.
+- Tests: Python 793 (1 fails as root only: a folder root can still write), design 161; homepix web has 4 share
+  tests failing here before and after (node 22, the repo wants 24).
+
+**Not done / to check**
+- Pushing was refused at first (the GitHub app's access for this organization); later pushed as PRs #35-#37.
+- Mac and Windows untested on real machines; a real update needs two releases.
+
+**Next step**
 - Bring Duet's stacked PRs onto main one at a time: #35 (Mac downloads), #36 (updates on Settings), #37 (the
   portable copy in each library folder); then tag `homedocs-0.1.0` and `homepix-0.2.0` (ask the owner first).

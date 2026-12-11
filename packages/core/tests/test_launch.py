@@ -57,6 +57,10 @@ def test_run_app_serves_on_localhost_opens_the_browser_and_cleans_up(tmp_path, m
                 break
             __import__("time").sleep(0.05)
         seen["tailnet_host"] = ctx.tailnet_host()
+        stopped = []
+        on_ready(lambda: None, lambda: stopped.append(True))
+        ctx.updates.stop_app()
+        seen["stops_the_tray"] = stopped == [True]
 
     monkeypatch.setattr(launch.tray, "run", fake_tray)
     launch.run_app("homepix", 0, make_asgi, Image.new("RGBA", (16, 16)))
@@ -67,6 +71,8 @@ def test_run_app_serves_on_localhost_opens_the_browser_and_cleans_up(tmp_path, m
     assert opened == [f"http://localhost:{ctx.port}/"]
     assert seen["labels"] == ["Open homepix", "Use on your phone", "Start with this computer", "Quit"]
     assert seen["tailnet_host"] == "homepix.t.ts.net"
+    assert ctx.updates.status() == {"version": None, "can_update": False, "offer": None, "restarts": False}
+    assert seen["stops_the_tray"]
     assert ctx.helper.status.state == "off"
     assert not ctx.places.instance_file.exists()
 

@@ -82,6 +82,15 @@ def test_quit_stops_it(tray):
     assert tray.done == ["quit"] and tray.running is False
 
 
+def test_the_page_can_stop_it_from_another_thread(tray):
+    tray.stop()
+    assert tray.running is False
+    wake = tray.conn.sent[-1]
+    assert wake.header.fields[HeaderFields.member] == "Ping"
+    assert wake.header.fields[HeaderFields.destination] == tray.name
+    assert tray.answer(Call(sni.ITEM_PATH, "org.freedesktop.DBus.Peer", "Ping")) == ("", ())
+
+
 def test_an_unknown_call_is_refused(tray):
     assert tray.answer(Call(sni.ITEM_PATH, sni.ITEM_IFACE, "Explode")) is None
 

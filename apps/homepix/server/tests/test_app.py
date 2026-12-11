@@ -168,3 +168,11 @@ def test_main_knows_a_start_at_login(monkeypatch):
     assert seen["at_login"] is False
     entry.main(["homepix", "--at-login"])
     assert seen["at_login"] is True
+
+
+def test_the_page_sees_the_version_and_an_update_is_chosen_only_here(tmp_path):
+    c = client(tmp_path)
+    body = c.get("/api/update", headers=OWNER).json()
+    assert body == {"version": None, "can_update": False, "offer": None, "restarts": False}
+    here = {**OWNER, "Origin": f"http://localhost:{PORT}"}
+    assert c.post("/api/update", headers=here).status_code == 409  # (run from source: nothing to update)

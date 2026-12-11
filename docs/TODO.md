@@ -1,6 +1,6 @@
 # TODO
 
-Updated 2026-12-10.
+Updated 2026-12-11.
 
 ## Now
 
@@ -21,9 +21,10 @@ Updated 2026-12-10.
   and headings: the washer's hoses for the dishwasher's); table rows kept whole with their column headings.
 - The apps' downloads (AppImage, .deb, Windows installer; spec `docs/superpowers/specs/2026-12-09-homepix-installers-design.md`,
   ADR 0027, 0030) are built by `.github/workflows/release-linux.yml` and `release-windows.yml` on a tag
-  `<app>-<version>`, from the shared `apps/packaging/`. The update check offers newer releases in the tray. Not
+  `<app>-<version>`, from the shared `apps/packaging/`. The update check offers newer releases in the tray and
+  in each app's Settings (ADR 0032; Check now, Update and restart). Not
   yet tried: a real update from one release to the next; the Windows installer on Windows 10 and 11 (install,
-  tray, Start with this computer, the update). Mac downloads (ADR 0031, `release-mac.yml`, Apple-chip, signed ad
+  tray, Start with this computer, the update from the tray and from the page). Mac downloads (ADR 0031, `release-mac.yml`, Apple-chip, signed ad
   hoc): built and started in CI only; to try on a Mac: allowing it once, the menu-bar icon, Add folder's window,
   Start with this computer, the Trash, Show in Finder, an update. Notarizing needs an Apple developer account.
   The three release workflows each make the release if it isn't there yet: two at once could both try.

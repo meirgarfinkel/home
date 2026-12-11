@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from starlette.types import ASGIApp
 
+from home_core import update_api
 from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, require_owner, visitor_view
 from home_core.helper import phone_view
@@ -134,6 +135,7 @@ def create_app(
     people_api.register(api, index, changes, thumbs_dir)
     dups_api.register(api, index, changes, DupFinder(index))
     declutter_api.register(api, index, changes, Declutter(index, search))
+    update_api.register(api, ctx.updates, "HomePix")
     _page(api, web_dir)
     return Gatekeeper(
         api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host, token_paths=(phone_api.PATHS,)

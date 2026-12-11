@@ -26,6 +26,7 @@ from . import autostart, tray, update
 from .helper import Helper, find_helper
 from .instance import Running, claim
 from .places import Places
+from .update_api import Updates
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,7 @@ class LaunchContext:
     secret: str
     port: int
     tailnet_host: Callable[[], str | None]
+    updates: Updates | None = None  # (the update offer for the app's page: update_api.register)
 
 
 def run_app(
@@ -63,7 +65,11 @@ def run_app(
         status = helper.status
         return urlparse(status.url).hostname if status.state == "ready" and status.url else None
 
-    ctx = LaunchContext(places=places, helper=helper, secret=secret, port=port, tailnet_host=tailnet_host)
+    updater = _make_updater(app_name, shown, places)
+    updates = Updates(updater, update.current_version())
+    ctx = LaunchContext(
+        places=places, helper=helper, secret=secret, port=port, tailnet_host=tailnet_host, updates=updates
+    )
     server = uvicorn.Server(uvicorn.Config(make_asgi(ctx), host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     try:
@@ -74,7 +80,6 @@ def run_app(
         if not at_login:
             webbrowser.open(home)
         command = start_command(module or f"{app_name}_server")
-        updater = _make_updater(app_name, shown, places)
         items = [
             tray.TrayItem(f"Open {shown}", lambda: webbrowser.open(home), default=True),
             tray.TrayItem("Use on your phone", lambda: webbrowser.open(home + "phone")),
@@ -95,7 +100,8 @@ def run_app(
             )
         items.append(tray.TrayItem("Quit", lambda: None, quits=True))
 
-        def ready(redraw: Callable[[], None]) -> None:
+        def ready(redraw: Callable[[], None], stop: Callable[[], None]) -> None:
+            updates.stop_app = stop  # (the page's Update closes the app as the tray's item does)
             if updater:
                 updater.on_change = redraw
                 updater.start()
