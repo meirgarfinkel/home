@@ -95,8 +95,10 @@ export async function shareMany(ids: number[]): Promise<Shared> {
         if (!response.ok) throw new Error(String(response.status));
         const blob = await response.blob();
         const disposition = response.headers.get("content-disposition") ?? "";
-        const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `photo-${id}`;
+        const whole = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `photo-${id}`;
         const type = response.headers.get("content-type")?.split(";")[0] || blob.type;
+        // the smaller copy is a JPEG; a video comes as it is
+        const name = smaller && type === "image/jpeg" ? `${whole.replace(/\.[^.]*$/, "")}.jpg` : whole;
         return new File([blob], name, { type });
       }),
     );

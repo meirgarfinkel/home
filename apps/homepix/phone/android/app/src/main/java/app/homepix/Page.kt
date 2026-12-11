@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The library: the HomePix page itself, in a web view on the core's way in. The page's Share calls the app
-// (window.HomePixApp.shareSized), which has the core fetch the photo and opens Android's share menu; ☰'s Sending
+// (window.HomePixApp.shareSized; shareMany for several), which has the core fetch the photo and opens Android's share menu; ☰'s Sending
 // from this phone calls window.HomePixApp.settings.
 package app.homepix
 
@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.FileProvider
 import app.home.shell.WebPage
 import app.homepix.homepixcore.Core
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -54,6 +55,36 @@ private class Bridge(private val activity: Activity, private val core: Core, pri
                     activity.startActivity(Intent.createChooser(send, null))
                 }.onFailure { e ->
                     Toast.makeText(activity, e.message ?: "Couldn't share this photo.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
+    /** Share several (the timeline's selection; the page sends at most 100), each as shareSized would, in one
+     * share menu. */
+    @JavascriptInterface
+    fun shareMany(idsJson: String, smaller: Boolean) {
+        val n = runCatching { JSONArray(idsJson).length() }.getOrDefault(0)
+        activity.runOnUiThread { Toast.makeText(activity, "Getting $n photos…", Toast.LENGTH_SHORT).show() }
+        Thread {
+            val shared = runCatching { JSONArray(core.fetchMany(idsJson, smaller)) }
+            activity.runOnUiThread {
+                shared.onSuccess { got ->
+                    val uris = ArrayList<Uri>()
+                    val types = mutableSetOf<String>()
+                    for (i in 0 until got.length()) {
+                        val one = got.getJSONObject(i)
+                        uris += FileProvider.getUriForFile(activity, "app.homepix.files", File(one.getString("path")))
+                        types += one.optString("type").ifEmpty { "application/octet-stream" }
+                    }
+                    val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                        type = types.singleOrNull() ?: if (types.all { it.startsWith("image/") }) "image/*" else "*/*"
+                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    activity.startActivity(Intent.createChooser(send, null))
+                }.onFailure { e ->
+                    Toast.makeText(activity, e.message ?: "Couldn't share these photos.", Toast.LENGTH_LONG).show()
                 }
             }
         }.start()

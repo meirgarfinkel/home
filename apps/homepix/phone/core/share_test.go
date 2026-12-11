@@ -84,3 +84,49 @@ func TestTheSharedCopyIsGoneWhenTheAppStartsAgain(t *testing.T) {
 		t.Fatal("the photo shared last time is still on the phone")
 	}
 }
+
+func TestFetchManyKeepsAllOfThem(t *testing.T) {
+	pc := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/media/3/download" && r.URL.Query().Get("size") != "2048" {
+			t.Errorf("%s: not the smaller one", r.URL)
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		switch r.URL.Path {
+		case "/media/1/download", "/media/2/download": // two photos named alike, from two folders
+			w.Header().Set("Content-Disposition", `attachment; filename="IMG_1.jpg"`)
+			_, _ = w.Write([]byte(r.URL.Path))
+		case "/media/3/download":
+			w.Header().Set("Content-Disposition", `attachment; filename="IMG_3.jpg"`)
+			_, _ = w.Write([]byte("three"))
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	c, _, _, _ := pagedCore(t, pc)
+	if _, err := c.Fetch("3"); err != nil { // (what was shared before goes)
+		t.Fatal(err)
+	}
+	out, err := c.FetchMany(`[1,2]`, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []struct{ Path, Type string }
+	if err := json.Unmarshal([]byte(out), &got); err != nil || len(got) != 2 {
+		t.Fatalf("got %s (%v)", out, err)
+	}
+	if filepath.Base(got[0].Path) != "IMG_1.jpg" || filepath.Base(got[1].Path) != "IMG_1 (2).jpg" {
+		t.Fatalf("names %s, %s", got[0].Path, got[1].Path)
+	}
+	if b, _ := os.ReadFile(got[1].Path); string(b) != "/media/2/download" || got[1].Type != "image/jpeg" {
+		t.Fatalf("second: %q %s", b, got[1].Type)
+	}
+	if entries, _ := os.ReadDir(filepath.Dir(got[0].Path)); len(entries) != 2 {
+		t.Fatalf("%d files kept, want the two", len(entries))
+	}
+	if _, err := c.FetchMany(`[1,9]`, true); err == nil {
+		t.Fatal("a missing one went unsaid")
+	}
+	if _, err := c.FetchMany(`["../x"]`, false); err == nil {
+		t.Fatal("ids that aren't numbers were fetched")
+	}
+}
