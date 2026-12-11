@@ -48,7 +48,7 @@ test("the selection: set, then clear", () => {
   const wrapper = ({ children }: { children: ReactNode }) => <SelectionProvider>{children}</SelectionProvider>;
   const { result } = renderHook(() => useSelection(), { wrapper });
   expect(result.current.picked.size).toBe(0);
-  act(() => result.current.set(new Map([[1, "a"]])));
+  act(() => result.current.set(new Map([[1, { fingerprint: "a", month: "2026-03" }]])));
   expect([...result.current.picked.keys()]).toEqual([1]);
   act(() => result.current.clear());
   expect(result.current.picked.size).toBe(0);

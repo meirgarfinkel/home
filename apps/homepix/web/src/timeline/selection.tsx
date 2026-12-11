@@ -8,7 +8,8 @@ import type { MonthItems } from "../api.ts";
 import type { Box } from "../useSweep.tsx";
 import type { Row } from "./layout.ts";
 
-export type Picked = Map<number, string>; // id → the fingerprint it showed
+/** id → the fingerprint it showed, and its month (to drop it once that month comes back without it). */
+export type Picked = Map<number, { fingerprint: string; month: string }>;
 
 type Items = (month: string) => MonthItems | undefined;
 
