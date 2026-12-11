@@ -2,7 +2,7 @@
 // Ask: one question, the answer at its level, every quote with its source. The field is homepix's search field
 // (its ✕ clears it); once asked it empties for the next question, and the question stands above its answer.
 import { Button, SearchField } from "@home/design";
-import { ArrowUp } from "lucide-react";
+import { SendHorizontal } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { type Answer, ask } from "./api.ts";
 import { Source } from "./Source.tsx";
@@ -44,7 +44,7 @@ export function Ask({ onAdd }: { onAdd: () => void }) {
             end={
               // a round send button inside the field (the owner, 2026-12-11: no big Ask button)
               <button type="submit" className="hd-send" aria-label="Ask" disabled={busy || !question.trim()}>
-                <ArrowUp aria-hidden="true" />
+                <SendHorizontal aria-hidden="true" fill="currentColor" strokeWidth={1.5} />
               </button>
             }
           />

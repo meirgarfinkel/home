@@ -102,6 +102,7 @@
 .hd-send svg {
   width: 18px;
   height: 18px;
+  margin-left: 2px; /* (a plane pointing right looks centred a little right of the middle) */
 }
 
 .hd-send:disabled {
