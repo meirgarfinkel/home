@@ -184,6 +184,9 @@ def test_rotate_endpoint_turns_the_photo_and_undoes(server):
     assert client.get(f"/api/item/{one}", headers=OWNER).json()["canRotate"] is True
     r = client.post(f"/api/item/{one}/rotate", headers=OWNER)
     assert r.status_code == 200 and r.json()["done"] is True
+    # its new fingerprint and shape: the page swaps that one picture, nothing else is asked again
+    assert r.json()["fingerprint"] == index.item(one).fingerprint
+    assert r.json()["shape"] == [48, 64]
     p = str(lib / "2024/IMG_1.jpg")
     assert metadata.read([p])[p].orientation == 6
     assert client.get("/api/changes/last", headers=OWNER).json()["summary"] == "Rotated IMG_1.jpg"

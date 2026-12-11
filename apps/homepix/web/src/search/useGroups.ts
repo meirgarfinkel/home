@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Groups of photos in the timeline's shape (useTimeline's): each group is a "month", so the timeline's grid shows
 // them and the viewer walks them, across groups, as it does the timeline. A search's results, or someone's photos.
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MonthItems, SearchGroup, TimelineData } from "../api.ts";
+import { patched } from "../timeline/useTimeline.ts";
 
 export function useGroups<R extends { groups: SearchGroup[] }>(
   key: string | null,
@@ -44,5 +46,17 @@ export function useGroups<R extends { groups: SearchGroup[] }>(
   const items = useCallback((k: string) => byKey.get(k), [byKey]);
   const want = useCallback((_keys: string[]) => {}, []); // (every group comes with the result)
   const reload = useCallback((_key: string) => void refresh(), [refresh]); // (the whole result, asked again)
-  return { data, items, want, refresh, reload, result, failed };
+  const patch = useCallback((key: string, id: number, fingerprint: string, shape: [number, number] | null) => {
+    setResult((r) =>
+      r
+        ? {
+            ...r,
+            groups: r.groups.map((g) =>
+              g.key === key ? { ...g, ...patched(g as MonthItems, id, fingerprint, shape) } : g,
+            ),
+          }
+        : r,
+    );
+  }, []);
+  return { data, items, want, refresh, reload, patch, result, failed };
 }

@@ -5,7 +5,17 @@
 
 import { useGesture } from "@use-gesture/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { deleteItem, type Face, getItem, getItemFaces, type ItemInfo, openItem, rotateItem, showItem } from "../api.ts";
+import {
+  deleteItem,
+  type Face,
+  getItem,
+  getItemFaces,
+  type ItemInfo,
+  openItem,
+  type Rotated,
+  rotateItem,
+  showItem,
+} from "../api.ts";
 import type { useTimeline } from "../timeline/useTimeline.ts";
 import { useTouch } from "../useTouch.ts";
 import { FaceBoxes } from "./FaceBoxes.tsx";
@@ -289,9 +299,10 @@ export function Viewer({
   const mine = info?.id === c?.id ? info : null;
   const rotate = async () => {
     // a quarter turn clockwise; then its new size and pictures (the timeline gives its new fingerprint)
-    const id = at.id;
+    const { id, month } = at;
+    let done: Rotated;
     try {
-      await rotateItem(id);
+      done = await rotateItem(id);
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "The photo couldn't be rotated.");
       return;
@@ -299,8 +310,8 @@ export function Viewer({
     cache.delete(id);
     known.get(cache)?.delete(id);
     setInfoAgain((n) => n + 1);
-    timeline.reload(at.month);
-    timeline.refresh();
+    if (done.done && done.fingerprint) timeline.patch(month, id, done.fingerprint, done.shape ?? null);
+    else timeline.reload(month); // (still queued behind another change: its month, once that's done)
     onChanged?.();
   };
   const rotateKey = useRef(() => {});

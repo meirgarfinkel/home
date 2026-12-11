@@ -350,7 +350,11 @@ def _edits(api: FastAPI, index: Index, changes: Changes, indexer: Indexer) -> No
         why = changes.failure(ticket) or (str(e) if (e := changes.error(ticket)) else None)
         if why:
             raise HTTPException(409, f"Couldn't rotate {path.name}: {why}")
-        return {"ok": True, "done": changes.done(ticket)}
+        if not changes.done(ticket):
+            return {"ok": True, "done": False}
+        now = index.item(item_id)  # its new fingerprint and shape: the page swaps that one picture
+        shape = [now.width, now.height] if now and now.width and now.height else None
+        return {"ok": True, "done": True, "fingerprint": now.fingerprint if now else None, "shape": shape}
 
     @api.post("/api/organize/preview")
     def organize_preview() -> dict:

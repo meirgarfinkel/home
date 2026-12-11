@@ -130,7 +130,9 @@ export async function bringBack(id: number, path: string): Promise<void> {
 }
 
 export const deleteItem = (id: number) => post(`/api/item/${id}/delete`);
-export const rotateItem = (id: number) => post(`/api/item/${id}/rotate`);
+/** A quarter turn clockwise; once done, its new fingerprint and shape (its pictures are new). */
+export type Rotated = { done: boolean; fingerprint?: string | null; shape?: [number, number] | null };
+export const rotateItem = (id: number) => send<Rotated>(`/api/item/${id}/rotate`, "POST");
 export const lastChange = () => get<LastChange | null>("/api/changes/last");
 export const undoChange = () => post("/api/changes/undo");
 export const redoChange = () => post("/api/changes/redo");

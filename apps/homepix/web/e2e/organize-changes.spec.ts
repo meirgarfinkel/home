@@ -3,7 +3,7 @@
 // does it, and Undo takes it back. (Runs after the other tests that change the library.)
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
 import { INFO } from "../playwright.config.ts";
 
 type Info = { big: number[]; library: string };
@@ -66,4 +66,24 @@ test("Organize library: the preview, then the files named by date in year folder
   await expect(page.getByRole("menuitem", { name: "Undo" })).toHaveAccessibleDescription(/^Organized \d/);
   await page.getByRole("menuitem", { name: "Undo" }).click();
   await expect.poll(() => existsSync(file), { timeout: 20_000 }).toBe(true);
+});
+
+test.describe("on a phone", () => {
+  const { defaultBrowserType: _, ...pixel } = devices["Pixel 7"];
+  test.use(pixel);
+  test("Rotate is a button along the bottom, and turns the photo; Undo turns it back", async ({ page }) => {
+    const first = info().big[0]!;
+    const item = async () => (await page.request.get(`/api/item/${first}`)).json();
+    const before = await item();
+    test.skip(!before.canRotate, "ExifTool isn't installed here");
+    const [w, h] = before.dimensions;
+    await page.goto(`/photo/${first}`);
+    await page.getByRole("button", { name: "Rotate" }).tap();
+    await expect.poll(async () => (await item()).dimensions).toEqual([h, w]);
+    await page.screenshot({ path: shot("rotated-phone") });
+    expect(
+      (await page.request.post("/api/changes/undo", { headers: { Origin: new URL(page.url()).origin } })).ok(),
+    ).toBe(true);
+    await expect.poll(async () => (await item()).dimensions).toEqual([w, h]);
+  });
 });
