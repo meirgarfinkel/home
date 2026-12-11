@@ -133,6 +133,7 @@ def create_app(
     _items(api, index)
     _media(api, index, views_dir, launcher or views.Launcher())
     _changes(api, index, changes)
+    _edits(api, index, changes)
     imports_api.register(api, imports_api.Deps(index, indexer, importer, changes, pick, ctx.places.data_dir))
     phone_api.register(api, index, Receiver(index, ctx.places.data_dir), importer)
     phone_api.register_pairing(api, index, ctx.places.data_dir, codes, ctx.tailnet_host)
@@ -329,23 +330,26 @@ UNPLUGGED = "This photo's drive is unplugged."
 WAIT = 10  # seconds a request waits for its change (one ahead of it in the queue: it answers "not done yet")
 
 
-def _changes(api: FastAPI, index: Index, changes: Changes) -> None:
-    """Delete (to the Trash), the last change, undo and redo: for everyone the gatekeeper lets in (ADR 0015),
-    a POST only from the page itself (the Origin check)."""
+def _edits(api: FastAPI, index: Index, changes: Changes) -> None:
+    """Rotate a photo (PIX-6.1) and Organize library (PIX-3.2): changes to files like delete, for everyone the
+    gatekeeper lets in (ADR 0015), a POST only from the page itself."""
 
-    @api.post("/api/item/{item_id}/delete")
-    def delete(item_id: int) -> dict:
+    @api.post("/api/item/{item_id}/rotate")
+    def rotate(item_id: int) -> dict:
         ref = index.item(item_id)
         if ref is None:
             raise HTTPException(404, "No such photo.")
         path = info.resolve(index, ref)
         if path is None:
             raise HTTPException(409, UNPLUGGED)
-        plan = lambda: fileops.plan_trash(fileops.with_companions(index, [path]))  # noqa: E731
-        ticket = changes.submit("trash", f"Deleted {path.name}", plan)
+        if not info.can_rotate(ref.kind, path):
+            raise HTTPException(409, f"{path.name} can't be rotated.")
+        # (read when its turn comes: a rotate queued behind another turns from where that one left it)
+        ticket = changes.submit("details", f"Rotated {path.name}", lambda: fileops.plan_rotate(index, path))
         changes.wait(ticket, WAIT)
-        if why := changes.failure(ticket):
-            raise HTTPException(409, f"Couldn't delete {path.name}: {why}")
+        why = changes.failure(ticket) or (str(e) if (e := changes.error(ticket)) else None)
+        if why:
+            raise HTTPException(409, f"Couldn't rotate {path.name}: {why}")
         return {"ok": True, "done": changes.done(ticket)}
 
     @api.post("/api/organize/preview")
@@ -364,6 +368,26 @@ def _changes(api: FastAPI, index: Index, changes: Changes) -> None:
         changes.wait(ticket, WAIT)
         if why := changes.failure(ticket):
             raise HTTPException(409, f"Couldn't organize the library: {why}")
+        return {"ok": True, "done": changes.done(ticket)}
+
+
+def _changes(api: FastAPI, index: Index, changes: Changes) -> None:
+    """Delete (to the Trash), the last change, undo and redo: for everyone the gatekeeper lets in (ADR 0015),
+    a POST only from the page itself (the Origin check)."""
+
+    @api.post("/api/item/{item_id}/delete")
+    def delete(item_id: int) -> dict:
+        ref = index.item(item_id)
+        if ref is None:
+            raise HTTPException(404, "No such photo.")
+        path = info.resolve(index, ref)
+        if path is None:
+            raise HTTPException(409, UNPLUGGED)
+        plan = lambda: fileops.plan_trash(fileops.with_companions(index, [path]))  # noqa: E731
+        ticket = changes.submit("trash", f"Deleted {path.name}", plan)
+        changes.wait(ticket, WAIT)
+        if why := changes.failure(ticket):
+            raise HTTPException(409, f"Couldn't delete {path.name}: {why}")
         return {"ok": True, "done": changes.done(ticket)}
 
     @api.get("/api/changes/last")

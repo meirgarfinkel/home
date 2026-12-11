@@ -43,5 +43,6 @@ export function useGroups<R extends { groups: SearchGroup[] }>(
   const byKey = useMemo(() => new Map((result?.groups ?? []).map((g) => [g.key, g as MonthItems])), [result]);
   const items = useCallback((k: string) => byKey.get(k), [byKey]);
   const want = useCallback((_keys: string[]) => {}, []); // (every group comes with the result)
-  return { data, items, want, refresh, result, failed };
+  const reload = useCallback((_key: string) => void refresh(), [refresh]); // (the whole result, asked again)
+  return { data, items, want, refresh, reload, result, failed };
 }

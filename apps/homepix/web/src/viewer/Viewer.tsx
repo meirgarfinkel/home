@@ -5,7 +5,7 @@
 
 import { useGesture } from "@use-gesture/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { deleteItem, type Face, getItem, getItemFaces, type ItemInfo, openItem, showItem } from "../api.ts";
+import { deleteItem, type Face, getItem, getItemFaces, type ItemInfo, openItem, rotateItem, showItem } from "../api.ts";
 import type { useTimeline } from "../timeline/useTimeline.ts";
 import { useTouch } from "../useTouch.ts";
 import { FaceBoxes } from "./FaceBoxes.tsx";
@@ -176,11 +176,12 @@ type Props = {
 };
 
 /** What's known about the item now (its own pixel size, date, camera…): at once if it was loaded ahead. */
-function useItemInfo(id: number, cache: InfoCache): ItemInfo | null {
+function useItemInfo(id: number, cache: InfoCache, again = 0): ItemInfo | null {
   const ready = known.get(cache)?.get(id) ?? null;
   const [info, setInfo] = useState<ItemInfo | null>(ready);
   useEffect(() => {
     let live = true;
+    void again; // (asked again after a change to the file: a rotate)
     if (!known.get(cache)?.has(id)) setInfo(null);
     askInfo(cache, id)
       .then((i) => live && setInfo(i))
@@ -188,7 +189,7 @@ function useItemInfo(id: number, cache: InfoCache): ItemInfo | null {
     return () => {
       live = false;
     };
-  }, [id, cache]);
+  }, [id, cache, again]);
   return info?.id === id ? info : ready;
 }
 
@@ -256,7 +257,8 @@ export function Viewer({
   };
   const [cache] = useState<InfoCache>(() => new Map());
   useNeighbourInfo(items, cache);
-  const info = useItemInfo(at.id, cache);
+  const [infoAgain, setInfoAgain] = useState(0);
+  const info = useItemInfo(at.id, cache, infoAgain);
   const { strip, slide } = useSlide(onGo, items, at);
   const box = useBox(strip);
   // The photo you're on loads first: its neighbours' sharp images only once its own has arrived (their tiny
@@ -285,6 +287,36 @@ export function Viewer({
   const [picked, setPicked] = useState<Face | null>(null);
   const sharpOk = !!c && (ready === c.id || c.kind === "v");
   const mine = info?.id === c?.id ? info : null;
+  const rotate = async () => {
+    // a quarter turn clockwise; then its new size and pictures (the timeline gives its new fingerprint)
+    const id = at.id;
+    try {
+      await rotateItem(id);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "The photo couldn't be rotated.");
+      return;
+    }
+    cache.delete(id);
+    known.get(cache)?.delete(id);
+    setInfoAgain((n) => n + 1);
+    timeline.reload(at.month);
+    timeline.refresh();
+    onChanged?.();
+  };
+  const rotateKey = useRef(() => {});
+  rotateKey.current = () => {
+    if (mine?.canRotate) void rotate();
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== "r" && e.key !== "R")) return;
+      if (e.target instanceof Element && e.target.closest(KEEP_THEIR_KEYS)) return;
+      if (document.querySelector(".ds-dialog__overlay")) return;
+      rotateKey.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const onSwipe = (dir: "next" | "prev" | "up" | "down") => {
     if (dir === "next" && items.next) onGo(items.next);
     else if (dir === "prev" && items.prev) onGo(items.prev);
@@ -345,6 +377,7 @@ export function Viewer({
         onPerson={(id) => onPerson?.(id)}
         onOpenElsewhere={() => openItem(at.id).catch(() => {})}
         onShowInFolder={() => showItem(at.id).catch(() => {})}
+        onRotate={() => void rotate()}
         onDelete={async () => {
           // to the Trash; then the next photo (the one before at the end; none left: back to the timeline)
           const to = items.next ?? items.prev;

@@ -50,3 +50,15 @@ test("a month whose count changed is fetched again, and shows its old tiles mean
   await waitFor(() => expect(result.current.items("2026-03")?.ids).toHaveLength(5));
   expect(fetchMock.mock.calls.filter(([u]) => String(u) === "/api/timeline/2026-03")).toHaveLength(2);
 });
+
+test("reload fetches a month again though its count is the same (a rotated photo's new fingerprint)", async () => {
+  const fetchMock = serve({ count: 3 });
+  const { result } = renderHook(() => useTimeline());
+  await waitFor(() => expect(result.current.data).not.toBeNull());
+  act(() => result.current.want(["2026-03"]));
+  await waitFor(() => expect(result.current.items("2026-03")?.ids).toHaveLength(3));
+  act(() => result.current.reload("2026-03"));
+  await waitFor(() =>
+    expect(fetchMock.mock.calls.filter(([u]) => String(u) === "/api/timeline/2026-03")).toHaveLength(2),
+  );
+});

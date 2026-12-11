@@ -74,6 +74,16 @@ export function useTimeline() {
     }
   }, []);
 
+  // a month whose photos changed without their count changing (a rotated photo has a new fingerprint)
+  const reload = useCallback(
+    (month: string) => {
+      if (!cache.current.has(month)) return;
+      stale.current.add(month);
+      want([month]);
+    },
+    [want],
+  );
+
   const items = useCallback((month: string) => cache.current.get(month), []);
-  return { data, items, want, refresh };
+  return { data, items, want, refresh, reload };
 }

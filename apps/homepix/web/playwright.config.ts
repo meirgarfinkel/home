@@ -59,6 +59,14 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
     },
     {
+      // Rotate, Organize library and their Undo: after Declutter's, so no Undo takes back another test's change
+      name: "organize-changes",
+      testDir: "e2e",
+      testMatch: /organize-changes\.spec\.ts/,
+      dependencies: ["declutter-changes"],
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SMALL}` },
+    },
+    {
       name: "speed",
       testDir: "e2e",
       testMatch: /speed\.spec\.ts/,

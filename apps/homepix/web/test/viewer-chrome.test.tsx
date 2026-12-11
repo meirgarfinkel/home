@@ -274,3 +274,24 @@ test("on a phone, the row steps aside while the info is up", () => {
   const { view } = setup({ touch: true, infoOpen: true });
   expect(view.container.querySelector(".hp-viewer-actions")).toBeNull();
 });
+
+test("Rotate is in the photo's menu when the photo can be turned, and turns it", async () => {
+  const onRotate = vi.fn();
+  setup({ info: { ...info, canRotate: true }, onRotate });
+  await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Rotate" }));
+  expect(onRotate).toHaveBeenCalled();
+});
+
+test("no Rotate for one that can't be turned (a video)", async () => {
+  setup({ info: { ...info, canRotate: false }, onRotate: () => {} });
+  await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+  expect(screen.queryByRole("menuitem", { name: "Rotate" })).toBeNull();
+});
+
+test("on a phone, Rotate is a button in the row along the bottom", async () => {
+  const onRotate = vi.fn();
+  setup({ touch: true, info: { ...info, canRotate: true }, onRotate });
+  await userEvent.click(screen.getByRole("button", { name: "Rotate" }));
+  expect(onRotate).toHaveBeenCalled();
+});

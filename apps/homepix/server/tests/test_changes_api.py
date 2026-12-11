@@ -170,3 +170,34 @@ def test_organize_runs_and_undoes(server):
     assert client.post("/api/organize", headers=OWNER).status_code == 409  # nothing left to do
     assert client.post("/api/changes/undo", headers=OWNER).status_code == 200
     assert {p.name for p in (lib / "2024").iterdir()} == {"IMG_1.jpg", "IMG_1.jpg.xmp", "IMG_2.jpg"}
+
+
+needs_exiftool = pytest.mark.skipif(not __import__("shutil").which("exiftool"), reason="ExifTool isn't installed")
+
+
+@needs_exiftool
+def test_rotate_endpoint_turns_the_photo_and_undoes(server):
+    from homepix_server.media import metadata
+
+    lib, index, client, tmp = server
+    one = item_id(index, "2024/IMG_1.jpg")
+    assert client.get(f"/api/item/{one}", headers=OWNER).json()["canRotate"] is True
+    r = client.post(f"/api/item/{one}/rotate", headers=OWNER)
+    assert r.status_code == 200 and r.json()["done"] is True
+    p = str(lib / "2024/IMG_1.jpg")
+    assert metadata.read([p])[p].orientation == 6
+    assert client.get("/api/changes/last", headers=OWNER).json()["summary"] == "Rotated IMG_1.jpg"
+    assert client.post("/api/changes/undo", headers=OWNER).status_code == 200
+    assert metadata.read([p])[p].orientation == 1
+
+
+@needs_exiftool
+def test_rotate_twice_quickly_turns_twice(server):
+    from homepix_server.media import metadata
+
+    lib, index, client, tmp = server
+    one = item_id(index, "2024/IMG_1.jpg")
+    client.post(f"/api/item/{one}/rotate", headers=OWNER)
+    client.post(f"/api/item/{one}/rotate", headers=OWNER)
+    p = str(lib / "2024/IMG_1.jpg")
+    assert metadata.read([p])[p].orientation == 3

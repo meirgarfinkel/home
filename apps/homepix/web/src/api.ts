@@ -71,6 +71,7 @@ export type ItemInfo = {
   library: string;
   path: string;
   offline: boolean;
+  canRotate?: boolean; // Rotate is offered (a photo of a type that can be turned, without re-encoding it)
 };
 
 export const getItem = (id: number) => get<ItemInfo>(`/api/item/${id}`);
@@ -129,6 +130,7 @@ export async function bringBack(id: number, path: string): Promise<void> {
 }
 
 export const deleteItem = (id: number) => post(`/api/item/${id}/delete`);
+export const rotateItem = (id: number) => post(`/api/item/${id}/rotate`);
 export const lastChange = () => get<LastChange | null>("/api/changes/last");
 export const undoChange = () => post("/api/changes/undo");
 export const redoChange = () => post("/api/changes/redo");
