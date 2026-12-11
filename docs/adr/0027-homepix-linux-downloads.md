@@ -13,7 +13,8 @@ spec (`docs/superpowers/specs/2026-12-09-homepix-installers-design.md`) takes Li
 - One PyInstaller one-folder bundle; the AppImage and the .deb are both packed from that folder.
 - Built inside a `quay.io/pypa/manylinux_2_34_x86_64` container, so the bundle needs glibc 2.34 at most. The
   build image's own libgcc is left out (every Linux system has one).
-- Released from a tag `homepix-<version>` by CI (`.github/workflows/homepix-linux.yml`), with `SHA256SUMS`.
+- Released from a tag `homepix-<version>` by CI (`.github/workflows/release-linux.yml`, which builds homedocs
+  from `homedocs-<version>` the same way: ADR 0030), with `SHA256SUMS`.
 
 ## Consequences
 

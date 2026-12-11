@@ -43,7 +43,8 @@ from .search.model import ImageModel, TextModel
 from .search.reader import Reader
 
 log = logging.getLogger("homepix.server")
-APP_DOWNLOAD = "https://github.com/meirgarfinkel/home/releases"  # (the HomePix phone app's APK)
+# The HomePix phone app's APKs, newest first.
+APP_DOWNLOAD = "https://github.com/meirgarfinkel/home/releases?q=homepix-android"
 MONTH = re.compile(r"^(\d{4})-(\d{2})$")
 THUMB = re.compile(r"^([0-9a-f]{40})-(\d+)\.([a-z]+)$")
 FOREVER = "public, max-age=31536000, immutable"

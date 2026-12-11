@@ -144,3 +144,16 @@ def test_when_it_keeps_stopping_the_last_reason_is_kept(started):
     h = started(fake(ev(type="error", message=message), "exit:1"), max_restarts=2)
     wait_for(lambda: h.status.message and "keeps stopping" in h.status.message)
     assert h.status == HelperStatus("error", message=f"The Tailscale part of homepix keeps stopping. {message}")
+
+
+def test_find_helper_looks_in_the_bundles_own_folder_when_built(tmp_path, monkeypatch):
+    """PyInstaller puts what --add-binary adds in the bundle's _internal folder (on a Mac, Contents/Frameworks),
+    not beside the executable."""
+    name = "home-tailnet.exe" if sys.platform == "win32" else "home-tailnet"
+    internal = tmp_path / "homepix" / "_internal"
+    internal.mkdir(parents=True)
+    (internal / name).write_text("")
+    monkeypatch.setattr(helper_module.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(helper_module.sys, "_MEIPASS", str(internal), raising=False)
+    monkeypatch.setattr(helper_module.sys, "executable", str(tmp_path / "homepix" / "homepix"))
+    assert find_helper() == internal / name

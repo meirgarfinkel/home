@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The apps' Linux downloads (the installers spec): on a tag <app>-<version> (homepix-0.2.0, homedocs-0.1.0), the
+# app's bundle is built in a glibc 2.34 container (manylinux_2_34), packed into an AppImage and a .deb, started and
+# checked at localhost, and the files with SHA256SUMS go on the GitHub release. (The phone apps' tags,
+# <app>-android-…, don't start with a digit after the dash, so they don't come here.)
+name: release-linux
+on:
+  push:
+    tags:
+      - "homepix-[0-9]*"
+      - "homedocs-[0-9]*"
+  pull_request: # (a trial build of both apps when the packaging changes: nothing is released)
+    paths:
+      - "apps/packaging/**"
+      - "packages/core/**"
+      - ".github/workflows/release-*.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+    steps:
+      - id: apps
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then echo "apps=[\"${GITHUB_REF_NAME%%-*}\"]" >> "$GITHUB_OUTPUT"
+          else echo 'apps=["homepix","homedocs"]' >> "$GITHUB_OUTPUT"; fi
+  linux:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: Which app and version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "APP=${GITHUB_REF_NAME%%-*}" >> "$GITHUB_ENV"
+            echo "VERSION=${GITHUB_REF_NAME#*-}" >> "$GITHUB_ENV"
+          else
+            echo "APP=${{ matrix.app }}" >> "$GITHUB_ENV"
+            echo "VERSION=0.0.0" >> "$GITHUB_ENV"
+          fi
+      - run: pnpm install --frozen-lockfile
+      - name: Bundle in the glibc 2.34 container
+        run: apps/packaging/build-in-container.sh "$APP" "$VERSION"
+      - name: Check the glibc floor
+        run: |
+          if find "apps/packaging/dist/$APP/$APP" -name "*.so*" -exec objdump -T {} \; 2>/dev/null | grep -q "GLIBC_2\.3[5-9]"; then
+            echo "bundle needs glibc 2.35 or newer"; exit 1
+          fi
+      - name: Pack AppImage and .deb
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq dpkg-dev binutils
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          apps/packaging/make-linux.sh "$APP" "$VERSION" "$PWD/appimagetool"
+      - name: Start the bundle and check localhost
+        run: |
+          sudo apt-get install -y -qq xvfb
+          port=$(python3 -c "import json;print(json.load(open('apps/packaging/apps.json'))['$APP']['port'])")
+          xvfb-run -a "apps/packaging/dist/$APP/$APP/$APP" --at-login &
+          for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/" || true); [ "$code" = 200 ] && break; sleep 2; done
+          test "$code" = 200
+        env:
+          HOME_DATA_DIR: ${{ runner.temp }}/app-data
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --latest=false
+          gh release upload "$GITHUB_REF_NAME" --clobber apps/packaging/dist/$APP/*.AppImage apps/packaging/dist/$APP/*.deb apps/packaging/dist/$APP/SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}

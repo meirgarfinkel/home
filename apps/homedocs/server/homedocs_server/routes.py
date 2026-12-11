@@ -28,7 +28,8 @@ from .upload import Upload, known_hashes
 
 log = logging.getLogger("homedocs.routes")
 APP_NAME = "homedocs"
-APP_DOWNLOAD = "https://github.com/meirgarfinkel/home/releases"  # (the HomeDocs phone app's APK)
+# The HomeDocs phone app's APKs, newest first.
+APP_DOWNLOAD = "https://github.com/meirgarfinkel/home/releases?q=homedocs-android"
 MODULE = "homedocs_server"
 PathText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4096)]
 

@@ -84,3 +84,14 @@ def test_quit_stops_it(tray):
 
 def test_an_unknown_call_is_refused(tray):
     assert tray.answer(Call(sni.ITEM_PATH, sni.ITEM_IFACE, "Explode")) is None
+
+
+def test_an_item_can_change_its_words_and_show_only_when_wanted():
+    offer = {"v": None}
+    item = TrayItem(lambda: f"Update to Ann App {offer['v']}", lambda: None, visible=lambda: offer["v"] is not None)
+    t = sni.StatusNotifier("annapp", Image.new("RGBA", (8, 8)), [item], FakeConn())
+    assert t.menu.props(1)["visible"] == ("b", False)
+    offer["v"] = "0.2.0"
+    t.refresh()
+    assert t.menu.props(1)["visible"] == ("b", True) and t.menu.props(1)["label"] == ("s", "Update to Ann App 0.2.0")
+    assert t.conn.sent[-1].header.fields[HeaderFields.member] == "LayoutUpdated"

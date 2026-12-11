@@ -11,7 +11,7 @@ internet. They share one tactile design language and nothing else the user can s
 Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton) are done. Phase 3, homepix's
 screens: the timeline and the viewer are done; import automations are under way (slice 1, safe file changes,
 merged; slice 2, folder settings, merged; slice 3, imports, merged; slice 4, receiving from the phone, merged; part 2,
-the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.3), the iPhone app built in CI and sideloaded (homepix-ios-0.1)); search (people, dates, descriptions) merged (PR #23); people, part 1 (faces in new photos) merged (PR #24), part 2 (the People pages) merged (PR #25), part 3 (faces in the viewer) merged (PR #26); duplicates (with the ☰ menu redesign) merged (PR #27); Declutter merged (PR #28). Phase 4, homedocs, started (design approved 2026-12-08); slice 1, the engine and its bake-off, merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`); slice 2, the app's pages, with its own Android app (ADR 0028, 0029), merged (PR #33) and checked on the owner's computer and phone; slice 3, the written answer and follow-ups, next; homepix's downloads: Linux (AppImage, .deb) merged (PR #31); Windows installer merged (PR #32), untested on Windows; the update check still to come.
+the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.3), the iPhone app built in CI and sideloaded (homepix-ios-0.1)); search (people, dates, descriptions) merged (PR #23); people, part 1 (faces in new photos) merged (PR #24), part 2 (the People pages) merged (PR #25), part 3 (faces in the viewer) merged (PR #26); duplicates (with the ☰ menu redesign) merged (PR #27); Declutter merged (PR #28). Phase 4, homedocs, started (design approved 2026-12-08); slice 1, the engine and its bake-off, merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`); slice 2, the app's pages, with its own Android app (ADR 0028, 0029), merged (PR #33) and checked on the owner's computer and phone; slice 3, the written answer and follow-ups, next; downloads for both apps (AppImage, .deb, Windows installer) from one packaging, with the update check, merged (PR #34; the Windows installer untested on a real Windows); HomeDocs' Android app released (homedocs-android-0.1).
 
 ## Read at the start of every session, in this order
 
@@ -77,12 +77,17 @@ apps/homepix/phone/android/build-core.sh            # the core into app/libs/hom
 apps/homepix/phone/android/release.sh               # the signed release APK (arm64), build/HomePix-<version>.apk
 apps/homedocs/phone/android/build-core.sh           # HomeDocs' app: the same core into its homedocscore.aar
 (cd apps/homedocs/phone/android && ./gradlew test lintDebug assembleDebug)
+apps/homedocs/phone/android/release.sh              # its signed release APK, build/HomeDocs-<version>.apk
 ```
+
+The computer apps' downloads (ADR 0027, 0030) are built by CI from a tag: `git tag homedocs-0.1.0 && git push
+origin homedocs-0.1.0` gives the AppImage, .deb and Windows installer on that release. To try a bundle here:
+`apps/packaging/build-bundle.sh homedocs` (output in `apps/packaging/dist/homedocs/`).
 
 The release key lives outside the repo, in `~/.config/homepix/` (`release.keystore`, and `release.properties`
 with its passwords); keep a backup: every later release must be signed with the same key, or phones can't update.
-A release goes on GitHub's releases page as `homepix-android-<version>` (`gh release create`), which "Get the
-HomePix app" points at.
+A release goes on GitHub's releases page as `homepix-android-<version>` or `homedocs-android-<version>`
+(`gh release create`), which each app's "Get the app" code points at.
 
 Formatting is automatic (ADR 0018): the pre-commit hook formats what you commit (ruff, Biome, gofmt).
 

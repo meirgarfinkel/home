@@ -1,0 +1,35 @@
+{
+  "homepix": {
+    "name": "HomePix",
+    "port": 47250,
+    "module": "homepix_server",
+    "project": "homepix-server",
+    "web": "@home/homepix-web",
+    "server_dir": "apps/homepix/server",
+    "web_dist": "apps/homepix/web/dist",
+    "icon": "apps/homepix/server/homepix_server/homepix-icon.png",
+    "data": ["apps/homepix/server/homepix_server/homepix-icon.png"],
+    "comment": "Photos and videos on your own computer, opened in your browser",
+    "categories": "Graphics;Photography;",
+    "section": "graphics",
+    "windows_id": "8F4C2B1E-6A3D-4E7B-9C21-4A0F5D7E1B02"
+  },
+  "homedocs": {
+    "name": "HomeDocs",
+    "port": 47260,
+    "module": "homedocs_server",
+    "project": "homedocs-server",
+    "web": "@home/homedocs-web",
+    "server_dir": "apps/homedocs/server",
+    "web_dist": "apps/homedocs/web/dist",
+    "icon": "apps/homedocs/server/homedocs_server/homedocs-icon.png",
+    "data": [
+      "apps/homedocs/server/homedocs_server/homedocs-icon.png",
+      "apps/homedocs/server/homedocs_server/models.json"
+    ],
+    "comment": "Questions answered from your own documents, opened in your browser",
+    "categories": "Office;",
+    "section": "text",
+    "windows_id": "3B7E9D20-41C6-4F8A-B5D3-92E1A6C40F17"
+  }
+}

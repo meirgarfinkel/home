@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
@@ -63,7 +64,7 @@ class Menu:
         if item_id == 0:
             return {"children-display": ("s", "submenu")}
         item = self.items[item_id - 1]
-        p = {"label": ("s", item.label.replace("_", "__")), "enabled": ("b", True), "visible": ("b", True)}
+        p = {"label": ("s", item.text().replace("_", "__")), "enabled": ("b", True), "visible": ("b", item.shown())}
         if item.checked is not None:
             p["toggle-type"] = ("s", "checkmark")
             p["toggle-state"] = ("i", 1 if item.checked() else 0)
@@ -89,6 +90,7 @@ class StatusNotifier:
         self.conn = conn
         self.name = f"org.kde.StatusNotifierItem-{os.getpid()}-1"
         self.running = False
+        self._send_lock = threading.Lock()
 
     # What the panel reads.
     def item_props(self) -> dict:
@@ -124,14 +126,21 @@ class StatusNotifier:
         try:
             item.action()
         except Exception:  # noqa: BLE001 - a failed action mustn't take the tray down
-            log.exception("tray action %r failed", item.label)
-        if item.quits:
+            log.exception("tray action %r failed", item.text())
+        if item.quitting():
             self.running = False
             return
-        self.menu.revision += 1  # (a checked item may have changed)
-        self.conn.send(
-            new_signal(DBusAddress(MENU_PATH, interface=MENU_IFACE), "LayoutUpdated", "ui", (self.menu.revision, 0))
-        )
+        self.refresh()  # (a checked item may have changed)
+
+    def refresh(self) -> None:
+        """Tell the panel the menu changed (from any thread)."""
+        self.menu.revision += 1
+        menu = DBusAddress(MENU_PATH, interface=MENU_IFACE)
+        self.send(new_signal(menu, "LayoutUpdated", "ui", (self.menu.revision, 0)))
+
+    def send(self, msg) -> None:
+        with self._send_lock:  # (the menu's loop and the update check both send)
+            self.conn.send(msg)
 
     def activate(self) -> None:
         """A left click: the default item (Open)."""
@@ -196,7 +205,7 @@ class StatusNotifier:
     def register(self) -> None:
         """Tell the panel's watcher about this icon (sent, not waited on: the watcher calls back at once)."""
         watcher = DBusAddress("/StatusNotifierWatcher", bus_name=WATCHER, interface=WATCHER)
-        self.conn.send(new_method_call(watcher, "RegisterStatusNotifierItem", "s", (self.name,)))
+        self.send(new_method_call(watcher, "RegisterStatusNotifierItem", "s", (self.name,)))
 
     def run(self) -> None:
         self.conn.send_and_get_reply(message_bus.RequestName(self.name))
@@ -218,13 +227,13 @@ class StatusNotifier:
             got = self.answer(msg)
         except Exception as e:  # noqa: BLE001 - a bad call gets an error, not a dead tray
             log.exception("tray call failed")
-            self.conn.send(new_error(msg, "org.freedesktop.DBus.Error.Failed", "s", (str(e),)))
+            self.send(new_error(msg, "org.freedesktop.DBus.Error.Failed", "s", (str(e),)))
             return
         if got is None:
             member = msg.header.fields.get(HeaderFields.member)
-            self.conn.send(new_error(msg, "org.freedesktop.DBus.Error.UnknownMethod", "s", (f"No {member} here",)))
+            self.send(new_error(msg, "org.freedesktop.DBus.Error.UnknownMethod", "s", (f"No {member} here",)))
         else:
-            self.conn.send(new_method_return(msg, *got))
+            self.send(new_method_return(msg, *got))
 
 
 def watcher_present(conn: DBusConnection) -> bool:
@@ -232,7 +241,7 @@ def watcher_present(conn: DBusConnection) -> bool:
     return bool(reply.body[0])
 
 
-def run(app_name: str, icon: Image.Image, items: Sequence[TrayItem]) -> bool:
+def run(app_name: str, icon: Image.Image, items: Sequence[TrayItem], on_ready=None) -> bool:
     """Show the icon if this desktop takes StatusNotifierItems, and block until an item that quits is chosen.
     False (at once) if it doesn't, or there's no session bus."""
     try:
@@ -242,7 +251,10 @@ def run(app_name: str, icon: Image.Image, items: Sequence[TrayItem]) -> bool:
     try:
         if not watcher_present(conn):
             return False
-        StatusNotifier(app_name, icon, items, conn).run()
+        tray = StatusNotifier(app_name, icon, items, conn)
+        if on_ready:
+            on_ready(tray.refresh)
+        tray.run()
         return True
     finally:
         conn.close()

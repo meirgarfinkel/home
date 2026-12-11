@@ -63,9 +63,10 @@ built on top.
 - Declutter (PIX-7.2; spec `docs/superpowers/specs/2026-12-07-homepix-declutter-design.md`): the old homepix's
   junk finder over the search readings, photos selected as files are, kept or moved to the Trash (both undoable);
   merged (PR #28) after the owner tried it ("perfect").
-- Downloads (the installers spec `docs/superpowers/specs/2026-12-09-homepix-installers-design.md`, ADR 0027): Linux
-  AppImage and .deb built in a glibc 2.34 container and released from a tag (merged); the Windows installer
-  (Inno Setup, per person; untested on Windows, to check on Windows 10 and 11) and the update check still to come.
+- Downloads (the installers spec `docs/superpowers/specs/2026-12-09-homepix-installers-design.md`, ADR 0027, 0030):
+  for HomePix and HomeDocs from one packaging (`apps/packaging/`), Linux AppImage and .deb (glibc 2.34) and a
+  Windows installer (Inno Setup, per person), released from a tag `<app>-<version>`, with the update check offered
+  in the tray: merged (PR #34). Still to try by hand: Windows 10 and 11, and a real update between two releases.
   Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 
 ## Phase 4: homedocs
