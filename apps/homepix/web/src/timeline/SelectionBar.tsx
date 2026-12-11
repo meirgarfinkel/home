@@ -4,7 +4,7 @@
 // many turned at once), Download (one as itself, several as one zip) and Delete (more than 20 asks first). Each is
 // one change with one Undo in ☰; the selection goes once it's done. Escape clears it too.
 import { Bar, Button, Dialog, Pebble } from "@home/design";
-import { X } from "lucide-react";
+import { Download, RotateCw, Share2, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { deleteItems, getItem, rotateItem } from "../api.ts";
 import { canShareMany, shareMany } from "../viewer/share.ts";
@@ -110,10 +110,15 @@ export function SelectionBar({ picked, onClear, changed, onSaid }: Props) {
           <span>{`${number(ids.length)} selected`}</span>
         </span>
         <span className="hp-bar-end hp-select-actions">
-          {canShareMany() && <Button onPress={share}>Share</Button>}
-          {one !== null && canRotate && <Button onPress={rotate}>Rotate</Button>}
-          <Button onPress={download}>Download</Button>
-          <Button onPress={() => (ids.length > ASK_ABOVE ? setAsking(true) : remove())}>Delete</Button>
+          {/* icons only (the owner, 2026-12-11), as the viewer's row on a phone; their names for screen readers */}
+          {canShareMany() && <Pebble label="Share" icon={<Share2 />} onPress={share} />}
+          {one !== null && canRotate && <Pebble label="Rotate" icon={<RotateCw />} onPress={rotate} />}
+          <Pebble label="Download" icon={<Download />} onPress={download} />
+          <Pebble
+            label="Delete"
+            icon={<Trash2 />}
+            onPress={() => (ids.length > ASK_ABOVE ? setAsking(true) : remove())}
+          />
         </span>
       </Bar>
       {note && (
