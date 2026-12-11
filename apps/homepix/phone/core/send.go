@@ -28,6 +28,7 @@ var (
 // sendState is what Status reports.
 type sendState struct {
 	mu       sync.Mutex
+	runMu    sync.Mutex  // (starting, stopping and ending a run, so none sees the others half done)
 	running  atomic.Bool // (one run at a time: background triggers can overlap)
 	stop     atomic.Bool
 	Sending  bool    `json:"sending"`
@@ -64,18 +65,18 @@ func (c *Core) Send(list string, files Files) error {
 		return err
 	}
 	st := &c.sending
-	if !st.running.CompareAndSwap(false, true) {
-		if !st.stop.Load() {
-			return nil // (a run is going: it sends these too, or the next one will)
-		}
+	switch st.start() {
+	case runGoing:
+		return nil // (a run is going: it sends these too, or the next one will)
+	case runStopping:
 		// a stopped run is finishing its chunk (the job it belonged to was replaced): wait for it, then run
-		for deadline := time.Now().Add(2 * time.Minute); !st.running.CompareAndSwap(false, true); time.Sleep(50 * time.Millisecond) {
+		for deadline := time.Now().Add(2 * time.Minute); st.start() != runStarted; time.Sleep(50 * time.Millisecond) {
 			if time.Now().After(deadline) {
 				return nil
 			}
 		}
 	}
-	defer st.running.Store(false)
+	defer st.end()
 	sent, err := openSent(c.stateDir)
 	if err != nil {
 		return err
@@ -90,7 +91,6 @@ func (c *Core) Send(list string, files Files) error {
 	}
 	st.set(func() { st.Sending, st.Done, st.Left, st.Problem = true, len(all)-len(todo), len(todo), "" })
 	defer st.set(func() { st.Sending = false })
-	defer st.stop.Store(false) // (a stop ends this run only)
 
 	s := &sender{c: client, host: p.Host, token: p.Token, files: files, sent: sent, st: st}
 	for i := 0; i < len(todo); i += batch {
@@ -108,9 +108,41 @@ func (c *Core) Send(list string, files Files) error {
 // StopSending stops the run going after the chunk on its way (the phone wants its time back). With no run going,
 // it does nothing.
 func (c *Core) StopSending() {
-	if c.sending.running.Load() {
-		c.sending.stop.Store(true)
+	st := &c.sending
+	st.runMu.Lock()
+	defer st.runMu.Unlock()
+	if st.running.Load() {
+		st.stop.Store(true)
 	}
+}
+
+const (
+	runStarted = iota
+	runGoing
+	runStopping
+)
+
+// start begins a run if none is going; otherwise it says whether the one going was stopped.
+func (st *sendState) start() int {
+	st.runMu.Lock()
+	defer st.runMu.Unlock()
+	switch {
+	case !st.running.Load():
+		st.running.Store(true)
+		return runStarted
+	case st.stop.Load():
+		return runStopping
+	default:
+		return runGoing
+	}
+}
+
+// end ends the run; a stop ends that run only.
+func (st *sendState) end() {
+	st.runMu.Lock()
+	defer st.runMu.Unlock()
+	st.stop.Store(false)
+	st.running.Store(false)
 }
 
 // Status is JSON {sending, done, left, lastSent, problem}.
