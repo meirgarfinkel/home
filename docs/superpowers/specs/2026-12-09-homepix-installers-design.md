@@ -1,6 +1,7 @@
 # homepix installers (phase 3, the install work)
 
 Date: 2026-12-09. Decided with the owner: the downloads are back in scope (2026-12-09), Linux first.
+Status: built for both apps with the update check, merged (PR #34); Windows and a real update not yet tried by hand.
 
 ## Goal
 

@@ -963,5 +963,11 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - A real update needs two releases: after `homedocs-0.1.0`, a `homedocs-0.1.1` would show "Update to HomeDocs
   0.1.1" in the tray of the installed 0.1.0.
 
+- Later the same session: the Windows trial build hung (the silent install starts the app; the workflow waited for
+  it), fixed; a race in the phone core's sending fixed (a send at the moment a stopped run ended was skipped).
+  Merged as PR #34 with the owner's approval. Texture comparisons sent to the owner (night "lit grain" liked;
+  tighter versions B, C and day "dark hollows" D, E, F awaiting a choice), kept outside the repo.
+
 **Next step**
-- The owner approves the PR; merge; then tag `homedocs-0.1.0` (and `homepix-0.2.0`) for the first downloads.
+- Bring Duet's stacked PRs onto main one at a time: #35 (Mac downloads), #36 (updates on Settings), #37 (the
+  portable copy in each library folder); then tag `homedocs-0.1.0` and `homepix-0.2.0` (ask the owner first).
