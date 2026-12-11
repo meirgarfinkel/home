@@ -1,5 +1,7 @@
 # The portable copy: a library folder carries what's known about it (PIX-1.5)
 
+Status: merged (PR #37); not yet tried with a real second computer.
+
 **Why**: the owner's list of 2026-12-11, item 3, "keeping data in library folders". Today everything HomePix
 learns (names on faces, search readings, duplicate choices, left-out folders) lives only in the app's own data
 folder: a new computer, a reinstall or a lost data folder means indexing again for days and naming everyone

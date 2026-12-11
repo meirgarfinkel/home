@@ -68,6 +68,9 @@ built on top.
   Windows installer (Inno Setup, per person), released from a tag `<app>-<version>`, with the update check offered
   in the tray: merged (PR #34). An Apple-chip Mac disk image for each app (ADR 0031): merged (PR #35). Still to
   try by hand: Windows 10 and 11, a real Mac, and a real update between two releases.
+- Updates on each app's Settings page (ADR 0032): merged (PR #36). The portable copy (PIX-1.5, ADR 0033): each
+  library folder keeps `.homepix/portable.db`, so another computer or a reinstall picks up what HomePix knows:
+  merged (PR #37).
   Browsing by folder (PIX-2.2) is low priority (the owner, 2026-11-29).
 
 ## Phase 4: homedocs

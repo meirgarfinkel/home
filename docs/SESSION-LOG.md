@@ -988,6 +988,13 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Pushing was refused at first (the GitHub app's access for this organization); later pushed as PRs #35-#37.
 - Mac and Windows untested on real machines; a real update needs two releases.
 
+**Later (in this session, after Duet stopped)**
+- Duet's branches rebased onto main one at a time and fixed: the Mac runner (`macos-14` no longer offered:
+  `macos-15`). Merged with the owner's approval: #35 (Mac downloads), #36 (updates on Settings), #37 (the
+  portable copy). Every platform's trial build passed (both apps built, installed where there's an installer,
+  started and answering on Linux, Windows and a Mac). Settings' update section checked by screenshot, day and
+  night, with a made-up offer.
+
 **Next step**
-- Bring Duet's stacked PRs onto main one at a time: #35 (Mac downloads), #36 (updates on Settings), #37 (the
-  portable copy in each library folder); then tag `homedocs-0.1.0` and `homepix-0.2.0` (ask the owner first).
+- The owner chooses the textures (night B or C, day D, E or F; see TODO), then make them the real ones.
+- Then the next item on the owner's list: multi-select with long press.
