@@ -1009,8 +1009,12 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   planner onto the index.
 - Rotate (PIX-6.1): a quarter turn clockwise, orientation tag only (HEIC: its rotation box); viewer menu, R, and a
   button along the bottom on a phone. Size, face boxes, thumbnails and previews turn with it; Undo turns all back.
-  The timeline now re-asks a month after a rotate (`reload`), else the viewer kept the old pictures.
-- Tests: Python 879 passed (2 skipped), web 278, browser e2e 44 (a new `organize-changes` project).
+  After a rotate the server answers with the photo's new fingerprint and shape and the page swaps that one
+  picture (`patch`); its month is asked again only if the rotate was still queued (the owner: reloading the whole
+  month was too much).
+- The dev server had been running since Dec 10 without its watcher (old server code: no Rotate anywhere);
+  restarted with `vite build --watch` and the watchfiles server.
+- Tests: Python 879 passed (2 skipped), web 279, browser e2e 45 (a new `organize-changes` project, phone included).
 
 **Not done / to check**
 - The owner's check, then the PR. HEIC photos without a rotation box say they can't be rotated.
