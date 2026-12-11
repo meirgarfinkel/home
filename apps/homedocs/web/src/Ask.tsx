@@ -4,6 +4,7 @@
 import { Button, SearchField } from "@home/design";
 import { type FormEvent, useState } from "react";
 import { type Answer, ask } from "./api.ts";
+import { Source } from "./Source.tsx";
 
 export function Ask({ onAdd }: { onAdd: () => void }) {
   const [question, setQuestion] = useState("");
@@ -75,10 +76,7 @@ function Answered({ answer, onAdd }: { answer: Answer; onAdd: () => void }) {
         <ul className="hd-quotes">
           {answer.closest.map((c) => (
             <li key={c.passage}>
-              <p className="hd-source">
-                {c.file}
-                {c.where ? `, ${c.where}` : ""}
-              </p>
+              <Source place={c} />
               <p>{c.passage}</p>
             </li>
           ))}
@@ -92,10 +90,7 @@ function Answered({ answer, onAdd }: { answer: Answer; onAdd: () => void }) {
       <ul className="hd-quotes">
         {answer.pieces.map((p) => (
           <li key={p.sentence}>
-            <p className="hd-source">
-              {p.file}
-              {p.where ? `, ${p.where}` : ""}
-            </p>
+            <Source place={p} />
             <p>{p.sentence}</p>
           </li>
         ))}

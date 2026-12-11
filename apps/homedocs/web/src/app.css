@@ -232,3 +232,9 @@
 .hd-chosen li {
   overflow-wrap: anywhere;
 }
+
+.hd-source a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
