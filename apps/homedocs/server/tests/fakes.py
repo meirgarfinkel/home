@@ -91,3 +91,37 @@ class FakeMarker:
                     best = (start, m.end(), shared)
             out.append([(best[0], best[1], best[2] / max(len(q), 1))] if best else [])
         return out
+
+
+class FakeChat:
+    """The chat model's stand-in: each stream() gives the next reply (or reply(system, user) when it's a
+    function), a word at a time, DELAY seconds apart; .calls records (system, user)."""
+
+    def __init__(self, replies, delay: float = 0.0):
+        self.replies = replies
+        self.delay = delay
+        self.calls: list[tuple[str, str]] = []
+        self._stopped = False
+
+    def stream(self, system, user, max_tokens, should_stop):
+        import time
+
+        self._stopped = False
+        self.calls.append((system, user))
+        if callable(self.replies):
+            reply = self.replies(system, user)
+        else:
+            reply = self.replies[min(len(self.calls), len(self.replies)) - 1]
+        words = reply.split(" ")
+        for i, w in enumerate(words):
+            if self._stopped or should_stop():
+                return
+            yield w if i == len(words) - 1 else w + " "
+            if self.delay:
+                time.sleep(self.delay)
+
+    def stop(self):
+        self._stopped = True
+
+    def close(self):
+        self.stop()

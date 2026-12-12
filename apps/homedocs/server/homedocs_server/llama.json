@@ -1,0 +1,22 @@
+{
+  "about": "llama.cpp's own ready-made builds (MIT), which run the chat model (llama-server, ADR 0034). One release, pinned; each file by sha256 (tools/fetch_llama.py --pin fills them in).",
+  "tag": "b13171",
+  "builds": {
+    "ubuntu-x64": {
+      "file": "llama-b13171-bin-ubuntu-x64.tar.gz",
+      "sha256": "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b"
+    },
+    "win-cpu-x64": {
+      "file": "llama-b13171-bin-win-cpu-x64.zip",
+      "sha256": "5d91f747a77f5418ba825ec7f6b7a51c31fdbada720a51ad6ba3c3982525fbef"
+    },
+    "macos-arm64": {
+      "file": "llama-b13171-bin-macos-arm64.tar.gz",
+      "sha256": "2aabc6be47f7287c30c734c6af2118a765b8e1db17bde84af3a34c134561d84b"
+    },
+    "macos-x64": {
+      "file": "llama-b13171-bin-macos-x64.tar.gz",
+      "sha256": "bae9cd399cb4d676a85c736edbc7c0ef4e186a5be615efd0b8d17bdaaff04b86"
+    }
+  }
+}

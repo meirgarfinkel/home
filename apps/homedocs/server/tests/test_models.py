@@ -16,7 +16,7 @@ def ready(key):
 
 
 def test_every_candidate_is_permissively_licensed_and_pinned():
-    assert {s.role for s in CANDIDATES.values()} == {"dense", "sparse", "rerank", "marker"}
+    assert {s.role for s in CANDIDATES.values()} == {"dense", "sparse", "rerank", "marker", "chat"}
     for spec in CANDIDATES.values():
         assert spec.licence in {"apache-2.0", "mit"}, spec.key
         assert spec.revision and spec.files, spec.key
@@ -127,3 +127,16 @@ def test_a_long_question_is_cut_to_leave_the_passage_room():
     question = " ".join(["rent"] * 40)  # (longer than the whole budget)
     (enc,) = _Onnx._encode_pairs(fake, question, ["rent is due on the first"])
     assert len(enc.ids) <= 16 and enc.ids.count(words.index("first")) == 1  # the passage still read
+
+
+def test_a_chat_model_is_run_by_llama_server_not_loaded_here(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOMEDOCS_MODELS", str(tmp_path))
+    chats = [s for s in models.CANDIDATES.values() if s.role == "chat"]
+    assert chats, "at least one chat candidate"
+    spec = chats[0]
+    assert spec.onnx.endswith(".gguf") and spec.onnx in spec.files
+    spec.folder.mkdir(parents=True)
+    (spec.folder / spec.onnx).write_bytes(b"GGUF")
+    assert spec.ready()
+    with pytest.raises(ValueError, match="llama-server"):
+        models.load(spec)

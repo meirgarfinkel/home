@@ -1,5 +1,5 @@
 {
-  "about": "homedocs' candidate models: each pinned to a Hugging Face commit, each file by sha256 (tools/fetch_models.py --pin fills them in). onnx is the file run: the repository's own, or export/ made by tools/export_onnx.py. Only Apache 2.0 or MIT.",
+  "about": "homedocs' candidate models: each pinned to a Hugging Face commit, each file by sha256 (tools/fetch_models.py --pin fills them in). onnx is the file run (a chat model's GGUF, run by llama-server): the repository's own, or export/ made by tools/export_onnx.py. Only Apache 2.0 or MIT.",
   "candidates": [
     {
       "key": "arctic-xs-int8",
@@ -329,6 +329,18 @@
       "licence": "apache-2.0",
       "export": "token-classification",
       "max_tokens": 1024
+    },
+    {
+      "key": "qwen3.5-2b-q4km",
+      "role": "chat",
+      "repo": "unsloth/Qwen3.5-2B-GGUF",
+      "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+      "files": {
+        "Qwen3.5-2B-Q4_K_M.gguf": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+      },
+      "onnx": "Qwen3.5-2B-Q4_K_M.gguf",
+      "licence": "apache-2.0",
+      "notes": "0.13's chat model (4-bit): the starting point"
     }
   ]
 }
