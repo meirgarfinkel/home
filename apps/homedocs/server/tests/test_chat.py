@@ -164,3 +164,16 @@ def test_fake_chat_stops():
     for p in chat.stream("s", "u", 50, lambda: len(got) >= 2):
         got.append(p)
     assert len(got) == 2
+
+
+def test_one_slot_and_no_extra_prompt_cache(tmp_path):
+    """One answer at a time, and no RAM prompt cache on top (llama-server's default holds up to 8 GB)."""
+    args = tmp_path / "args.json"
+    chat = LlamaServer(model(tmp_path), fake_server(tmp_path, "--args-file", str(args)))
+    try:
+        collect(chat)
+        sent = json.loads(args.read_text())
+        assert sent[sent.index("--parallel") + 1] == "1"
+        assert sent[sent.index("--cache-ram") + 1] == "0"
+    finally:
+        chat.close()

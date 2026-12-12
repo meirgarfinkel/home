@@ -114,8 +114,24 @@ class LlamaServer:
             if exe is None:
                 raise ChatOff(NOT_INSTALLED)
             self._port = _free_port()
-            args = [str(exe), "-m", str(self.model_file), "--host", "127.0.0.1", "--port", str(self._port),
-                    "-t", str(self.threads), "-c", str(self.context), "--no-webui"]  # fmt: skip
+            args = [
+                str(exe),
+                "-m",
+                str(self.model_file),
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(self._port),
+                "-t",
+                str(self.threads),
+                "-c",
+                str(self.context),
+                "--parallel",
+                "1",
+                "--cache-ram",
+                "0",
+                "--no-webui",
+            ]  # fmt: skip (one answer at a time; no RAM prompt cache: its default is 8 GB)
             flags = {"preexec_fn": _die_with_parent} if sys.platform.startswith("linux") else {}
             if sys.platform == "win32":
                 flags = {"creationflags": subprocess.CREATE_NO_WINDOW}
