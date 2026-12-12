@@ -63,3 +63,17 @@ CHOSEN = {  # the bake-off's (docs/apps/homedocs/BAKEOFF.md)
     "rerank": "minilm-l6-int8",
     "marker": "verbatim-v2",
 }
+
+# The written answer (slice 3). The chat model reads the best quoted passages that fit in ANSWER_CHARS (a
+# summary: SUMMARY_CHARS) and writes at most ANSWER_TOKENS (SUMMARY_TOKENS). The characters are the speed
+# budget: measured in BAKEOFF.md. A sentence
+# of it counts as backed by a passage sentence holding SUPPORT_WORDS of its words, or this close in meaning
+# (SUPPORT_MEANING, the cosine of their vectors): 0.13's measured values, the start. UNSUPPORTED: a sentence
+# nothing backs is "mark"ed on the page, or "drop"ped.
+ANSWER_CHARS = 3000
+ANSWER_TOKENS = 300
+SUMMARY_CHARS = 9000
+SUMMARY_TOKENS = 400
+SUPPORT_WORDS = 0.6
+SUPPORT_MEANING = 0.80
+UNSUPPORTED = "mark"
