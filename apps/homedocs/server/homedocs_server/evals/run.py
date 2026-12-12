@@ -18,6 +18,12 @@ that lost it:
 
 --set changes a setting of config.py for the run; --choose a model (ROLE=KEY from models.json, or none);
 --search stops after search (no marker); --fake uses the tests' fake models (the plumbing only).
+
+--written also works out the rest of each answer (Engine.more: each part's quotes, a "tell me about" list,
+the written answer) and scores the written answer: right (every fact in it), wrong (an answer that isn't),
+sentences with a source, time to its first word from the question, words a second; for "tell me about", the
+list's recall of the passages it must hold; for a question in parts, the share of its parts quoted. A
+follow-up (type followup) is asked after the question it follows ("after"), as the page would.
 """
 
 import hashlib
@@ -32,7 +38,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import config, indexer, quote, store
-from ..engine import Engine
+from .. import written as written_answer
+from ..engine import Engine, Turn
 from ..parsers import read
 from ..search import Found, _results
 
@@ -63,6 +70,8 @@ class Question:
     needs: list[dict]  # {"file", "quote"}: a quote, or a list of quotes saying the same thing in different places
     facts: list[str]  # patterns a right answer matches (all of them)
     held_back: bool
+    after: int | None = None  # a follow-up: the question it follows
+    subject: str | None = None  # "tell me about": its subject
 
     @property
     def answerable(self) -> bool:
@@ -210,6 +219,15 @@ class Outcome:
     sureness: list = field(default_factory=list)  # each quoted piece's marker score, best first
     piece_right: list = field(default_factory=list)  # each quoted piece on its own: does it hold the answer?
     alone: dict = field(default_factory=dict)  # each search's own list: the needed passages' place in it, or None
+    written: str | None = None  # the written answer (--written), "" when none was written
+    written_off: str | None = None  # why the chat model couldn't write, if it couldn't
+    written_right: bool = False
+    written_wrong: bool = False
+    backed_share: float = 1.0  # of its sentences with something to check, the share a passage backs
+    first_word: float | None = None  # seconds from the question to the written answer's first word
+    words_per_second: float | None = None
+    about_recall: float | None = None  # "tell me about": the share of needed passages in the list
+    parts_quoted: float | None = None  # a question in parts: the share of needed passages quoted
 
     @property
     def right(self) -> bool:
@@ -297,13 +315,63 @@ def build(engine: Engine, data: Path) -> dict:
     return speeds
 
 
-def run(questions, docs: Path, data: Path, choice=None, models=None, search_only=False, verbose=False):
+def _every_question() -> dict[int, Question]:
+    return {q.id: q for q in load_questions() + load_questions(held_back=True)}
+
+
+def _covered(passages: Passages, q: Question, ids: set[int]) -> float:
+    """The share of the question's needed passages among ids."""
+    if not q.needs:
+        return 1.0
+    return sum(bool(passages.holding(n) & ids) for n in q.needs) / len(q.needs)
+
+
+def score_written(o: Outcome, events: list[tuple[float, dict]], asked_at: float, quoted: list[int], listed: list[int],
+                  passages: Passages) -> None:  # fmt: skip
+    """The written answer's scores from more()'s events (each with its time.perf_counter())."""
+    q = o.q
+    text, first, done_at, words = "", None, None, 0
+    for at, ev in events:
+        if ev["type"] == "text" and first is None and ev["text"].strip():
+            first = at - asked_at
+        elif ev["type"] == "part":
+            quoted = quoted + [p.result.chunk_id for p in ev["pieces"]]
+        elif ev["type"] == "about":
+            listed = [r.chunk_id for r in ev["list"].passages]
+        elif ev["type"] == "off":
+            o.written_off = ev["why"]
+        elif ev["type"] == "done" and ev["written"] is not None:
+            w = ev["written"]
+            text, done_at, words = w.text, at, w.words
+            checked = [b for b in w.sentences if b.checked]
+            o.backed_share = sum(b.passage is not None for b in checked) / len(checked) if checked else 1.0
+    o.written = text
+    o.first_word = first
+    if first is not None and done_at is not None and done_at - asked_at > first:
+        o.words_per_second = words / (done_at - asked_at - first)
+    said_no = not text.strip() or written_answer.is_not_found(text)
+    if q.answerable:
+        o.written_right = not said_no and all(re.search(f, norm(text)) for f in q.facts)
+        o.written_wrong = not said_no and not o.written_right
+    else:
+        o.written_right, o.written_wrong = said_no, not said_no
+    if q.type == "about":
+        o.about_recall = _covered(passages, q, set(listed))
+    if q.type == "parts":
+        o.parts_quoted = _covered(passages, q, set(quoted))
+
+
+def run(questions, docs: Path, data: Path, choice=None, models=None, search_only=False, verbose=False,
+        written=False):  # fmt: skip
     """Every question through the steps. Returns (outcomes, stats)."""
     engine = Engine(data, [str(docs)], choice=choice, models=models)
     try:
         speeds = build(engine, data)
         passages = Passages(engine.lib.db)
         used = {role: (m.key if m is not None else None) for role, m in engine.models.items()}
+        if written:
+            used["chat"] = engine._keys.get("chat") if "chat" not in (models or {}) else "fake"
+        every = _every_question()
         if questions:  # one question first, untimed: the first run of each model is slower
             engine.ask(questions[0].question)
         outcomes = []
@@ -314,19 +382,38 @@ def run(questions, docs: Path, data: Path, choice=None, models=None, search_only
                 o.timings = found.timings
                 o.seconds = sum(found.timings.values())
             else:
-                a = engine.ask(q.question)
+                history = []
+                if q.after is not None:  # a follow-up: its question first, as the page would ask it
+                    before = every[q.after]
+                    first = engine.ask(before.question)
+                    if written:
+                        list(engine.more(before.question, [], first.passage_ids, lambda: False))
+                    history = [Turn(before.question, first.passage_ids)]
+                asked_at = time.perf_counter()
+                a = engine.ask(q.question, history)
                 pieces = [_Piece(p) for p in a.pieces]
                 o = score(q, a.status, a.found.results, pieces, passages, a.found.lists)
                 o.timings, o.seconds = a.timings, a.timings["total"]
+                if written:
+                    events = [
+                        (time.perf_counter(), ev)
+                        for ev in engine.more(q.question, history, a.passage_ids, lambda: False)
+                    ]
+                    listed = [r.chunk_id for r in a.about.passages] if a.about is not None else []
+                    score_written(o, events, asked_at, a.passage_ids, listed, passages)
             outcomes.append(o)
             if verbose:
-                print(f"{i}/{len(questions)} [{q.id}] {o.lost_at or 'ok'} {o.seconds:.2f} s", flush=True)
+                extra = (
+                    f" written {'right' if o.written_right else 'wrong' if o.written_wrong else '-'}" if written else ""
+                )
+                print(f"{i}/{len(questions)} [{q.id}] {o.lost_at or 'ok'} {o.seconds:.2f} s{extra}", flush=True)
         stats = {
             "models": used,
             "speeds": speeds,
             "memory_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
             "passages": engine.lib.db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0],
             "search_only": search_only,
+            "written": written,
         }
         return outcomes, stats
     finally:
