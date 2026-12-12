@@ -254,7 +254,7 @@
 
 **Files:**
 - Modify: `apps/homedocs/server/homedocs_server/config.py` (the measured picks)
-- Modify: `apps/homedocs/server/homedocs_server/models.json` (more `chat` candidates: Qwen3.5-2B Q4_K_M as the start; one or two other small open chat models of the day under Apache 2.0/MIT, each fitting the 3 GB budget with the other models)
+- Modify: `apps/homedocs/server/homedocs_server/models.json` (many `chat` candidates. The owner, 2026-12-12: "Don't be afraid to test a lot of models, look for accuracy and speed and size, I want a good fit for this and I don't want to just settle". Qwen3.5-2B Q4_K_M is the start. Then every small open chat model of the day under Apache 2.0/MIT that fits the 3 GB budget with the other models: several families (Qwen, Granite, SmolLM, Phi, Gemma if its licence allows, others found on the Hub), sizes from ~0.5B to ~4B, and more than one quantisation of the leaders (Q4_K_M, Q5_K_M, Q8_0). Expect 10 or more)
 - Modify: `docs/apps/homedocs/BAKEOFF.md` (a "Written answer" section: the table)
 
 - [ ] **Step 1:** For each chat candidate, run `uv run python -m homedocs_server.evals --written --choose chat=<key> --name <key>` on the tuning set. Record right, wrong, backed share, first word (median, slowest), words a second and peak memory (`/usr/bin/time -v` max RSS of the server plus llama-server).
