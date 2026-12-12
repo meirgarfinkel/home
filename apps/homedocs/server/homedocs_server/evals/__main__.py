@@ -25,6 +25,7 @@ def main(argv=None):
     p.add_argument("--scale", type=int, metavar="N", help="time search on N made-up passages (620000)")
     p.add_argument("--parts", action="store_true", help="the re-ranker and the marker each on fixed inputs")
     p.add_argument("--written", action="store_true", help="the written answer too (the chat model)")
+    p.add_argument("--every", type=int, default=1, metavar="N", help="every Nth question of each type (a sample)")
     p.add_argument("--verbose", action="store_true")
     args = p.parse_args(argv)
 
@@ -69,7 +70,7 @@ def main(argv=None):
         print(scale.time_it(data, chosen, questions))
         return
 
-    questions = run.load_questions(held_back=args.held_back, only=args.only)
+    questions = run.every_nth(run.load_questions(held_back=args.held_back, only=args.only), args.every)
     docs = run.make_documents(run.CACHE / "documents")
     problems = run.check_quotes(questions, docs)
     if problems:

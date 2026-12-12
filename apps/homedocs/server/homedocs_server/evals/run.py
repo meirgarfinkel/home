@@ -94,6 +94,27 @@ def load_questions(path=HERE / "questions.jsonl", held_back=False, only=None) ->
     return out
 
 
+def every_nth(questions: list[Question], n: int) -> list[Question]:
+    """Every nth question of each type (a quicker sample with every type in it; n=1: all of them)."""
+    out, seen = [], {}
+    for q in questions:
+        k = seen[q.type] = seen.get(q.type, -1) + 1
+        if k % n == 0:
+            out.append(q)
+    return out
+
+
+def peak_mb(status: Path) -> float | None:
+    """A process's peak memory (VmHWM in /proc/<pid>/status), in MB; None if it can't be read."""
+    try:
+        for line in Path(status).read_text().splitlines():
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1]) / 1024
+    except OSError:
+        return None
+    return None
+
+
 def _quotes(need: dict) -> list[str]:
     return need["quote"] if isinstance(need["quote"], list) else [need["quote"]]
 
@@ -415,6 +436,9 @@ def run(questions, docs: Path, data: Path, choice=None, models=None, search_only
             "search_only": search_only,
             "written": written,
         }
+        proc = getattr(engine._chat, "_proc", None)
+        if proc is not None:
+            stats["chat_memory_mb"] = peak_mb(Path(f"/proc/{proc.pid}/status"))
         return outcomes, stats
     finally:
         engine.close()

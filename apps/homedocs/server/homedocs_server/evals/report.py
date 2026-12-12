@@ -95,6 +95,8 @@ def report(outcomes: list[Outcome], stats: dict) -> str:
     )
     lines.append(f"Indexing: {stats['passages']} passages; {speeds or 'nothing new to index'}")
     lines.append(f"Memory: {stats['memory_mb']:.0f} MB at most")
+    if stats.get("chat_memory_mb"):
+        lines.append(f"Chat model's memory: {stats['chat_memory_mb']:.0f} MB at most")
     if stats.get("written"):
         lines += ["", *written_report(outcomes)]
     return "\n".join(lines)

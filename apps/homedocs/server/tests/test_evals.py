@@ -293,3 +293,18 @@ def test_written_plumbing_with_fakes(household, tmp_path):
     for line in ("Written answer", "right:", "wrong, given as answers:", "sentences with a source:",
                  "first word:", "Tell me about", "Parts quoted:"):  # fmt: skip
         assert line in text, line
+
+
+def test_every_nth_keeps_each_type():
+    qs = run.load_questions()
+    sample = run.every_nth(qs, 3)
+    assert len(sample) < len(qs) / 2
+    assert {q.type for q in sample} == {q.type for q in qs}
+    assert run.every_nth(qs, 1) == qs
+
+
+def test_chat_memory_reads_the_peak(tmp_path):
+    status = tmp_path / "status"
+    status.write_text("Name:\tllama-server\nVmHWM:\t 1843200 kB\nVmRSS:\t  900000 kB\n")
+    assert run.peak_mb(status) == 1800
+    assert run.peak_mb(tmp_path / "missing") is None
