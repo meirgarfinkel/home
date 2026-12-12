@@ -28,6 +28,12 @@ $version = Join-Path $work "version.txt"
 # On Windows, --add-data and --add-binary separate source and destination with ';'.
 $data = @()
 foreach ($f in $a.data) { $data += @("--add-data", "$repo\$($f.Replace('/', '\'));$($a.module)") }
+if ($a.llama) {  # (homedocs: llama.cpp's own build, which runs the chat model; ADR 0034)
+  $llama = Join-Path $work "llama"
+  uv run --package $a.project python (Join-Path $repo "apps\homedocs\server\tools\fetch_llama.py") --into $llama
+  if ($LASTEXITCODE -ne 0) { throw "llama.cpp's build didn't download" }
+  $data += @("--add-data", "$llama;llama")
+}
 uv run --package $a.project --with pyinstaller pyinstaller --noconfirm --clean --onedir --name $App `
   --distpath $dist --workpath $work --specpath $work `
   --paths (Join-Path $repo "packages\core") --paths (Join-Path $repo $a.server_dir.Replace('/', '\')) `

@@ -115,12 +115,14 @@ homedocs' models and eval (development tools; the models live in `~/.cache/homed
 
 ```bash
 uv run python apps/homedocs/server/tools/fetch_models.py [KEY ...]  # download models.json's models, sha256-checked
+uv run python apps/homedocs/server/tools/fetch_llama.py   # llama.cpp's pinned build (runs the chat model; ADR 0034)
 uv run python -m homedocs_server.evals                # the tuning questions with the chosen models (config.CHOSEN)
 uv run python -m homedocs_server.evals --held-back    # the held-back ones: only to report, never to tune on
 uv run python -m homedocs_server.evals --choose rerank=gte-reranker --set MARK_MIN=0.5   # try a model or setting
 uv run python -m homedocs_server.evals --parts        # the re-ranker and the marker each on fixed inputs
 uv run python -m homedocs_server.evals --financebench # FinanceBench, from ~/.cache/homedocs-dev/financebench
 uv run python -m homedocs_server.evals --scale 620000 # time and memory on a made-up large library
+uv run python -m homedocs_server.evals --written --every 3 --choose chat=KEY   # written answers, on a sample
 uv run python -m homedocs_server.evals --fake         # the plumbing with fake models (as CI's tests)
 ```
 

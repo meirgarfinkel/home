@@ -127,3 +127,14 @@ def test_indexing_runs_one_at_a_time_and_leaves_vectors_to_whoever_holds_the_lib
     monkeypatch.setattr(indexer, "index_pass", lambda *a, **k: {"elsewhere": True})
     monkeypatch.setattr(indexer, "dense_pass", lambda *a, **k: pytest.fail("vectors made while another holds it"))
     assert engine.index() == {"elsewhere": True}
+
+
+def test_first_run_downloads_the_chat_model(tmp_path, folder):
+    from homedocs_server import config
+
+    e = Engine(tmp_path / "data2", [str(folder)], models=fakes())
+    try:
+        assert config.CHOSEN["chat"] in {s.key for s in e.chosen_specs()}
+        assert any(s.role == "chat" for s in e.chosen_specs())
+    finally:
+        e.close()

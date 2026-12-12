@@ -56,7 +56,11 @@ There are no **collections** or albums: homepix uses real folders only (virtual 
 | **sureness** | The marker's score for a mark, 0 to 1: 0.8 or more is "the answer", 0.35 to 0.8 "this may answer it" |
 | **closest** | The passages shown with "your documents don't say": the nearest the documents come |
 | **expanded words** | Search by a learned sparse model's words for each passage (sparse search); off by default |
-| **answer** | The written reply to a question (slice 3), worked out from the quotes and labelled so |
+| **written answer** | The reply the chat model writes after the quotes, from them only, labelled "worked out from the quotes above" |
+| **part** | One of the separate questions in a question that asks several; each is searched and quoted |
+| **tell me about list** | For "tell me about …": what the documents say about a subject, grouped by document, with a summary above |
+| **conversation** | The questions asked on the Ask page since it opened or since "New conversation"; follow-ups use it |
+| **chat model** | The small model that splits questions and writes the written answer, run by llama-server (ADR 0034) |
 | **source** | The quote behind one sentence of a written answer |
 | **eval** | The question set and scoring that every change to search or answering is measured with |
 | **bake-off** | The eval's runs that chose homedocs' models and settings (`docs/apps/homedocs/BAKEOFF.md`) |
