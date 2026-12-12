@@ -54,6 +54,20 @@ def about_by_rule(question: str) -> str | None:
     return m["subject"].strip() if m and m["subject"].strip() else None
 
 
+_FACT = re.compile(
+    r"^\s*(?:how|when|where|who|whom|whose|which|why|if|is|are|am|was|were|do|does|did|can|could|will|would|"
+    r"should|shall|may|have|has|what(?:'s|\s+(?:is|are|was|were|does|do|did|will|would|should|can|kind|type|"
+    r"time|day|date|year|happens)))\b",
+    re.I,
+)
+
+
+def asks_for_a_fact(question: str) -> bool:
+    """Whether a question asks for something particular (how much, when, who, is it...): then it's never "tell
+    me about", whatever the model says (small models call "If I pay late, how much is the fee?" one)."""
+    return bool(_FACT.match(question))
+
+
 def may_have_parts(question: str) -> bool:
     """Whether a question might ask more than one thing: "and", a comma, a semicolon, or two question marks."""
     return bool(re.search(r"\band\b|[,;]", question, re.I)) or question.count("?") > 1
@@ -89,7 +103,7 @@ def understand(chat: Chat, question: str, history: list[str], should_stop: Calla
         return plain
     parts = [p.strip() for p in got.get("parts") or [] if isinstance(p, str) and p.strip()][:MAX_PARTS]
     about = got.get("about")
-    about = about.strip() if isinstance(about, str) and about.strip() else None
+    about = about.strip() if isinstance(about, str) and about.strip() and not asks_for_a_fact(question) else None
     if not parts:
         return plain
     return Understood(parts, about)

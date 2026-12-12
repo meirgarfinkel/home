@@ -165,16 +165,18 @@ class Engine:
             u = understand.understand(chat, question, earlier, stopped)
             if stopped():
                 return
+            listed = None
             if u.about:
                 with self._lock:
                     listed = self._about(u.about)
-                if not listed.files:
+                if not listed.files and not quoted:
                     yield {"type": "nothing", "subject": u.about}
                     return
+            if listed is not None and listed.files:
                 if not understand.about_by_rule(question):
                     yield {"type": "about", "list": listed}
                 passages, summary, parts = listed.passages, True, []
-            else:
+            else:  # (a "tell me about" with nothing listed, but quotes: answered from them)
                 with self._lock:
                     passages = _results(self.lib.db, list(dict.fromkeys(quoted)))
                 parts = u.parts if len(u.parts) > 1 else []

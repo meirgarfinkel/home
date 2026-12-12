@@ -85,3 +85,14 @@ def test_empty_or_odd_parts_fall_back_to_the_question():
 def test_stopped_falls_back_to_the_question():
     got = understand(FakeChat(['{"parts": ["A?", "B?"], "about": null}']), "A and B?", [], lambda: True)
     assert got == Understood(["A and B?"], None)
+
+
+def test_asks_for_a_fact():
+    from homedocs_server.understand import asks_for_a_fact
+
+    for q in ("If I pay rent on the 9th, how much is the late fee?", "Who holds the mortgage on the cabin?",
+              "Is my jewelry covered, and for how much?", "Will my job pay for a desk and chair?",
+              "What's the router password?", "What is the deductible?", "Can I keep my insurance?"):  # fmt: skip
+        assert asks_for_a_fact(q), q
+    for q in ("Anything on the Lees?", "The Lee family", "Info about the cabin, please", "What about Max?"):
+        assert not asks_for_a_fact(q), q

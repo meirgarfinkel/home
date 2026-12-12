@@ -233,3 +233,23 @@ def test_an_empty_history_is_an_ordinary_question(tmp_path, folder):
     e = make(tmp_path, folder)
     assert e.ask("How much is the monthly rent?", []).status == e.ask("How much is the monthly rent?").status
     e.close()
+
+
+def test_the_models_tell_me_about_is_ignored_for_a_specific_question(tmp_path, folder):
+    chat = chat_replying({"parts": ["How much is the late fee?"], "about": "the late fee"}, "The fee is $75.")
+    e = make(tmp_path, folder, chat)
+    quoted = e.ask("How much is the late fee?").passage_ids
+    evs = events(e, "If I pay rent on the 9th, how much is the late fee?", quoted=quoted)
+    assert "about" not in kinds(evs) and "nothing" not in kinds(evs)
+    assert evs[-1]["type"] == "done" and evs[-1]["written"].text == "The fee is $75."
+    e.close()
+
+
+def test_an_empty_about_list_falls_back_to_the_quotes(tmp_path, folder):
+    chat = chat_replying({"parts": ["x"], "about": "the boat"}, "Rent is $1,850.")
+    e = make(tmp_path, folder, chat)
+    quoted = e.ask("How much is the monthly rent?").passage_ids
+    evs = list(e.more("Anything on the rent, the boat and so on?", [], quoted, lambda: False))
+    assert "nothing" not in kinds(evs)
+    assert evs[-1]["type"] == "done" and evs[-1]["written"].text == "Rent is $1,850."
+    e.close()
