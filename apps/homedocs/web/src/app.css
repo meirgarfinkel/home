@@ -178,6 +178,104 @@
   font-size: 0.9rem;
 }
 
+/* the conversation: each further part of a question, under its own small heading */
+.hd-part {
+  display: grid;
+  gap: var(--ds-space-4);
+}
+
+.hd-part h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ds-color-muted);
+}
+
+/* the written answer: set apart from the quotes, labelled as worked out from them */
+.hd-written {
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-6) var(--ds-space-8);
+  border-left: 3px solid var(--ds-color-accent-fill);
+  border-radius: 4px var(--ds-radius-dialog) var(--ds-radius-dialog) 4px;
+  background: var(--ds-color-well);
+}
+
+.hd-written__label {
+  color: var(--ds-color-muted);
+  font-size: 0.9rem;
+}
+
+.hd-written__text {
+  white-space: pre-line;
+}
+
+.hd-unbacked {
+  color: var(--ds-color-muted);
+}
+
+.hd-unbacked__note {
+  font-size: 0.9rem;
+}
+
+/* "tell me about": each document, its lines under it */
+.hd-about {
+  display: grid;
+  gap: var(--ds-space-5);
+}
+
+.hd-about h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ds-color-muted);
+}
+
+.hd-about__files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ds-space-7);
+}
+
+.hd-about__files > li {
+  display: grid;
+  gap: var(--ds-space-4);
+}
+
+.hd-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ds-space-4);
+}
+
+.hd-line {
+  padding: var(--ds-space-5) var(--ds-space-7);
+  border-radius: var(--ds-radius-dialog);
+  background: var(--ds-color-layer-1);
+  box-shadow: var(--ds-elevation-bar);
+}
+
+/* a quiet text button ("New conversation") */
+.hd-textbutton {
+  all: unset;
+  justify-self: start;
+  cursor: pointer;
+  color: var(--ds-color-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hd-textbutton:hover {
+  color: var(--ds-color-ink);
+}
+
+.hd-textbutton:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: var(--ds-focus-gap);
+}
+
 /* Settings: one card per folder, its left-out folders under it */
 .hd-settings {
   display: grid;

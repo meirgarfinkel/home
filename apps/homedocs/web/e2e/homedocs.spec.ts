@@ -32,3 +32,21 @@ test("a page's own address opens it, and Back goes back", async ({ page }) => {
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Folders" })).toBeVisible();
 });
+
+test("a question with two parts gets each part's quote and a written answer", async ({ page }) => {
+  await page.goto("/");
+  await open(page, "Add documents");
+  await page.locator('input[type="file"]').setInputFiles([
+    { name: "Lease.txt", mimeType: "text/plain", buffer: Buffer.from("The lease starts on the first of March.") },
+    { name: "Wifi.txt", mimeType: "text/plain", buffer: Buffer.from("The router password is on the sticker.") },
+  ]);
+  await expect(page.getByText(/^(Ready to search|Already here)$/)).toHaveCount(2); // (a rerun keeps its data)
+  await page.goto("/");
+  await page.getByRole("searchbox").fill("When does the lease start, and where is the router password?");
+  await page.getByRole("button", { name: "Ask" }).click();
+  await expect(page.getByText("Worked out from the quotes above")).toBeVisible();
+  await expect(page.getByText("(not found in your documents)")).toBeVisible();
+  await expect(page.getByText("The router password is on the sticker.")).toBeVisible();
+  await expect(page.getByText("The lease starts on the first of March.").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "New conversation" })).toBeVisible();
+});
