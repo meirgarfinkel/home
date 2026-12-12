@@ -194,3 +194,24 @@ def test_the_engine_takes_a_second_reranker(tmp_path, docs):
                                                      "rerank2": FakeReranker(), "marker": None})  # fmt: skip
     assert e.searcher.reranker2 is e.models["rerank2"]
     e.close()
+
+
+def test_search_keep_reranks_more(tmp_path):
+    from fakes import FakeReranker
+
+    from homedocs_server import config
+    from homedocs_server.db import Library
+    from homedocs_server.indexer import index_pass
+    from homedocs_server.search import Searcher
+
+    root = tmp_path / "docs"
+    root.mkdir()
+    for i in range(30):
+        (root / f"note{i}.txt").write_text(f"Note {i}\n\nThe boiler note number {i} says check the boiler.\n")
+    lib = Library(tmp_path / "data")
+    index_pass(lib, [str(root)], [], lambda: False, lambda **k: None)
+    s = Searcher(lib, reranker=FakeReranker())
+    s.refresh()
+    assert len(s.search("boiler").results) <= config.RERANK_CANDIDATES
+    assert len(s.search("boiler", keep=28).results) == 28
+    lib.close()

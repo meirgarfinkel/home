@@ -62,6 +62,7 @@ CHOSEN = {  # the bake-off's (docs/apps/homedocs/BAKEOFF.md)
     "sparse": None,
     "rerank": "minilm-l6-int8",
     "marker": "verbatim-v2",
+    "chat": "qwen3.5-2b-q4km",
 }
 
 # The written answer (slice 3). The chat model reads the best quoted passages that fit in ANSWER_CHARS (a
@@ -77,3 +78,11 @@ SUMMARY_TOKENS = 400
 SUPPORT_WORDS = 0.6
 SUPPORT_MEANING = 0.80
 UNSUPPORTED = "mark"
+
+# "Tell me about": the subject's best ABOUT_PASSAGES passages are re-ranked; those scoring above ABOUT_MIN
+# are listed, by file. A follow-up searches with the conversation's last HISTORY questions: joined to the new
+# one (FOLLOWUP "join"), or their quoted passages kept among the candidates ("keep"). The eval chooses.
+ABOUT_PASSAGES = 30
+ABOUT_MIN = 0.0
+HISTORY = 3
+FOLLOWUP = "join"
