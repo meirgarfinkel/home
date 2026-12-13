@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[project]
+name = "homeview-server"
+version = "0.1.0"
+description = "homeview's server: a home camera's live picture and sound, opened in your browser"
+license = "AGPL-3.0-or-later"
+requires-python = ">=3.13"
+dependencies = [
+    "home-core",
+    "fastapi>=0.115",
+    "websockets==15.0.1", # the page's live stream (uvicorn's WebSockets) and go2rtc's, passed on
+]
+
+[tool.uv.sources]
+home-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["homeview_server"]

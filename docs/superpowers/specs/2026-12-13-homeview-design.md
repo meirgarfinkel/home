@@ -1,6 +1,7 @@
 # HomeView: the camera viewer
 
-Status: draft for the owner's review (2026-12-13).
+Status: approved by the owner (2026-12-13), with a phone app like HomePix's and HomeDocs' added; built in one go
+(the owner: "Build the entire homeview … in one go, server and app").
 
 Phase 5 (ROADMAP). Builds on ADR 0003 and 0014 (what carries over from the old homeview, and how the backend is
 chosen) and records the go2rtc test that chose it (ADR 0035).
@@ -41,16 +42,22 @@ later ("multi screen capable, don't build that yet").
     camera's login.
 - **Settings:** the camera in use and "Change camera", start with this computer, updates (ADR 0032), day and night.
 - At night the page stays dim (DESIGN-SYSTEM.md: "Night has to stay dim for homeview").
+- **The phone app** (the owner: "Why not build an app just like homepix and homedocs?"; ADR 0036): HomeView's own
+  Android app, like HomeDocs': sign in with Tailscale, scan the code on the computer (HomeView → ☰ → Use on your
+  phone), then the HomeView page in a web view. Its own Tailscale is built in, so the phone needs nothing else. In
+  the app, sound starts without the tap (the web view allows it), the screen stays on while the viewer is open,
+  and Full hides the phone's bars.
 
 ## Goals, non-goals, anti-goals
 
 - **Goals:** the viewer above, smooth on a phone over Tailscale; any camera go2rtc can read; the joystick where
   the camera moves; the setup wizard's three Kasa paths and other brands; downloads and updates like the other
-  apps.
+  apps; the Android app.
 - **Non-goals (now):** several cameras on one screen (but cameras are kept as a list, and the stream and joystick
   are per camera, so it can be added without a rebuild); the sound meter and loud-sound alert (the owner: removed);
   snapshot, picture-in-picture, the quality picker (the owner: "just need a viewer"); recording, motion detection;
-  a phone app (the owner listens only while the viewer is open).
+  listening with the phone app closed or the screen off (the owner listens only while the viewer is open); the
+  iPhone app (later, as HomeDocs').
 - **Anti-goals:** a camera's login ever reaching a browser or a log; go2rtc reachable from anything but the app;
   anything on the public internet; hover tooltips.
 
@@ -101,6 +108,5 @@ owner's phone over the home Wi-Fi: picture, sound, delay and reconnecting after 
 ## Left to the builder
 
 The player's code (go2rtc's MIT-licensed `video-rtc.js`, vendored and pinned, or the page's own small MSE player);
-the joystick's look within the design system; which old tests come along; the order of slices (proposed: 1. the
-viewer for a camera that's already working, Kasa or other brand, with sound, joystick and Settings; 2. the new
-or reset Kasa camera setup, with and without an account).
+the joystick's look within the design system; which old tests come along. Built as one piece (the owner), not in
+slices; the plan is `docs/superpowers/plans/2026-12-13-homeview.md`.
