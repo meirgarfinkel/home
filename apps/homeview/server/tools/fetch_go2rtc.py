@@ -26,11 +26,26 @@ URL = "https://github.com/AlexxIT/go2rtc/releases/download/{tag}/{file}"
 
 def _download(url: str, dest: Path) -> str:
     h = hashlib.sha256()
-    with urllib.request.urlopen(url) as r, open(dest, "wb") as f:
+    size = 0
+    with urllib.request.urlopen(url, timeout=60) as r, open(dest, "wb") as f:
+        expected = int(r.headers.get("Content-Length") or 0)
         while block := r.read(1 << 20):
             h.update(block)
             f.write(block)
+            size += len(block)
+    if expected and size != expected:
+        return f"(cut short: {size} of {expected} bytes)"
     return h.hexdigest()
+
+
+def _fetch(url: str, dest: Path, sha256: str, tries: int = 3) -> None:
+    """The file, checked; a download cut short or changed on the way is tried again (it happens)."""
+    for attempt in range(1, tries + 1):
+        got = _download(url, dest)
+        if got == sha256:
+            return
+        print(f"{dest.name}: sha256 {got}, expected {sha256} (try {attempt} of {tries})", file=sys.stderr, flush=True)
+    raise SystemExit(f"{dest.name} didn't download intact")
 
 
 def _member(archive: Path) -> bytes:
@@ -56,9 +71,7 @@ def main(argv: list[str]) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         got_file = Path(tmp) / build["file"]
         print(f"{a.platform}: {build['file']}", flush=True)
-        got = _download(URL.format(tag=spec["tag"], file=build["file"]), got_file)
-        if got != build["sha256"]:
-            raise SystemExit(f"{build['file']}: sha256 {got}, expected {build['sha256']}")
+        _fetch(URL.format(tag=spec["tag"], file=build["file"]), got_file, build["sha256"])
         into.mkdir(parents=True, exist_ok=True)
         target = into / exe
         if build["file"].endswith((".zip", ".tar.gz")):

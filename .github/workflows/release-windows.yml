@@ -8,7 +8,8 @@ on:
     tags:
       - "homepix-[0-9]*"
       - "homedocs-[0-9]*"
-  pull_request: # (a trial build of both apps when the packaging changes: nothing is released)
+      - "homeview-[0-9]*"
+  pull_request: # (a trial build of the apps when the packaging changes: nothing is released)
     paths:
       - "apps/packaging/**"
       - "packages/core/**"
@@ -26,7 +27,7 @@ jobs:
       - id: apps
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then echo "apps=[\"${GITHUB_REF_NAME%%-*}\"]" >> "$GITHUB_OUTPUT"
-          else echo 'apps=["homepix","homedocs"]' >> "$GITHUB_OUTPUT"; fi
+          else echo 'apps=["homepix","homedocs","homeview"]' >> "$GITHUB_OUTPUT"; fi
   windows:
     needs: plan
     strategy:
