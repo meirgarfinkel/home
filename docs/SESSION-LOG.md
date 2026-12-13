@@ -1089,7 +1089,12 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   (`app.homeview` 0.1: screen kept on, `HomeViewApp.fullscreen`).
 - Downloads: `apps.json` entry, go2rtc fetched (sha256, retried when cut short) into each bundle; the Linux bundle
   built and started here (page 200). CI: `homeview.yml`, the Android matrix, the release workflows.
-- Tests: homeview server 54, page 13 (Vitest) and 4 (Playwright), core ok, the Android app's test/lint/build ok.
+- Tests: homeview server 54, page 13 (Vitest) and 5 in a browser (a phone, and Firefox), core ok, the Android
+  app's test/lint/build ok.
+- The owner's check on their Kasa camera, in Firefox: the joystick didn't move it (the camera refuses a decimal
+  target, "The parameter format error"; now whole numbers, and the fake camera refuses decimals too); the sound
+  and Full buttons took no clicks (`all: unset` made them inherit the bar's `pointer-events: none`); the owner
+  asked for icon-only sound and Full buttons. Then "everything works"; merged as PR #40.
 
 **Next step**
-- The owner's check on the real camera (see TODO, Now), then the PR (merge-approved) and `homeview-android-0.1`.
+- The HomeView phone app over Tailscale on the owner's phone, then `homeview-android-0.1` (see TODO, Now).

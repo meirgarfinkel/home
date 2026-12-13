@@ -1,7 +1,7 @@
 # HomeView: the camera viewer
 
 Status: approved by the owner (2026-12-13), with a phone app like HomePix's and HomeDocs' added; built in one go
-(the owner: "Build the entire homeview … in one go, server and app").
+(the owner: "Build the entire homeview … in one go, server and app"); merged (PR #40).
 
 Phase 5 (ROADMAP). Builds on ADR 0003 and 0014 (what carries over from the old homeview, and how the backend is
 chosen) and records the go2rtc test that chose it (ADR 0035).
