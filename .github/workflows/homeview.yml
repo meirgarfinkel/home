@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# homeview: its server (Python, with a fake go2rtc and fake cameras) and its page (unit and browser tests).
+name: homeview
+on:
+  push:
+    paths:
+      - "apps/homeview/server/**"
+      - "apps/homeview/web/**"
+      - "packages/core/**"
+      - "packages/design/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/homeview.yml"
+  pull_request:
+    paths:
+      - "apps/homeview/server/**"
+      - "apps/homeview/web/**"
+      - "packages/core/**"
+      - "packages/design/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/homeview.yml"
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check apps/homeview
+      - run: uv run ruff format --check apps/homeview
+      - run: uv run pytest -q apps/homeview/server/tests
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @home/homeview-web test
+      - run: pnpm --filter @home/homeview-web typecheck
+      - run: pnpm --filter @home/homeview-web build
+      - run: pnpm --filter @home/homeview-web exec playwright install --with-deps chromium firefox
+      - run: pnpm --filter @home/homeview-web exec playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: homeview-e2e
+          path: apps/homeview/web/test-results/

@@ -3,14 +3,18 @@
 package homepixcore
 
 import (
+	"bufio"
 	"bytes"
 	"io"
+	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // seen is what the fake computer was sent, last request first.
@@ -188,5 +192,67 @@ func TestNotPairedHasNoPage(t *testing.T) {
 	c := newCore(t.TempDir(), "Pixel", http.DefaultClient)
 	if _, err := c.PageAddress(); err == nil {
 		t.Fatal("a page address before pairing")
+	}
+}
+
+// HomeView's live picture is a WebSocket: the page's way in passes the upgrade on (over HTTP/1, even to a computer
+// that speaks HTTP/2), with the computer's own Origin, and then both ways as they come.
+func TestAWebSocketPassesThrough(t *testing.T) {
+	var origin string
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Upgrade") != "websocket" {
+			http.Error(w, "not an upgrade", http.StatusBadRequest)
+			return
+		}
+		origin = r.Header.Get("Origin")
+		conn, rw, err := http.NewResponseController(w).Hijack()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		_, _ = rw.WriteString("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+		_ = rw.Flush()
+		line, _ := rw.ReadString('\n')
+		_, _ = rw.WriteString("echo " + line)
+		_ = rw.Flush()
+	}))
+	srv.EnableHTTP2 = true
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+	c := newCore(t.TempDir(), "Pixel", srv.Client())
+	c.app = homeviewApp
+	c.paired = &pairing{Host: host(srv), Open: true}
+	addr, err := c.PageAddress()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(c.Stop)
+	u, _ := url.Parse(addr)
+	conn, err := net.Dial("tcp", u.Host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
+	// (the web view sends the cookie the page's first visit kept: the secret)
+	secret := strings.Trim(strings.TrimPrefix(u.Path, "/"), "/")
+	_, _ = io.WriteString(conn, "GET /api/cameras/cam-1/live HTTP/1.1\r\nHost: "+u.Host+
+		"\r\nCookie: "+pageCookie+"="+secret+"\r\nOrigin: http://"+u.Host+"\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"+
+		"Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n")
+	br := bufio.NewReader(conn)
+	resp, err := http.ReadResponse(br, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != http.StatusSwitchingProtocols {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+	_, _ = io.WriteString(conn, "hello\n")
+	back, _ := br.ReadString('\n')
+	if back != "echo hello\n" {
+		t.Fatalf("got %q", back)
+	}
+	if origin != "https://"+host(srv) {
+		t.Fatalf("Origin %q", origin)
 	}
 }

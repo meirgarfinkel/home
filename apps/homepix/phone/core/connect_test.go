@@ -87,3 +87,19 @@ func TestConnectTakesTheComputersAddressToo(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeViewConnectsWithItsOwnCode(t *testing.T) {
+	srv := fakeDocs(t) // (HomeView's /api/status answers the same way)
+	c := newCore(t.TempDir(), "Pixel", srv.Client())
+	c.app = homeviewApp
+	c.hostOK = func(string) bool { return true }
+	if c.Connect("homedocs://connect?host="+host(srv)) == nil {
+		t.Fatal("HomeView took HomeDocs' code")
+	}
+	if err := c.Connect("homeview://connect?host=" + host(srv)); err != nil || !c.Paired() {
+		t.Fatalf("not connected: %v", err)
+	}
+	if deviceHost("homeview", "Ann's Pixel 8") != "homeview-anns-pixel-8" {
+		t.Fatal("HomeView's tailnet name")
+	}
+}

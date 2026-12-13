@@ -15,7 +15,7 @@ flowchart LR
     ts[Go helper per app, tsnet<br/>HTTPS, MagicDNS]
     pix[homepix server<br/>FastAPI + SQLite]
     docs[homedocs server<br/>FastAPI + SQLite]
-    view[homeview server<br/>backend open, ADR 0003]
+    view[homeview server<br/>FastAPI + go2rtc, ADR 0035]
     files[(Library folders,<br/>document folders)]
     cam[Camera on the LAN]
   end
@@ -238,6 +238,19 @@ marker mark the best 5 and makes the answer (`answered`, `maybe`, `not_found` wi
 each piece a phrase, its sentence and its context, as places in the file's text. `api.py`: `POST /api/ask`.
 The eval (`evals/`, a development tool) indexes its documents into `~/.cache/homedocs-dev/evals`, one index per
 way of splitting.
+
+**homeview** (`apps/homeview/server/homeview_server`, ADR 0035; port 47270). `settings.py` keeps the cameras (a
+list; the first is shown) in `settings.json` (0600); only id, name, kind, address and whether it moves reach a
+page. `go2rtc.py` runs go2rtc (pinned in `go2rtc.json`, fetched by `tools/fetch_go2rtc.py`; in a download, the
+bundle's `go2rtc/` folder) as a child on 127.0.0.1 with only its API, from one supervisor thread that starts it
+again if it stops; its config (0600) holds the logins. `live.py` passes the page's WebSocket
+(`/api/cameras/{id}/live`) on to go2rtc's MSE WebSocket, codecs checked, its errors replaced by a plain one.
+`ptz.py` holds a move while the page repeats it (stopped 1.5 s after the repeats stop); `cameras.py` makes each
+camera's mover: `kasa/` (the LINKIE API over pinned TLS, discovery on UDP 9999, onboarding a new camera,
+`follow.py` finding it again at a new address) or `onvif/` (SOAP with WS-Security, WS-Discovery, RTSP DESCRIBE).
+`routes.py` and `setup_routes.py` are the API; setup and removing are the owner's. The page (`apps/homeview/web`):
+`live.ts` and `player.ts` play the stream through Media Source Extensions near the live edge and reconnect every
+3 s; `hold.ts` repeats a held move.
 
 **Search** (`search/`, ADR 0023): `oldlibrary.py` brings in the old app's people, faces and readings at start,
 once per library folder (a background thread). `reader.py` (a thread at low priority, woken after each indexing
