@@ -1094,7 +1094,9 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner's check on their Kasa camera, in Firefox: the joystick didn't move it (the camera refuses a decimal
   target, "The parameter format error"; now whole numbers, and the fake camera refuses decimals too); the sound
   and Full buttons took no clicks (`all: unset` made them inherit the bar's `pointer-events: none`); the owner
-  asked for icon-only sound and Full buttons. Then "everything works"; merged as PR #40.
+  asked for icon-only sound and Full buttons. Then "everything works". The HomeView app (development build)
+  installed on the owner's phone over Wi-Fi (adb). The owner's asks for phones: the picture edge to edge, square
+  corners, the controls shown on a tap and hidden by themselves (3.5 s). Merged as PR #40.
 
 **Next step**
 - The HomeView phone app over Tailscale on the owner's phone, then `homeview-android-0.1` (see TODO, Now).
