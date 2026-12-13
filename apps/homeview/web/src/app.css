@@ -251,6 +251,23 @@
   border-left-color: #f2efe9;
 }
 
+/* on a phone the controls show on a tap, and fade away by themselves (Viewer.tsx) */
+.hv-controls,
+.hv-stick {
+  transition:
+    opacity 200ms ease-out,
+    visibility 0s;
+}
+
+.hv-viewer[data-controls="hidden"] .hv-controls,
+.hv-viewer[data-controls="hidden"] .hv-stick {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms ease-out,
+    visibility 0s 200ms;
+}
+
 /* at night the controls stay dim over the picture */
 :root[data-theme="night"] .hv-controls,
 :root[data-theme="night"] .hv-stick,
@@ -278,10 +295,15 @@
     padding: var(--ds-space-5) var(--ds-space-5) var(--ds-space-7);
   }
 
+  /* edge to edge: no side margins, no rounded corners */
   .hv-page[data-page="view"] .hv-viewer {
     aspect-ratio: auto;
     min-height: 56vw;
     flex: 1;
+    width: auto;
+    margin-inline: calc(-1 * var(--ds-space-5));
+    border-radius: 0;
+    box-shadow: none;
   }
 }
 

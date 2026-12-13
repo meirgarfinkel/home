@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { DATA } from "../playwright.config.ts";
 
 const moves = () => {
@@ -14,9 +14,17 @@ const moves = () => {
   }
 };
 
+const touch = (page: Page) => page.evaluate(() => matchMedia("(hover: none)").matches);
+
+/** On a phone the controls over the picture show on a tap; elsewhere they're always there. */
+async function showControls(page: Page) {
+  if (await touch(page)) await page.locator(".hv-video").tap();
+}
+
 test("the viewer: the camera's name, sound off with its button, Full, and the joystick", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Nursery" })).toBeVisible();
+  await showControls(page);
   await expect(page.getByRole("button", { name: "Sound" })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: "Full screen" })).toBeVisible();
   await expect(page.getByRole("group", { name: /Move the camera/ })).toBeVisible();
@@ -24,6 +32,7 @@ test("the viewer: the camera's name, sound off with its button, Full, and the jo
 
 test("the sound and Full buttons take a click over the playing picture, with no words on them", async ({ page }) => {
   await page.goto("/");
+  await showControls(page);
   const sound = page.getByRole("button", { name: "Sound" });
   await expect(sound).toHaveText("");
   await sound.click({ timeout: 3000 }); // (fails if the picture is on top of the button)
@@ -36,8 +45,39 @@ test("the sound and Full buttons take a click over the playing picture, with no 
   await expect(page.getByRole("button", { name: "Exit full screen" })).toBeVisible();
 });
 
+test("on a phone the controls show on a tap and hide by themselves; the picture runs edge to edge", async ({
+  page,
+}) => {
+  await page.goto("/");
+  test.skip(!(await touch(page)), "a phone's");
+  const sound = page.getByRole("button", { name: "Sound" });
+  await expect(sound).toBeHidden();
+  await expect(page.getByRole("group", { name: /Move the camera/ })).toBeHidden();
+  await page.locator(".hv-video").tap();
+  await expect(sound).toBeVisible();
+  await expect(page.getByRole("group", { name: /Move the camera/ })).toBeVisible();
+  await expect(sound).toBeHidden({ timeout: 6000 }); // (by itself, after a few seconds)
+  await page.locator(".hv-video").tap();
+  await expect(sound).toBeVisible();
+  await page.locator(".hv-video").tap(); // (a second tap hides them at once)
+  await expect(sound).toBeHidden({ timeout: 1000 });
+  const viewer = page.locator(".hv-viewer");
+  const box = await viewer.boundingBox();
+  expect(box?.x).toBe(0);
+  expect(box?.width).toBe(page.viewportSize()?.width);
+  expect(await viewer.evaluate((e) => getComputedStyle(e).borderTopLeftRadius)).toBe("0px");
+});
+
+test("on a computer the controls stay", async ({ page }) => {
+  await page.goto("/");
+  test.skip(await touch(page), "a computer's");
+  await page.waitForTimeout(5000);
+  await expect(page.getByRole("button", { name: "Sound" })).toBeVisible();
+});
+
 test("holding the joystick moves the camera, letting go stops it", async ({ page }) => {
   await page.goto("/");
+  await showControls(page);
   const stick = page.getByRole("group", { name: /Move the camera/ });
   const box = await stick.boundingBox();
   if (!box) throw new Error("no joystick");

@@ -5,7 +5,7 @@
 // by itself.
 import { buzz } from "@home/design";
 import { Maximize, Minimize, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Camera, move, stop } from "./api.ts";
 import { ARROW_KEYS, Holder } from "./hold.ts";
 import { Joystick } from "./Joystick.tsx";
@@ -14,6 +14,22 @@ import { type LiveState, watch } from "./live.ts";
 /** The phone app's bridge (window.HomeViewApp), when the page is inside it. */
 type AppBridge = { fullscreen?: (on: boolean) => void };
 const appBridge = () => (window as unknown as { HomeViewApp?: AppBridge }).HomeViewApp;
+
+const CONTROLS_FOR_MS = 3500;
+
+/** A phone or tablet (no hover): the controls show on a tap there. */
+function useTouch(): boolean {
+  const query = "(hover: none)";
+  const [touch, setTouch] = useState(() => typeof matchMedia === "function" && matchMedia(query).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return;
+    const m = matchMedia(query);
+    const onChange = () => setTouch(m.matches);
+    m.addEventListener("change", onChange);
+    return () => m.removeEventListener("change", onChange);
+  }, []);
+  return touch;
+}
 
 const SAY: Record<LiveState, string> = {
   connecting: "Connecting to the camera…",
@@ -32,6 +48,9 @@ export function Viewer({ camera }: { camera: Camera }) {
   const [problem, setProblem] = useState<string | null>(null);
   const triedSound = useRef(false);
   const appFull = useRef(false);
+  const touch = useTouch();
+  const [shown, setShown] = useState(false); // (on a phone: the controls over the picture, after a tap)
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     const v = video.current;
@@ -140,8 +159,36 @@ export function Viewer({ camera }: { camera: Camera }) {
   }, [problem]);
 
   const said = live === "playing" ? null : (message ?? SAY[live]);
+  // On a phone the controls show on a tap on the picture and hide by themselves after a few seconds (not while
+  // the joystick is held); a tap on the picture while they show hides them. Elsewhere they always show.
+  const reveal = useCallback(() => {
+    setShown(true);
+    clearTimeout(hideTimer.current);
+    const later = () => {
+      hideTimer.current = setTimeout(() => (holder.holding ? later() : setShown(false)), CONTROLS_FOR_MS);
+    };
+    later();
+  }, [holder]);
+  useEffect(() => () => clearTimeout(hideTimer.current), []);
+
+  function tapped(e: PointerEvent<HTMLDivElement>) {
+    if (!touch) return;
+    const onControl = (e.target as Element).closest(".hv-controls > *, .hv-stick");
+    if (onControl || !shown) reveal();
+    else {
+      clearTimeout(hideTimer.current);
+      setShown(false);
+    }
+  }
+
   return (
-    <div ref={box} className="hv-viewer" data-full={full || undefined}>
+    <div
+      ref={box}
+      className="hv-viewer"
+      data-full={full || undefined}
+      data-controls={touch && !shown ? "hidden" : undefined}
+      onPointerDown={tapped}
+    >
       <video ref={video} className="hv-video" autoPlay muted playsInline aria-label={`${camera.name}, live`} />
       {said && (
         <p className="hv-said" role="status">

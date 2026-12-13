@@ -15,6 +15,8 @@ ADR 0035 (Python with go2rtc) and ADR 0036 (the phone app).
 - HV-1.5 A dropped camera is said in words ("The camera isn't answering. Trying again…"), and the picture comes
   back by itself.
 - HV-1.6 At night the controls over the picture stay dim.
+- HV-1.7 On a phone (the owner's asks): the picture runs edge to edge, without rounded corners; the controls over
+  it show on a tap and hide by themselves after a few seconds (not while the joystick is held), or at a second tap.
 
 ## Setup (the owner, on the computer)
 - HV-2.1 A Kasa camera already in the Kasa app: the Kasa email and password; HomeView finds it on the home network.
