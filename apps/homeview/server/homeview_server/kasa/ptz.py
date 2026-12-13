@@ -21,7 +21,9 @@ SPARE_FOR = 8.0  # seconds a spare connection is trusted (the camera keeps an id
 MOVE = {"up": "top", "down": "bottom", "left": "left", "right": "right"}
 
 
-def edge(x: float, y: float, direction: Direction) -> dict:
+def edge(x: int, y: int, direction: Direction) -> dict:
+    """A target past the end of travel that way, the other axis kept. Whole numbers: the camera refuses 12.0
+    ("The parameter format error", err_code -41202)."""
     return {
         "left": {"x": -FAR, "y": y},
         "right": {"x": FAR, "y": y},
@@ -61,7 +63,8 @@ class KasaMover:
         if not self.steps_only:
             try:
                 at = self.linkie.call("ptz", "get_position")
-                self.linkie.call("ptz", "set_target", edge(float(at.get("x", 0)), float(at.get("y", 0)), direction))
+                x, y = round(float(at.get("x", 0))), round(float(at.get("y", 0)))
+                self.linkie.call("ptz", "set_target", edge(x, y, direction))
                 return
             except LinkieError as e:
                 if e.code not in NOT_SUPPORTED:

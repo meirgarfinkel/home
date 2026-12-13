@@ -130,6 +130,8 @@ class FakeKasa:
         if (module, method) == ("ptz", "set_target"):
             if not self.set_target_supported:
                 return {"err_code": -40210, "err_msg": "method not support"}
+            if not all(type(args.get(k)) is int for k in ("x", "y")):  # (as a KC410S: 12.0 is refused)
+                return {"err_code": -41202, "err_msg": "The parameter format error."}
             self.position = {"x": max(-1934, min(1934, args["x"])), "y": max(-387, min(387, args["y"]))}
             return ok
         if (module, method) == ("wireless", "get_ap_list"):
