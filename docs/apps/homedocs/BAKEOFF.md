@@ -182,3 +182,30 @@ The owner chose Qwen3.5 2B at 5 bits (2026-12-13): the only model to meet both t
 10 words a second) inside the 3 GB budget, and as many right as any but the 4B ones, which are twice as slow
 to start and half as quick to write. Gemma 4 E2B starts sooner and backs more of what it writes, but needs
 4.3 GB. The 8-bit Qwen is as accurate and slower.
+
+### The written answer's settings (Qwen3.5 2B, 5-bit)
+
+| Setting | Written right / wrong | Follow-ups right (of 8) | Tell me about: files found |
+|---|---|---|---|
+| **Unbacked sentences marked, follow-ups joined, 30 passages about a subject (chosen)** | 143 / 18 | 8 | 75% |
+| Unbacked sentences dropped | 121 / 20 | 6 | 75% |
+| A follow-up keeps the last questions' quotes | 142 / 19 | 8 | 75% |
+| 20 passages about a subject | 142 / 19 | 8 | 75% |
+| 40 passages about a subject | 142 / 19 | 8 | 75% |
+
+Dropping the sentences nothing backs loses 22 right answers: a sentence that puts the quote in other words is
+often right and backed by nothing word for word. Keeping a follow-up's earlier quotes, and 20 or 40 passages
+about a subject, change one answer and nothing else, so the simpler and middle settings stay. The settings runs
+were measured while the computer was in other use (about 6 words a second against the chosen run's 11.7), so
+their speeds are left out.
+
+### Held back, with the picks
+
+Run once, nothing tuned on it: of 81 questions (71 with an answer), the written answer was right for 55 and
+wrong for 11; 76% of its sentences backed; first word 4.2 s median, 26 s slowest; 1.7 GB for llama-server.
+On 0.13's 57: 39 right and 7 wrong, against 0.13's 43 right and 12 wrong (4 fewer right, 5 fewer wrong).
+Follow-ups: 2 of 4 (one found nothing to quote; one read "Blood types: Ann O positive, Sam A positive" as
+both "positive"). Tell me about: 92% of the files found.
+
+Its 7.6 words a second, like the settings runs', was measured with the computer in other use; the chosen
+model's 11.7 was on a quiet computer.
