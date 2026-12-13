@@ -173,8 +173,10 @@ is llama-server's peak. Every model is 4-bit (Q4_K_M) unless named.
 | Ministral 3 3B | 138 | 20 | 72% | 7.5 / 46.7 s | 4.4 | 4.4 GB |
 | SmolLM3 3B | 137 | 13 | 76% | 7.2 / 48.2 s | 5.3 | 3.9 GB |
 | Phi-4 mini | 113 | 15 | 81% | 7.1 / 78.8 s | 4.3 | 4.8 GB |
+| Qwen3.5 0.8B, 8-bit | 118 | 26 | 74% | 3.7 s median | 8.2 | 1.1 GB |
 
-Qwen3.5 0.8B (8-bit) was screened on a third of the questions and left out: 45 right, 10 wrong of 63.
+The 0.8B's last questions ran alongside the next eval, so its slowest first word (250 s) and words a second
+are not comparable; its accuracy is, and leaves it out.
 
 The owner chose Qwen3.5 2B at 5 bits (2026-12-13): the only model to meet both targets (first word in 5 s,
 10 words a second) inside the 3 GB budget, and as many right as any but the 4B ones, which are twice as slow
