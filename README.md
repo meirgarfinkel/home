@@ -31,10 +31,10 @@ undone.
 **Computer**
 
 <p>
-  <img src="docs/readme/buttons/linux-appimage-soon.svg" width="200" alt="Linux AppImage: coming soon">
-  <img src="docs/readme/buttons/linux-deb-soon.svg" width="200" alt="Linux .deb: coming soon">
-  <img src="docs/readme/buttons/windows-soon.svg" width="200" alt="Windows: coming soon">
-  <img src="docs/readme/buttons/mac-soon.svg" width="200" alt="Mac: coming soon">
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.1.0/HomePix-0.1.0-x86_64.AppImage"><img src="docs/readme/buttons/linux-appimage.svg" width="200" alt="Download HomePix for Linux (AppImage)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.1.0/homepix_0.1.0_amd64.deb"><img src="docs/readme/buttons/linux-deb.svg" width="200" alt="Download HomePix for Linux (.deb)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.1.0/HomePix-0.1.0-Setup.exe"><img src="docs/readme/buttons/windows.svg" width="200" alt="Download HomePix for Windows"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.1.0/HomePix-0.1.0-arm64.dmg"><img src="docs/readme/buttons/mac.svg" width="200" alt="Download HomePix for Mac"></a>
 </p>
 
 **Phone**
@@ -59,10 +59,10 @@ card, and nothing leaves it.
 **Computer**
 
 <p>
-  <img src="docs/readme/buttons/linux-appimage-soon.svg" width="200" alt="Linux AppImage: coming soon">
-  <img src="docs/readme/buttons/linux-deb-soon.svg" width="200" alt="Linux .deb: coming soon">
-  <img src="docs/readme/buttons/windows-soon.svg" width="200" alt="Windows: coming soon">
-  <img src="docs/readme/buttons/mac-soon.svg" width="200" alt="Mac: coming soon">
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.1.0/HomeDocs-0.1.0-x86_64.AppImage"><img src="docs/readme/buttons/linux-appimage.svg" width="200" alt="Download HomeDocs for Linux (AppImage)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.1.0/homedocs_0.1.0_amd64.deb"><img src="docs/readme/buttons/linux-deb.svg" width="200" alt="Download HomeDocs for Linux (.deb)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.1.0/HomeDocs-0.1.0-Setup.exe"><img src="docs/readme/buttons/windows.svg" width="200" alt="Download HomeDocs for Windows"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.1.0/HomeDocs-0.1.0-arm64.dmg"><img src="docs/readme/buttons/mac.svg" width="200" alt="Download HomeDocs for Mac"></a>
 </p>
 
 **Phone**
