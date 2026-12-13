@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="66" viewBox="0 0 232 66" role="img" aria-label="Windows: Installer">
+<title>Windows: Installer</title>
+<defs>
+<linearGradient id="on-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4683b"/><stop offset="1" stop-color="#9a4a24"/></linearGradient>
+<linearGradient id="on-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<rect x="1" y="5" width="230" height="60" rx="14" fill="#14202a" opacity=".18"/>
+<rect x="1" y="3" width="230" height="60" rx="14" fill="#7a3a1c"/>
+<rect x="1" y="1" width="230" height="59" rx="14" fill="url(#on-face)"/>
+<rect x="1" y="1" width="230" height="59" rx="14" fill="url(#on-shine)"/>
+<rect x="1.5" y="1.5" width="229" height="58" rx="13.5" fill="none" stroke="#fff" stroke-opacity=".28"/>
+<g transform="translate(18 17.5) scale(1.0833333333333333)" fill="#fff7ee"><path d="M0 0h11.377v11.372H0zm12.623 0H24v11.372H12.623zM0 12.623h11.377V24H0zm12.623 0H24V24H12.623z"/></g>
+<text x="58" y="25" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#fde3cf">Installer</text>
+<text x="58" y="45" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#fff7ee">Windows</text>
+<path d="M198 22v13m-6-6 6 6 6-6" fill="none" stroke="#fff7ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+</svg>

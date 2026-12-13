@@ -1100,3 +1100,19 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - The HomeView phone app over Tailscale on the owner's phone, then `homeview-android-0.1` (see TODO, Now).
+
+## 2026-12-13 — Releases, the README (branch `readme`)
+
+**Done**
+- HomeView released: `homeview-android-0.1` (the APK) and `homeview-0.1.0` (AppImage, .deb, Windows installer,
+  Mac disk image, from CI).
+- The owner: "push it and tag both releases": `homepix-0.1.0` and `homedocs-0.1.0` tagged on main; CI builds
+  their downloads.
+- A README: each app, with download buttons for Linux (AppImage, .deb), Windows, Mac, Android and iPhone; the ones
+  not released yet are grey "Coming soon" (iPhone for HomeDocs and HomeView). The buttons are SVGs drawn by
+  `docs/readme/make_buttons.py` in the design's accent; the platform marks are Simple Icons (CC0).
+- HomeDocs' chat-model bake-off running on the whole tuning set (branch `homedocs-written-answer`).
+
+**Next step**
+- The bake-off's table and the chat model's choice with the owner (slice 3, Task 8), then the HomeView phone app
+  over Tailscale.
