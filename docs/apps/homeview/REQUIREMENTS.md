@@ -1,9 +1,37 @@
 # homeview: requirements
 
-Not written yet (phase 5). The old repo (homeview `7601e4f`, 0.1.2) has no requirements file; its README and
-`docs/superpowers/specs/` describe what it does: live video and sound in the browser, a sound meter with a
-loud-sound alert, pan and tilt (buttons and arrow keys), snapshot, picture-in-picture, video quality choice,
-Kasa cameras through their private protocol and other brands through ONVIF/RTSP, and a camera setup wizard.
+What HomeView does now. The design is `docs/superpowers/specs/2026-12-13-homeview-design.md`; the decisions are
+ADR 0035 (Python with go2rtc) and ADR 0036 (the phone app).
 
-What will change: the viewer password, phone pairing and Tailscale Funnel go (ADR 0004, 0011). Whether the
-Electron shell goes depends on the desktop-part question (TODO); installers and updates stay (ADR 0010).
+## The viewer
+- HV-1.1 The camera's live picture and sound, as large as the screen allows. It starts muted in a browser, with a
+  visible "Sound off — tap for sound" button; in the phone app it starts with sound.
+- HV-1.2 Full fills the screen (the browser's full screen, or the phone app hiding its bars).
+- HV-1.3 A camera that pans and tilts has a joystick in a corner of the picture: held, the camera moves that way;
+  let go, it stops. The arrow keys do the same. A camera that doesn't move has no joystick.
+- HV-1.4 A move keeps going only while it's held: the page repeats it every 400 ms, and the server stops the camera
+  if repeats stop for 1.5 s (a closed tab or a lost phone can't leave it turning).
+- HV-1.5 A dropped camera is said in words ("The camera isn't answering. Trying again…"), and the picture comes
+  back by itself.
+- HV-1.6 At night the controls over the picture stay dim.
+
+## Setup (the owner, on the computer)
+- HV-2.1 A Kasa camera already in the Kasa app: the Kasa email and password; HomeView finds it on the home network.
+- HV-2.2 A new or reset Kasa camera, with a TP-Link account: HomeView puts it on the Wi-Fi and links it to the
+  account last. On Linux it switches this computer's Wi-Fi itself (nmcli); elsewhere the person does.
+- HV-2.3 The same without an account, saying plainly what that costs (the built-in login stays; the Kasa app
+  won't show it).
+- HV-2.4 Another brand: found by ONVIF on the network, or by its address or its RTSP address, with its login.
+- HV-2.5 Change camera replaces the camera; Cancel keeps it.
+- HV-2.6 A Kasa camera given a new address by the router is followed (looked for every minute).
+
+## Settings and phones
+- HV-3.1 Settings: the camera, Change camera (the owner), day and night (each device's own), Start with this
+  computer and updates (the owner).
+- HV-3.2 Use on your phone (the owner): Tailscale sign-in, then the codes for getting the app and connecting it.
+- HV-3.3 Anyone the gatekeeper lets in can watch and move the camera; setup and removing cameras are the owner's.
+
+## Never
+- HV-4.1 A camera's login never reaches a page, a log or an answer; go2rtc's config is the person's only (0600).
+- HV-4.2 go2rtc listens on 127.0.0.1 only, its API only (no RTSP, WebRTC or SRTP), and dies with HomeView.
+- HV-4.3 Only home-network (private) addresses are taken as cameras.

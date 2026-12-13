@@ -1071,3 +1071,25 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - HomeDocs slice 3, the written answer and follow-ups (brainstorm first).
+
+## 2026-12-13 — HomeView, built in one go (branch `homeview-viewer`)
+
+**Done**
+- The owner: "Build the entire homeview based on the design in one go, server and app"; then "Why not build an app
+  just like homepix and homedocs?" → a HomeView Android app as HomeDocs' (ADR 0036). Design approved; ADR 0035
+  accepted. Plan: `docs/superpowers/plans/2026-12-13-homeview.md`.
+- Server (`apps/homeview/server`): go2rtc v1.10.0 as a child (API only, 127.0.0.1, one supervisor thread: on
+  Linux the child dies with the thread that started it), the live WebSocket, Kasa (LINKIE API, pinned TLS,
+  discovery, onboarding a new camera with or without an account, following a moved camera), ONVIF and RTSP,
+  the pan-and-tilt hold, setup routes (owner only).
+- Page (`apps/homeview/web`): the viewer (MSE player near the live edge, sound off with its button or on in the
+  app, Full, joystick and arrow keys, a dropped camera in words and reconnecting), Setup's four paths, Settings,
+  Use on your phone; the icon.
+- Phone: the core's `NewView` (a test holds a WebSocket passing through the page proxy); the Android app
+  (`app.homeview` 0.1: screen kept on, `HomeViewApp.fullscreen`).
+- Downloads: `apps.json` entry, go2rtc fetched (sha256, retried when cut short) into each bundle; the Linux bundle
+  built and started here (page 200). CI: `homeview.yml`, the Android matrix, the release workflows.
+- Tests: homeview server 54, page 13 (Vitest) and 4 (Playwright), core ok, the Android app's test/lint/build ok.
+
+**Next step**
+- The owner's check on the real camera (see TODO, Now), then the PR (merge-approved) and `homeview-android-0.1`.

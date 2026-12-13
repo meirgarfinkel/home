@@ -1,7 +1,8 @@
 # 0035. HomeView is a Python app with go2rtc doing the camera work
 
 ## Status
-Proposed (2026-12-13), with the design `docs/superpowers/specs/2026-12-13-homeview-design.md`.
+Accepted (2026-12-13), with the design `docs/superpowers/specs/2026-12-13-homeview-design.md`; built on the
+branch `homeview-viewer`.
 
 ## Context
 ADR 0003 and 0014 left HomeView's backend open: Python if it could be done cleanly, decided by testing go2rtc

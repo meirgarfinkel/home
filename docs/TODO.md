@@ -1,9 +1,14 @@
 # TODO
 
-Updated 2026-12-11.
+Updated 2026-12-13.
 
 ## Now
 
+- HomeView (branch `homeview-viewer`, ADR 0035, 0036): the server, the page, the Android app (0.1), the
+  downloads and CI are built; the owner's check on the real camera is next: picture, sound, the joystick, Full,
+  unplugging the camera, setup of a reset Kasa camera, and the phone app over Tailscale (install a debug build:
+  `apps/homeview/phone/android`). Then the PR, and the first `homeview-android-0.1` release. Untested: the
+  Windows and Mac downloads, ONVIF and RTSP cameras on real hardware, nmcli Wi-Fi switching.
 - The owner's list of 2026-12-11, in order: installers (PR #34, Mac #35), updates on the app's page (#36), the
   portable copy in each library folder (PIX-1.5, ADR 0033, #37): all merged. Rotate, Organize library, Share size and
   multi-select: merged (PR #38); phone app 0.5 installed on the owner's phone as a development build (the phone
@@ -223,9 +228,6 @@ for `packages/` ([ADR 0016](adr/0016-licences.md)).
   looks like the main one. Judge it against homedocs' rules (8 GB, CPU only, few dependencies) and its eval
   (phase 4).
 - The Android sender (ADR 0012), after phase 2 settles the transport.
-- Write homeview's requirements from its README and specs (phase 5).
 
 ## Blocked
 
-- homeview's backend language (ADR 0003, 0014): Python if clean, else TypeScript for the camera part; blocked
-  until go2rtc is tested against the real KC410S, in phase 5.

@@ -92,5 +92,8 @@ quote's file name opens its document (PR #39). Next: slice 3, the written answer
 
 ## Phase 5: homeview
 
-Decide homeview's backend (ADR 0003), look at go2rtc and MediaMTX for the camera stream and at Frigate before
-building recording or motion detection.
+Python with go2rtc as its camera reader (ADR 0035, tested on the owner's Kasa camera). The viewer (picture, sound,
+Full, joystick and arrow keys, a dropped camera in words), setup (Kasa with or without an account, other brands by
+ONVIF or address), Settings, Use on your phone, its own Android app (ADR 0036), and its downloads: built on the
+branch `homeview-viewer`, waiting for the owner's check on the real camera. Later: several cameras, recording or
+motion (look at Frigate first), the iPhone app.
