@@ -83,16 +83,18 @@ def test_go2rtc_missing_is_said_in_words(tmp_path, monkeypatch):
     assert not g.running and "isn't part of this copy" in g.problem
 
 
-def test_go2rtc_is_started_again_when_it_stops(tmp_path, monkeypatch):
-    monkeypatch.setattr(go2rtc.time, "sleep", lambda s: threading.Event().wait(min(s, 0.05)))
+def test_go2rtc_is_started_again_when_it_stops(tmp_path):
     g = go2rtc.Go2rtc(tmp_path, command=FAKE)
     try:
         g.apply([kasa()])
+        first = g._proc.pid
+        time.sleep(2.5)  # (started on its own thread: it outlives the thread that asked)
+        assert g.running and g._proc.pid == first
         g._proc.kill()
         end = time.monotonic() + 15
-        while time.monotonic() < end and not g.running:
+        while time.monotonic() < end and not (g.running and g._proc.pid != first):
             threading.Event().wait(0.1)
-        assert g.running
+        assert g.running and g._proc.pid != first
     finally:
         g.close()
 

@@ -135,9 +135,11 @@ def write_private(path: Path, text: str) -> None:
 
 
 class Go2rtc:
-    """go2rtc for this run. apply(cameras) writes the config and (re)starts it; a watcher starts it again if it
-    stops by itself. `executable` None: find_go2rtc(); `command` replaces the whole command line (tests run a fake
-    go2rtc with it: the config file's path is added after it)."""
+    """go2rtc for this run. apply(cameras) writes the config and (re)starts it, and returns once it answers; it's
+    started again if it stops by itself. Every start happens on one long-lived thread (the supervisor): on Linux the
+    child is ended when the thread that started it ends (PR_SET_PDEATHSIG follows the thread, not the process).
+    `executable` None: find_go2rtc(); `command` replaces the whole command line (tests run a fake go2rtc with it:
+    `-config <file>` is added after it)."""
 
     def __init__(
         self,
@@ -154,9 +156,11 @@ class Go2rtc:
         self.problem: str | None = None  # (why it isn't running, in words for the page)
         self._proc: subprocess.Popen | None = None
         self._cameras: list[Camera] = []
+        self._waiting: list[threading.Event] = []
         self._lock = threading.Lock()
+        self._wake = threading.Event()
         self._closed = False
-        self._watcher: threading.Thread | None = None
+        self._thread: threading.Thread | None = None
         atexit.register(self.close)
 
     def ws_url(self, camera_id: str) -> str:
@@ -167,25 +171,46 @@ class Go2rtc:
         return self._proc is not None and self._proc.poll() is None
 
     def apply(self, cameras: list[Camera]) -> None:
-        """Run go2rtc for these cameras (none: not at all)."""
+        """Run go2rtc for these cameras (none: not at all); returns when that's done."""
+        done = threading.Event()
         with self._lock:
             self._cameras = list(cameras)
-            self._stop()
-            if not cameras:
-                self.problem = None
-                return
-            self._start()
-        if self._watcher is None:
-            self._watcher = threading.Thread(target=self._watch, name="go2rtc-watch", daemon=True)
-            self._watcher.start()
+            self._waiting.append(done)
+            if self._thread is None:
+                self._thread = threading.Thread(target=self._supervise, name="go2rtc", daemon=True)
+                self._thread.start()
+        self._wake.set()
+        done.wait(self.start_timeout + 10)
 
-    def _start(self) -> None:
+    def _supervise(self) -> None:
+        while not self._closed:
+            asked = self._wake.wait(2)
+            self._wake.clear()
+            with self._lock:
+                waiting, self._waiting = self._waiting, []
+                cameras = list(self._cameras)
+            if self._closed:
+                break
+            if waiting:
+                self._stop()
+                if cameras:
+                    self._start(cameras)
+                else:
+                    self.problem = None
+                for w in waiting:
+                    w.set()
+            elif not asked and cameras and not self.running:
+                log.warning("go2rtc stopped; starting it again")
+                self._start(cameras)
+        self._stop()
+
+    def _start(self, cameras: list[Camera]) -> None:
         exe = None if self.command else (self.executable or find_go2rtc())
         if not self.command and exe is None:
             self.problem = "The camera reader (go2rtc) isn't part of this copy of HomeView."
             return
         self.port = _free_port()
-        write_private(self.config_file, config_text(self.port, self._cameras))
+        write_private(self.config_file, config_text(self.port, cameras))
         args = [*(self.command or [str(exe)]), "-config", str(self.config_file)]
         flags: dict = {"preexec_fn": _die_with_parent} if sys.platform.startswith("linux") else {}
         if sys.platform == "win32":
@@ -214,16 +239,6 @@ class Go2rtc:
         except OSError:
             return False
 
-    def _watch(self) -> None:
-        """Start go2rtc again when it stopped by itself (not when apply() or close() stopped it)."""
-        while not self._closed:
-            time.sleep(2)
-            with self._lock:
-                if self._closed or not self._cameras or self.running:
-                    continue
-                log.warning("go2rtc stopped; starting it again")
-                self._start()
-
     def _stop(self) -> None:
         proc, self._proc = self._proc, None
         if proc is None or proc.poll() is not None:
@@ -236,6 +251,10 @@ class Go2rtc:
             proc.wait(timeout=5)
 
     def close(self) -> None:
+        if self._closed:
+            return
         self._closed = True
-        with self._lock:
-            self._stop()
+        self._wake.set()
+        if self._thread is not None and self._thread is not threading.current_thread():
+            self._thread.join(timeout=10)
+        self._stop()
