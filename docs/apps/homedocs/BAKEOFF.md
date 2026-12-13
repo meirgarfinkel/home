@@ -153,3 +153,30 @@ the 5 quotes wrongly given as the answer, 2 were half of an answer that needs tw
 from the right IRS page, and 2 a near miss from the wrong thing: the washer's inlet hoses for the
 dishwasher's, the home's wifi for the cabin's. "Your documents don't say" was right for 5 of the 10 questions
 without an answer. Those near misses are why each quote shows its file and the sentences around it.
+
+## Written answer (the chat model)
+
+Each chat model wrote the answer from the same quoted passages, on the tuning set's 180 questions (159 with an
+answer), with the picks above. Right and wrong count the written answers; backed is the share of their
+sentences that a quoted sentence backs. First word is from the question; words a second while writing; memory
+is llama-server's peak. Every model is 4-bit (Q4_K_M) unless named.
+
+| Chat model | Right | Wrong | Backed | First word, median / slowest | Words a second | Memory |
+|---|---|---|---|---|---|---|
+| **Qwen3.5 2B, 5-bit (chosen)** | 143 | 18 | 76% | 4.0 / 18.7 s | 11.7 | 1.7 GB |
+| Qwen3.5 2B | 140 | 21 | 80% | 4.5 / 20.3 s | 10.7 | 2.1 GB |
+| Qwen3.5 2B, 8-bit | 142 | 16 | 78% | 5.2 / 26.7 s | 8.8 | 2.3 GB |
+| Gemma 4 E2B | 143 | 18 | 91% | 2.9 / 13.3 s | 10.6 | 4.3 GB |
+| Qwen3.5 4B | 145 | 14 | 79% | 9.0 / 47.9 s | 4.8 | 4.6 GB |
+| Qwen3 4B Instruct 2507 | 143 | 11 | 72% | 8.5 / 35.8 s | 5.0 | 5.4 GB |
+| Granite 4.2 3B | 132 | 14 | 83% | 7.3 / 31.9 s | 5.6 | 4.4 GB |
+| Ministral 3 3B | 138 | 20 | 72% | 7.5 / 46.7 s | 4.4 | 4.4 GB |
+| SmolLM3 3B | 137 | 13 | 76% | 7.2 / 48.2 s | 5.3 | 3.9 GB |
+| Phi-4 mini | 113 | 15 | 81% | 7.1 / 78.8 s | 4.3 | 4.8 GB |
+
+Qwen3.5 0.8B (8-bit) was screened on a third of the questions and left out: 45 right, 10 wrong of 63.
+
+The owner chose Qwen3.5 2B at 5 bits (2026-12-13): the only model to meet both targets (first word in 5 s,
+10 words a second) inside the 3 GB budget, and as many right as any but the 4B ones, which are twice as slow
+to start and half as quick to write. Gemma 4 E2B starts sooner and backs more of what it writes, but needs
+4.3 GB. The 8-bit Qwen is as accurate and slower.

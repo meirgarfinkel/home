@@ -62,7 +62,7 @@ CHOSEN = {  # the bake-off's (docs/apps/homedocs/BAKEOFF.md)
     "sparse": None,
     "rerank": "minilm-l6-int8",
     "marker": "verbatim-v2",
-    "chat": "qwen3.5-2b-q4km",
+    "chat": "qwen3.5-2b-q5km",
 }
 
 # The written answer (slice 3). The chat model reads the best quoted passages that fit in ANSWER_CHARS (a
