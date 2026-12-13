@@ -5,8 +5,9 @@ ADR 0035 (Python with go2rtc) and ADR 0036 (the phone app).
 
 ## The viewer
 - HV-1.1 The camera's live picture and sound, as large as the screen allows. It starts muted in a browser, with a
-  visible "Sound off — tap for sound" button; in the phone app it starts with sound.
-- HV-1.2 Full fills the screen (the browser's full screen, or the phone app hiding its bars).
+  sound button (an icon only, crossed out while off: the owner's choice); in the phone app it starts with sound.
+- HV-1.2 Full fills the screen (the browser's full screen, or the phone app hiding its bars); its button is an icon
+  only. The stream is marked live (no end, nothing to seek to).
 - HV-1.3 A camera that pans and tilts has a joystick in a corner of the picture: held, the camera moves that way;
   let go, it stops. The arrow keys do the same. A camera that doesn't move has no joystick.
 - HV-1.4 A move keeps going only while it's held: the page repeats it every 400 ms, and the server stops the camera

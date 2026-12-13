@@ -111,7 +111,10 @@
   border-radius: 0;
 }
 
+/* the picture under everything over it */
 .hv-video {
+  position: relative;
+  z-index: 0;
   grid-area: 1 / 1;
   width: 100%;
   height: 100%;
@@ -121,6 +124,8 @@
 
 .hv-said,
 .hv-problem {
+  position: relative;
+  z-index: 1;
   grid-area: 1 / 1;
   place-self: center;
   max-width: 24rem;
@@ -146,6 +151,7 @@
   flex-wrap: wrap;
   gap: var(--ds-space-5);
   pointer-events: none;
+  z-index: 2;
 }
 
 .hv-controls > * {
@@ -154,12 +160,14 @@
 
 .hv-chip {
   all: unset;
+  pointer-events: auto; /* (all: unset made it inherit the bar's none: the buttons took no clicks) */
   display: inline-flex;
   align-items: center;
   gap: var(--ds-space-4);
-  min-height: 40px;
-  padding: 0 var(--ds-space-6);
-  border-radius: var(--ds-radius-pill);
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   background: rgb(0 0 0 / 0.55);
   color: #f2efe9;
   cursor: pointer;
@@ -168,8 +176,8 @@
 }
 
 .hv-chip svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 
 .hv-chip:last-child {
@@ -183,8 +191,9 @@
 
 .hv-stick {
   position: absolute;
+  z-index: 2;
   right: var(--ds-space-6);
-  bottom: calc(var(--ds-space-6) + 40px + var(--ds-space-5));
+  bottom: calc(var(--ds-space-6) + 44px + var(--ds-space-5));
 }
 
 .hv-joystick {
@@ -273,10 +282,6 @@
     aspect-ratio: auto;
     min-height: 56vw;
     flex: 1;
-  }
-
-  .hv-chip span {
-    font-size: 0.9em;
   }
 }
 

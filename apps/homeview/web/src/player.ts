@@ -62,6 +62,11 @@ export class Player {
       "sourceopen",
       () => {
         if (this.ms !== ms) return;
+        try {
+          ms.duration = Number.POSITIVE_INFINITY; // (live: no end, nothing to seek to)
+        } catch {
+          // (a browser that won't: it still plays)
+        }
         const sb = ms.addSourceBuffer(mimeType);
         sb.mode = "segments";
         sb.addEventListener("updateend", () => this.updated());

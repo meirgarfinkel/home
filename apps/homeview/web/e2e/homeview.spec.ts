@@ -17,9 +17,23 @@ const moves = () => {
 test("the viewer: the camera's name, sound off with its button, Full, and the joystick", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Nursery" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sound off — tap for sound" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Full" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sound" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "Full screen" })).toBeVisible();
   await expect(page.getByRole("group", { name: /Move the camera/ })).toBeVisible();
+});
+
+test("the sound and Full buttons take a click over the playing picture, with no words on them", async ({ page }) => {
+  await page.goto("/");
+  const sound = page.getByRole("button", { name: "Sound" });
+  await expect(sound).toHaveText("");
+  await sound.click({ timeout: 3000 }); // (fails if the picture is on top of the button)
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  expect(await page.locator("video").evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
+  const full = page.getByRole("button", { name: "Full screen" });
+  await expect(full).toHaveText("");
+  await full.click({ timeout: 3000 });
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.className ?? "")).toBe("hv-viewer");
+  await expect(page.getByRole("button", { name: "Exit full screen" })).toBeVisible();
 });
 
 test("holding the joystick moves the camera, letting go stops it", async ({ page }) => {

@@ -145,8 +145,8 @@ test("the viewer shows the camera with sound off, Full, and a joystick for a cam
   vi.spyOn(api, "getMe").mockResolvedValue({ kind: "tailnet", login: null, name: null, device: null });
   render(<App />);
   expect(await screen.findByRole("heading", { name: "Nursery" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Sound off — tap for sound" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Full" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sound" })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("button", { name: "Full screen" })).toBeInTheDocument();
   expect(screen.getByRole("group", { name: /Move the camera/ })).toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("Connecting to the camera…");
   vi.unstubAllGlobals();

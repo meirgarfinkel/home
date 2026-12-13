@@ -15,7 +15,12 @@ export default defineConfig({
   reporter: [["list"]],
   testDir: "e2e",
   workers: 1,
-  use: { ...devices["Pixel 7"], baseURL: `http://localhost:${PORT}` },
+  use: { baseURL: `http://localhost:${PORT}` },
+  // (a phone, and Firefox on a computer: the owner's browser)
+  projects: [
+    { name: "phone", use: { ...devices["Pixel 7"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+  ],
   webServer: {
     command: "cd ../../.. && uv run python apps/homeview/server/tests/serve_for_e2e.py",
     url: `http://localhost:${PORT}/api/status`,

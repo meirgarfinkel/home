@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The viewer: the camera's live picture and sound, like a video. It tries to start with sound (the phone app allows
-// it); a browser that won't plays it muted, with a plain "tap for sound" button. Full fills the screen. The
+// it); a browser that won't plays it muted, with the sound button (an icon: crossed out while off). Full fills the screen. The
 // joystick and the arrow keys move a camera that pans and tilts. A dropped camera is said in words and comes back
 // by itself.
 import { buzz } from "@home/design";
@@ -158,15 +158,19 @@ export function Viewer({ camera }: { camera: Camera }) {
           type="button"
           className="hv-chip"
           onClick={toggleSound}
+          aria-label="Sound"
           aria-pressed={sound}
           data-on={sound || undefined}
         >
           {sound ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
-          <span>{sound ? "Sound on — tap to mute" : "Sound off — tap for sound"}</span>
         </button>
-        <button type="button" className="hv-chip" onClick={toggleFull}>
+        <button
+          type="button"
+          className="hv-chip"
+          onClick={toggleFull}
+          aria-label={full ? "Exit full screen" : "Full screen"}
+        >
           {full ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-          <span>{full ? "Exit full" : "Full"}</span>
         </button>
       </div>
       {camera.ptz && (

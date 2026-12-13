@@ -51,7 +51,7 @@ jobs:
       - run: pnpm --filter @home/homeview-web test
       - run: pnpm --filter @home/homeview-web typecheck
       - run: pnpm --filter @home/homeview-web build
-      - run: pnpm --filter @home/homeview-web exec playwright install --with-deps chromium
+      - run: pnpm --filter @home/homeview-web exec playwright install --with-deps chromium firefox
       - run: pnpm --filter @home/homeview-web exec playwright test
       - if: failure()
         uses: actions/upload-artifact@v4
