@@ -303,8 +303,11 @@ test.describe("on a phone", () => {
     await openTile(page, id);
     await page.waitForFunction(photoShown, id);
     const dialog = page.getByRole("dialog", { name: "Photo" });
+    // (Rotate comes with the photo's details, where it can be turned: wait for them, or the list races them)
+    const canRotate = ((await (await page.request.get(`/api/item/${id}`)).json()) as { canRotate?: boolean }).canRotate;
+    await expect(dialog.getByRole("button", { name: "Rotate" })).toHaveCount(canRotate ? 1 : 0);
     const buttons = await dialog.getByRole("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")));
-    expect(buttons.filter((b) => b !== "Share")).toEqual(["Back", "Faces", "Delete"]);
+    expect(buttons.filter((b) => b !== "Share")).toEqual(["Back", "Faces", ...(canRotate ? ["Rotate"] : []), "Delete"]);
     const box = (await page.locator(".hp-stage").boundingBox())!;
     const x = box.x + box.width / 2;
     await page.mouse.move(x, box.y + box.height * 0.7);
