@@ -16,6 +16,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "build:textures": "node scripts/make-textures.ts",
+    "build:textures:android": "node scripts/make-textures.ts --android",
     "dev": "pnpm build:tokens && pnpm build:textures && vite",
     "build:page": "pnpm build:tokens && pnpm build:textures && vite build",
     "preview": "vite preview"

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+  <title>HomePlay</title>
+  <!-- HomePlay: the family's roof and chimney over a pair of notes. The Android icon
+       (phone/android/app/src/main/res/drawable/ic_launcher_foreground.xml) is the same drawing. -->
+  <circle cx="32" cy="32" r="32" fill="#4A2F3D"/>
+  <g transform="translate(-3.84 -3.4) scale(1.12)">
+    <rect x="40" y="16.5" width="4" height="7.5" rx="0.8" fill="#FFFFFF"/>
+    <path d="M12 30.9L32 15.3L52 30.9" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M27.6 44V31.6L40 29V41.4" fill="none" stroke="#F2B8A0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="24.4" cy="44" r="3.4" fill="#F2B8A0"/>
+    <circle cx="36.8" cy="41.4" r="3.4" fill="#F2B8A0"/>
+  </g>
+</svg>

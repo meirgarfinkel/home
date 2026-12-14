@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The paper textures, made once at build time: tileable fractal value noise drawn as black with alpha,
 // seeded so every build gives the same bytes. Writes textures/grain.png, fibre.png and control.png.
+// With --android it writes the Android apps' copies instead (android/res, committed: their build has no Node).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { PNG } from "pngjs";
@@ -94,9 +95,12 @@ export function makeNoiseTile(opts: NoiseOptions): Buffer {
 }
 
 function main() {
-  const dir = fileURLToPath(new URL("../textures/", import.meta.url));
+  const android = process.argv.includes("--android");
+  const dir = fileURLToPath(new URL(android ? "../android/res/drawable-nodpi/" : "../textures/", import.meta.url));
   mkdirSync(dir, { recursive: true });
-  for (const [name, opts] of Object.entries(TEXTURES)) writeFileSync(`${dir}${name}.png`, makeNoiseTile(opts));
+  for (const [name, opts] of Object.entries(TEXTURES)) {
+    writeFileSync(`${dir}${android ? "paper_" : ""}${name}.png`, makeNoiseTile(opts));
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
