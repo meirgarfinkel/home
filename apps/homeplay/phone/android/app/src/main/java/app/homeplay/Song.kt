@@ -3,7 +3,10 @@ package app.homeplay
 
 import java.text.Normalizer
 
-/** One song. Its [address] is its page on a platform, or its `content:` address on the phone. */
+/**
+ * One song. Its [address] is its page on a platform, or its `content:` address on the phone. Only a phone song has a
+ * [folder]: the storage it is on and the path there, like `external_primary:Music/Rock/`.
+ */
 data class Song(
     val address: String,
     val title: String,
@@ -11,6 +14,7 @@ data class Song(
     val album: String = "",
     val track: Int = 0,
     val cover: String? = null,
+    val folder: String = "",
 )
 
 data class Playlist(val name: String, val songs: List<Song>)

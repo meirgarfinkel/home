@@ -11,7 +11,6 @@ import android.net.Uri
 import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,7 +21,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import app.home.shell.PaperTheme
-import app.home.shell.Segmented
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -94,7 +92,7 @@ class ScreenPictures {
     @Composable
     private fun Home(first: Boolean, failed: Boolean = false, content: @Composable () -> Unit) {
         Column(Modifier.padding(top = 24.dp)) {
-            Segmented(listOf(true to "Playlists", false to "Songs"), first, {}, Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 0.dp))
+            TopBar(!first, {}, {})
             Box(Modifier.weight(1f)) { content() }
             PlayerBar(now(failed), Progress(70_000, 200_000), {}, {}, {}, {})
         }
@@ -105,7 +103,7 @@ class ScreenPictures {
 
     @Composable
     private fun Phone(access: Access = Access.ALLOWED) =
-        PhoneSongsScreen(access, songs, songs, "", SongOrder.TITLE, "3", false, {}, {}, {}, {}, {})
+        PhoneSongsScreen(access, songs, songs, songs, "", SongOrder.TITLE, "3", false, {}, {}, {}, {}, {}, {})
 
     @Composable
     private fun Full() = FullPlayer(now(), Progress(70_000, 200_000), songs.drop(1).mapIndexed { i, s -> i + 1 to s }, {}, {}, {}, {}, {}, {}, {}, {})
@@ -119,6 +117,19 @@ class ScreenPictures {
     @Test fun asking() = draw("asking") { Home(false) { Phone(Access.ASK) } }
 
     @Test fun playlist() = draw("playlist") { PlaylistScreen(OpenPlaylist(lists[0], songs), 0, true, {}, {}, {}) }
+
+    @Composable
+    private fun Folders() {
+        val inside = listOf("Ann Lee", "Sam Porter").map { MusicFolder("m:Music/$it/", it, "Music", 24, emptyList()) }
+        val music = MusicFolder("m:Music/", "Music", "", 60, inside)
+        val voice = MusicFolder("m:Voice/", "Voice notes", "Chats/Media", 1, emptyList())
+        val card = MusicFolder("c:Albums/", "Albums", "SD card", 340, inside.map { it.copy(path = "c" + it.path) })
+        FoldersScreen(Access.ALLOWED, 401, listOf(card, voice, music), setOf("c:Albums/", "m:Music/Ann Lee/"), {}, {}, {}, {}, Modifier.padding(top = 24.dp))
+    }
+
+    @Test fun folders() = draw("folders") { Folders() }
+
+    @Test @Config(qualifiers = "+night") fun foldersAtNight() = draw("folders") { Folders() }
 
     @Test fun full() = draw("full") { Full() }
 

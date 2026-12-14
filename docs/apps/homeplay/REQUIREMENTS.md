@@ -12,6 +12,7 @@ A very clean, minimal music player for Android (ADR 0037; design `docs/superpowe
 | PLAY-6 | Shuffle that plays every song once from the current one; repeat all or one | built |
 | PLAY-7 | The player bar, its line slid to seek; the full player: cover, seek bar, every control, up next; a swipe down closes it | built |
 | PLAY-8 | A song that fails is retried once, then skipped; after 5 in a row it stops and says so | built |
+| PLAY-11 | The folders the phone's songs come from: all music, or the folders chosen (☰ → Music folders), each with those inside it | built |
 | PLAY-9 | Another web platform beside YouTube | later, if wanted |
 | PLAY-10 | Music from one's own computer over Tailscale | undecided |
 

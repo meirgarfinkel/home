@@ -2,12 +2,16 @@
 package app.homeplay
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollAction
@@ -99,13 +103,13 @@ class ScreensTest {
         assertEquals(listOf("song 2", "shuffle true", "back"), events)
     }
 
-    private fun phoneSongsScreen(access: Access, all: List<Song>?, shown: List<Song> = all.orEmpty(), search: String = "") =
+    private fun phoneSongsScreen(access: Access, all: List<Song>?, shown: List<Song> = all.orEmpty(), search: String = "", here: List<Song> = all.orEmpty()) =
         compose.setContent {
             PaperTheme {
                 PhoneSongsScreen(
-                    access, all, shown, search, SongOrder.TITLE, current = "2", shuffle = false, onSearch = { events += "search $it" },
+                    access, all, here, shown, search, SongOrder.TITLE, current = "2", shuffle = false, onSearch = { events += "search $it" },
                     onOrder = { events += "order $it" }, onShuffle = { events += "shuffle $it" }, onSong = { events += "song $it" },
-                    onAllow = { events += "allow" },
+                    onAllow = { events += "allow" }, onFolders = { events += "folders" },
                 )
             }
         }
@@ -265,5 +269,52 @@ class ScreensTest {
         compose.waitForIdle()
         assertEquals(emptyList<String>(), events)
         assertEquals(0f, pageTop())
+    }
+
+    @Test fun `the top bar changes the page and leads to the folders`() {
+        compose.setContent { PaperTheme { TopBar(false, { events += "songs $it" }, { events += "folders" }) } }
+        compose.onNodeWithText("Playlists").assertIsSelected()
+        compose.onNodeWithText("Songs").performClick()
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Music folders").performClick()
+        compose.onNodeWithText("Music folders").assertDoesNotExist()
+        assertEquals(listOf("songs true", "folders"), events)
+    }
+
+    @Test fun `folders are chosen, and opened to choose inside them`() {
+        val rock = MusicFolder("m:Music/Rock/", "Rock", "Music", 2, emptyList())
+        val music = MusicFolder("m:Music/", "Music", "", 3, listOf(rock))
+        var chosen by mutableStateOf(emptySet<String>())
+        compose.setContent {
+            PaperTheme {
+                FoldersScreen(Access.ALLOWED, 5, listOf(music), chosen, { events += "back" }, { events += "all" }, { events += "toggle ${it.name}" }, {})
+            }
+        }
+        compose.onNodeWithText("All music on this phone").assertIsOn()
+        compose.onNodeWithText("Rock").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Folders in Music").performClick()
+        compose.onNodeWithText("Rock").assertIsOff().performClick()
+        compose.onNodeWithText("Music").performClick()
+        chosen = setOf(music.path)
+        compose.onNodeWithText("Music").assertIsOn()
+        compose.onNodeWithText("Rock").assertDoesNotExist()
+        compose.onNodeWithText("All music on this phone").assertIsOff().performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(listOf("toggle Rock", "toggle Music", "all", "back"), events)
+    }
+
+    @Test fun `no music in the chosen folders offers to choose others`() {
+        phoneSongsScreen(Access.ALLOWED, songs, emptyList(), here = emptyList())
+        compose.onNodeWithText("Choose folders").performClick()
+        assertEquals(listOf("folders"), events)
+    }
+
+    @Test fun `a chosen folder inside another is in sight`() {
+        val rock = MusicFolder("m:Music/Rock/", "Rock", "Music", 2, emptyList())
+        compose.setContent {
+            PaperTheme { FoldersScreen(Access.ALLOWED, 5, listOf(MusicFolder("m:Music/", "Music", "", 3, listOf(rock))), setOf(rock.path), {}, {}, {}, {}) }
+        }
+        compose.onNodeWithText("Rock").assertIsOn()
+        compose.onNodeWithText("Music").assertIsOff()
     }
 }

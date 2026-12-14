@@ -1143,10 +1143,13 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Checked by tests, lint and pictures of the screens, playlists and audio against the real YouTube (it refuses some songs
   to anonymous listeners, which the player skips), and by the owner on their phone ("works great"). They then asked for a
   swipe down to close the full player, and to seek on the player bar; both are in. Merged as PR #43.
+- Before the release the owner asked for a choice of music folders and a top bar (icon, Playlists and Songs, ☰) on a sheet
+  like HomePix's; checked on their phone ("perfect"), merged as PR #45, and released as `homeplay-android-0.1`, with its
+  README section and download button.
 
 **Next step**
-- HomePlay's first release (`homeplay-android-0.1`, with a README download button), when the owner asks. Then as before:
-  the HomeView phone app over Tailscale, and a HomeDocs release carrying slice 3.
+- As before: the HomeView phone app over Tailscale on the owner's phone; then a speed check of the written answer on an
+  idle computer, and a HomeDocs release carrying slice 3.
 
 ## 2026-12-14 — HomeDocs: questions needing several documents (branch `homedocs-multi-doc`)
 

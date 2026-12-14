@@ -20,7 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The phone's songs, searched and sorted, kept current while files come and go. */
+/** The phone's songs, from the folders chosen, searched and sorted, kept current while files come and go. */
 class PhoneSongsModel(private val app: Application) : AndroidViewModel(app) {
     private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private var loading: Job? = null
@@ -32,7 +32,22 @@ class PhoneSongsModel(private val app: Application) : AndroidViewModel(app) {
     var search by mutableStateOf("")
     var order by mutableStateOf(SongOrder.entries.firstOrNull { it.name == settings.getString("order", null) } ?: SongOrder.TITLE)
         private set
-    val shown by derivedStateOf { arranged(all.orEmpty(), search, order) }
+
+    /** The folders to play from; none chosen means all of them. */
+    var chosen by mutableStateOf(settings.getStringSet("folders", null).orEmpty().toSet())
+        private set
+    val folders by derivedStateOf { musicFolders(all.orEmpty(), chosen) }
+    val here by derivedStateOf { inFolders(all.orEmpty(), chosen) }
+    val shown by derivedStateOf { arranged(here, search, order) }
+
+    fun toggle(folder: MusicFolder) = choose(toggled(chosen, folder.path, folders))
+
+    fun chooseAll() = choose(emptySet())
+
+    private fun choose(paths: Set<String>) {
+        chosen = paths
+        settings.edit { putStringSet("folders", paths) }
+    }
 
     fun sort(by: SongOrder) {
         order = by

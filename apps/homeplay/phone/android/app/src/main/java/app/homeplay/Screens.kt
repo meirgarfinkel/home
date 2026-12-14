@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.homeplay
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,18 +13,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,7 +37,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -42,9 +55,13 @@ import app.home.shell.PaperButton
 import app.home.shell.PaperDialog
 import app.home.shell.PaperField
 import app.home.shell.PaperMenu
+import app.home.shell.PaperMenuAction
 import app.home.shell.PaperMenuChoice
+import app.home.shell.PaperTick
 import app.home.shell.Pebble
+import app.home.shell.Segmented
 import app.home.shell.R as Shared
+import app.home.shell.paperSheet
 
 @Composable
 fun PlaylistsScreen(
@@ -134,13 +151,122 @@ fun PlaylistScreen(
     }
 }
 
+/** The app's own bar, over its two pages: its icon, the pages, and the menu. */
+@Composable
+fun TopBar(songs: Boolean, onSongs: (Boolean) -> Unit, onFolders: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    // On a sheet of its own, with the same room around and inside it as HomePix's bar
+    Row(
+        Modifier.padding(10.dp, 12.dp, 10.dp, 0.dp).fillMaxWidth().paperSheet().padding(8.dp),
+        Arrangement.spacedBy(10.dp),
+        Alignment.CenterVertically,
+    ) {
+        // The launcher's own drawing, whose middle two thirds are what a launcher shows
+        Box(Modifier.size(40.dp).clip(CircleShape).background(colorResource(R.color.ic_launcher_background)), Alignment.Center) {
+            Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(60.dp))
+        }
+        Segmented(listOf(false to "Playlists", true to "Songs"), songs, onSongs, Modifier.weight(1f))
+        Box {
+            // Without this the button takes 48 dp, and stands further from the sheet's edge than the icon does
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                Pebble(R.drawable.ic_menu, "Menu", { menu = true })
+            }
+            PaperMenu(menu, { menu = false }) {
+                PaperMenuAction("Music folders") {
+                    menu = false
+                    onFolders()
+                }
+            }
+        }
+    }
+}
+
+/** Which of the phone's folders the Songs page plays from. */
+@Composable
+fun FoldersScreen(
+    access: Access,
+    songs: Int?,
+    folders: List<MusicFolder>,
+    chosen: Set<String>,
+    onBack: () -> Unit,
+    onAll: () -> Unit,
+    onToggle: (MusicFolder) -> Unit,
+    onAllow: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Open from the start: those around a chosen one, so that it can be seen
+    var open by rememberSaveable {
+        mutableStateOf(chosen.flatMap { path -> path.indices.filter { path[it] == '/' && it < path.lastIndex }.map { path.take(it + 1) } }.distinct())
+    }
+    Column(modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Pebble(Shared.drawable.ic_arrow_left, "Back", onBack)
+            Text("Music folders", Modifier.weight(1f).semantics { heading() }, style = LocalPaper.current.title)
+        }
+        when {
+            access != Access.ALLOWED -> Asking(access, onAllow)
+            songs == null -> Note("Finding your music...")
+            songs == 0 -> Note("No music found on this phone.")
+            else -> {
+                // A chosen folder brings along those inside it, so they aren't listed under it
+                fun rows(of: List<MusicFolder>, depth: Int): List<Pair<MusicFolder, Int>> =
+                    of.flatMap { listOf(it to depth) + if (it.path in open && it.path !in chosen) rows(it.inside, depth + 1) else emptyList() }
+                Note("The Songs page shows and plays the music in the folders you choose.")
+                LazyColumn(contentPadding = PaddingValues(8.dp, 0.dp, 8.dp, 8.dp)) {
+                    item { FolderRow("All music on this phone", count(songs), chosen.isEmpty(), onAll) }
+                    items(rows(folders, 0), key = { (folder, _) -> folder.path }) { (folder, depth) ->
+                        val on = folder.path in chosen
+                        val about = count(folder.songs) + if (folder.where.isEmpty() || depth > 0) "" else ", in ${folder.where}"
+                        FolderRow(folder.name, about, on, { onToggle(folder) }, depth) {
+                            if (folder.inside.isNotEmpty() && !on) {
+                                val shown = folder.path in open
+                                Pebble(
+                                    R.drawable.ic_down,
+                                    "Folders in ${folder.name}",
+                                    { open = if (shown) open - folder.path else open + folder.path },
+                                    Modifier.rotate(if (shown) 180f else 0f),
+                                    size = 32.dp,
+                                    state = if (shown) "Shown" else "Hidden",
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun count(songs: Int) = if (songs == 1) "1 song" else "$songs songs"
+
+@Composable
+private fun FolderRow(name: String, about: String, on: Boolean, onClick: () -> Unit, depth: Int = 0, more: @Composable () -> Unit = {}) {
+    val look = LocalPaper.current
+    Row(Modifier.fillMaxWidth().padding(start = 24.dp * depth), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).toggleable(on, role = Role.Checkbox) { onClick() }.heightIn(min = 60.dp).padding(12.dp, 6.dp),
+            Arrangement.spacedBy(14.dp),
+            Alignment.CenterVertically,
+        ) {
+            PaperTick(on)
+            Column(Modifier.weight(1f)) {
+                Text(name, color = look.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, style = look.body)
+                Text(about, color = look.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, style = look.small)
+            }
+        }
+        more()
+    }
+}
+
 /** Whether the app may see the phone's music: yes, not asked yet, or refused so that only the phone's settings help. */
 enum class Access { ALLOWED, ASK, BLOCKED }
 
+/** [all] the phone's songs, those in the folders chosen ([here]), and those of them [shown] for what is typed. */
 @Composable
 fun PhoneSongsScreen(
     access: Access,
     all: List<Song>?,
+    here: List<Song>,
     shown: List<Song>,
     search: String,
     order: SongOrder,
@@ -151,6 +277,7 @@ fun PhoneSongsScreen(
     onShuffle: (Boolean) -> Unit,
     onSong: (Int) -> Unit,
     onAllow: () -> Unit,
+    onFolders: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -158,6 +285,11 @@ fun PhoneSongsScreen(
             access != Access.ALLOWED -> Asking(access, onAllow)
             all == null -> Note("Finding your music...")
             all.isEmpty() -> Note("No music found on this phone.")
+            here.isEmpty() ->
+                Column(Modifier.padding(top = 12.dp)) {
+                    Note("There's no music in the folders you chose.")
+                    PaperButton("Choose folders", onFolders, Modifier.padding(20.dp, 8.dp))
+                }
             else -> {
                 Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                     val keyboard = LocalSoftwareKeyboardController.current
