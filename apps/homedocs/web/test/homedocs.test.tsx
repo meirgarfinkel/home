@@ -21,9 +21,12 @@ test("a question that's answered shows the answer with its source", async () => 
         sentence: "Rent is due on the 1st.",
         context: "",
         sure: true,
+        passage_id: 1,
       },
     ],
     closest: [],
+    about: null,
+    passage_ids: [1],
   });
   render(<Ask onAdd={() => {}} />);
   await userEvent.type(screen.getByRole("searchbox"), "When is rent due?");
@@ -43,6 +46,8 @@ test("when the documents don't say, the closest passages are shown", async () =>
     closest: [
       { file: "Policy.pdf", file_id: 2, page: null, offline: false, where: "", passage: "Deductible is $500." },
     ],
+    about: null,
+    passage_ids: [],
   });
   render(<Ask onAdd={() => {}} />);
   await userEvent.type(screen.getByRole("searchbox"), "Pet policy?");

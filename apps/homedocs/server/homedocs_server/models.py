@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The models: what each candidate is (models.json, pinned by revision and sha256), and loading one to use.
 
-Four roles, each a small interface the rest of the app uses (tests swap in fakes with the same methods):
+Five roles, each a small interface the rest of the app uses (tests swap in fakes with the same methods):
 
 - dense (Embedder): .embed(texts) -> unit-length float32 rows; .embed_question(q) -> one row; .key, .dim
 - sparse (SparseEncoder): .encode(texts) -> [{token id: weight}] for passages (the model runs, at indexing
@@ -11,7 +11,9 @@ Four roles, each a small interface the rest of the app uses (tests swap in fakes
 - marker (Marker): .mark(question, passages) -> per passage [(start, end, score)], character spans in the
   passage marking the words that answer the question
 
-Every model runs under ONNX Runtime with its own tokenizer.json (Hugging Face's `tokenizers`).
+- chat: a GGUF file, run by llama.cpp's llama-server (chat.py), not loaded here
+
+Every other model runs under ONNX Runtime with its own tokenizer.json (Hugging Face's `tokenizers`).
 """
 
 import json
@@ -22,7 +24,7 @@ from typing import Literal
 
 import numpy as np
 
-Role = Literal["dense", "sparse", "rerank", "marker"]
+Role = Literal["dense", "sparse", "rerank", "marker", "chat"]
 SPEC_FILE = Path(__file__).with_name("models.json")
 
 
@@ -79,6 +81,8 @@ def load(spec: ModelSpec, share: float = 1.0):
     """The model for spec, ready to use (share: of the cores it may use). Raises ModelMissing."""
     if not spec.ready():
         raise ModelMissing(f"{spec.key}: its files aren't in {spec.folder}")
+    if spec.role == "chat":
+        raise ValueError(f"{spec.key}: a chat model is run by llama-server (chat.LlamaServer)")
     cls = {"dense": Embedder, "sparse": SparseEncoder, "rerank": Reranker, "marker": Marker}[spec.role]
     return cls(spec, share)
 

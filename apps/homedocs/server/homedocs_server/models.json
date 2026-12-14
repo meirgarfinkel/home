@@ -1,5 +1,5 @@
 {
-  "about": "homedocs' candidate models: each pinned to a Hugging Face commit, each file by sha256 (tools/fetch_models.py --pin fills them in). onnx is the file run: the repository's own, or export/ made by tools/export_onnx.py. Only Apache 2.0 or MIT.",
+  "about": "homedocs' candidate models: each pinned to a Hugging Face commit, each file by sha256 (tools/fetch_models.py --pin fills them in). onnx is the file run (a chat model's GGUF, run by llama-server): the repository's own, or export/ made by tools/export_onnx.py. Only Apache 2.0 or MIT.",
   "candidates": [
     {
       "key": "arctic-xs-int8",
@@ -329,6 +329,138 @@
       "licence": "apache-2.0",
       "export": "token-classification",
       "max_tokens": 1024
+    },
+    {
+      "key": "qwen3.5-2b-q4km",
+      "role": "chat",
+      "repo": "unsloth/Qwen3.5-2B-GGUF",
+      "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+      "files": {
+        "Qwen3.5-2B-Q4_K_M.gguf": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+      },
+      "onnx": "Qwen3.5-2B-Q4_K_M.gguf",
+      "licence": "apache-2.0",
+      "notes": "0.13's chat model (4-bit): the starting point"
+    },
+    {
+      "key": "qwen3.5-0.8b-q8",
+      "role": "chat",
+      "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+      "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+      "files": {
+        "Qwen3.5-0.8B-Q8_0.gguf": "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c"
+      },
+      "onnx": "Qwen3.5-0.8B-Q8_0.gguf",
+      "licence": "apache-2.0",
+      "notes": "Qwen3.5 0.8B, 8-bit: the smallest"
+    },
+    {
+      "key": "qwen3.5-2b-q5km",
+      "role": "chat",
+      "repo": "unsloth/Qwen3.5-2B-GGUF",
+      "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+      "files": {
+        "Qwen3.5-2B-Q5_K_M.gguf": "1885b3a9195f8cc09da9a7a7a75afdc1e8d5cbf9fc4a499c3961dddea37098ac"
+      },
+      "onnx": "Qwen3.5-2B-Q5_K_M.gguf",
+      "licence": "apache-2.0",
+      "notes": "Qwen3.5 2B, 5-bit"
+    },
+    {
+      "key": "qwen3.5-2b-q8",
+      "role": "chat",
+      "repo": "unsloth/Qwen3.5-2B-GGUF",
+      "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+      "files": {
+        "Qwen3.5-2B-Q8_0.gguf": "1b04acba824817554f4ce23639bc8495ff70453b8fcb047900c731521021f2c1"
+      },
+      "onnx": "Qwen3.5-2B-Q8_0.gguf",
+      "licence": "apache-2.0",
+      "notes": "Qwen3.5 2B, 8-bit"
+    },
+    {
+      "key": "qwen3.5-4b-q4km",
+      "role": "chat",
+      "repo": "unsloth/Qwen3.5-4B-GGUF",
+      "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+      "files": {
+        "Qwen3.5-4B-Q4_K_M.gguf": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+      },
+      "onnx": "Qwen3.5-4B-Q4_K_M.gguf",
+      "licence": "apache-2.0",
+      "notes": "Qwen3.5 4B, 4-bit"
+    },
+    {
+      "key": "qwen3-4b-2507-q4km",
+      "role": "chat",
+      "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+      "revision": "a06e946bb6b655725eafa393f4a9745d460374c9",
+      "files": {
+        "Qwen3-4B-Instruct-2507-Q4_K_M.gguf": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+      },
+      "onnx": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "licence": "apache-2.0",
+      "notes": "Qwen3 4B Instruct 2507, 4-bit"
+    },
+    {
+      "key": "granite-4.2-3b-q4km",
+      "role": "chat",
+      "repo": "ibm-granite/granite-4.2-3b-GGUF",
+      "revision": "c40945d71cd90f249a56985e8155551a9188dc30",
+      "files": {
+        "granite-4.2-3b-Q4_K_M.gguf": "e0406663965846ae22a403456eb826ccce5f450840491f71952f18a7cb78e7d5"
+      },
+      "onnx": "granite-4.2-3b-Q4_K_M.gguf",
+      "licence": "apache-2.0",
+      "notes": "IBM Granite 4.2 3B, 4-bit"
+    },
+    {
+      "key": "ministral-3-3b-q4km",
+      "role": "chat",
+      "repo": "mistralai/Ministral-3-3B-Instruct-2512-GGUF",
+      "revision": "eb599d408350ea2bb60452cb86be7c7b2fc28227",
+      "files": {
+        "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf": "9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8"
+      },
+      "onnx": "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf",
+      "licence": "apache-2.0",
+      "notes": "Mistral Ministral 3 3B Instruct, 4-bit"
+    },
+    {
+      "key": "smollm3-3b-q4km",
+      "role": "chat",
+      "repo": "ggml-org/SmolLM3-3B-GGUF",
+      "revision": "4965cb60b150737b68a0408c36aeefb65078f894",
+      "files": {
+        "SmolLM3-Q4_K_M.gguf": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e"
+      },
+      "onnx": "SmolLM3-Q4_K_M.gguf",
+      "licence": "apache-2.0",
+      "notes": "Hugging Face SmolLM3 3B, 4-bit"
+    },
+    {
+      "key": "phi-4-mini-q4km",
+      "role": "chat",
+      "repo": "unsloth/Phi-4-mini-instruct-GGUF",
+      "revision": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+      "files": {
+        "Phi-4-mini-instruct-Q4_K_M.gguf": "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a"
+      },
+      "onnx": "Phi-4-mini-instruct-Q4_K_M.gguf",
+      "licence": "mit",
+      "notes": "Microsoft Phi-4-mini 3.8B, 4-bit"
+    },
+    {
+      "key": "gemma-4-e2b-q4km",
+      "role": "chat",
+      "repo": "unsloth/gemma-4-E2B-it-GGUF",
+      "revision": "0314792d7f1f7e229411f620751375812bb9faf2",
+      "files": {
+        "gemma-4-E2B-it-Q4_K_M.gguf": "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8"
+      },
+      "onnx": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "licence": "apache-2.0",
+      "notes": "Google Gemma 4 E2B, 4-bit (3.1 GB file: over the budget unless its per-layer embeddings stay on disk)"
     }
   ]
 }

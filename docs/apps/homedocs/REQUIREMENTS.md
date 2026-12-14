@@ -54,8 +54,11 @@ writing; a web app on this computer and the person's other devices (Tailscale), 
 | Finding a document by its name or contents (a Documents page of its own) | held back (the owner, 2026-12-11) |
 | Under 2 s from question to quote, the slowest question included, on a fully indexed library | aim (measured 1.3 s slowest; 1.7 s at 620,000 passages) |
 | The Ask page, Library page and Settings, in the shared design system | v1 (slice 2) |
-| A written answer after the quote, labelled, from the quoted passages only; the app does the sums; each sentence checked | v1 (slice 3) |
-| Follow-up questions in the same conversation | v1 (slice 3) |
+| A written answer after the quote, labelled, from the quoted passages only; the app does the sums; each sentence checked (one with nothing behind it marked "not found in your documents") | v1 (done, slice 3) |
+| A question with several parts: each part searched and quoted, the written answer covering all of them | v1 (done, slice 3; the owner, 2026-12-12) |
+| "Tell me about …": what the documents say, by document, at once; a summary above it when ready | v1 (done, slice 3; the owner, 2026-12-12) |
+| Follow-up questions in the same conversation (newest at the bottom; "New conversation" starts over; not saved) | v1 (done, slice 3) |
+| The written answer's first word ≤ 5 s after the question, then ≥ 10 words a second | aim (BAKEOFF.md) |
 
 ## Accuracy
 

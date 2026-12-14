@@ -95,7 +95,57 @@ def report(outcomes: list[Outcome], stats: dict) -> str:
     )
     lines.append(f"Indexing: {stats['passages']} passages; {speeds or 'nothing new to index'}")
     lines.append(f"Memory: {stats['memory_mb']:.0f} MB at most")
+    if stats.get("chat_memory_mb"):
+        lines.append(f"Chat model's memory: {stats['chat_memory_mb']:.0f} MB at most")
+    if stats.get("written"):
+        lines += ["", *written_report(outcomes)]
     return "\n".join(lines)
+
+
+def written_summary(outcomes: list[Outcome]) -> dict:
+    firsts = [o.first_word for o in outcomes if o.first_word is not None]
+    speeds = [o.words_per_second for o in outcomes if o.words_per_second]
+    return {
+        "right": sum(o.written_right for o in outcomes),
+        "wrong": sum(o.written_wrong for o in outcomes),
+        "backed": statistics.mean([o.backed_share for o in outcomes]) if outcomes else None,
+        "first_word_median": statistics.median(firsts) if firsts else None,
+        "first_word_slowest": max(firsts, default=None),
+        "words_per_second": statistics.median(speeds) if speeds else None,
+        "off": sum(o.written_off is not None for o in outcomes),
+    }
+
+
+def written_report(outcomes: list[Outcome]) -> list[str]:
+    n = len(outcomes)
+    w = written_summary(outcomes)
+    lines = [
+        "Written answer",
+        f"  right: {w['right']}/{n} ({100 * w['right'] / max(n, 1):.0f}%)",
+        f"  wrong, given as answers: {w['wrong']}",
+        f"  sentences with a source: {100 * (w['backed'] or 0):.0f}%",
+        f"  first word: {_times([o.first_word for o in outcomes if o.first_word is not None])}",
+        f"  words a second: {w['words_per_second'] or 0:.1f} (median)",
+    ]
+    if w["off"]:
+        lines.append(f"  couldn't write: {w['off']}")
+    original = [o for o in outcomes if o.q.id <= ORIGINAL]
+    if original:
+        o_w = written_summary(original)
+        lines.append(f"  of 0.13's questions: right {o_w['right']}/{len(original)}, wrong {o_w['wrong']}")
+    lines.append(f"  {'type':<14}{'n':>4}{'right':>7}{'wrong':>7}")
+    for kind in sorted({o.q.type for o in outcomes}):
+        mine = [o for o in outcomes if o.q.type == kind]
+        lines.append(
+            f"  {kind:<14}{len(mine):>4}{sum(o.written_right for o in mine):>7}{sum(o.written_wrong for o in mine):>7}"
+        )
+    about = [o.about_recall for o in outcomes if o.about_recall is not None]
+    if about:
+        lines.append(f"Tell me about: the list holds {100 * statistics.mean(about):.0f}% of the needed passages")
+    parts = [o.parts_quoted for o in outcomes if o.parts_quoted is not None]
+    if parts:
+        lines.append(f"Parts quoted: {100 * statistics.mean(parts):.0f}% of the needed passages")
+    return lines
 
 
 def failures(outcomes: list[Outcome]) -> str:

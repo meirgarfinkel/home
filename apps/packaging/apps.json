@@ -30,7 +30,8 @@
     "comment": "Questions answered from your own documents, opened in your browser",
     "categories": "Office;",
     "section": "text",
-    "windows_id": "3B7E9D20-41C6-4F8A-B5D3-92E1A6C40F17"
+    "windows_id": "3B7E9D20-41C6-4F8A-B5D3-92E1A6C40F17",
+    "llama": "yes"
   },
   "homeview": {
     "name": "HomeView",

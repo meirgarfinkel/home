@@ -1,6 +1,6 @@
 # TODO
 
-Updated 2026-12-13.
+Updated 2026-12-14.
 
 ## Now
 
@@ -25,8 +25,13 @@ Updated 2026-12-13.
   await the owner's choice. Then: make the textures from it (`packages/design/scripts/make-textures.ts`).
 - First computer releases: `homepix-0.1.0` and `homedocs-0.1.0` tagged (the owner, 2026-12-13); the README's
   download buttons point at them and at each phone release, by version: update its links with each release.
-- Now: homedocs, slice 3 (the written answer and follow-ups): a chat model chosen by the eval, and how llama.cpp
-  is packaged. Slice 2 is merged (PR #33; ADR 0028, 0029), checked on the owner's computer and Pixel. Left from it:
+- homedocs, slice 3 (the written answer, several parts, tell me about, follow-ups): merged (PR #42; ADR 0034),
+  checked on the owner's computer and phone ("Perfect"). The chat model: Qwen3.5 2B at 5 bits (the owner's pick,
+  BAKEOFF.md). Left: a speed check on an otherwise idle computer (the settings and held-back runs wrote 6 to 7.6
+  words a second with the computer in use, against the 10 target; the chosen run 11.7 when idle); held-back
+  follow-ups 2 of 4 (one misread "Ann O positive, Sam A positive"); a new HomeDocs release (computer and phone)
+  carrying it. The owner's running HomeDocs runs from source; its start-with-the-computer entry runs the main
+  folder's code. Slice 2 is merged (PR #33; ADR 0028, 0029), checked on the owner's computer and Pixel. Left from it:
   ask() its own read connection (the background indexer shares one today); the HomeDocs iPhone app; the app's
   release APK (`homedocs-android-0.1`; the download QR points at the releases page); a start-menu entry comes
   with homedocs' installer (slice 4; a local one is in `~/.local/share/applications` for now). Slice 1 is

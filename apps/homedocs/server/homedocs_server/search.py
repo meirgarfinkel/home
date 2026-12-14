@@ -103,7 +103,9 @@ class Searcher:
         with self._lock:
             self.dense_index, self.sparse_index = dense, sparse
 
-    def search(self, question: str) -> Found:
+    def search(self, question: str, keep: int | None = None, extra: list[int] | None = None) -> Found:
+        """keep: how many to re-rank and return (config.RERANK_CANDIDATES if None). extra: passage ids put
+        among the candidates before re-ranking (a follow-up's earlier passages)."""
         timings: dict[str, float] = {}
         db = self.lib.db
         with self._lock:
@@ -133,10 +135,12 @@ class Searcher:
             ids = fuse_scores(list(lists.values()), weights)
         else:
             ids = fuse([[c for c, _ in ranked] for ranked in lists.values()], weights)
+        if extra:
+            ids = list(dict.fromkeys([*extra, *ids]))
         results = _unique(_results(db, ids))
 
         t = time.perf_counter()
-        results = results[: config.RERANK_CANDIDATES]
+        results = results[: keep or config.RERANK_CANDIDATES]
         if self.reranker is not None and results:
             # (with where each is from, as the models read it: "This is your total income ... 71,762" says
             # nothing of a tax return, its file name does)

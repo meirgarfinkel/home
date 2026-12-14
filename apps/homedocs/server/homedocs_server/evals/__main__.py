@@ -24,6 +24,8 @@ def main(argv=None):
     p.add_argument("--all", action="store_true", help="with --financebench: index all 368 filings")
     p.add_argument("--scale", type=int, metavar="N", help="time search on N made-up passages (620000)")
     p.add_argument("--parts", action="store_true", help="the re-ranker and the marker each on fixed inputs")
+    p.add_argument("--written", action="store_true", help="the written answer too (the chat model)")
+    p.add_argument("--every", type=int, default=1, metavar="N", help="every Nth question of each type (a sample)")
     p.add_argument("--verbose", action="store_true")
     args = p.parse_args(argv)
 
@@ -39,9 +41,11 @@ def main(argv=None):
     models = None
     if args.fake:
         sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests"))
-        from fakes import FakeEmbedder, FakeMarker, FakeReranker, FakeSparse
+        from fakes import FakeChat, FakeEmbedder, FakeMarker, FakeReranker, FakeSparse
 
         models = {"dense": FakeEmbedder(), "sparse": FakeSparse(), "rerank": FakeReranker(), "marker": FakeMarker()}
+        if args.written:  # (says the files don't answer, every time: the plumbing only)
+            models["chat"] = FakeChat(lambda system, user: "{}" if "JSON" in system else "Not in your files.")
 
     if args.financebench:
         from . import financebench
@@ -66,7 +70,7 @@ def main(argv=None):
         print(scale.time_it(data, chosen, questions))
         return
 
-    questions = run.load_questions(held_back=args.held_back, only=args.only)
+    questions = run.every_nth(run.load_questions(held_back=args.held_back, only=args.only), args.every)
     docs = run.make_documents(run.CACHE / "documents")
     problems = run.check_quotes(questions, docs)
     if problems:
@@ -80,7 +84,7 @@ def main(argv=None):
         saved.write_text(json.dumps({"settings": settings, "choice": choice, "parts": parts}, indent=1, default=str))
         print(f"\nSaved: {saved}")
         return
-    outcomes, stats = run.run(questions, docs, data, choice, models, args.search, args.verbose)
+    outcomes, stats = run.run(questions, docs, data, choice, models, args.search, args.verbose, args.written)
     print()
     print(report.report(outcomes, stats))
     print()
@@ -95,6 +99,7 @@ def main(argv=None):
                 "held_back": args.held_back,
                 "stats": stats,
                 "summary": report.summary(outcomes),
+                "written": report.written_summary(outcomes) if args.written else None,
                 "config": {k: v for k, v in vars(config).items() if k.isupper()},
                 "outcomes": [
                     {
@@ -109,6 +114,15 @@ def main(argv=None):
                         "alone": o.alone,
                         "sureness": o.sureness,
                         "piece_right": o.piece_right,
+                        "written": o.written,
+                        "written_right": o.written_right,
+                        "written_wrong": o.written_wrong,
+                        "backed_share": o.backed_share,
+                        "first_word": o.first_word,
+                        "words_per_second": o.words_per_second,
+                        "about_recall": o.about_recall,
+                        "parts_quoted": o.parts_quoted,
+                        "written_off": o.written_off,
                     }  # fmt: skip
                     for o in outcomes
                 ],

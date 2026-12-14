@@ -258,3 +258,53 @@ def test_financebench_reindexes_when_the_splitting_changes():
     finally:
         run.set_setting("PASSAGE_WORDS", old)
     assert financebench.index_dir(False) == before
+
+
+def test_the_new_questions_quote_their_documents(household):
+    every = run.load_questions() + run.load_questions(held_back=True)
+    new = [q for q in every if q.type in ("parts", "about", "followup")]
+    assert len(new) >= 30
+    assert run.check_quotes(new, household) == []
+    ids = {q.id for q in every}
+    assert all(q.after in ids for q in new if q.type == "followup")
+
+
+def test_written_plumbing_with_fakes(household, tmp_path):
+    from fakes import FakeChat
+
+    def reply(system, user):
+        if "return JSON only" in system:
+            return '{"parts": ["How much is the rent?", "How much was the deposit?"], "about": null}'
+        return "Monthly rent is $1,850. A security deposit of $1,850 was paid."
+
+    every = {q.id: q for q in run.load_questions()}
+    picked = [next(q for q in every.values() if q.type == t) for t in ("parts", "about", "followup", "fact")]
+    models = {**fakes(), "chat": FakeChat(reply)}
+    outcomes, stats = run.run(picked, household, tmp_path / "index", models=models, written=True)
+    for o in outcomes:
+        assert o.written is not None, o.q.id
+        assert 0.0 <= o.backed_share <= 1.0
+        assert o.first_word is not None
+    about = next(o for o in outcomes if o.q.type == "about")
+    assert about.about_recall is not None
+    parts = next(o for o in outcomes if o.q.type == "parts")
+    assert parts.parts_quoted is not None
+    text = report.report(outcomes, stats)
+    for line in ("Written answer", "right:", "wrong, given as answers:", "sentences with a source:",
+                 "first word:", "Tell me about", "Parts quoted:"):  # fmt: skip
+        assert line in text, line
+
+
+def test_every_nth_keeps_each_type():
+    qs = run.load_questions()
+    sample = run.every_nth(qs, 3)
+    assert len(sample) < len(qs) / 2
+    assert {q.type for q in sample} == {q.type for q in qs}
+    assert run.every_nth(qs, 1) == qs
+
+
+def test_chat_memory_reads_the_peak(tmp_path):
+    status = tmp_path / "status"
+    status.write_text("Name:\tllama-server\nVmHWM:\t 1843200 kB\nVmRSS:\t  900000 kB\n")
+    assert run.peak_mb(status) == 1800
+    assert run.peak_mb(tmp_path / "missing") is None

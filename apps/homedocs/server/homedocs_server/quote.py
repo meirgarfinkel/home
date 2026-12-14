@@ -31,11 +31,20 @@ class Piece:
 
 @dataclass
 class QuotedAnswer:
-    status: Literal["answered", "maybe", "not_found", "empty"]  # maybe: "this may answer it"
+    status: Literal["answered", "maybe", "not_found", "empty", "about"]  # maybe: "this may answer it"
     pieces: list[Piece]
     closest: list[Result]  # when not_found: the passages nearest the question
     found: Found  # what search found (the eval reads its candidates)
     timings: dict[str, float] = field(default_factory=dict)
+    about: object = None  # a "tell me about" list (about.AboutList), when the question is one
+
+    @property
+    def passage_ids(self) -> list[int]:
+        """The passages the answer's quotes come from (a "tell me about" list's included), for the next turn."""
+        ids = [p.result.chunk_id for p in self.pieces]
+        if self.about is not None:
+            ids += [r.chunk_id for r in self.about.passages]
+        return list(dict.fromkeys(ids))
 
 
 # a sentence ends at . ! or ? and a space, a blank line, or a line break before a list item, heading or table

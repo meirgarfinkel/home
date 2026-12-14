@@ -27,6 +27,10 @@ if [ "$GO2RTC" = yes ]; then
 fi
 args=()
 while IFS= read -r f; do args+=(--add-data "$REPO/$f:$MODULE"); done <<< "$DATA"
+if [ -n "${LLAMA:-}" ]; then  # (homedocs: llama.cpp's own build, which runs the chat model; ADR 0034)
+  uv run --package "$PROJECT" python "$REPO/apps/homedocs/server/tools/fetch_llama.py" --into "$WORK/llama"
+  args+=(--add-data "$WORK/llama:llama")
+fi
 uv run --package "$PROJECT" --with pyinstaller --with pillow pyinstaller \
   --noconfirm --clean --onedir --windowed --name "$APP" \
   --osx-bundle-identifier "home.$APP" --icon "$REPO/$ICON" \

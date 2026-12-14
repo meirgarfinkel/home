@@ -153,3 +153,59 @@ the 5 quotes wrongly given as the answer, 2 were half of an answer that needs tw
 from the right IRS page, and 2 a near miss from the wrong thing: the washer's inlet hoses for the
 dishwasher's, the home's wifi for the cabin's. "Your documents don't say" was right for 5 of the 10 questions
 without an answer. Those near misses are why each quote shows its file and the sentences around it.
+
+## Written answer (the chat model)
+
+Each chat model wrote the answer from the same quoted passages, on the tuning set's 180 questions (159 with an
+answer), with the picks above. Right and wrong count the written answers; backed is the share of their
+sentences that a quoted sentence backs. First word is from the question; words a second while writing; memory
+is llama-server's peak. Every model is 4-bit (Q4_K_M) unless named.
+
+| Chat model | Right | Wrong | Backed | First word, median / slowest | Words a second | Memory |
+|---|---|---|---|---|---|---|
+| **Qwen3.5 2B, 5-bit (chosen)** | 143 | 18 | 76% | 4.0 / 18.7 s | 11.7 | 1.7 GB |
+| Qwen3.5 2B | 140 | 21 | 80% | 4.5 / 20.3 s | 10.7 | 2.1 GB |
+| Qwen3.5 2B, 8-bit | 142 | 16 | 78% | 5.2 / 26.7 s | 8.8 | 2.3 GB |
+| Gemma 4 E2B | 143 | 18 | 91% | 2.9 / 13.3 s | 10.6 | 4.3 GB |
+| Qwen3.5 4B | 145 | 14 | 79% | 9.0 / 47.9 s | 4.8 | 4.6 GB |
+| Qwen3 4B Instruct 2507 | 143 | 11 | 72% | 8.5 / 35.8 s | 5.0 | 5.4 GB |
+| Granite 4.2 3B | 132 | 14 | 83% | 7.3 / 31.9 s | 5.6 | 4.4 GB |
+| Ministral 3 3B | 138 | 20 | 72% | 7.5 / 46.7 s | 4.4 | 4.4 GB |
+| SmolLM3 3B | 137 | 13 | 76% | 7.2 / 48.2 s | 5.3 | 3.9 GB |
+| Phi-4 mini | 113 | 15 | 81% | 7.1 / 78.8 s | 4.3 | 4.8 GB |
+| Qwen3.5 0.8B, 8-bit | 118 | 26 | 74% | 3.7 s median | 8.2 | 1.1 GB |
+
+The 0.8B's last questions ran alongside the next eval, so its slowest first word (250 s) and words a second
+are not comparable; its accuracy is, and leaves it out.
+
+The owner chose Qwen3.5 2B at 5 bits (2026-12-13): the only model to meet both targets (first word in 5 s,
+10 words a second) inside the 3 GB budget, and as many right as any but the 4B ones, which are twice as slow
+to start and half as quick to write. Gemma 4 E2B starts sooner and backs more of what it writes, but needs
+4.3 GB. The 8-bit Qwen is as accurate and slower.
+
+### The written answer's settings (Qwen3.5 2B, 5-bit)
+
+| Setting | Written right / wrong | Follow-ups right (of 8) | Tell me about: files found |
+|---|---|---|---|
+| **Unbacked sentences marked, follow-ups joined, 30 passages about a subject (chosen)** | 143 / 18 | 8 | 75% |
+| Unbacked sentences dropped | 121 / 20 | 6 | 75% |
+| A follow-up keeps the last questions' quotes | 142 / 19 | 8 | 75% |
+| 20 passages about a subject | 142 / 19 | 8 | 75% |
+| 40 passages about a subject | 142 / 19 | 8 | 75% |
+
+Dropping the sentences nothing backs loses 22 right answers: a sentence that puts the quote in other words is
+often right and backed by nothing word for word. Keeping a follow-up's earlier quotes, and 20 or 40 passages
+about a subject, change one answer and nothing else, so the simpler and middle settings stay. The settings runs
+were measured while the computer was in other use (about 6 words a second against the chosen run's 11.7), so
+their speeds are left out.
+
+### Held back, with the picks
+
+Run once, nothing tuned on it: of 81 questions (71 with an answer), the written answer was right for 55 and
+wrong for 11; 76% of its sentences backed; first word 4.2 s median, 26 s slowest; 1.7 GB for llama-server.
+On 0.13's 57: 39 right and 7 wrong, against 0.13's 43 right and 12 wrong (4 fewer right, 5 fewer wrong).
+Follow-ups: 2 of 4 (one found nothing to quote; one read "Blood types: Ann O positive, Sam A positive" as
+both "positive"). Tell me about: 92% of the files found.
+
+Its 7.6 words a second, like the settings runs', was measured with the computer in other use; the chosen
+model's 11.7 was on a quiet computer.

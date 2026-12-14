@@ -20,6 +20,10 @@ if [ "$GO2RTC" = yes ]; then
 fi
 args=()
 while IFS= read -r f; do args+=(--add-data "$REPO/$f:$MODULE"); done <<< "$DATA"
+if [ -n "${LLAMA:-}" ]; then  # (homedocs: llama.cpp's own build, which runs the chat model; ADR 0034)
+  "$@" python "$REPO/apps/homedocs/server/tools/fetch_llama.py" --into "$WORK/llama"
+  args+=(--add-data "$WORK/llama:llama")
+fi
 "$@" --with pyinstaller pyinstaller \
   --noconfirm --clean --onedir --name "$APP" \
   --distpath "$OUT" --workpath "$WORK" --specpath "$WORK" \
