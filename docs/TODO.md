@@ -4,11 +4,10 @@ Updated 2026-12-14.
 
 ## Now
 
-- HomePlay (ADR 0037): merged (PR #43); the owner checked it on their phone ("works great"), then asked for the swipe down
-  that closes the full player and the player bar's line to slide, both in. Next: the first release
-  (`homeplay-android-0.1`, `release.sh`, a README download button); the test build on the phone is uninstalled first, as
-  it is signed with another key, and playlist links are pasted again. Possible later: the four Android apps'
-  `app/build.gradle.kts` repeat the signing and Java settings, which one shared Gradle plugin could hold.
+- HomePlay (ADR 0037): merged (PR #43, #44) and released (`homeplay-android-0.1`), checked by the owner on their phone.
+  The test build on their phone is uninstalled before the release is installed, as it is signed with another key;
+  playlist links are then pasted again. Possible later: the four Android apps' `app/build.gradle.kts` repeat the signing
+  and Java settings, which one shared Gradle plugin could hold.
 - HomeView (ADR 0035, 0036): merged (PR #40); the owner checked it on their Kasa camera in Firefox ("everything
   works": picture, sound, the joystick, the sound and Full buttons). Released: `homeview-android-0.1` and the
   `homeview-0.1.0` downloads. Next: the phone app over Tailscale on the owner's phone (a development build is
