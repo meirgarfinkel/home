@@ -101,7 +101,7 @@ def prompt(
     parts = parts if parts and len(parts) > 1 else []
     if parts:
         system += " " + PARTS_INSTRUCTIONS
-    if gather and not summary:
+    if gather and not summary and config.GATHER_RULES:
         system += " " + GATHER_INSTRUCTIONS
     blocks = []
     for i, r in enumerate(pick(passages, budget), 1):

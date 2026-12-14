@@ -322,3 +322,14 @@ def test_chat_memory_reads_the_peak(tmp_path):
     status.write_text("Name:\tllama-server\nVmHWM:\t 1843200 kB\nVmRSS:\t  900000 kB\n")
     assert run.peak_mb(status) == 1800
     assert run.peak_mb(tmp_path / "missing") is None
+
+
+def test_set_setting_reads_on_and_off():
+    from homedocs_server import config
+
+    old = config.GATHER_RULES
+    try:
+        assert run.set_setting("GATHER_RULES", "False") is False and config.GATHER_RULES is False
+        assert run.set_setting("GATHER_RULES", "true") is True
+    finally:
+        run.set_setting("GATHER_RULES", old)
