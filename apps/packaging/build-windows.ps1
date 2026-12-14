@@ -34,6 +34,13 @@ if ($a.llama) {  # (homedocs: llama.cpp's own build, which runs the chat model; 
   if ($LASTEXITCODE -ne 0) { throw "llama.cpp's build didn't download" }
   $data += @("--add-data", "$llama;llama")
 }
+# HomeView's camera reader (go2rtc, ADR 0035): the pinned build, sha256-checked, into the bundle's go2rtc folder
+if ($a.go2rtc -eq "yes") {
+  $g = Join-Path $work "go2rtc"
+  uv run --package $a.project python (Join-Path $repo "apps\homeview\server\tools\fetch_go2rtc.py") --into $g
+  if ($LASTEXITCODE -ne 0) { throw "go2rtc didn't download" }
+  $data += @("--add-binary", "$g\go2rtc.exe;go2rtc")
+}
 uv run --package $a.project --with pyinstaller pyinstaller --noconfirm --clean --onedir --name $App `
   --distpath $dist --workpath $work --specpath $work `
   --paths (Join-Path $repo "packages\core") --paths (Join-Path $repo $a.server_dir.Replace('/', '\')) `

@@ -14,7 +14,7 @@ import (
 )
 
 // app is what a core is for. HomePix pairs (a one-time code gives the phone a token, for sending photos); HomeDocs
-// connects: its QR code names the computer, and the page is all it shows (who's asking is Tailscale's to say,
+// and HomeView connect: its QR code names the computer, and the page is all it shows (who's asking is Tailscale's to say,
 // ADR 0017), so there's no token. Each is its own device on the tailnet (<scheme>-<phone>).
 type app struct {
 	name   string // shown in messages
@@ -24,12 +24,21 @@ type app struct {
 var (
 	homepixApp  = app{name: "HomePix", scheme: "homepix"}
 	homedocsApp = app{name: "HomeDocs", scheme: "homedocs"}
+	homeviewApp = app{name: "HomeView", scheme: "homeview"}
 )
 
 // NewDocs makes the HomeDocs phone app's core: as New, for HomeDocs.
 func NewDocs(stateDir, deviceName string) *Core {
 	c := newCore(stateDir, deviceName, nil)
 	c.app = homedocsApp
+	return c
+}
+
+// NewView makes the HomeView phone app's core: as NewDocs, for HomeView (its live picture is a WebSocket, which
+// the page's way in passes on as it does any request).
+func NewView(stateDir, deviceName string) *Core {
+	c := newCore(stateDir, deviceName, nil)
+	c.app = homeviewApp
 	return c
 }
 
@@ -56,7 +65,7 @@ func (a app) connectHost(qr string) (string, error) {
 	return "", a.notACode()
 }
 
-// Connect connects to the computer in the scanned QR (see connectHost): it checks HomeDocs answers there
+// Connect connects to the computer in the scanned QR (see connectHost): it checks the app answers there
 // over Tailscale, then remembers it.
 func (c *Core) Connect(qr string) error {
 	host, err := c.app.connectHost(qr)

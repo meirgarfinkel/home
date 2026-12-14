@@ -38,3 +38,7 @@ apps/phone-shell/android/build/
 apps/homepix/phone/ios/HomePix/Frameworks/
 apps/homepix/phone/ios/HomePix.xcodeproj/
 apps/homepix/phone/ios/HomePix/Info.plist
+apps/homeview/phone/android/.gradle/
+apps/homeview/phone/android/local.properties
+apps/homeview/phone/android/app/libs/
+apps/homeview/phone/android/**/build/

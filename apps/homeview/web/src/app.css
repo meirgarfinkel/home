@@ -1,0 +1,399 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* HomeView's page, on the shared design system's tokens, laid out as HomePix's and HomeDocs': the bar on top, the
+   page under it; cards on layer 1; one main button per screen. The viewer is the picture as large as the screen
+   allows, with its controls over it; at night they stay dim (a baby monitor at 3 a.m.). */
+.hv-page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--ds-space-6) var(--ds-space-7) var(--ds-space-8);
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-7);
+}
+
+.hv-page .ds-bar {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+.hv-home {
+  all: unset;
+  display: grid;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.hv-home img {
+  display: block;
+}
+
+.hv-home:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: 2px;
+}
+
+.hv-bar-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hv-bar-end {
+  margin-left: auto;
+}
+
+.hv-main {
+  display: grid;
+  gap: var(--ds-space-7);
+  align-content: start;
+  flex: 1;
+}
+
+.hv-main h2,
+.hv-main p {
+  margin: 0;
+}
+
+.hv-muted {
+  color: var(--ds-color-muted);
+}
+
+.hv-error {
+  color: var(--ds-color-accent-text);
+  font-weight: 600;
+}
+
+.hv-card {
+  display: grid;
+  gap: var(--ds-space-6);
+  justify-items: start;
+  padding: var(--ds-space-7) var(--ds-space-8);
+  border-radius: var(--ds-radius-dialog);
+  background: var(--ds-color-layer-1);
+  box-shadow: var(--ds-elevation-bar);
+}
+
+.hv-card .ds-field {
+  width: min(100%, 26rem);
+}
+
+.hv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-5);
+}
+
+/* the viewer */
+.hv-viewer {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100dvh - 9rem);
+  border-radius: var(--ds-radius-dialog);
+  overflow: hidden;
+  background: #000;
+  box-shadow: var(--ds-elevation-bar);
+  display: grid;
+}
+
+.hv-viewer[data-full],
+.hv-viewer:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+/* the picture under everything over it */
+.hv-video {
+  position: relative;
+  z-index: 0;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.hv-said,
+.hv-problem {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  place-self: center;
+  max-width: 24rem;
+  margin: 0;
+  padding: var(--ds-space-5) var(--ds-space-7);
+  border-radius: var(--ds-radius-field);
+  background: rgb(0 0 0 / 0.6);
+  color: #f2efe9;
+  text-align: center;
+}
+
+.hv-problem {
+  place-self: start center;
+  margin-top: var(--ds-space-6);
+}
+
+.hv-controls {
+  position: absolute;
+  left: var(--ds-space-6);
+  right: var(--ds-space-6);
+  bottom: var(--ds-space-6);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-5);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hv-controls > * {
+  pointer-events: auto;
+}
+
+.hv-chip {
+  all: unset;
+  pointer-events: auto; /* (all: unset made it inherit the bar's none: the buttons took no clicks) */
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  color: #f2efe9;
+  cursor: pointer;
+  font-weight: 600;
+  user-select: none;
+}
+
+.hv-chip svg {
+  width: 22px;
+  height: 22px;
+}
+
+.hv-chip:last-child {
+  margin-left: auto;
+}
+
+.hv-chip:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: 2px;
+}
+
+.hv-stick {
+  position: absolute;
+  z-index: 2;
+  right: var(--ds-space-6);
+  bottom: calc(var(--ds-space-6) + 44px + var(--ds-space-5));
+}
+
+.hv-joystick {
+  position: relative;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.4);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.35);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  display: grid;
+  place-items: center;
+}
+
+.hv-joystick-knob {
+  grid-area: 1 / 1;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(242 239 233 / 0.9);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+  transition: transform 120ms ease-out;
+}
+
+.hv-joystick[data-active] .hv-joystick-knob {
+  transition: none;
+  background: var(--ds-color-accent-fill);
+}
+
+.hv-joystick-mark {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  opacity: 0.7;
+}
+
+.hv-joystick-up {
+  top: 8px;
+  border-bottom-color: #f2efe9;
+}
+
+.hv-joystick-down {
+  bottom: 8px;
+  border-top-color: #f2efe9;
+}
+
+.hv-joystick-left {
+  left: 8px;
+  border-right-color: #f2efe9;
+}
+
+.hv-joystick-right {
+  right: 8px;
+  border-left-color: #f2efe9;
+}
+
+/* on a phone the controls show on a tap, and fade away by themselves (Viewer.tsx) */
+.hv-controls,
+.hv-stick {
+  transition:
+    opacity 200ms ease-out,
+    visibility 0s;
+}
+
+.hv-viewer[data-controls="hidden"] .hv-controls,
+.hv-viewer[data-controls="hidden"] .hv-stick {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms ease-out,
+    visibility 0s 200ms;
+}
+
+/* at night the controls stay dim over the picture */
+:root[data-theme="night"] .hv-controls,
+:root[data-theme="night"] .hv-stick,
+:root[data-theme="night"] .hv-said {
+  opacity: 0.55;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .hv-controls,
+  :root:not([data-theme]) .hv-stick,
+  :root:not([data-theme]) .hv-said {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hv-joystick-knob {
+    transition: none;
+  }
+}
+
+/* on a phone, the picture runs edge to edge */
+@media (max-width: 40rem) {
+  .hv-page {
+    padding: var(--ds-space-5) var(--ds-space-5) var(--ds-space-7);
+  }
+
+  /* edge to edge: no side margins, no rounded corners */
+  .hv-page[data-page="view"] .hv-viewer {
+    aspect-ratio: auto;
+    min-height: 56vw;
+    flex: 1;
+    width: auto;
+    margin-inline: calc(-1 * var(--ds-space-5));
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* setup */
+.hv-setup {
+  display: grid;
+  gap: var(--ds-space-6);
+  justify-items: start;
+  max-width: 44rem;
+}
+
+.hv-choices {
+  display: grid;
+  gap: var(--ds-space-5);
+  width: 100%;
+}
+
+.hv-choice {
+  all: unset;
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-6) var(--ds-space-7);
+  border-radius: var(--ds-radius-dialog);
+  background: var(--ds-color-layer-1);
+  box-shadow: var(--ds-elevation-bar);
+  cursor: pointer;
+}
+
+.hv-choice:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: 2px;
+}
+
+.hv-form {
+  display: grid;
+  gap: var(--ds-space-6);
+  justify-items: start;
+}
+
+.hv-networks {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ds-space-3);
+}
+
+.hv-network {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+  min-height: 40px;
+}
+
+.hv-network input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ds-color-accent-fill);
+}
+
+/* settings */
+.hv-settings {
+  display: grid;
+  gap: var(--ds-space-6);
+  justify-items: start;
+  max-width: 44rem;
+}
+
+.hv-settings h2:not(:first-child) {
+  margin-top: var(--ds-space-6);
+}
+
+/* use on your phone */
+.hv-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ds-space-9);
+}
+
+.hv-steps li {
+  display: grid;
+  gap: var(--ds-space-5);
+  justify-items: start;
+}
+
+.hv-qr {
+  width: 192px;
+  height: 192px;
+  border-radius: var(--ds-space-4);
+  background: #fff;
+}

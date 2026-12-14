@@ -32,5 +32,24 @@
     "section": "text",
     "windows_id": "3B7E9D20-41C6-4F8A-B5D3-92E1A6C40F17",
     "llama": "yes"
+  },
+  "homeview": {
+    "name": "HomeView",
+    "port": 47270,
+    "module": "homeview_server",
+    "project": "homeview-server",
+    "web": "@home/homeview-web",
+    "server_dir": "apps/homeview/server",
+    "web_dist": "apps/homeview/web/dist",
+    "icon": "apps/homeview/server/homeview_server/homeview-icon.png",
+    "data": [
+      "apps/homeview/server/homeview_server/homeview-icon.png",
+      "apps/homeview/server/homeview_server/go2rtc.json"
+    ],
+    "comment": "Your home camera, live, opened in your browser",
+    "categories": "AudioVideo;Video;",
+    "section": "video",
+    "windows_id": "DD8E02F8-4FC0-4B9F-9B97-AA6958F1A791",
+    "go2rtc": "yes"
   }
 }

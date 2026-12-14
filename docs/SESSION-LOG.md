@@ -1071,3 +1071,48 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 
 **Next step**
 - HomeDocs slice 3, the written answer and follow-ups (brainstorm first).
+
+## 2026-12-13 — HomeView, built in one go (branch `homeview-viewer`)
+
+**Done**
+- The owner: "Build the entire homeview based on the design in one go, server and app"; then "Why not build an app
+  just like homepix and homedocs?" → a HomeView Android app as HomeDocs' (ADR 0036). Design approved; ADR 0035
+  accepted. Plan: `docs/superpowers/plans/2026-12-13-homeview.md`.
+- Server (`apps/homeview/server`): go2rtc v1.10.0 as a child (API only, 127.0.0.1, one supervisor thread: on
+  Linux the child dies with the thread that started it), the live WebSocket, Kasa (LINKIE API, pinned TLS,
+  discovery, onboarding a new camera with or without an account, following a moved camera), ONVIF and RTSP,
+  the pan-and-tilt hold, setup routes (owner only).
+- Page (`apps/homeview/web`): the viewer (MSE player near the live edge, sound off with its button or on in the
+  app, Full, joystick and arrow keys, a dropped camera in words and reconnecting), Setup's four paths, Settings,
+  Use on your phone; the icon.
+- Phone: the core's `NewView` (a test holds a WebSocket passing through the page proxy); the Android app
+  (`app.homeview` 0.1: screen kept on, `HomeViewApp.fullscreen`).
+- Downloads: `apps.json` entry, go2rtc fetched (sha256, retried when cut short) into each bundle; the Linux bundle
+  built and started here (page 200). CI: `homeview.yml`, the Android matrix, the release workflows.
+- Tests: homeview server 54, page 13 (Vitest) and 5 in a browser (a phone, and Firefox), core ok, the Android
+  app's test/lint/build ok.
+- The owner's check on their Kasa camera, in Firefox: the joystick didn't move it (the camera refuses a decimal
+  target, "The parameter format error"; now whole numbers, and the fake camera refuses decimals too); the sound
+  and Full buttons took no clicks (`all: unset` made them inherit the bar's `pointer-events: none`); the owner
+  asked for icon-only sound and Full buttons. Then "everything works". The HomeView app (development build)
+  installed on the owner's phone over Wi-Fi (adb). The owner's asks for phones: the picture edge to edge, square
+  corners, the controls shown on a tap and hidden by themselves (3.5 s). Merged as PR #40.
+
+**Next step**
+- The HomeView phone app over Tailscale on the owner's phone, then `homeview-android-0.1` (see TODO, Now).
+
+## 2026-12-13 — Releases, the README (branch `readme`)
+
+**Done**
+- HomeView released: `homeview-android-0.1` (the APK) and `homeview-0.1.0` (AppImage, .deb, Windows installer,
+  Mac disk image, from CI).
+- The owner: "push it and tag both releases": `homepix-0.1.0` and `homedocs-0.1.0` tagged on main; CI builds
+  their downloads.
+- A README: each app, with download buttons for Linux (AppImage, .deb), Windows, Mac, Android and iPhone; the ones
+  not released yet are grey "Coming soon" (iPhone for HomeDocs and HomeView). The buttons are SVGs drawn by
+  `docs/readme/make_buttons.py` in the design's accent; the platform marks are Simple Icons (CC0).
+- HomeDocs' chat-model bake-off running on the whole tuning set (branch `homedocs-written-answer`).
+
+**Next step**
+- The bake-off's table and the chat model's choice with the owner (slice 3, Task 8), then the HomeView phone app
+  over Tailscale.

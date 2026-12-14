@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# The Android apps (HomePix, HomeDocs): the phone core (Go, one for both) built into each app's .aar with gomobile,
+# The Android apps (HomePix, HomeDocs, HomeView): the phone core (Go, one for all three) built into each app's .aar with gomobile,
 # then each app's unit tests, lint and a debug APK, kept as artifacts for installing on a phone.
 name: phone-android
 on:
@@ -7,12 +7,14 @@ on:
     paths:
       - "apps/homepix/phone/**"
       - "apps/homedocs/phone/**"
+      - "apps/homeview/phone/**"
       - "apps/phone-shell/**"
       - ".github/workflows/phone-android.yml"
   pull_request:
     paths:
       - "apps/homepix/phone/**"
       - "apps/homedocs/phone/**"
+      - "apps/homeview/phone/**"
       - "apps/phone-shell/**"
       - ".github/workflows/phone-android.yml"
 
@@ -21,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        app: [homepix, homedocs]
+        app: [homepix, homedocs, homeview]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

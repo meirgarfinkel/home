@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# The apps' Linux downloads (the installers spec): on a tag <app>-<version> (homepix-0.2.0, homedocs-0.1.0), the
+# The apps' Linux downloads (the installers spec): on a tag <app>-<version> (homepix-0.2.0, homedocs-0.1.0, homeview-0.1.0), the
 # app's bundle is built in a glibc 2.34 container (manylinux_2_34), packed into an AppImage and a .deb, started and
 # checked at localhost, and the files with SHA256SUMS go on the GitHub release. (The phone apps' tags,
 # <app>-android-…, don't start with a digit after the dash, so they don't come here.)
@@ -9,7 +9,8 @@ on:
     tags:
       - "homepix-[0-9]*"
       - "homedocs-[0-9]*"
-  pull_request: # (a trial build of both apps when the packaging changes: nothing is released)
+      - "homeview-[0-9]*"
+  pull_request: # (a trial build of the apps when the packaging changes: nothing is released)
     paths:
       - "apps/packaging/**"
       - "packages/core/**"
@@ -27,7 +28,7 @@ jobs:
       - id: apps
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then echo "apps=[\"${GITHUB_REF_NAME%%-*}\"]" >> "$GITHUB_OUTPUT"
-          else echo 'apps=["homepix","homedocs"]' >> "$GITHUB_OUTPUT"; fi
+          else echo 'apps=["homepix","homedocs","homeview"]' >> "$GITHUB_OUTPUT"; fi
   linux:
     needs: plan
     strategy:

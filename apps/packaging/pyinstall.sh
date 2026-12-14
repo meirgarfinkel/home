@@ -12,6 +12,12 @@ mkdir -p "$WORK"
 # The entry script: the server's own entry must be imported, not run, from a frozen script.
 printf 'from %s.__main__ import main\n\nif __name__ == "__main__":\n    main()\n' "$MODULE" > "$WORK/$APP.py"
 printf '%s' "$version" > "$WORK/version.txt"
+# HomeView's camera reader (go2rtc, ADR 0035): the pinned build, sha256-checked, into the bundle's go2rtc folder
+extra=()
+if [ "$GO2RTC" = yes ]; then
+  "$@" python "$REPO/apps/homeview/server/tools/fetch_go2rtc.py" --into "$WORK/go2rtc"
+  extra+=(--add-binary "$WORK/go2rtc/go2rtc:go2rtc")
+fi
 args=()
 while IFS= read -r f; do args+=(--add-data "$REPO/$f:$MODULE"); done <<< "$DATA"
 if [ -n "${LLAMA:-}" ]; then  # (homedocs: llama.cpp's own build, which runs the chat model; ADR 0034)
@@ -25,7 +31,7 @@ fi
   --add-binary "$REPO/packages/tailnet/bin/home-tailnet:." \
   --add-data "$REPO/$WEB_DIST:web/dist" \
   --add-data "$WORK/version.txt:." \
-  "${args[@]}" \
+  "${args[@]}" ${extra[@]+"${extra[@]}"} \
   --collect-submodules "$MODULE" --collect-submodules home_core \
   "$WORK/$APP.py"
 # libgcc_s comes from the build image; every Linux system has its own, so the bundle uses that one
