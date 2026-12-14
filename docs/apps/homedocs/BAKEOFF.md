@@ -209,3 +209,21 @@ both "positive"). Tell me about: 92% of the files found.
 
 Its 7.6 words a second, like the settings runs', was measured with the computer in other use; the chosen
 model's 11.7 was on a quiet computer.
+
+## Across files (the baseline, 2026-12-14)
+
+Before any fix for questions needing several documents: 8 more questions of type `multi-doc` (6 tuning, 2 held
+back), with four new household files: the Porters' three camp forms (each child's age and allergies) and their
+gym membership (the parents' ages); and sums across the policies and the lease. The eval now also reports, for
+each question whose needed passages are in more than one file, the share of them the written answer read.
+
+Of the 22 questions needing more than one file (14 tuning, 8 held back), the written answer read every needed
+passage for 7 and was right for 11. Of the 8 new ones it was right for 1 (the cabin's insurance against the
+renters'). Search wasn't what lost them: for 6 of the 8 every needed passage was among the 5 marked. The
+marker quoted only one file's passage (or none), and the written answer reads only what's quoted, so it added
+up the parents' ages without the children's, said the children's ages weren't there, or wrote nothing (no
+quote). The other two: the car's premium (a table) wasn't among the marked, and the internet bill wasn't found
+(the work handbook's internet allowance was used instead).
+
+The new files moved the rest little: tuning 143 written right of 186 (142 of 180 before), held back 55 of 83
+(55 of 81); 4 and 3 other questions changed, each way.
