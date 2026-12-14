@@ -122,6 +122,7 @@ def main(argv=None):
                         "words_per_second": o.words_per_second,
                         "about_recall": o.about_recall,
                         "parts_quoted": o.parts_quoted,
+                        "read_covered": o.read_covered,
                         "written_off": o.written_off,
                     }  # fmt: skip
                     for o in outcomes

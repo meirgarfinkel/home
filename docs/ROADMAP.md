@@ -90,7 +90,9 @@ homepix (tray, Tailscale, start with this computer), Ask, Add documents, Setting
 with the model download, indexing every 5 minutes, and a HomeDocs Android app sharing HomePix's phone core. A
 quote's file name opens its document (PR #39). Slice 3 is merged (PR #42; ADR 0034): a written answer under the quotes
 ("In short", from them only, each sentence checked), questions with several parts, "tell me about" and follow-ups,
-with Qwen3.5 2B (5-bit) in llama.cpp's own server, chosen from 11 models by the eval.
+with Qwen3.5 2B (5-bit) in llama.cpp's own server, chosen from 11 models by the eval. Questions needing several
+documents (PR #44): the eval's multi-doc questions, and a question about several things (a total, a count, the
+oldest) has the written answer read the search's best 5 besides the quotes (BAKEOFF "Across files").
 
 ## Phase 5: homeview
 

@@ -156,6 +156,46 @@ def test_more_without_quotes_writes_nothing(tmp_path, folder):
     e.close()
 
 
+def test_a_question_in_parts_reads_the_top_results_besides_the_quotes(tmp_path, folder):
+    # (a question needing two files: the quote comes from one; the answer reads the best results too)
+    parts = {"parts": ["When was Jo Lee born?", "What grade is Jo in?"], "about": None}
+    e = make(tmp_path, folder, chat_replying(parts, answer="Jo Lee was born in 2014 and is in grade 6."))
+    question = "When was Jo Lee born, and what grade is Jo in?"
+    quoted = e.ask(question).passage_ids[:1]
+    evs = list(e.more(question, [], quoted, lambda: False))
+    read = {r.name for r in evs[-1]["written"].passages}
+    assert {"lee-family-emergency-card.txt", "school-form.txt"} <= read
+    assert evs[-1]["written"].passages[0].chunk_id == quoted[0]  # (the quotes first)
+    e.close()
+
+
+def test_a_gathering_question_reads_the_top_results_even_without_quotes(tmp_path, folder):
+    e = make(tmp_path, folder, chat_replying(answer="There are three: Ann, Sam and Jo."))
+    evs = list(e.more("How many people are in the Lee family?", [], [], lambda: False))
+    assert evs[-1]["type"] == "done" and evs[-1]["written"] is not None
+    assert "lee-family-emergency-card.txt" in {r.name for r in evs[-1]["written"].passages}
+    e.close()
+
+
+def test_a_plain_question_reads_the_quotes_only(tmp_path, folder):
+    e = make(tmp_path, folder, chat_replying(answer="Monthly rent is $1,850."))
+    question = "How much is the monthly rent?"
+    quoted = e.ask(question).passage_ids
+    evs = list(e.more(question, [], quoted, lambda: False))
+    assert [r.chunk_id for r in evs[-1]["written"].passages] == quoted
+    e.close()
+
+
+def test_write_top_0_reads_the_quotes_only(tmp_path, folder, monkeypatch):
+    monkeypatch.setattr(config, "WRITE_TOP", 0)
+    e = make(tmp_path, folder, chat_replying(answer="Jo Lee was born in 2014."))
+    question = "How many people are in the Lee family?"
+    quoted = e.ask(question).passage_ids[:1]
+    evs = list(e.more(question, [], quoted, lambda: False))
+    assert [r.chunk_id for r in evs[-1]["written"].passages] == quoted
+    e.close()
+
+
 def test_more_says_off_without_a_chat_model(tmp_path, folder, monkeypatch):
     monkeypatch.setenv("HOMEDOCS_MODELS", str(tmp_path / "no-models"))
     e = make(tmp_path, folder)

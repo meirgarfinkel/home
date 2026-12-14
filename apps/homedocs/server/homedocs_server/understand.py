@@ -73,6 +73,22 @@ def may_have_parts(question: str) -> bool:
     return bool(re.search(r"\band\b|[,;]", question, re.I)) or question.count("?") > 1
 
 
+_GATHER = re.compile(
+    r"\b(?:how\s+many|in\s+total|total|altogether|together|combined|added\s+up|add\s+up|sum|average|"
+    r"all\s+(?:of\s+)?(?:my|the|our)|everyone|everybody|each|every|both|"
+    r"oldest|youngest|biggest|largest|smallest|cheapest|costs?\s+(?:more|less)|more\s+expensive|"
+    r"which\s+of\s+(?:the|my|our))\b",
+    re.I,
+)
+
+
+def gathers(question: str) -> bool:
+    """Whether a question asks about several things at once (a total, a count, an average, the oldest, which
+    of them): its answer is often in several files, so the written answer reads the search's best besides the
+    quotes."""
+    return bool(_GATHER.search(question))
+
+
 def _json(reply: str) -> dict | None:
     start, end = reply.find("{"), reply.rfind("}")
     if start < 0 or end <= start:

@@ -145,6 +145,12 @@ def written_report(outcomes: list[Outcome]) -> list[str]:
     parts = [o.parts_quoted for o in outcomes if o.parts_quoted is not None]
     if parts:
         lines.append(f"Parts quoted: {100 * statistics.mean(parts):.0f}% of the needed passages")
+    across = [o for o in outcomes if o.read_covered is not None]
+    if across:
+        lines.append(
+            f"Across files: {len(across)} questions, every needed passage read in "
+            f"{sum(o.read_covered == 1.0 for o in across)}, written right in {sum(o.written_right for o in across)}"
+        )
     return lines
 
 
