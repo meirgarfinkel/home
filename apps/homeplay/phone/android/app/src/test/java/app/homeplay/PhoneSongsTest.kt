@@ -29,8 +29,8 @@ class PhoneSongsTest {
             asked = where.orEmpty()
             val rows =
                 listOf(
-                    mapOf("_id" to 7L, "title" to "First", "artist" to "Ann Lee", "album" to "One", "track" to 3),
-                    mapOf("_id" to 8L, "title" to "recording 2", "artist" to "<unknown>", "album" to null, "track" to null),
+                    mapOf("_id" to 7L, "title" to "First", "artist" to "Ann Lee", "album" to "One", "track" to 3, "volume_name" to "external_primary", "relative_path" to "Music/Rock/"),
+                    mapOf("_id" to 8L, "title" to "recording 2", "artist" to "<unknown>", "album" to null, "track" to null, "volume_name" to "12ab-34cd", "relative_path" to "/"),
                 )
             return MatrixCursor(columns!!).apply { rows.forEach { row -> addRow(columns.map { row[it] }) } }
         }
@@ -52,6 +52,7 @@ class PhoneSongsTest {
         assertEquals(listOf("First", "recording 2"), songs.map { it.title })
         assertEquals(listOf("Ann Lee", ""), songs.map { it.artist })
         assertEquals(listOf("One", ""), songs.map { it.album })
+        assertEquals(listOf("external_primary:Music/Rock/", "12ab-34cd:"), songs.map { it.folder })
         assertEquals("content://media/external/audio/media/7", songs[0].address)
         assertEquals("content://media/external/audio/media/7/albumart", songs[0].cover)
     }

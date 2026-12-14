@@ -1144,6 +1144,9 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   to anonymous listeners, which the player skips), and by the owner on their phone ("works great"). They then asked for a
   swipe down to close the full player, and to seek on the player bar; both are in. Merged as PR #43.
 
+- Before the release the owner asked for a choice of music folders and a top bar (icon, Playlists and Songs, ☰): built on the
+  branch `homeplay-folders`, on their phone as a test build. The signed release build was tried and works.
+
 **Next step**
-- HomePlay's first release (`homeplay-android-0.1`, with a README download button), when the owner asks. Then as before:
-  the HomeView phone app over Tailscale, and a HomeDocs release carrying slice 3.
+- The owner's check of the folders on their phone; then merge, release `homeplay-android-0.1` and add its README button.
+  Then as before: the HomeView phone app over Tailscale, and a HomeDocs release carrying slice 3.

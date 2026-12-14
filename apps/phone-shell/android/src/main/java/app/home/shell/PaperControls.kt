@@ -419,6 +419,22 @@ fun PaperMenu(open: Boolean, onDismiss: () -> Unit, rows: @Composable ColumnScop
         containerColor = look.control, shadowElevation = 8.dp, content = rows)
 }
 
+/** A row of a [PaperMenu] that does something or leads somewhere. */
+@Composable
+fun PaperMenuAction(label: String, onClick: () -> Unit) =
+    Box(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 46.dp).padding(horizontal = 12.dp), Alignment.CenterStart) {
+        Text(label, color = LocalPaper.current.ink)
+    }
+
+/** Whether something is chosen, as a small box beside its name; the row they are in is what's pressed. */
+@Composable
+fun PaperTick(on: Boolean) {
+    val look = LocalPaper.current
+    Box(Modifier.size(24.dp).paper(look, 7.dp, if (on) look.accent else look.well, look.track), Alignment.Center) {
+        if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), look.onAccent)
+    }
+}
+
 /** One choice of a [PaperMenu], ticked when it is the current one. */
 @Composable
 fun PaperMenuChoice(label: String, chosen: Boolean, onClick: () -> Unit) {
