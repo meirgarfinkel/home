@@ -52,7 +52,7 @@ export function Imports({ me, onChanged }: Props) {
       {!onComputer && <p className="hp-muted">Set up imports on the computer</p>}
       {failed && <p>HomePix couldn't load the imports. Try again.</p>}
       {list?.map((imp) => (
-        <div className="hp-folder" key={imp.id}>
+        <div className="hp-folder ds-card" key={imp.id}>
           <div className="hp-folder-row">
             <span className="hp-folder-name">
               <strong>{imp.name}</strong>

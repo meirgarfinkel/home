@@ -1166,3 +1166,19 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The owner: clearer instructions to the chat model for counts and totals (parents counted as children, a
   six-month premium taken for a year's), then the same eval again (tuning and held back).
+
+## 2026-12-14 — One page layout for the three apps (branch `homepix-phone-address`)
+
+**Done**
+- The owner opens the apps on a laptop and found no address in HomePix: Use on your phone now shows it ("On another
+  computer"). They asked for the same page width and padding in every app, HomePix's phone page on a card like the
+  others', and its QR codes black on white: shared classes in the design package's `base.css` (`ds-page`, `ds-column`,
+  `ds-card`, `ds-qr`; DESIGN-SYSTEM "Shape and spacing"). Merged as PR #46.
+- HomeView's address is `homeview-1` on the owner's network because the old HomeView app joined as `homeview` first:
+  the old one is to be removed and the new one renamed in Tailscale's admin console (the owner's to do).
+- HomePix's browser tests don't start from a worktree under `.superpowers` (too few photos found, probably as the
+  folder is hidden): set `HOME_DATA_DIR` to an ordinary folder.
+
+**Next step**
+- As before: clearer instructions to HomeDocs' chat model for counts and totals (branch
+  `homedocs-gather-instructions`), then the same eval again (tuning and held back).

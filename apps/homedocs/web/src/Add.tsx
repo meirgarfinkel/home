@@ -33,7 +33,7 @@ export function Add() {
   }
 
   return (
-    <section className="hd-card">
+    <section className="ds-card">
       <p>
         Choose documents on this device: PDF, Word, Markdown or text. They're kept on the computer HomeDocs runs on.
       </p>

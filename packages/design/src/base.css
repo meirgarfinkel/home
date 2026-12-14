@@ -52,6 +52,49 @@ body::after {
   mix-blend-mode: multiply;
 }
 
+/* Every app's page: the same width, margins and gap under the bar. */
+.ds-page {
+  max-width: var(--ds-size-page);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--ds-space-6) var(--ds-space-7) var(--ds-space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-7);
+}
+
+/* What's read or filled in (settings, answers, steps): one column in the page's middle. */
+.ds-column {
+  width: 100%;
+  max-width: var(--ds-size-column);
+  margin-inline: auto;
+}
+
+/* A card: one thing on layer 1. */
+.ds-card {
+  display: grid;
+  gap: var(--ds-space-6);
+  justify-items: start;
+  padding: var(--ds-space-7) var(--ds-space-8);
+  border-radius: var(--ds-radius-dialog);
+  background: var(--ds-color-layer-1);
+  box-shadow: var(--ds-elevation-bar);
+}
+
+/* A QR code scans only as black on white, so its ground stays white at night too. */
+.ds-qr {
+  width: 192px;
+  height: 192px;
+  border-radius: var(--ds-radius-field);
+  background: #fff;
+}
+
+@media (pointer: coarse) {
+  .ds-page {
+    padding-inline: var(--ds-space-5);
+  }
+}
+
 :where([data-focus-visible], .is-focus-visible) {
   outline: var(--ds-focus-width) solid var(--ds-color-focus);
   outline-offset: var(--ds-focus-gap);

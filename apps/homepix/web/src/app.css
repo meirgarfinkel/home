@@ -1,13 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 .hp-page {
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: var(--ds-space-6) var(--ds-space-7) 0;
-  height: 100dvh;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--ds-space-6);
+  height: 100dvh; /* (the photos scroll inside it) */
+  padding-bottom: 0;
 }
 
 .hp-page .ds-bar {
@@ -63,15 +57,12 @@
   display: block;
 }
 
-.hp-card {
-  display: grid;
-  gap: var(--ds-space-6);
-  justify-items: start;
+.hp-phone {
+  padding-bottom: var(--ds-space-8); /* (room under the card when the page scrolls) */
 }
 
-.hp-card h1,
-.hp-card h2,
-.hp-card p {
+.hp-phone h2,
+.hp-phone p {
   margin: 0;
 }
 
@@ -87,23 +78,20 @@
   gap: var(--ds-space-9);
 }
 
-.hp-steps li {
+.hp-steps li,
+.hp-elsewhere {
   display: grid;
   gap: var(--ds-space-5);
   justify-items: start;
 }
 
+.hp-elsewhere {
+  margin-top: var(--ds-space-7);
+}
+
 .hp-address {
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-
-/* A QR code needs a light ground with a quiet zone to scan, in both themes. */
-.hp-qr {
-  width: 192px;
-  height: 192px;
-  background-color: var(--ds-color-layer-4);
-  border-radius: var(--ds-radius-field);
 }
 
 /* On touch screens (phones) the library goes edge to edge (the owner's choice); the bar keeps a margin. */
@@ -118,7 +106,7 @@
 
   .hp-month,
   .hp-empty,
-  .hp-card,
+  .hp-phone,
   .hp-settings {
     padding-inline: var(--ds-space-5);
   }

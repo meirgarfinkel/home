@@ -268,7 +268,7 @@ function Page() {
                 ? `${facesName}'s faces`
                 : (theirs.result?.name ?? "");
   return (
-    <div className="hp-page">
+    <div className="hp-page ds-page">
       {said && (
         <p className="hp-select-note" role="alert">
           {said}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Use on your phone: sign homepix into Tailscale, then two QR codes: get the HomePix app, and pair it (the app
 // scans a one-time code; the phone app design, 2026-12-03). The code is made fresh each time its QR loads, so
-// it's reloaded before it runs out and after a phone pairs.
+// it's reloaded before it runs out and after a phone pairs. Below them, the address for another computer's browser.
 import { Button, ProgressLine } from "@home/design";
 import { useEffect, useRef, useState } from "react";
 import { getPaired, getPhone, type PhoneState } from "./api.ts";
@@ -26,7 +26,11 @@ export function Phone() {
     };
   }, []);
 
-  return <section className="hp-card">{phone && <PhoneStep phone={phone} />}</section>;
+  return (
+    <div className="hp-phone ds-column">
+      <section className="ds-card">{phone && <PhoneStep phone={phone} />}</section>
+    </div>
+  );
 }
 
 function PhoneStep({ phone }: { phone: PhoneState }) {
@@ -45,7 +49,12 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
         </>
       );
     case "ready":
-      return <Pairing />;
+      return (
+        <>
+          <Pairing />
+          {phone.address && <OtherComputer address={phone.address} />}
+        </>
+      );
     case "error":
       return (
         <>
@@ -56,6 +65,17 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
     default:
       return <ProgressLine label="Connecting to Tailscale…" />;
   }
+}
+
+/** A laptop has no app to pair: its browser opens HomePix's tailnet address, through Tailscale's own app. */
+function OtherComputer({ address }: { address: string }) {
+  return (
+    <div className="hp-elsewhere">
+      <h2>On another computer</h2>
+      <p>Install Tailscale there, sign in with the same account, then open this address in its browser:</p>
+      <p className="hp-address">{address}</p>
+    </div>
+  );
 }
 
 function Pairing() {
@@ -93,13 +113,13 @@ function Pairing() {
       <li>
         <h2>1. Get the HomePix app</h2>
         <p>Scan this with your phone's camera and install the app.</p>
-        <img className="hp-qr" src="/api/qr?for=app" alt="QR code: get the HomePix app" />
+        <img className="ds-qr" src="/api/qr?for=app" alt="QR code: get the HomePix app" />
         <p className="hp-muted">On iPhone, the app is installed from a Mac for now.</p>
       </li>
       <li>
         <h2>2. Scan this with the HomePix app</h2>
         <p>Open the app, sign in with Tailscale, then scan this code.</p>
-        <img className="hp-qr" src={`/api/qr?for=pair&n=${round}`} alt="QR code: pair this phone" />
+        <img className="ds-qr" src={`/api/qr?for=pair&n=${round}`} alt="QR code: pair this phone" />
         {paired && <p>Paired with {paired}. Its photos will arrive in your library.</p>}
       </li>
     </ol>

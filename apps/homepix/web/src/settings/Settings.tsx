@@ -99,11 +99,11 @@ export function Settings({ me, onChanged }: Props) {
   };
 
   return (
-    <section className="hp-settings">
+    <section className="hp-settings ds-column">
       <h2>Library folders</h2>
       {!onComputer && <p className="hp-muted">Choose folders on the computer</p>}
       {folders?.map((f) => (
-        <div className="hp-folder" key={f.id}>
+        <div className="hp-folder ds-card" key={f.id}>
           <div className="hp-folder-row">
             <span className="hp-folder-name">
               <strong>{f.label}</strong>
