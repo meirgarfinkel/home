@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Use on your phone: sign homepix into Tailscale, then two QR codes: get the HomePix app, and pair it (the app
 // scans a one-time code; the phone app design, 2026-12-03). The code is made fresh each time its QR loads, so
-// it's reloaded before it runs out and after a phone pairs. Below them, the address for another computer's browser.
-import { Button, ProgressLine } from "@home/design";
+// it's reloaded before it runs out and after a phone pairs. Below them, the address for a browser.
+import { Button, ProgressLine, WithoutApp } from "@home/design";
 import { useEffect, useRef, useState } from "react";
 import { getPaired, getPhone, type PhoneState } from "./api.ts";
 
@@ -52,7 +52,7 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
       return (
         <>
           <Pairing />
-          {phone.address && <OtherComputer address={phone.address} />}
+          {phone.address && <WithoutApp address={phone.address} />}
         </>
       );
     case "error":
@@ -65,17 +65,6 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
     default:
       return <ProgressLine label="Connecting to Tailscale…" />;
   }
-}
-
-/** A laptop has no app to pair: its browser opens HomePix's tailnet address, through Tailscale's own app. */
-function OtherComputer({ address }: { address: string }) {
-  return (
-    <div className="hp-elsewhere">
-      <h2>On another computer</h2>
-      <p>Install Tailscale there, sign in with the same account, then open this address in its browser:</p>
-      <p className="hp-address">{address}</p>
-    </div>
-  );
 }
 
 function Pairing() {

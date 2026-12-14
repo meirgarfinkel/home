@@ -226,8 +226,8 @@ into the library.
   minutes; a new one each time it's shown). The app, signed in to the same Tailscale, sends the code back and
   gets its token; the page then says "Paired with {name}. Its photos will arrive in your library." New import
   automation asks first "Where do new photos come from? A phone / A folder on this computer"; a phone goes to
-  Use on your phone. Below the codes, "On another computer" shows the app's tailnet address, to open in the
-  browser of a computer with Tailscale on the same account.
+  Use on your phone. Below the codes, "For use without the app" gives the app's tailnet
+  address, for a browser on a device with Tailscale.
 
 ## 10. The phone app (ADR 0022)
 

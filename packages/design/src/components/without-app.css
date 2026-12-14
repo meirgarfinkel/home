@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ds-without-app {
+  display: grid;
+  gap: var(--ds-space-5);
+  margin-top: var(--ds-space-7);
+}
+
+.ds-without-app h2,
+.ds-without-app p {
+  margin: 0;
+}
+
+.ds-without-app strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
