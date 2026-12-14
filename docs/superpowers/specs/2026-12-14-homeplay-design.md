@@ -1,6 +1,6 @@
 # HomePlay: design
 
-Status: approved by the owner (2026-12-14). Decision record: ADR 0037.
+Status: built and merged (PR #43). Decision record: ADR 0037.
 
 ## Why
 

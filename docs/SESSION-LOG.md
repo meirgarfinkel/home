@@ -1139,10 +1139,11 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   plan in `docs/superpowers/`): its playlists, queue, background playing and failure rules kept, native screens in the
   suite's look, and the songs already on the phone ("just songs that already exist on device") with search and sorting.
 - The design system as native Android controls in `apps/phone-shell/android`, drawn from the design package's tokens.
-- The icon: the family's roof over a record, the owner's choice of five.
-- Checked on this computer only: tests, lint, the screens drawn with made-up songs, and playlists and audio against the
-  real YouTube (it refuses some songs to anonymous listeners, which the player skips).
+- The icon: the family's roof over a record, the owner's choice of five, in their own colours and size.
+- Checked by tests, lint and pictures of the screens, playlists and audio against the real YouTube (it refuses some songs
+  to anonymous listeners, which the player skips), and by the owner on their phone ("works great"). They then asked for a
+  swipe down to close the full player, and to seek on the player bar; both are in. Merged as PR #43.
 
 **Next step**
-- The owner's check of HomePlay on their phone (the list is in TODO, "Now"); once approved, the pull request, then the
-  first release.
+- HomePlay's first release (`homeplay-android-0.1`, with a README download button), when the owner asks. Then as before:
+  the HomeView phone app over Tailscale, and a HomeDocs release carrying slice 3.

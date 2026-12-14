@@ -103,6 +103,6 @@ motion (look at Frigate first), the iPhone app.
 ## HomePlay (beside the phases)
 
 The owner's YouTube Music playlist player, brought in as the suite's fourth app (2026-12-14; ADR 0037, design
-`docs/superpowers/specs/2026-12-14-homeplay-design.md`): an Android app only. Built on the branch `homeplay`: web playlists,
-the phone's own songs, the full player, and the design system as native Android controls. Next: the owner's check on
-their phone, then the first release. Later, if wanted: other platforms, music from a computer over Tailscale.
+`docs/superpowers/specs/2026-12-14-homeplay-design.md`): an Android app only. Merged (PR #43) and checked on the owner's phone:
+web playlists, the phone's own songs, the full player, and the design system as native Android controls. Next: the
+first release. Later, if wanted: other platforms, music from a computer over Tailscale.
