@@ -120,6 +120,14 @@ class Engine:
             return self.searcher.search(question, extra=[i for t in turns for i in t.passage_ids])
         return self.searcher.search(question)
 
+    def _with_top(self, question: str, history: list[Turn], passages: list) -> list:
+        """passages, then the search's best not among them (read if there's room); nothing quoted: nothing."""
+        if not passages:
+            return passages
+        seen, top = {r.chunk_id for r in passages}, self._top(question, history)
+        with self._lock:
+            return passages + _results(self.lib.db, [i for i in top if i not in seen])
+
     def _top(self, question: str, history: list[Turn]) -> list[int]:
         """The search's best config.WRITE_TOP passage ids for the question (ask()'s, or searched again)."""
         if not config.WRITE_TOP:
@@ -159,7 +167,7 @@ class Engine:
         {"type": "part", "part", "pieces"} for each part of the question not quoted yet;
         {"type": "about", "list"} when the model finds a "tell me about" the rule didn't;
         {"type": "text", "text"} as the written answer comes, then one of
-        {"type": "done", "written"} (None: nothing found to write from), {"type": "nothing", "subject"} (a
+        {"type": "done", "written"} (None: nothing quoted to write from), {"type": "nothing", "subject"} (a
         "tell me about" with nothing found), {"type": "off", "why"} (the chat model can't write).
         It ends early, with no last event, when stopped or when another question comes."""
         self.stop_writing()
@@ -175,8 +183,7 @@ class Engine:
         earlier = [t.question for t in history[-config.HISTORY :]]
         try:
             nothing_to_add = not (understand.about_by_rule(question) or earlier or understand.may_have_parts(question))
-            top = self._top(question, history)
-            if not quoted and not top and nothing_to_add:  # (nothing found, and no part or subject to search for)
+            if not quoted and nothing_to_add:  # (nothing quoted, and no part or subject to search for)
                 yield {"type": "done", "written": None}
                 return
             u = understand.understand(chat, question, earlier, stopped)
@@ -208,9 +215,7 @@ class Engine:
                     yield {"type": "part", "part": part, "pieces": a.pieces}
                     seen = {r.chunk_id for r in passages}
                     passages += [p.result for p in a.pieces if p.result.chunk_id not in seen]
-                seen = {r.chunk_id for r in passages}  # (then the search's best: read if there's room)
-                with self._lock:
-                    passages += _results(self.lib.db, [i for i in top if i not in seen])
+                passages = self._with_top(question, history, passages)
                 summary = False
             if not passages:
                 yield {"type": "done", "written": None}
