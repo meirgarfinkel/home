@@ -349,10 +349,6 @@ body:has(.hd-dock) {
   justify-items: start;
 }
 
-.hd-address {
-  overflow-wrap: anywhere;
-}
-
 /* the first run: one step at a time, in the middle of the screen */
 .hd-first-run {
   max-width: 32rem;

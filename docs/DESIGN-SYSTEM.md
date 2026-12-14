@@ -102,6 +102,7 @@ owner. Rejected: Plus Jakarta Sans, Figtree, a Newsreader serif for titles.
 - Every app's page is laid out by the same classes in `base.css`: `ds-page` (at most 1600 px wide, 12 px above
   the bar, 16 px at the sides, 10 px on touch screens, 16 px under the bar), `ds-column` (what's read or filled
   in: 52 rem, in the middle), `ds-card` (16 px by 24 px inside) and `ds-qr` (black on white, at night too).
+  Use on your phone ends the same in each app (`WithoutApp`): "For use without the app", with the address.
   Photos and the camera's picture use the page's whole width; on phones they run edge to edge.
 
 ### Shadows (elevation)

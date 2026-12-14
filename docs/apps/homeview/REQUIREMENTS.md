@@ -31,7 +31,8 @@ ADR 0035 (Python with go2rtc) and ADR 0036 (the phone app).
 ## Settings and phones
 - HV-3.1 Settings: the camera, Change camera (the owner), day and night (each device's own), Start with this
   computer and updates (the owner).
-- HV-3.2 Use on your phone (the owner): Tailscale sign-in, then the codes for getting the app and connecting it.
+- HV-3.2 Use on your phone (the owner): Tailscale sign-in, then the codes for getting the app and connecting it, and the
+  address "For use without the app".
 - HV-3.3 Anyone the gatekeeper lets in can watch and move the camera; setup and removing cameras are the owner's.
 
 ## Never
