@@ -147,12 +147,35 @@ def test_more_streams_then_done(tmp_path, folder):
     e.close()
 
 
-def test_more_without_quotes_writes_nothing(tmp_path, folder):
+def test_more_without_quotes_writes_nothing_when_told_to(tmp_path, folder, monkeypatch):
+    monkeypatch.setattr(config, "WRITE_TOP", 0)
     chat = chat_replying()
     e = make(tmp_path, folder, chat)
     evs = list(e.more("What colour is the boat?", [], [], lambda: False))
     assert kinds(evs) == ["done"] and evs[0]["written"] is None
     assert chat.calls == []
+    e.close()
+
+
+def test_the_written_answer_reads_the_top_results_besides_the_quotes(tmp_path, folder):
+    # (a question needing two files: the quote comes from one; the answer reads the best results too)
+    e = make(tmp_path, folder, chat_replying(answer="Jo Lee was born in 2014 and is in grade 6."))
+    question = "When was Jo Lee born, and what grade is Jo in?"
+    found = e.ask(question)
+    quoted = found.passage_ids[:1]
+    evs = list(e.more(question, [], quoted, lambda: False))
+    read = {r.name for r in evs[-1]["written"].passages}
+    assert {"lee-family-emergency-card.txt", "school-form.txt"} <= read
+    assert evs[-1]["written"].passages[0].chunk_id == quoted[0]  # (the quotes first)
+    e.close()
+
+
+def test_without_quotes_the_written_answer_reads_the_top_results(tmp_path, folder):
+    chat = chat_replying(answer="Jo Lee was born in 2014.")
+    e = make(tmp_path, folder, chat)
+    evs = list(e.more("When was Jo Lee born?", [], [], lambda: False))
+    assert evs[-1]["type"] == "done" and evs[-1]["written"] is not None
+    assert "lee-family-emergency-card.txt" in {r.name for r in evs[-1]["written"].passages}
     e.close()
 
 

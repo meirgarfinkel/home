@@ -56,6 +56,7 @@ class Engine:
         self._chat_lock = threading.Lock()
         self._writing = 0  # bumped by stop_writing(): a more() started before it stops
         self._index_lock = threading.Lock()  # one indexing run at a time in this process
+        self._last: tuple[tuple, list[int]] | None = None  # the last question's search: (its key, best ids)
 
     def chosen_specs(self) -> list:
         """The model specs this engine uses (the ones the first run downloads)."""
@@ -98,12 +99,8 @@ class Engine:
         turns = (history or [])[-config.HISTORY :]
         with self._lock:
             start = time.perf_counter()
-            if turns and config.FOLLOWUP == "join":
-                found = self.searcher.search(" ".join([*(t.question for t in turns), question]))
-            elif turns:
-                found = self.searcher.search(question, extra=[i for t in turns for i in t.passage_ids])
-            else:
-                found = self.searcher.search(question)
+            found = self._search(question, turns)
+            self._last = (_key(question, turns), [r.chunk_id for r in found.results])
             t = time.perf_counter()
             has = found.results or self.lib.db.execute("SELECT 1 FROM chunks LIMIT 1").fetchone() is not None
             answer = quote.answer(found, self.models["marker"], question, bool(has))
@@ -114,6 +111,25 @@ class Engine:
                     answer.status, answer.pieces, answer.closest = "about", [], []
             answer.timings = {**found.timings, "mark": time.perf_counter() - t, "total": time.perf_counter() - start}
             return answer
+
+    def _search(self, question: str, turns: list[Turn]):
+        """(Under self._lock.) The question's search, a follow-up's with the conversation before it."""
+        if turns and config.FOLLOWUP == "join":
+            return self.searcher.search(" ".join([*(t.question for t in turns), question]))
+        if turns:
+            return self.searcher.search(question, extra=[i for t in turns for i in t.passage_ids])
+        return self.searcher.search(question)
+
+    def _top(self, question: str, history: list[Turn]) -> list[int]:
+        """The search's best config.WRITE_TOP passage ids for the question (ask()'s, or searched again)."""
+        if not config.WRITE_TOP:
+            return []
+        turns = history[-config.HISTORY :]
+        with self._lock:
+            last = self._last
+            if last is None or last[0] != _key(question, turns):
+                last = (None, [r.chunk_id for r in self._search(question, turns).results])
+        return last[1][: config.WRITE_TOP]
 
     def _about(self, subject: str) -> about.AboutList:
         """(Under self._lock.) What the documents say about subject, by file."""
@@ -143,7 +159,7 @@ class Engine:
         {"type": "part", "part", "pieces"} for each part of the question not quoted yet;
         {"type": "about", "list"} when the model finds a "tell me about" the rule didn't;
         {"type": "text", "text"} as the written answer comes, then one of
-        {"type": "done", "written"} (None: nothing quoted to write from), {"type": "nothing", "subject"} (a
+        {"type": "done", "written"} (None: nothing found to write from), {"type": "nothing", "subject"} (a
         "tell me about" with nothing found), {"type": "off", "why"} (the chat model can't write).
         It ends early, with no last event, when stopped or when another question comes."""
         self.stop_writing()
@@ -159,7 +175,8 @@ class Engine:
         earlier = [t.question for t in history[-config.HISTORY :]]
         try:
             nothing_to_add = not (understand.about_by_rule(question) or earlier or understand.may_have_parts(question))
-            if not quoted and nothing_to_add:  # (nothing quoted, and no part or subject to search for)
+            top = self._top(question, history)
+            if not quoted and not top and nothing_to_add:  # (nothing found, and no part or subject to search for)
                 yield {"type": "done", "written": None}
                 return
             u = understand.understand(chat, question, earlier, stopped)
@@ -191,6 +208,9 @@ class Engine:
                     yield {"type": "part", "part": part, "pieces": a.pieces}
                     seen = {r.chunk_id for r in passages}
                     passages += [p.result for p in a.pieces if p.result.chunk_id not in seen]
+                seen = {r.chunk_id for r in passages}  # (then the search's best: read if there's room)
+                with self._lock:
+                    passages += _results(self.lib.db, [i for i in top if i not in seen])
                 summary = False
             if not passages:
                 yield {"type": "done", "written": None}
@@ -230,6 +250,10 @@ class Engine:
         if self._chat is not None:
             self._chat.close()
         self.lib.close()
+
+
+def _key(question: str, turns: list[Turn]) -> tuple:
+    return (question, tuple((t.question, tuple(t.passage_ids)) for t in turns))
 
 
 def _load(key: str | None):
