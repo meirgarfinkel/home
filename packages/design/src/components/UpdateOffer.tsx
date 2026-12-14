@@ -69,20 +69,23 @@ export function UpdateOffer({ app }: { app: string }) {
   }
 
   return (
-    <div className="ds-update">
-      <p className="ds-update__version">{`${app} ${status.version}`}</p>
-      {status.offer && !updatingFrom && <p>{`${app} ${status.offer} is ready.`}</p>}
-      {said && <p className="ds-update__said">{said}</p>}
-      {!updatingFrom &&
-        (status.offer ? (
-          <Button variant="primary" onPress={update} isDisabled={busy}>
-            {status.restarts ? "Update and restart" : "Open the installer"}
-          </Button>
-        ) : (
-          <Button onPress={checkNow} isDisabled={busy}>
-            Check now
-          </Button>
-        ))}
-    </div>
+    <>
+      <h2>Updates</h2>
+      <div className="ds-update ds-group">
+        <p className="ds-update__version">{`${app} ${status.version}`}</p>
+        {status.offer && !updatingFrom && <p>{`${app} ${status.offer} is ready.`}</p>}
+        {said && <p className="ds-update__said">{said}</p>}
+        {!updatingFrom &&
+          (status.offer ? (
+            <Button variant="primary" onPress={update} isDisabled={busy}>
+              {status.restarts ? "Update and restart" : "Open the installer"}
+            </Button>
+          ) : (
+            <Button onPress={checkNow} isDisabled={busy}>
+              Check now
+            </Button>
+          ))}
+      </div>
+    </>
   );
 }

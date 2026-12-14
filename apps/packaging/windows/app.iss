@@ -2,7 +2,7 @@
 ; The apps' Windows installer (Inno Setup, the installers spec). Per person, no administrator rights: installed to
 ; %LOCALAPPDATA%\Programs\<Name>. Built by .github/workflows/release-windows.yml with
 ;   iscc /DApp=homepix /DName=HomePix /DAppGuid=... /DMyVersion=0.2.0 app.iss
-; The bundle is apps\packaging\dist\<app>\<app>\ (build-windows.ps1). "Start with this computer" is the app's own
+; The bundle is apps\packaging\dist\<app>\<app>\ (build-windows.ps1). "Auto start" is the app's own
 ; setting (home_core/autostart.py, the per-user Run key), not something the installer adds. An update (the app's
 ; own, home_core/update.py) runs this installer silently; the app is started again after it.
 

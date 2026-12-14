@@ -3,7 +3,7 @@
 
 `HOME_HELPER_COMMAND` (a JSON list) replaces the helper binary; tests use it to run a fake helper.
 
-Started at login (Start with this computer), an app waits quietly in the tray instead of opening the browser.
+Started at login (Auto start), an app waits quietly in the tray instead of opening the browser.
 The autostart entry marks that with `--at-login`; it's written only there, never something people type.
 """
 
@@ -84,7 +84,7 @@ def run_app(
             tray.TrayItem(f"Open {shown}", lambda: webbrowser.open(home), default=True),
             tray.TrayItem("Use on your phone", lambda: webbrowser.open(home + "phone")),
             tray.TrayItem(
-                "Start with this computer",
+                "Auto start",
                 lambda: autostart.set(app_name, command, not autostart.enabled(app_name)),
                 checked=lambda: autostart.enabled(app_name),
             ),

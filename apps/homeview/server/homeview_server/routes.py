@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """homeview's routes: its status, the cameras (as the page may see them), the live stream, pan and tilt, and the
-computer's own settings (Change camera, Start with this computer, Use on your phone). Watching and moving the camera
+computer's own settings (Change camera, Auto start, Use on your phone). Watching and moving the camera
 is for anyone the gatekeeper lets in (this computer, and the person's devices over Tailscale); changing the cameras
 is the computer's own."""
 

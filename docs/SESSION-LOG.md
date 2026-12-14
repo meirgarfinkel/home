@@ -1188,7 +1188,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Done**
 - The owner's asks: Use on your phone ends with "For use without the app"; the bar as wide as that page's card
   everywhere, the library too; Settings on one card of the same width (`ds-settings`, `ds-group`); Theme (`ThemeSetting`)
-  in each app; HomeView's Full at the picture's top right, the joystick at its bottom right.
+  in each app; each section's contents on the page's darker ground; "Start with this computer" is now Auto start (the
+  tray too), and HomePix's Settings has it; HomeView's Full at the picture's top right, the joystick at its bottom right.
 - HomeDocs' and HomeView's browser tests use the page as it's built: run `pnpm --filter @home/<app>-web build` first.
 
 **Next step**

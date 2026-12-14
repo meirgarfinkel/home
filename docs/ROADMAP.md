@@ -86,7 +86,7 @@ the eval. Four slices: the engine and its proof; the app's pages; the written an
 downloads. Slice 1 is merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`): quotes at three levels of sureness,
 meaning and keyword search re-ranked (the expanded-word search measured and left off), on 0.13's held-back
 questions as many right with fewer wrong, 1.3 s at the slowest. Slice 2 is merged (PR #33; ADR 0028, 0029): the app as
-homepix (tray, Tailscale, start with this computer), Ask, Add documents, Settings with the library, the first run
+homepix (tray, Tailscale, auto start), Ask, Add documents, Settings with the library, the first run
 with the model download, indexing every 5 minutes, and a HomeDocs Android app sharing HomePix's phone core. A
 quote's file name opens its document (PR #39). Slice 3 is merged (PR #42; ADR 0034): a written answer under the quotes
 ("In short", from them only, each sentence checked), questions with several parts, "tell me about" and follow-ups,

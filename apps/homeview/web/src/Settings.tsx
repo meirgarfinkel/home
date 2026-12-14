@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Settings: the camera in use (Change camera, on the computer), the theme (this device's own), and, on the
-// computer, Start with this computer and updates.
-import { Button, Switch, ThemeSetting, UpdateOffer } from "@home/design";
+// computer, Auto start and updates.
+import { AutoStart, Button, ThemeSetting, UpdateOffer } from "@home/design";
 import { useEffect, useState } from "react";
 import { getSettings, type Settings as SettingsState, setStartWithComputer } from "./api.ts";
 
@@ -22,7 +22,7 @@ export function Settings({ owner, onChangeCamera }: { owner: boolean; onChangeCa
   return (
     <section className="ds-card ds-settings">
       <h2>Camera</h2>
-      <div className="ds-group hv-camera">
+      <div className="ds-group">
         {camera ? (
           <>
             <strong>{camera.name}</strong>
@@ -45,18 +45,19 @@ export function Settings({ owner, onChangeCamera }: { owner: boolean; onChangeCa
       <ThemeSetting app="HomeView" />
       {owner && (
         <>
-          <h2>This computer</h2>
-          <Switch
-            isSelected={settings.start_with_computer}
+          <AutoStart
+            app="HomeView"
+            isOn={settings.start_with_computer}
+            problem={error}
             onChange={(on) =>
               setStartWithComputer(on)
-                .then(setSettings)
+                .then((s) => {
+                  setSettings(s);
+                  setError(null);
+                })
                 .catch((e: unknown) => setError(e instanceof Error ? e.message : "That didn't work."))
             }
-          >
-            Start with this computer
-          </Switch>
-          {error && <p className="hv-error">{error}</p>}
+          />
           <UpdateOffer app="HomeView" />
         </>
       )}

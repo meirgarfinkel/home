@@ -223,7 +223,7 @@ class Updater:
 
 
 def apply_appimage(new: Path, appimage: Path) -> None:
-    """Put the checked AppImage where the running one lies (the same path, so Start with this computer keeps
+    """Put the checked AppImage where the running one lies (the same path, so Auto start keeps
     working), then start it again once this copy has quit."""
     staged = appimage.with_name(f".{appimage.name}.new")
     shutil.copyfile(new, staged)

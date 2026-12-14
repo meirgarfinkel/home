@@ -29,7 +29,7 @@ the phone app, merged (PR #19) and checked on Android; its APK released (homepix
 ```
 packages/design/   tokens (one JSON source), textures, base components, the style page
 packages/core/     shared Python: folders, the request gatekeeper, the Tailscale helper's supervisor, one copy
-                   only, start with this computer, tray, start-up
+                   only, auto start, tray, start-up
 packages/tailnet/  the Tailscale helper (Go, tsnet, tailnet only; ADR 0017)
 apps/<app>/server/ the app's backend (FastAPI)
 apps/<app>/web/    the app's web UI

@@ -11,7 +11,7 @@ in-app": seen and chosen from the app's own page, where they spend their time, n
 - **The same offer, on the page.** `home_core/update_api.py` adds `GET /api/update` (the version, whether this
   copy can update, the offer, whether updating restarts the app), `POST /api/update/check` (Check now) and
   `POST /api/update`. Both apps register it; the shared `UpdateOffer` in `@home/design` shows it in Settings,
-  under "This computer", on the computer only.
+  under "Updates", on the computer only.
 - **Only the computer chooses.** Anyone can see the version; checking and updating are owner-only (a phone
   can't restart the computer's app).
 - **Updating from the page does what the tray's item does**: the updater applies the offer, and an update that

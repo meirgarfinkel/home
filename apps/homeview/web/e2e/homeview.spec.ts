@@ -115,7 +115,7 @@ test("settings: the camera, the theme, and the computer's own settings", async (
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
-  await expect(page.getByRole("switch", { name: "Start with this computer" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Start HomeView when you log in to this computer" })).toBeVisible();
 });
 
 test("change camera opens setup with its four kinds of camera", async ({ page }) => {

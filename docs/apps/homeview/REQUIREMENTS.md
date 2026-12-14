@@ -29,8 +29,8 @@ ADR 0035 (Python with go2rtc) and ADR 0036 (the phone app).
 - HV-2.6 A Kasa camera given a new address by the router is followed (looked for every minute).
 
 ## Settings and phones
-- HV-3.1 Settings: the camera, Change camera (the owner), the theme (System, Light or Dark; each device's own), Start with this
-  computer and updates (the owner).
+- HV-3.1 Settings: the camera, Change camera (the owner), the theme (System, Light or Dark; each device's own), Auto start
+  and updates (the owner).
 - HV-3.2 Use on your phone (the owner): Tailscale sign-in, then the codes for getting the app and connecting it, and the
   address "For use without the app".
 - HV-3.3 Anyone the gatekeeper lets in can watch and move the camera; setup and removing cameras are the owner's.

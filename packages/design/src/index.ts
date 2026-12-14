@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
+export { AutoStart } from "./components/AutoStart.tsx";
 export { Bar, type BarProps } from "./components/Bar.tsx";
 export { Button, type ButtonProps } from "./components/Button.tsx";
 export { Checkbox, type CheckboxProps } from "./components/Checkbox.tsx";
