@@ -9,12 +9,11 @@ export function AutoStart({ app, isOn, onChange, problem }: Props) {
   return (
     <>
       <h2>Auto start</h2>
-      <div className="ds-group">
-        <Switch isSelected={isOn} onChange={onChange}>
-          {`Start ${app} when you log in to this computer`}
-        </Switch>
-        {problem && <p role="alert">{problem}</p>}
-      </div>
+
+      <Switch isSelected={isOn} onChange={onChange}>
+        {`Start ${app} when you log in to this computer`}
+      </Switch>
+      {problem && <p role="alert">{problem}</p>}
     </>
   );
 }

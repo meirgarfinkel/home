@@ -37,22 +37,21 @@ function SharingHere() {
   return (
     <>
       <h2>Sharing from this phone</h2>
-      <div className="ds-group">
-        <p>Share photos as</p>
-        <SegmentedControl
-          label="Share photos as"
-          options={[
-            { id: "original", label: "Original quality" },
-            { id: "smaller", label: "Smaller, quicker to send" },
-          ]}
-          selected={size}
-          onChange={(s) => {
-            setShareSize(s);
-            setSize(s);
-          }}
-        />
-        <p className="hp-muted">{SIZES[size]}</p>
-      </div>
+
+      <p>Share photos as</p>
+      <SegmentedControl
+        label="Share photos as"
+        options={[
+          { id: "original", label: "Original quality" },
+          { id: "smaller", label: "Smaller, quicker to send" },
+        ]}
+        selected={size}
+        onChange={(s) => {
+          setShareSize(s);
+          setSize(s);
+        }}
+      />
+      <p className="hp-muted">{SIZES[size]}</p>
     </>
   );
 }

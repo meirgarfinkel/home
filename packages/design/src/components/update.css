@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 .ds-update {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--ds-space-3);
 }
 

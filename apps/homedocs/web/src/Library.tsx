@@ -16,26 +16,25 @@ export function Library() {
   return (
     <>
       <h2>Documents</h2>
-      <div className="ds-group">
-        <p>
-          {lib.files.indexed} documents ready, {lib.passages} passages.
-          {lib.files.pending > 0 && ` ${lib.files.pending} waiting to be read.`}
-          {lib.files.offline > 0 && ` ${lib.files.offline} on a drive that isn't connected.`}
-        </p>
-        {lib.unreadable.length > 0 && (
-          <>
-            <h3>Couldn't be read</h3>
-            <ul>
-              {lib.unreadable.map((f) => (
-                <li key={f.path}>
-                  <p>{f.name}</p>
-                  <p className="hd-muted">{f.why}</p>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
+
+      <p>
+        {lib.files.indexed} documents ready, {lib.passages} passages.
+        {lib.files.pending > 0 && ` ${lib.files.pending} waiting to be read.`}
+        {lib.files.offline > 0 && ` ${lib.files.offline} on a drive that isn't connected.`}
+      </p>
+      {lib.unreadable.length > 0 && (
+        <>
+          <h3>Couldn't be read</h3>
+          <ul>
+            {lib.unreadable.map((f) => (
+              <li key={f.path}>
+                <p>{f.name}</p>
+                <p className="hd-muted">{f.why}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </>
   );
 }
