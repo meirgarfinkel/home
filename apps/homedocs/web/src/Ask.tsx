@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Ask: a conversation. Each question stands above its answer: the quotes at once (the answer of record), then,
 // as they come (/api/more), the quotes for each further part of the question, a "tell me about" list, and the
-// written answer, labelled as worked out from the quotes. Newest at the bottom, the field under them; a
-// follow-up sends the earlier questions. A new question stops the old one's rest; "New conversation" starts over.
+// written answer, labelled "In short". Newest at the bottom; the field stays docked at the window's bottom,
+// before and after an answer (the owner, 2026-12-14: it shouldn't move), as a chat page's; a follow-up sends the
+// earlier questions. A new question stops the old one's rest; "New conversation" starts over.
 import { Button, SearchField } from "@home/design";
 import { SendHorizontal } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -111,47 +112,51 @@ export function Ask({ onAdd }: { onAdd: () => void }) {
 
   return (
     <section className="hd-ask">
-      {turns.map((t, i) => (
-        <article
-          key={t.id}
-          className="hd-answer"
-          ref={(el) => {
-            if (i === turns.length - 1) last.current = el;
-          }}
-        >
-          <h2 className="hd-asked">{t.question}</h2>
-          <Exchanged turn={t} onAdd={onAdd} />
-        </article>
-      ))}
-      {busy && (
-        <p className="hd-muted" role="status">
-          Looking…
-        </p>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <form onSubmit={submit} className="hd-ask-form">
-        <div className="hd-askbox">
-          <SearchField
-            grows
-            label="Ask about your documents"
-            placeholder={turns.length ? "Ask a follow-up, or something new" : "Ask about your documents"}
-            value={question}
-            onChange={setQuestion}
-            onSubmit={() => submit()}
-            end={
-              // a round send button inside the field (the owner, 2026-12-11: no big Ask button)
-              <button type="submit" className="hd-send" aria-label="Ask" disabled={busy || !question.trim()}>
-                <SendHorizontal aria-hidden="true" fill="currentColor" strokeWidth={1.5} />
-              </button>
-            }
-          />
-        </div>
-      </form>
-      {turns.length > 0 && (
-        <button type="button" className="hd-textbutton" onClick={startOver}>
-          New conversation
-        </button>
-      )}
+      <div className="hd-conversation">
+        {turns.map((t, i) => (
+          <article
+            key={t.id}
+            className="hd-answer"
+            ref={(el) => {
+              if (i === turns.length - 1) last.current = el;
+            }}
+          >
+            <h2 className="hd-asked">{t.question}</h2>
+            <Exchanged turn={t} onAdd={onAdd} />
+          </article>
+        ))}
+        {busy && (
+          <p className="hd-muted" role="status">
+            Looking…
+          </p>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </div>
+      <div className="hd-dock">
+        {turns.length > 0 && (
+          <button type="button" className="hd-textbutton hd-dock__new" onClick={startOver}>
+            New conversation
+          </button>
+        )}
+        <form onSubmit={submit} className="hd-ask-form">
+          <div className="hd-askbox">
+            <SearchField
+              grows
+              label="Ask about your documents"
+              placeholder={turns.length ? "Ask a follow-up" : "Ask about your documents"}
+              value={question}
+              onChange={setQuestion}
+              onSubmit={() => submit()}
+              end={
+                // a round send button inside the field (the owner, 2026-12-11: no big Ask button)
+                <button type="submit" className="hd-send" aria-label="Ask" disabled={busy || !question.trim()}>
+                  <SendHorizontal aria-hidden="true" fill="currentColor" strokeWidth={1.5} />
+                </button>
+              }
+            />
+          </div>
+        </form>
+      </div>
     </section>
   );
 }
@@ -166,9 +171,7 @@ function Exchanged({ turn, onAdd }: { turn: Exchange; onAdd: () => void }) {
   if (turn.about) {
     return (
       <>
-        {turn.text && (
-          <Written label="Summary, worked out from the quotes below" text={turn.text} sentences={turn.sentences} />
-        )}
+        {turn.text && <Written label="In short" text={turn.text} sentences={turn.sentences} />}
         {writing}
         {off}
         <AboutList about={turn.about} />
@@ -188,7 +191,7 @@ function Exchanged({ turn, onAdd }: { turn: Exchange; onAdd: () => void }) {
           <Quotes pieces={p.pieces} />
         </div>
       ))}
-      {turn.text && <Written label="Worked out from the quotes above" text={turn.text} sentences={turn.sentences} />}
+      {turn.text && <Written label="In short" text={turn.text} sentences={turn.sentences} />}
       {writing}
       {off}
     </>

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The written answer: worked out by the chat model from the quotes, labelled so, never instead of them. While it
+// The written answer: written by the chat model from the quotes only, under them and labelled "In short", never instead of them. While it
 // comes it's the text so far; once done, a sentence nothing in the quotes backs is muted, with a note in words.
 import type { Sentence } from "./api.ts";
 

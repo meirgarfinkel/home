@@ -51,7 +51,8 @@ test("shows the quotes, then the parts, then the written answer", async () => {
   expect(await screen.findByText("Rent is $1,850.")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Where is the router password?" })).toBeInTheDocument();
   expect(screen.getByText("The password is on the router.")).toBeInTheDocument();
-  expect(screen.getByText("Worked out from the quotes above")).toBeInTheDocument();
+  expect(screen.getByText("In short")).toBeInTheDocument();
+  expect(screen.getByRole("searchbox")).toHaveAttribute("placeholder", "Ask a follow-up");
   expect(screen.getByText("Rent is $1,850. The password is on the router.")).toBeInTheDocument();
   expect(more).toHaveBeenCalledWith(
     { question: "Rent, and the router password?", history: [], quoted: [11] },
@@ -96,7 +97,7 @@ test("a summary sits above the list", async () => {
   await askIt("Tell me about the Lee family");
   const summary = await screen.findByText("The Lees are Ann and Jo.");
   const card = screen.getByRole("link", { name: "Card.txt" });
-  expect(screen.getByText("Summary, worked out from the quotes below")).toBeInTheDocument();
+  expect(screen.getByText("In short")).toBeInTheDocument();
   expect(summary.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByText("Ann Lee was born in 1983.")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "School.txt" })).toBeInTheDocument();

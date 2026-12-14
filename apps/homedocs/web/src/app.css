@@ -76,10 +76,51 @@
   box-shadow: var(--ds-elevation-bar);
 }
 
-/* Ask */
+/* Ask: the conversation, and under it the field, docked at the window's bottom whether or not there's an
+   answer yet (as a chat page's), so it never moves; the conversation scrolls behind it. */
+.hd-main:has(.hd-ask) {
+  flex: 1;
+  grid-template-rows: 1fr;
+}
+
 .hd-ask {
   display: grid;
+  grid-template-rows: 1fr auto;
   gap: var(--ds-space-8);
+}
+
+.hd-conversation {
+  display: grid;
+  gap: var(--ds-space-8);
+  align-content: start;
+}
+
+.hd-dock {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--ds-space-4);
+  margin-bottom: calc(-1 * var(--ds-space-9));
+  padding: var(--ds-space-8) 0 var(--ds-space-7);
+  isolation: isolate;
+}
+
+/* its backdrop runs the window's whole width, fading in over what scrolls behind it */
+.hd-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background: linear-gradient(to bottom, transparent, var(--ds-color-layer-0) var(--ds-space-8));
+  pointer-events: none;
+}
+
+body:has(.hd-dock) {
+  overflow-x: clip; /* (100vw counts a scrollbar's width: no sideways scroll from the backdrop) */
+}
+
+.hd-dock .hd-dock__new {
+  justify-self: end;
 }
 
 .hd-ask-form {
@@ -132,6 +173,7 @@
 .hd-answer {
   display: grid;
   gap: var(--ds-space-5);
+  scroll-margin-bottom: 8rem; /* (a new answer scrolled into view lands above the dock, not under it) */
   align-content: start;
 }
 
@@ -190,7 +232,7 @@
   color: var(--ds-color-muted);
 }
 
-/* the written answer: set apart from the quotes, labelled as worked out from them */
+/* the written answer: set apart from the quotes, labelled "In short" */
 .hd-written {
   display: grid;
   gap: var(--ds-space-3);
