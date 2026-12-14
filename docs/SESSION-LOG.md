@@ -1142,7 +1142,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   them, but the written answer read only the quotes.
 - Three fixes run on the same eval (BAKEOFF "Across files"): the search's best 5 always (more made-up answers),
   when quoted (no better), for questions about several things (kept: tuning 143 right, 24 wrong; held back 57,
-  12). Merged as PR #43.
+  12). Merged as PR #44.
 
 **Next step**
 - The owner: clearer instructions to the chat model for counts and totals (parents counted as children, a

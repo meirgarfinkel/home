@@ -25,7 +25,7 @@ Updated 2026-12-14.
   await the owner's choice. Then: make the textures from it (`packages/design/scripts/make-textures.ts`).
 - First computer releases: `homepix-0.1.0` and `homedocs-0.1.0` tagged (the owner, 2026-12-13); the README's
   download buttons point at them and at each phone release, by version: update its links with each release.
-- HomeDocs, questions needing several documents (the owner, 2026-12-14): merged (PR #43). The eval's 8 multi-doc
+- HomeDocs, questions needing several documents (the owner, 2026-12-14): merged (PR #44). The eval's 8 multi-doc
   questions (the Porters' camp forms and gym membership, sums across the policies); a question about several
   things reads the search's best 5 besides the quotes (tuning 143 right, 24 wrong; held back 57, 12; BAKEOFF
   "Across files"). Next (the owner): clearer instructions to the chat model for counts and totals, rerun the
