@@ -277,6 +277,13 @@ def test_the_multi_doc_questions_quote_their_documents(household):
     assert run.check_quotes(multi, household) == []
 
 
+def test_the_blind_questions_are_held_back_and_quote_their_documents(household):
+    blind = [q for q in run.load_questions(held_back=True) if q.type == "blind"]
+    assert len(blind) >= 12
+    assert not [q for q in run.load_questions() if q.type == "blind"]
+    assert run.check_quotes(blind, household) == []
+
+
 def test_written_plumbing_with_fakes(household, tmp_path):
     from fakes import FakeChat
 
@@ -322,3 +329,14 @@ def test_chat_memory_reads_the_peak(tmp_path):
     status.write_text("Name:\tllama-server\nVmHWM:\t 1843200 kB\nVmRSS:\t  900000 kB\n")
     assert run.peak_mb(status) == 1800
     assert run.peak_mb(tmp_path / "missing") is None
+
+
+def test_set_setting_reads_on_and_off():
+    from homedocs_server import config
+
+    old = config.DENSE_INT8
+    try:
+        assert run.set_setting("DENSE_INT8", "False") is False and config.DENSE_INT8 is False
+        assert run.set_setting("DENSE_INT8", "true") is True
+    finally:
+        run.set_setting("DENSE_INT8", old)

@@ -1,0 +1,25 @@
+title: Northfield Power - Residential Electric Statement
+bookmarks: no
+---
+# Statement for July 2026
+
+Account number: 40-118-2273. Service address: 31 Alder Street, Apt 2B, Fairview. Statement date: August 4, 2026.
+
+# Account summary
+
+| Item | Amount |
+| Previous balance | $71.80 |
+| Payment received, thank you | -$71.80 |
+| Current charges | $84.12 |
+| Amount due | $84.12 |
+
+Payment is due by August 25, 2026. A late payment charge of 1.5% applies to balances not paid by the due date.
+
+# Usage
+
+Meter read: 512 kWh used this billing period (31 days). Average daily use: 16.5 kWh.
+
+| Charge | Amount |
+| Customer charge | $12.00 |
+| Delivery | $30.41 |
+| Supply | $41.71 |

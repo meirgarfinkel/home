@@ -204,7 +204,12 @@ def set_setting(name: str, value):
         raise SystemExit(f"There's no setting called {name} in config.py.")
     old = getattr(config, name)
     if isinstance(value, str) and not isinstance(old, str):
-        value = None if value.lower() == "none" else type(old)(value) if old is not None else float(value)
+        if value.lower() == "none":
+            value = None
+        elif isinstance(old, bool):  # (bool("False") is True)
+            value = value.lower() in ("true", "yes", "1", "on")
+        else:
+            value = type(old)(value) if old is not None else float(value)
     for mod in list(sys.modules.values()):
         ours = getattr(mod, "__name__", "").startswith("homedocs_server") and hasattr(mod, name)
         if ours and (mod is config or getattr(mod, name) is old):
