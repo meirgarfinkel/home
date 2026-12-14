@@ -1,6 +1,7 @@
 # HomeDocs: a baseline for questions that need several documents
 
-Status: approved by the owner (2026-12-14); a measurement, no change to the app.
+Status: done, merged (PR #43). The baseline, then (the owner's choice from it) the written answer reads the
+search's best for questions about several things; see BAKEOFF "Across files".
 
 ## Why
 
