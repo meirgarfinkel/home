@@ -1,6 +1,6 @@
 # HomeDocs slice 3: the written answer and follow-ups
 
-Status: approved by the owner (2026-12-12); plan in `docs/superpowers/plans/2026-12-12-homedocs-written-answer.md`.
+Status: merged (PR #42, 2026-12-14), checked on the owner's computer and phone; plan in `docs/superpowers/plans/2026-12-12-homedocs-written-answer.md`.
 
 Builds on `2026-12-08-homedocs-design.md` (the written answer and follow-ups, agreed then) and ADR 0026 (quotes
 are the answer of record). This spec adds what the owner asked for on 2026-12-12: questions with several parts,

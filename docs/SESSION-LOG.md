@@ -1116,3 +1116,18 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The bake-off's table and the chat model's choice with the owner (slice 3, Task 8), then the HomeView phone app
   over Tailscale.
+
+## 2026-12-14 — HomeDocs, slice 3: the chat model and the docked field (branch `homedocs-written-answer`)
+
+**Done**
+- The owner chose the chat model from the bake-off: Qwen3.5 2B at 5 bits (143 right, 18 wrong on tuning;
+  4.0 s first word, 11.7 words a second, 1.7 GB). BAKEOFF.md has the table of 11 models, the settings runs
+  (mark, join and 30 passages stay: dropping unbacked sentences lost 22 right answers) and the held-back run (55
+  of 81 right, 11 wrong; on 0.13's 57: 39 right, 7 wrong against 43 and 12).
+- The owner, on the phone: the question field docked at the bottom before and after an answer, a shorter
+  placeholder ("Ask a follow-up"), the written answer labelled "In short". "Perfect".
+- main merged in (HomeView's packaging beside the chat model's); slice 3 merged as PR #42.
+
+**Next step**
+- The HomeView phone app over Tailscale on the owner's phone; then a speed check of the written answer on an
+  idle computer, and a HomeDocs release carrying slice 3.
