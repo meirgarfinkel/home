@@ -313,3 +313,9 @@ unread ones and kept ones. Keep is a step (`kept`) on the index alone; Move to T
 `api.py`: `/api/declutter…`. The page: ☰ → Declutter (`/declutter`), its tiles ticked as on Who is this?
 (`TickGrid.tsx`, and `useSweep.tsx`: shift-click ranges, a mouse drag's rectangle); a photo opened from it is walked by the viewer with its section's others.
 
+
+**homeplay** (`apps/homeplay/phone/android`, ADR 0037): an Android app with no server. `PlaybackService` (Media3) holds
+the player and its queue, and goes on with the screen off; the screens (Compose, `MainActivity`) connect to it and show
+what it reports, so they can close at any time. A web platform is a `WebSource` (`YouTube.kt`); a song carries its page's
+address, and the audio link is looked up when the player opens it. Phone songs come from Android's MediaStore. The saved
+playlists are one text file in the app's own storage. The look comes from `apps/phone-shell/android`.

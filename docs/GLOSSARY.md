@@ -7,12 +7,13 @@ meaning there unless noted.
 
 | Term | Meaning |
 |---|---|
-| **app** | One of homepix, homedocs, homeview: its server, web UI and tray icon, as one download |
+| **app** | One of homepix, homedocs, homeview: its server, web UI and tray icon, as one download; or homeplay, an Android app on its own |
 | **home machine** | The computer an app runs on |
 | **install** | One app installed on one computer, with its own library, shared by everyone who can reach it |
 | **household** | The people who can reach an install, through the tailnet or a shared machine |
 | **tailnet** | A Tailscale network; the only way to reach an app from another device (its own computer uses `localhost`) |
 | **design system** | `packages/design`: tokens, textures, components |
+| **paper controls** | The design system's controls as native Android ones (`apps/phone-shell/android`), drawn from the same tokens |
 | **token** | One named design value (a colour, a shadow, a press depth, a spring) in the JSON source |
 
 ## homepix
@@ -76,3 +77,14 @@ There are no **collections** or albums: homepix uses real folders only (virtual 
 | **joystick** | The control in a corner of the picture that pans and tilts a camera while it's held |
 | **Full** | The viewer filling the screen |
 | **Change camera** | Settings' way to set up a camera in place of the one in use |
+
+## homeplay
+
+| Term | Meaning |
+|---|---|
+| **playlist** | A web playlist saved by its link; its songs are read from the platform each time it's opened |
+| **phone songs** | The music already on the phone, on the Songs page |
+| **web source** | A platform whose playlists HomePlay can play (`WebSource`); YouTube is the only one |
+| **queue** | What the player is playing, in order: a playlist, or the phone songs as they were listed when one was tapped |
+| **player bar** | The strip under every page with what's playing; its line can be slid to seek, a tap opens the **full player** |
+| **up next** | The songs to come, in the order they will play (shuffled, if shuffle is on) |

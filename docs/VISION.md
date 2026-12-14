@@ -16,6 +16,9 @@ from scratch, and each may be unusable while that happens.
 
 (Written as the owner's own setup; since ADR 0010 the same holds for anyone who installs an app.)
 
+HomePlay (2026-12-14) is the exception to the second goal: a music player that is only an Android app, with no server
+and, for now, no Tailscale (ADR 0037). It shares the design language.
+
 ## What "done" looks like
 
 **The platform**
@@ -36,6 +39,9 @@ each sentence linked to its source, at least as accurate as homedocs 0.13 on its
 
 **homeview**: watch and listen to the home camera live from any device, with pan and tilt and the loud-sound
 alert, through the tailnet only. Recording and motion detection only after looking at Frigate.
+
+**homeplay**: the music on the phone and web playlists (YouTube Music first) in one very clean, minimal player that
+goes on with the screen off.
 
 ## Who it's for
 
