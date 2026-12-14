@@ -105,6 +105,17 @@ def test_started_at_login_it_waits_quietly_in_the_tray(tmp_path, monkeypatch):
     assert opened == []
 
 
+def test_from_source_the_autostart_command_is_the_repos_own_python(tmp_path, monkeypatch):
+    monkeypatch.setattr(launch, "REPO", tmp_path)
+    monkeypatch.setattr(launch.sys, "platform", "linux")
+    monkeypatch.setattr(launch.sys, "executable", "/cache/uv/passing/bin/python")
+    assert launch.start_command("homepix_server")[0] == "/cache/uv/passing/bin/python"  # (no other to use)
+    own = tmp_path / ".venv" / "bin" / "python"
+    own.parent.mkdir(parents=True)
+    own.touch()
+    assert launch.start_command("homepix_server") == [str(own), "-m", "homepix_server", "--at-login"]
+
+
 def test_the_autostart_command_marks_a_start_at_login(monkeypatch):
     assert launch.start_command("homepix_server")[-1] == "--at-login"
     monkeypatch.setattr(launch.sys, "frozen", True, raising=False)
