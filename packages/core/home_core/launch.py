@@ -3,7 +3,7 @@
 
 `HOME_HELPER_COMMAND` (a JSON list) replaces the helper binary; tests use it to run a fake helper.
 
-Started at login (Start with this computer), an app waits quietly in the tray instead of opening the browser.
+Started at login (Auto start), an app waits quietly in the tray instead of opening the browser.
 The autostart entry marks that with `--at-login`; it's written only there, never something people type.
 """
 
@@ -16,6 +16,7 @@ import time
 import webbrowser
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlparse
 
 import uvicorn
@@ -84,7 +85,7 @@ def run_app(
             tray.TrayItem(f"Open {shown}", lambda: webbrowser.open(home), default=True),
             tray.TrayItem("Use on your phone", lambda: webbrowser.open(home + "phone")),
             tray.TrayItem(
-                "Start with this computer",
+                "Auto start",
                 lambda: autostart.set(app_name, command, not autostart.enabled(app_name)),
                 checked=lambda: autostart.enabled(app_name),
             ),
@@ -149,6 +150,14 @@ def _wait_until_started(server: uvicorn.Server, timeout: float = 10.0) -> None:
 
 
 AT_LOGIN = "--at-login"
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _source_python() -> str:
+    """The repo's own Python when run from source: the running one can be a passing copy (`uv run --with`), gone by
+    the next login."""
+    own = REPO / ".venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    return str(own) if own.is_file() else sys.executable
 
 
 def start_command(module: str) -> list[str]:
@@ -158,4 +167,4 @@ def start_command(module: str) -> list[str]:
         return [os.environ["APPIMAGE"], AT_LOGIN]
     if getattr(sys, "frozen", False):
         return [sys.executable, AT_LOGIN]
-    return [sys.executable, "-m", module, AT_LOGIN]
+    return [_source_python(), "-m", module, AT_LOGIN]

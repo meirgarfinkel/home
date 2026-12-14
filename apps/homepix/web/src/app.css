@@ -78,20 +78,10 @@
   gap: var(--ds-space-9);
 }
 
-.hp-steps li,
-.hp-elsewhere {
+.hp-steps li {
   display: grid;
   gap: var(--ds-space-5);
   justify-items: start;
-}
-
-.hp-elsewhere {
-  margin-top: var(--ds-space-7);
-}
-
-.hp-address {
-  font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 /* On touch screens (phones) the library goes edge to edge (the owner's choice); the bar keeps a margin. */
@@ -100,8 +90,8 @@
     padding-inline: 0;
   }
 
-  .hp-page .ds-bar {
-    margin-inline: var(--ds-space-5);
+  .hp-page > .ds-bar {
+    width: calc(100% - 2 * var(--ds-space-5));
   }
 
   .hp-month,

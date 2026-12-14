@@ -118,6 +118,7 @@
 
 .hv-problem {
   place-self: start center;
+  max-width: min(24rem, 100% - 2 * (44px + var(--ds-space-6) + var(--ds-space-5))); /* (clear of Full) */
   margin-top: var(--ds-space-6);
 }
 
@@ -159,8 +160,11 @@
   height: 22px;
 }
 
-.hv-chip:last-child {
-  margin-left: auto;
+.hv-full {
+  position: absolute;
+  z-index: 2;
+  top: max(var(--ds-space-6), env(safe-area-inset-top, 0px)); /* (clear of a phone's camera cutout) */
+  right: max(var(--ds-space-6), env(safe-area-inset-right, 0px));
 }
 
 .hv-chip:focus-visible {
@@ -172,7 +176,7 @@
   position: absolute;
   z-index: 2;
   right: var(--ds-space-6);
-  bottom: calc(var(--ds-space-6) + 44px + var(--ds-space-5));
+  bottom: var(--ds-space-6);
 }
 
 .hv-joystick {
@@ -232,6 +236,7 @@
 
 /* on a phone the controls show on a tap, and fade away by themselves (Viewer.tsx) */
 .hv-controls,
+.hv-full,
 .hv-stick {
   transition:
     opacity 200ms ease-out,
@@ -239,6 +244,7 @@
 }
 
 .hv-viewer[data-controls="hidden"] .hv-controls,
+.hv-viewer[data-controls="hidden"] .hv-full,
 .hv-viewer[data-controls="hidden"] .hv-stick {
   opacity: 0;
   visibility: hidden;
@@ -249,6 +255,7 @@
 
 /* at night the controls stay dim over the picture */
 :root[data-theme="night"] .hv-controls,
+:root[data-theme="night"] .hv-full,
 :root[data-theme="night"] .hv-stick,
 :root[data-theme="night"] .hv-said {
   opacity: 0.55;
@@ -256,6 +263,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) .hv-controls,
+  :root:not([data-theme]) .hv-full,
   :root:not([data-theme]) .hv-stick,
   :root:not([data-theme]) .hv-said {
     opacity: 0.55;
@@ -340,21 +348,6 @@
   width: 20px;
   height: 20px;
   accent-color: var(--ds-color-accent-fill);
-}
-
-/* settings */
-.hv-settings {
-  display: grid;
-  gap: var(--ds-space-6);
-  justify-items: start;
-}
-
-.hv-settings > .ds-card {
-  width: 100%;
-}
-
-.hv-settings h2:not(:first-child) {
-  margin-top: var(--ds-space-7);
 }
 
 /* use on your phone */

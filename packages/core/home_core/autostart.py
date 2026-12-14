@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Start with this computer: a per-person autostart entry, no admin rights needed. Linux: an XDG autostart
+"""Auto start: a per-person autostart entry, no admin rights needed. Linux: an XDG autostart
 .desktop file; Windows: the Run key; a Mac: a LaunchAgent."""
 
 import contextlib

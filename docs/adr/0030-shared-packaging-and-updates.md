@@ -19,7 +19,7 @@ for homedocs' installers and the update check for both apps, and doesn't want du
   the app; a .deb opens in the system's installer.
 - **Tray items can change** (their words and whether they show), and the menu is redrawn from any thread, on
   both the Linux tray (`sni.py`) and pystray.
-- **Start with this computer** in an AppImage uses `$APPIMAGE`, the file's own path, not the path it runs from
+- **Auto start** in an AppImage uses `$APPIMAGE`, the file's own path, not the path it runs from
   (which changes at each start).
 
 ## Consequences

@@ -1,31 +1,11 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Settings (layout A): one card per library folder, its left-out folders under it. */
+/* Settings: one card (ds-settings); in it a group per library folder, its left-out folders under it. */
 .hp-settings {
-  display: grid;
-  gap: var(--ds-space-6);
-  padding-bottom: var(--ds-space-8); /* (room under the last card when the page scrolls) */
-}
-
-.hp-settings h2:not(:first-child) {
-  margin-top: var(--ds-space-7); /* each part of the page set apart from the one before */
-}
-
-.hp-settings > :not(.hp-folder) {
-  justify-self: start; /* buttons and text at their own width; the folder cards span the page */
-}
-
-.hp-settings h1,
-.hp-settings h2,
-.hp-settings p {
-  margin: 0;
-}
-
-.hp-folder {
-  justify-items: stretch;
-  gap: var(--ds-space-5);
+  padding-bottom: var(--ds-space-8); /* (room under the card when the page scrolls) */
 }
 
 .hp-folder-row {
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

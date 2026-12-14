@@ -25,6 +25,10 @@ Updated 2026-12-14.
   portable copy is untested with a real second computer: copy a library folder to another one and add it there.
 - One page layout for the three apps, and HomePix's address for another computer: merged (PR #46). The owner's to do:
   remove the old HomeView from their Tailscale network, rename `homeview-1` to `homeview`, and scan its QR code again.
+- The three apps' pages: "For use without the app" on Use on your phone, the bar as wide as its card on every page,
+  Settings on one card, Theme and Auto start in each app, HomeView's Full and joystick in their new corners: merged
+  (PR #47). The owner's to do: turn Auto start off and on once in HomePix and HomeView (their old entries point at a
+  Python that's gone).
 - The page textures: the owner finds today's background blurry rather than textured. Comparisons were sent
   (kept outside the repo, `~/.cache/home-dev/texture-compare/`): night "lit grain" (the grain lit from above, with
   faint glints) is the favourite so far; tighter versions (B, C) and day "dark hollows" (shadow only; D, E, F)
@@ -62,9 +66,9 @@ Updated 2026-12-14.
   `<app>-<version>`, from the shared `apps/packaging/`. The update check offers newer releases in the tray and
   in each app's Settings (ADR 0032; Check now, Update and restart). Not
   yet tried: a real update from one release to the next; the Windows installer on Windows 10 and 11 (install,
-  tray, Start with this computer, the update from the tray and from the page). Mac downloads (ADR 0031, `release-mac.yml`, Apple-chip, signed ad
+  tray, Auto start, the update from the tray and from the page). Mac downloads (ADR 0031, `release-mac.yml`, Apple-chip, signed ad
   hoc): built and started in CI only; to try on a Mac: allowing it once, the menu-bar icon, Add folder's window,
-  Start with this computer, the Trash, Show in Finder, an update. Notarizing needs an Apple developer account.
+  Auto start, the Trash, Show in Finder, an update. Notarizing needs an Apple developer account.
   The three release workflows each make the release if it isn't there yet: two at once could both try.
 - Release APK for homepix's phone app: the buzz (haptics) needs the VIBRATE permission in a signed release; the
   debug build on the owner's phone has it. Built with `apps/homepix/phone/android/release.sh` (needs the key).

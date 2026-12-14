@@ -295,26 +295,9 @@ body:has(.hd-dock) {
   outline-offset: var(--ds-focus-gap);
 }
 
-/* Settings: one card per folder, its left-out folders under it */
-.hd-settings {
-  display: grid;
-  gap: var(--ds-space-6);
-}
-
-.hd-settings > :not(.hd-folder) {
-  justify-self: start;
-}
-
-.hd-settings h2:not(:first-child) {
-  margin-top: var(--ds-space-7);
-}
-
-.hd-folder {
-  justify-items: stretch;
-  gap: var(--ds-space-5);
-}
-
+/* Settings: a group per folder, its left-out folders under it */
 .hd-folder-row {
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -347,10 +330,6 @@ body:has(.hd-dock) {
   display: grid;
   gap: var(--ds-space-5);
   justify-items: start;
-}
-
-.hd-address {
-  overflow-wrap: anywhere;
 }
 
 /* the first run: one step at a time, in the middle of the screen */

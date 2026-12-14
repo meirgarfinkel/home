@@ -45,6 +45,19 @@ test("the sound and Full buttons take a click over the playing picture, with no 
   await expect(page.getByRole("button", { name: "Exit full screen" })).toBeVisible();
 });
 
+test("Full is at the picture's top right, the joystick at its bottom right", async ({ page }) => {
+  await page.goto("/");
+  await showControls(page);
+  const edges = (selector: string) =>
+    page.locator(selector).evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      const v = document.querySelector(".hv-viewer")!.getBoundingClientRect();
+      return { top: r.top - v.top, right: v.right - r.right, bottom: v.bottom - r.bottom };
+    });
+  expect(await edges(".hv-full")).toMatchObject({ top: 12, right: 12 });
+  expect(await edges(".hv-stick")).toMatchObject({ right: 12, bottom: 12 });
+});
+
 test("on a phone the controls show on a tap and hide by themselves; the picture runs edge to edge", async ({
   page,
 }) => {
@@ -94,15 +107,15 @@ test("holding the joystick moves the camera, letting go stops it", async ({ page
   expect(got).toContain("renew left");
 });
 
-test("settings: the camera, day and night, and the computer's own settings", async ({ page }) => {
+test("settings: the camera, the theme, and the computer's own settings", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByText("Nursery")).toBeVisible();
   await expect(page.getByRole("button", { name: "Change camera" })).toBeVisible();
-  await page.getByRole("radio", { name: "Night" }).click();
+  await page.getByRole("radio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
-  await expect(page.getByRole("switch", { name: "Start with this computer" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Start HomeView when you log in to this computer" })).toBeVisible();
 });
 
 test("change camera opens setup with its four kinds of camera", async ({ page }) => {

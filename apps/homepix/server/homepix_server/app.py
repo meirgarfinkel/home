@@ -14,11 +14,11 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from starlette.types import ASGIApp
 
-from home_core import update_api
+from home_core import autostart, update_api
 from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, require_owner, visitor_view
 from home_core.helper import phone_view
-from home_core.launch import LaunchContext
+from home_core.launch import LaunchContext, start_command
 from home_core.pages import serve_page
 from home_core.qr import qr_svg
 
@@ -128,6 +128,7 @@ def create_app(
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     codes = phones.Codes()
     _who_and_phone(api, ctx, codes)
+    _auto_start(api)
     _timeline(api, index, indexer, thumbs_dir)
     _libraries(api, index, indexer, pick)
     _items(api, index)
@@ -186,6 +187,24 @@ def _who_and_phone(api: FastAPI, ctx: LaunchContext, codes: phones.Codes) -> Non
                 raise HTTPException(409, "HomePix isn't on Tailscale yet.")
             target = phones.pair_link(host, codes.new()[0])
         return Response(qr_svg(target), media_type="image/svg+xml")
+
+
+def _auto_start(api: FastAPI) -> None:
+    """Auto start: the tray's switch, shown and set from Settings on the computer too."""
+
+    class On(BaseModel):
+        on: bool
+
+    @api.get("/api/start-with-computer")
+    def auto_start(request: Request) -> dict:
+        owner_only(request)
+        return {"on": autostart.enabled("homepix")}
+
+    @api.put("/api/start-with-computer")
+    def turn_auto_start(body: On, request: Request) -> dict:
+        owner_only(request)
+        autostart.set("homepix", start_command("homepix_server"), body.on)
+        return {"on": autostart.enabled("homepix")}
 
 
 def _timeline(api: FastAPI, index: Index, indexer: Indexer, thumbs_dir: Path) -> None:

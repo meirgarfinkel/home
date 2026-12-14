@@ -16,6 +16,7 @@ export function Library() {
   return (
     <>
       <h2>Documents</h2>
+
       <p>
         {lib.files.indexed} documents ready, {lib.passages} passages.
         {lib.files.pending > 0 && ` ${lib.files.pending} waiting to be read.`}

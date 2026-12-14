@@ -70,6 +70,13 @@ body::after {
   margin-inline: auto;
 }
 
+/* The bar is as wide as that column on every page, also above photos or a picture that use the whole page. */
+.ds-page > .ds-bar {
+  width: 100%;
+  max-width: var(--ds-size-column);
+  margin-inline: auto;
+}
+
 /* A card: one thing on layer 1. */
 .ds-card {
   display: grid;
@@ -79,6 +86,27 @@ body::after {
   border-radius: var(--ds-radius-dialog);
   background: var(--ds-color-layer-1);
   box-shadow: var(--ds-elevation-bar);
+}
+
+/* A Settings page: one card, its parts set apart; a card in it (a folder, an import, the camera) is a well, pressed in as a field is. */
+.ds-settings h2,
+.ds-settings p {
+  margin: 0;
+}
+
+.ds-settings h2:not(:first-child) {
+  margin-top: var(--ds-space-7);
+}
+
+.ds-group {
+  display: grid;
+  justify-items: start;
+  gap: var(--ds-space-5);
+  width: 100%;
+  padding: var(--ds-space-6) var(--ds-space-7);
+  background-color: var(--ds-color-well);
+  box-shadow: var(--ds-elevation-field), var(--ds-light-sunk-edge);
+  border-radius: var(--ds-radius-field);
 }
 
 /* A QR code scans only as black on white, so its ground stays white at night too. */

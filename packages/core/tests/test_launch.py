@@ -69,7 +69,7 @@ def test_run_app_serves_on_localhost_opens_the_browser_and_cleans_up(tmp_path, m
     assert seen["health"] == {"app": "homepix"}
     assert seen["reachable_from_network"] is False
     assert opened == [f"http://localhost:{ctx.port}/"]
-    assert seen["labels"] == ["Open homepix", "Use on your phone", "Start with this computer", "Quit"]
+    assert seen["labels"] == ["Open homepix", "Use on your phone", "Auto start", "Quit"]
     assert seen["tailnet_host"] == "homepix.t.ts.net"
     assert ctx.updates.status() == {"version": None, "can_update": False, "offer": None, "restarts": False}
     assert seen["stops_the_tray"]
@@ -103,6 +103,17 @@ def test_started_at_login_it_waits_quietly_in_the_tray(tmp_path, monkeypatch):
     )
     assert trayed == ["homepix"]
     assert opened == []
+
+
+def test_from_source_the_autostart_command_is_the_repos_own_python(tmp_path, monkeypatch):
+    monkeypatch.setattr(launch, "REPO", tmp_path)
+    monkeypatch.setattr(launch.sys, "platform", "linux")
+    monkeypatch.setattr(launch.sys, "executable", "/cache/uv/passing/bin/python")
+    assert launch.start_command("homepix_server")[0] == "/cache/uv/passing/bin/python"  # (no other to use)
+    own = tmp_path / ".venv" / "bin" / "python"
+    own.parent.mkdir(parents=True)
+    own.touch()
+    assert launch.start_command("homepix_server") == [str(own), "-m", "homepix_server", "--at-login"]
 
 
 def test_the_autostart_command_marks_a_start_at_login(monkeypatch):

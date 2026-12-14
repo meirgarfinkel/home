@@ -22,7 +22,7 @@ person using it, so the server can do those itself.
 
 Option 1.
 
-- Each app is one download per system: its server plus a tray icon (Open, Start with this computer, Quit).
+- Each app is one download per system: its server plus a tray icon (Open, Auto start, Quit).
   It opens in the person's default browser.
 - **All changes to files are made by the server,** on the computer it runs on, through homepix's journaled
   file operations (organize, rename, move, delete, metadata, rotate), whichever device asked. A phone on the

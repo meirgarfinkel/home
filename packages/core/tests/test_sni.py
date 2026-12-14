@@ -35,7 +35,7 @@ def tray():
     on = {"v": False}
     items = [
         TrayItem("Open Ann_App", lambda: done.append("open"), default=True),
-        TrayItem("Start with this computer", lambda: on.update(v=not on["v"]), checked=lambda: on["v"]),
+        TrayItem("Auto start", lambda: on.update(v=not on["v"]), checked=lambda: on["v"]),
         TrayItem("Quit", lambda: done.append("quit"), quits=True),
     ]
     t = sni.StatusNotifier("annapp", Image.new("RGBA", (64, 64), (10, 20, 30, 255)), items, FakeConn())
@@ -61,7 +61,7 @@ def test_the_menu_layout(tray):
     sig, (rev, (root, _props, children)) = tray.answer(Call(sni.MENU_PATH, sni.MENU_IFACE, "GetLayout", (0, -1, [])))
     assert sig == "u(ia{sv}av)" and root == 0
     labels = [c[1][1]["label"][1] for c in children]
-    assert labels == ["Open Ann__App", "Start with this computer", "Quit"]  # (an underscore isn't a shortcut)
+    assert labels == ["Open Ann__App", "Auto start", "Quit"]  # (an underscore isn't a shortcut)
     assert children[1][1][1]["toggle-state"] == ("i", 0)
 
 

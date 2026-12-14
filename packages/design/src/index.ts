@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
+export { AutoStart } from "./components/AutoStart.tsx";
 export { Bar, type BarProps } from "./components/Bar.tsx";
 export { Button, type ButtonProps } from "./components/Button.tsx";
 export { Checkbox, type CheckboxProps } from "./components/Checkbox.tsx";
@@ -13,7 +14,9 @@ export { SegmentedControl, type SegmentedControlProps } from "./components/Segme
 export { Slider, type SliderProps } from "./components/Slider.tsx";
 export { Switch, type SwitchProps } from "./components/Switch.tsx";
 export { TextField, type TextFieldProps } from "./components/TextField.tsx";
+export { ThemeSetting } from "./components/ThemeSetting.tsx";
 export { UpdateOffer } from "./components/UpdateOffer.tsx";
+export { WithoutApp } from "./components/WithoutApp.tsx";
 export { buzz } from "./haptics.ts";
 export { getJson, sendJson, uploadFile } from "./http.ts";
-export { applyTheme, type ThemeChoice } from "./theme.ts";
+export { applyTheme, savedTheme, type ThemeChoice } from "./theme.ts";
