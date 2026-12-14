@@ -92,7 +92,8 @@ quote's file name opens its document (PR #39). Slice 3 is merged (PR #42; ADR 00
 ("In short", from them only, each sentence checked), questions with several parts, "tell me about" and follow-ups,
 with Qwen3.5 2B (5-bit) in llama.cpp's own server, chosen from 11 models by the eval. Questions needing several
 documents (PR #44): the eval's multi-doc questions, and a question about several things (a total, a count, the
-oldest) has the written answer read the search's best 5 besides the quotes (BAKEOFF "Across files").
+oldest) has the written answer read the search's best 5 besides the quotes (BAKEOFF "Across files"); a blind set of 12 held-back questions on new kinds of
+files confirms it, and counting instructions to the chat model were tried and dropped (PR #48; BAKEOFF "A blind set").
 
 ## Phase 5: homeview
 

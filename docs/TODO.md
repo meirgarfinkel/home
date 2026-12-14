@@ -25,16 +25,17 @@ Updated 2026-12-14.
   portable copy is untested with a real second computer: copy a library folder to another one and add it there.
 - One page layout for the three apps, and HomePix's address for another computer: merged (PR #46). The owner's to do:
   remove the old HomeView from their Tailscale network, rename `homeview-1` to `homeview`, and scan its QR code again.
-- Branch `phone-page-wording`: "For use without the app" on every Use on your phone page, the bar as wide as its card on
-  every page, Settings on one card, Theme (System, Light, Dark) and Auto start in each app, and HomeView's Full at the top right with
-  the joystick at the bottom right. Waiting for the owner's look, then a PR.
+- The three apps' pages: "For use without the app" on Use on your phone, the bar as wide as its card on every page,
+  Settings on one card, Theme and Auto start in each app, HomeView's Full and joystick in their new corners: merged
+  (PR #47). The owner's to do: turn Auto start off and on once in HomePix and HomeView (their old entries point at a
+  Python that's gone).
 - The page textures: the owner finds today's background blurry rather than textured. Comparisons were sent
   (kept outside the repo, `~/.cache/home-dev/texture-compare/`): night "lit grain" (the grain lit from above, with
   faint glints) is the favourite so far; tighter versions (B, C) and day "dark hollows" (shadow only; D, E, F)
   await the owner's choice. Then: make the textures from it (`packages/design/scripts/make-textures.ts`).
 - First computer releases: `homepix-0.1.0` and `homedocs-0.1.0` tagged (the owner, 2026-12-13); the README's
   download buttons point at them and at each phone release, by version: update its links with each release.
-- HomeDocs, questions needing several documents (the owner, 2026-12-14): merged (PR #44). The eval's 8 multi-doc
+- HomeDocs, questions needing several documents (the owner, 2026-12-14): merged (PR #44, #48). The eval's 8 multi-doc
   questions (the Porters' camp forms and gym membership, sums across the policies); a question about several
   things reads the search's best 5 besides the quotes (tuning 143 right, 24 wrong; held back 57, 12; BAKEOFF
   "Across files"). Counting instructions to the chat model were tried and dropped (no gain on tuning, held back

@@ -1190,8 +1190,26 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   everywhere, the library too; Settings on one card of the same width (`ds-settings`, `ds-group`); Theme (`ThemeSetting`)
   in each app; the folder, import and camera cards in it pressed in, as the theme picker is; "Start with this computer" is now Auto start (the
   tray too), and HomePix's Settings has it; HomeView's Full at the picture's top right, the joystick at its bottom right.
+- Auto start switched on in an app run with `uv run --with` saved that passing Python's path, gone by the next login: from
+  source it now uses the repo's own `.venv` (`launch.start_command`). Merged as PR #47.
 - HomeDocs' and HomeView's browser tests use the page as it's built: run `pnpm --filter @home/<app>-web build` first.
 
 **Next step**
-- The owner's look, then the PR. After it, as before: clearer instructions to HomeDocs' chat model for counts and
+- As before: clearer instructions to HomeDocs' chat model for counts and
   totals (branch `homedocs-gather-instructions`), then the same eval again (tuning and held back).
+
+## 2026-12-14 — HomeDocs: counting instructions tried, a blind set (branch `homedocs-gather-instructions`)
+
+**Done**
+- The owner: clearer instructions to the chat model for counts and totals, the same eval again. Tried (list each,
+  the period of each amount, the sum written out): tuning 144 right, 23 wrong (143, 24 without); held back 56, 12
+  (57, 12); the same three still wrong. Dropped.
+- The owner: "always keep in mind we are tuning this for general usage, not to get the best results from our
+  specific dataset". A blind set: 12 held-back questions (type `blind`) on 11 new files (electric bills, pet
+  insurance, appliance and medical receipts), written before any run: quotes only 1 right, the search's best 5
+  right, with the instructions 5 (BAKEOFF "A blind set"). The eval's `--set NAME=False` now turns a setting off.
+- The owner: done tuning for now. Merged as PR #48.
+
+**Next step**
+- None for HomeDocs' answers; what's left (the trigger's words, "medical visits" not finding the receipts, the 2B
+  model's counting) is in TODO, to take up only if real use shows it.
