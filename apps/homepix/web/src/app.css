@@ -90,8 +90,8 @@
     padding-inline: 0;
   }
 
-  .hp-page .ds-bar {
-    margin-inline: var(--ds-space-5);
+  .hp-page > .ds-bar {
+    width: calc(100% - 2 * var(--ds-space-5));
   }
 
   .hp-month,

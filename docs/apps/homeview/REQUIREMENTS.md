@@ -7,8 +7,8 @@ ADR 0035 (Python with go2rtc) and ADR 0036 (the phone app).
 - HV-1.1 The camera's live picture and sound, as large as the screen allows. It starts muted in a browser, with a
   sound button (an icon only, crossed out while off: the owner's choice); in the phone app it starts with sound.
 - HV-1.2 Full fills the screen (the browser's full screen, or the phone app hiding its bars); its button is an icon
-  only. The stream is marked live (no end, nothing to seek to).
-- HV-1.3 A camera that pans and tilts has a joystick in a corner of the picture: held, the camera moves that way;
+  only, at the picture's top right. The stream is marked live (no end, nothing to seek to).
+- HV-1.3 A camera that pans and tilts has a joystick at the picture's bottom right: held, the camera moves that way;
   let go, it stops. The arrow keys do the same. A camera that doesn't move has no joystick.
 - HV-1.4 A move keeps going only while it's held: the page repeats it every 400 ms, and the server stops the camera
   if repeats stop for 1.5 s (a closed tab or a lost phone can't leave it turning).
@@ -29,7 +29,7 @@ ADR 0035 (Python with go2rtc) and ADR 0036 (the phone app).
 - HV-2.6 A Kasa camera given a new address by the router is followed (looked for every minute).
 
 ## Settings and phones
-- HV-3.1 Settings: the camera, Change camera (the owner), day and night (each device's own), Start with this
+- HV-3.1 Settings: the camera, Change camera (the owner), the theme (System, Light or Dark; each device's own), Start with this
   computer and updates (the owner).
 - HV-3.2 Use on your phone (the owner): Tailscale sign-in, then the codes for getting the app and connecting it, and the
   address "For use without the app".

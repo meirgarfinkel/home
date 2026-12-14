@@ -173,7 +173,7 @@ export function Viewer({ camera }: { camera: Camera }) {
 
   function tapped(e: PointerEvent<HTMLDivElement>) {
     if (!touch) return;
-    const onControl = (e.target as Element).closest(".hv-controls > *, .hv-stick");
+    const onControl = (e.target as Element).closest(".hv-controls > *, .hv-full, .hv-stick");
     if (onControl || !shown) reveal();
     else {
       clearTimeout(hideTimer.current);
@@ -200,6 +200,14 @@ export function Viewer({ camera }: { camera: Camera }) {
           {problem}
         </p>
       )}
+      <button
+        type="button"
+        className="hv-chip hv-full"
+        onClick={toggleFull}
+        aria-label={full ? "Exit full screen" : "Full screen"}
+      >
+        {full ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+      </button>
       <div className="hv-controls">
         <button
           type="button"
@@ -210,14 +218,6 @@ export function Viewer({ camera }: { camera: Camera }) {
           data-on={sound || undefined}
         >
           {sound ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
-        </button>
-        <button
-          type="button"
-          className="hv-chip"
-          onClick={toggleFull}
-          aria-label={full ? "Exit full screen" : "Full screen"}
-        >
-          {full ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
         </button>
       </div>
       {camera.ptz && (

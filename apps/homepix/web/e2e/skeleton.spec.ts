@@ -51,3 +51,21 @@ test("another computer on the network can't reach it", async () => {
   });
   expect(reached).toBe(false);
 });
+
+test("the bar is as wide as the Use on your phone card on every page, the library too", async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 900 });
+  const across = async (selector: string) => {
+    const box = await page.locator(selector).first().boundingBox();
+    return { x: box?.x, width: box?.width };
+  };
+  await page.goto("/phone");
+  const card = await across(".ds-card");
+  expect(card.width).toBe(832);
+  expect(await across(".ds-bar")).toEqual(card);
+  await page.goto("/settings");
+  expect(await across(".ds-card")).toEqual(card);
+  expect(await across(".ds-bar")).toEqual(card);
+  await page.goto("/");
+  await expect(page.locator(".hp-grid")).toBeVisible();
+  expect(await across(".ds-bar")).toEqual(card);
+});

@@ -102,6 +102,8 @@ owner. Rejected: Plus Jakarta Sans, Figtree, a Newsreader serif for titles.
 - Every app's page is laid out by the same classes in `base.css`: `ds-page` (at most 1600 px wide, 12 px above
   the bar, 16 px at the sides, 10 px on touch screens, 16 px under the bar), `ds-column` (what's read or filled
   in: 52 rem, in the middle), `ds-card` (16 px by 24 px inside) and `ds-qr` (black on white, at night too).
+  The bar on top is as wide as that column on every page, also above the library and the camera's picture. Settings
+  is one card (`ds-settings`), with a thin outline (`ds-group`) around each folder, import or camera.
   Use on your phone ends the same in each app (`WithoutApp`): "For use without the app", with the address.
   Photos and the camera's picture use the page's whole width; on phones they run edge to edge.
 
@@ -226,7 +228,8 @@ icons drawn to the same rules where it lacks one.
 - Touch targets at least 40 × 40 px (pebbles are 40 px; text buttons pad to it on touch screens).
 - No hover tooltips: information is visible text; only an icon-only control may keep one, with the owner's
   approval. Every pebble has an accessible name.
-- Day and night follow the system setting, with a choice in each app's settings; each sets the browser's
+- Day and night follow the system setting, with a choice in each app's settings (`ThemeSetting`: Theme, with System,
+  Light and Dark; each device keeps its own); each sets the browser's
   `color-scheme`, so scrollbars and native parts match.
 
 ## Constraints carried over
