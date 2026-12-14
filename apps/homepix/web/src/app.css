@@ -87,10 +87,15 @@
   gap: var(--ds-space-9);
 }
 
-.hp-steps li {
+.hp-steps li,
+.hp-elsewhere {
   display: grid;
   gap: var(--ds-space-5);
   justify-items: start;
+}
+
+.hp-elsewhere {
+  margin-top: var(--ds-space-7);
 }
 
 .hp-address {

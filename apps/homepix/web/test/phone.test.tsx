@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { Phone } from "../src/Phone.tsx";
@@ -38,7 +38,14 @@ test("when ready it shows getting the app, then the pairing code to scan with it
     /^\/api\/qr\?for=pair/,
   );
   expect(screen.getByText("On iPhone, the app is installed from a Mac for now.")).toBeInTheDocument();
-  expect(screen.queryByText(/Install Tailscale/)).toBeNull();
+  expect(within(screen.getByRole("list")).queryByText(/Install Tailscale/)).toBeNull(); // (the app has it built in)
+});
+
+test("when ready it shows the address to open on another computer", async () => {
+  mockApi({ "/api/phone": ready, "/api/phone/paired": null });
+  render(<Phone />);
+  expect(await screen.findByRole("heading", { name: "On another computer" })).toBeInTheDocument();
+  expect(screen.getByText("https://homepix.tail1.ts.net")).toBeInTheDocument();
 });
 
 test("once the phone has paired it says so, and shows a fresh code", async () => {
