@@ -120,9 +120,10 @@ class Engine:
             return self.searcher.search(question, extra=[i for t in turns for i in t.passage_ids])
         return self.searcher.search(question)
 
-    def _with_top(self, question: str, history: list[Turn], passages: list) -> list:
-        """passages, then the search's best not among them (read if there's room); nothing quoted: nothing."""
-        if not passages:
+    def _with_top(self, question: str, history: list[Turn], passages: list, wide: bool) -> list:
+        """passages, then, for a question about several things (wide), the search's best not among them (read
+        if there's room)."""
+        if not wide:
             return passages
         seen, top = {r.chunk_id for r in passages}, self._top(question, history)
         with self._lock:
@@ -182,8 +183,11 @@ class Engine:
             return
         earlier = [t.question for t in history[-config.HISTORY :]]
         try:
-            nothing_to_add = not (understand.about_by_rule(question) or earlier or understand.may_have_parts(question))
-            if not quoted and nothing_to_add:  # (nothing quoted, and no part or subject to search for)
+            gather = understand.gathers(question)
+            nothing_to_add = not (
+                understand.about_by_rule(question) or earlier or understand.may_have_parts(question) or gather
+            )
+            if not quoted and nothing_to_add:  # (nothing quoted, and no part, subject or gathering to search for)
                 yield {"type": "done", "written": None}
                 return
             u = understand.understand(chat, question, earlier, stopped)
@@ -215,7 +219,7 @@ class Engine:
                     yield {"type": "part", "part": part, "pieces": a.pieces}
                     seen = {r.chunk_id for r in passages}
                     passages += [p.result for p in a.pieces if p.result.chunk_id not in seen]
-                passages = self._with_top(question, history, passages)
+                passages = self._with_top(question, history, passages, wide=gather or bool(parts))
                 summary = False
             if not passages:
                 yield {"type": "done", "written": None}

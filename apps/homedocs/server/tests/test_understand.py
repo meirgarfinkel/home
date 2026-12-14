@@ -5,7 +5,7 @@ import json
 
 from fakes import FakeChat
 
-from homedocs_server.understand import Understood, about_by_rule, may_have_parts, understand
+from homedocs_server.understand import Understood, about_by_rule, gathers, may_have_parts, understand
 
 NEVER = lambda: False  # noqa: E731
 
@@ -96,3 +96,26 @@ def test_asks_for_a_fact():
         assert asks_for_a_fact(q), q
     for q in ("Anything on the Lees?", "The Lee family", "Info about the cabin, please", "What about Max?"):
         assert not asks_for_a_fact(q), q
+
+
+def test_gathers_spots_questions_about_several_things():
+    for q in (
+        "What are the ages of everyone in the Porter family added up?",
+        "How many children do the Porters have?",
+        "What is the average age of the Porter children?",
+        "How much do I pay a year in total for my car, renters and cabin insurance?",
+        "What do I pay a month for rent, internet and pet rent together?",
+        "Which costs more a year, my renters insurance or my cabin insurance?",
+        "Which Porter child is the oldest?",
+        "Which of the Porter kids have an allergy?",
+        "What do all my insurance policies cost combined?",
+    ):
+        assert gathers(q), q
+    for q in (
+        "How much is my monthly rent?",
+        "When is Medicare's open enrollment?",
+        "What is the password for the main wifi network?",
+        "Is there somewhere in the building where I can keep extra stuff?",
+        "Tell me more about the lease",
+    ):
+        assert not gathers(q), q
