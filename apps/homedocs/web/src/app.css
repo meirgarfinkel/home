@@ -297,6 +297,7 @@ body:has(.hd-dock) {
 
 /* Settings: a group per folder, its left-out folders under it */
 .hd-folder-row {
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

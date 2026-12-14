@@ -203,7 +203,7 @@ def register_pickers(api: FastAPI, engine: Engine, settings: Settings) -> None:
 
 
 def register_device(api: FastAPI, ctx: LaunchContext, engine: Engine, settings: Settings) -> None:
-    """The tailnet QR code for the phone, and Start with this computer (the tray's item, the same switch)."""
+    """The tailnet QR code for the phone, and Auto start (the tray's item, the same switch)."""
 
     @api.get("/api/me")
     def me(request: Request) -> dict:

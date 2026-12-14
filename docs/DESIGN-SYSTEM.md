@@ -103,7 +103,8 @@ owner. Rejected: Plus Jakarta Sans, Figtree, a Newsreader serif for titles.
   the bar, 16 px at the sides, 10 px on touch screens, 16 px under the bar), `ds-column` (what's read or filled
   in: 52 rem, in the middle), `ds-card` (16 px by 24 px inside) and `ds-qr` (black on white, at night too).
   The bar on top is as wide as that column on every page, also above the library and the camera's picture. Settings
-  is one card (`ds-settings`), with a thin outline (`ds-group`) around each folder, import or camera.
+  is one card (`ds-settings`), what's in each section on the page's darker ground
+  (`ds-group`). Its Theme, Auto start and Updates sections are shared components.
   Use on your phone ends the same in each app (`WithoutApp`): "For use without the app", with the address.
   Photos and the camera's picture use the page's whole width; on phones they run edge to edge.
 

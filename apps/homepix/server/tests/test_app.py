@@ -103,6 +103,24 @@ def test_phone_is_only_for_the_owner(tmp_path):
     assert c.get("/api/qr?for=app", headers=tailnet()).status_code == 403
 
 
+def test_auto_start_is_the_owners_switch(tmp_path, monkeypatch):
+    from home_core import autostart
+
+    written = {}
+    monkeypatch.setattr(autostart, "set", lambda app, command, on: written.update(app=app, command=command, on=on))
+    monkeypatch.setattr(autostart, "enabled", lambda app: written.get("on", False))
+    c = client(tmp_path, HelperStatus("ready", url=f"https://{TAILNET}"))
+    path = "/api/start-with-computer"
+    assert c.get(path, headers=tailnet()).status_code == 403
+    away = {**tailnet(), "Origin": f"https://{TAILNET}"}
+    assert c.put(path, json={"on": True}, headers=away).status_code == 403
+    assert not written
+    assert c.get(path, headers=OWNER).json() == {"on": False}
+    here = {**OWNER, "Origin": f"http://localhost:{PORT}"}
+    assert c.put(path, json={"on": True}, headers=here).json() == {"on": True}
+    assert written["app"] == "homepix" and written["command"][-2:] == ["homepix_server", "--at-login"]
+
+
 def test_qr_codes_are_svg(tmp_path):
     c = client(tmp_path, HelperStatus("ready", url=f"https://{TAILNET}"))
     for which in ("app", "pair"):

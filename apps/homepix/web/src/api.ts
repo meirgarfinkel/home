@@ -343,3 +343,7 @@ export type OrganizePreview = {
 };
 export const previewOrganize = () => send<OrganizePreview>("/api/organize/preview", "POST");
 export const organizeLibrary = () => send<Done>("/api/organize", "POST");
+
+/** Auto start (the computer's own): HomePix starts, in the tray, when the person logs in. */
+export const getAutoStart = () => get<{ on: boolean }>("/api/start-with-computer");
+export const setAutoStart = (on: boolean) => send<{ on: boolean }>("/api/start-with-computer", "PUT", { on });

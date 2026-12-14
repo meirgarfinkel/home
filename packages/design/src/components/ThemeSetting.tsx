@@ -15,15 +15,17 @@ export function ThemeSetting({ app }: { app: string }) {
   return (
     <>
       <h2>Theme</h2>
-      <SegmentedControl
-        label="Theme"
-        options={CHOICES}
-        selected={theme}
-        onChange={(t) => {
-          setTheme(t);
-          chooseTheme(app, t);
-        }}
-      />
+      <div className="ds-group">
+        <SegmentedControl
+          label="Theme"
+          options={CHOICES}
+          selected={theme}
+          onChange={(t) => {
+            setTheme(t);
+            chooseTheme(app, t);
+          }}
+        />
+      </div>
     </>
   );
 }

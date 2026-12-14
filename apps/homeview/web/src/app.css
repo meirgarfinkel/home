@@ -350,11 +350,6 @@
   accent-color: var(--ds-color-accent-fill);
 }
 
-/* settings */
-.hv-camera {
-  justify-items: start;
-}
-
 /* use on your phone */
 .hv-steps {
   list-style: none;

@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Settings (☰ → Settings, on the computer and the phone): the library's folders, then imports, then (where Share
-// is) how photos are shared from this phone, then the theme, then (on the computer) the version and its update. Add, and Leave out a folder…, need the computer's own folder window, so
+// is) how photos are shared from this phone, then the theme, then (on the computer) Auto start, the version and its update. Add, and Leave out a folder…, need the computer's own folder window, so
 // elsewhere they're replaced by words; Remove and Bring back work from anywhere. Nothing here touches a file:
 // HomePix only forgets, hides or shows.
-import { Button, Dialog, SegmentedControl, ThemeSetting, UpdateOffer } from "@home/design";
+import { AutoStart, Button, Dialog, SegmentedControl, ThemeSetting, UpdateOffer } from "@home/design";
 import { useCallback, useEffect, useState } from "react";
-import { bringBack, getLibraries, type LibraryFolder, leaveOut, type Me, pickFolder, removeLibrary } from "../api.ts";
+import {
+  bringBack,
+  getAutoStart,
+  getLibraries,
+  type LibraryFolder,
+  leaveOut,
+  type Me,
+  pickFolder,
+  removeLibrary,
+  setAutoStart,
+} from "../api.ts";
 import { addFolderMessage } from "../timeline/addFolder.ts";
 import { photos } from "../timeline/format.ts";
 import { canShare, type ShareSize, setShareSize, shareSize } from "../viewer/share.ts";
@@ -27,20 +37,22 @@ function SharingHere() {
   return (
     <>
       <h2>Sharing from this phone</h2>
-      <p>Share photos as</p>
-      <SegmentedControl
-        label="Share photos as"
-        options={[
-          { id: "original", label: "Original quality" },
-          { id: "smaller", label: "Smaller, quicker to send" },
-        ]}
-        selected={size}
-        onChange={(s) => {
-          setShareSize(s);
-          setSize(s);
-        }}
-      />
-      <p className="hp-muted">{SIZES[size]}</p>
+      <div className="ds-group">
+        <p>Share photos as</p>
+        <SegmentedControl
+          label="Share photos as"
+          options={[
+            { id: "original", label: "Original quality" },
+            { id: "smaller", label: "Smaller, quicker to send" },
+          ]}
+          selected={size}
+          onChange={(s) => {
+            setShareSize(s);
+            setSize(s);
+          }}
+        />
+        <p className="hp-muted">{SIZES[size]}</p>
+      </div>
     </>
   );
 }
@@ -84,6 +96,18 @@ export function Settings({ me, onChanged }: Props) {
     bringBack(folder.id, path)
       .then(changed)
       .catch(() => setSaid({ title: "Bring back", text: "HomePix couldn't bring that folder back. Try again." }));
+
+  const [autoStart, setAuto] = useState<boolean | null>(null); // (null: not known yet, or not this computer)
+  useEffect(() => {
+    if (!onComputer) return;
+    getAutoStart()
+      .then((r) => setAuto(r.on))
+      .catch(() => {});
+  }, [onComputer]);
+  const turnAutoStart = (on: boolean) =>
+    setAutoStart(on)
+      .then((r) => setAuto(r.on))
+      .catch(() => setSaid({ title: "Auto start", text: "HomePix couldn't change Auto start. Try again." }));
 
   // Remove asks first (adding a big folder again means reading it all again); the files themselves stay
   const [removing, setRemoving] = useState<{ folder: LibraryFolder; failed: boolean } | null>(null);
@@ -129,12 +153,8 @@ export function Settings({ me, onChanged }: Props) {
         <Imports me={me} onChanged={onChanged} />
         {canShare() && <SharingHere />}
         <ThemeSetting app="HomePix" />
-        {onComputer && (
-          <>
-            <h2>This computer</h2>
-            <UpdateOffer app="HomePix" />
-          </>
-        )}
+        {onComputer && autoStart !== null && <AutoStart app="HomePix" isOn={autoStart} onChange={turnAutoStart} />}
+        {onComputer && <UpdateOffer app="HomePix" />}
         <Dialog
           title={said?.title ?? ""}
           isOpen={said !== null}

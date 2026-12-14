@@ -22,6 +22,6 @@ for it to work like homepix and to be easy to use.
 - The web app is `apps/homedocs/web` (`@home/homedocs-web`); it is built to `web/dist` and served by the server.
 - The first run downloads the chosen models in the background (`download.py`, the same functions as
   `tools/fetch_models.py`), with progress on the page; the engine loads them once they're there.
-- "Start with this computer" is the tray's switch (`home_core.autostart`), shown and set from Settings too.
+- "Auto start" is the tray's switch (`home_core.autostart`), shown and set from Settings too.
 - The phone's QR codes (`home_core.qr`, shared with homepix) are on Use on your phone: get the app, then connect it.
 - Browser tests (`apps/homedocs/web/e2e`) run the real server with a throwaway data folder.

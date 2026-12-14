@@ -39,7 +39,7 @@ flowchart LR
   running one); the server on 127.0.0.1 at the app's port (homepix 47250, another free port if that's taken);
   the helper started with a random per-run secret; the browser opened, except at login (Start with this
   computer waits quietly in the tray; the autostart entry adds `--at-login`, never typed by people); the tray
-  icon (Open, Use on your phone, Start with this computer, Quit).
+  icon (Open, Use on your phone, Auto start, Quit).
 
 ## Network and auth
 
@@ -105,7 +105,7 @@ about 0.18 s after the tap and the sharp image about 0.1 s later.
 ## Shared code
 
 - `packages/core` (Python): the app's folders, the request gatekeeper (who is asking, from where), running
-  and watching the Tailscale helper, one copy only, start with this computer, the tray, start-up. Background
+  and watching the Tailscale helper, one copy only, auto start, the tray, start-up. Background
   jobs and thumbnails come in phase 3 with homepix's first real job.
 - `packages/tailnet` (Go): the Tailscale helper (ADR 0017).
 - `packages/design`: tokens, textures, components (see DESIGN-SYSTEM.md).

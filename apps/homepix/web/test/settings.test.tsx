@@ -149,3 +149,25 @@ test("the theme is chosen here, on a phone too, and kept for next time", async (
   await userEvent.click(screen.getByRole("radio", { name: "System" }));
   expect(document.documentElement).not.toHaveAttribute("data-theme");
 });
+
+test("Auto start on the computer: shown as it is, and turned on from here", async () => {
+  const fetchMock = mockApi({
+    "/api/libraries": [pictures],
+    "/api/start-with-computer": (init?: RequestInit) => ({ on: init?.method === "PUT" }),
+  });
+  render(<Settings me={owner} onChanged={() => {}} />);
+  const auto = await screen.findByRole("switch", { name: "Start HomePix when you log in to this computer" });
+  expect(auto).not.toBeChecked();
+  await userEvent.click(auto);
+  await vi.waitFor(() => expect(auto).toBeChecked());
+  const put = (calls(fetchMock, "/api/start-with-computer") as unknown as [string, RequestInit][]).at(-1);
+  expect(JSON.parse(String(put?.[1].body))).toEqual({ on: true });
+});
+
+test("a phone has no Auto start", async () => {
+  const fetchMock = mockApi({ "/api/libraries": [pictures], "/api/start-with-computer": { on: true } });
+  render(<Settings me={visitor} onChanged={() => {}} />);
+  await screen.findByText("Pictures");
+  expect(screen.queryByRole("heading", { name: "Auto start" })).toBeNull();
+  expect(calls(fetchMock, "/api/start-with-computer")).toHaveLength(0);
+});
