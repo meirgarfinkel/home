@@ -8,7 +8,9 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -26,8 +28,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.text.BasicTextField
@@ -44,8 +48,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
@@ -55,12 +63,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -297,9 +309,76 @@ fun PaperSlider(
     }
 }
 
-/** How far along something is (0 to 1), as a thin line. */
+/**
+ * How far along something is (0 to 1), as a thin line that can be slid. Unlike [PaperSlider] it takes little room and
+ * leaves taps to whatever it is on. [onSlide] gets where the finger is, and null once it is over; [onDone] where it was let go.
+ */
 @Composable
-fun ProgressLine(part: Float, modifier: Modifier = Modifier) = Track(part, 3.dp, modifier)
+fun LineSlider(
+    part: Float,
+    onSlide: (Float?) -> Unit,
+    onDone: (Float) -> Unit,
+    name: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    state: String? = null,
+) {
+    val look = LocalPaper.current
+    val slide by rememberUpdatedState(onSlide)
+    val done by rememberUpdatedState(onDone)
+    var held by remember { mutableStateOf(false) }
+    val shown = part.coerceIn(0f, 1f)
+    Box(
+        modifier
+            .height(24.dp)
+            .systemGestureExclusion()
+            .semantics(mergeDescendants = true) {
+                contentDescription = name
+                if (state != null) stateDescription = state
+                progressBarRangeInfo = ProgressBarRangeInfo(shown, 0f..1f)
+                if (enabled) {
+                    setProgress {
+                        done(it.coerceIn(0f, 1f))
+                        true
+                    }
+                }
+            }.pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                var at = 0f
+                fun to(x: Float) {
+                    at = (x / size.width).coerceIn(0f, 1f)
+                    slide(at)
+                }
+                fun over() {
+                    held = false
+                    slide(null)
+                }
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        held = true
+                        to(it.x)
+                    },
+                    onDragEnd = {
+                        done(at)
+                        over()
+                    },
+                    onDragCancel = ::over,
+                ) { change, _ ->
+                    change.consume()
+                    to(change.position.x)
+                }
+            },
+        Alignment.CenterStart,
+    ) {
+        Track(shown, if (held) 6.dp else 3.dp, Modifier.fillMaxWidth())
+        if (enabled) {
+            val size = if (held) 18.dp else 10.dp
+            Box(Modifier.fillMaxWidth().wrapContentWidth(BiasAlignment.Horizontal(shown * 2 - 1))) {
+                Box(Modifier.size(size).background(look.accent, CircleShape))
+            }
+        }
+    }
+}
 
 @Composable
 private fun Track(part: Float, height: Dp, modifier: Modifier) {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,10 +33,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import app.home.shell.LineSlider
 import app.home.shell.LocalPaper
 import app.home.shell.PaperSlider
 import app.home.shell.Pebble
-import app.home.shell.ProgressLine
 import app.home.shell.paperSheet
 
 fun clock(ms: Long): String {
@@ -51,20 +52,33 @@ fun PlayerBar(
     onOpen: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val look = LocalPaper.current
-    Column(modifier.padding(8.dp).fillMaxWidth().paperSheet().clickable(onClickLabel = "Open the player", onClick = onOpen).padding(8.dp)) {
-        Row(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    var slid by remember(now.queue, now.index) { mutableStateOf<Float?>(null) }
+    val length = progress.lengthMs
+    val part = slid ?: if (length > 0) progress.positionMs.toFloat() / length else 0f
+    val times = "${clock((part * length).toLong())} of ${clock(length)}"
+    Column(modifier.padding(8.dp).fillMaxWidth().paperSheet().clickable(onClickLabel = "Open the player", onClick = onOpen).padding(8.dp, 8.dp, 8.dp, 0.dp)) {
+        Row(Modifier, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
             Cover(now.song.cover, 44.dp, look.rowRadius)
             Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
                 Text(now.song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = look.ui)
-                ArtistOrProblem(now, look.small)
+                if (slid != null) Text(times, color = look.muted, maxLines = 1, style = look.small.copy(fontFeatureSettings = "tnum")) else ArtistOrProblem(now, look.small)
             }
             PlayPause(now, onPlayPause)
             Pebble(R.drawable.ic_next, "Next", onNext)
         }
-        ProgressLine(if (progress.lengthMs > 0) progress.positionMs.toFloat() / progress.lengthMs else 0f, Modifier.fillMaxWidth().padding(horizontal = 4.dp))
+        LineSlider(
+            part,
+            { slid = it },
+            { onSeek((it * length).toLong()) },
+            "Position in the song",
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            enabled = length > 0,
+            state = times,
+        )
     }
 }
 
@@ -105,7 +119,7 @@ fun FullPlayer(
                     }
                 }
             }
-        LazyColumn(Modifier.widthIn(max = if (wide) 900.dp else 560.dp).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        LazyColumn(Modifier.widthIn(max = if (wide) 900.dp else 560.dp).fillMaxWidth().fillMaxHeight(), contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(Modifier.fillMaxWidth().padding(12.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {

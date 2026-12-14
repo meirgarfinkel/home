@@ -190,6 +190,10 @@ class MainActivity : ComponentActivity() {
                 shuffle = it
             }
         }
+        val seek: (Long) -> Unit = {
+            controller?.seekTo(it)
+            progress = progress.copy(positionMs = it)
+        }
         var tab by rememberSaveable { mutableStateOf(Tab.PLAYLISTS) }
         var full by rememberSaveable { mutableStateOf(false) }
         Box(Modifier.fillMaxSize()) {
@@ -238,35 +242,34 @@ class MainActivity : ComponentActivity() {
                             )
                     }
                 }
-                now?.let { PlayerBar(it, progress, { full = true }, { controller?.let(::playPause) }, { controller?.seekToNextMediaItem() }) }
+                now?.let { PlayerBar(it, progress, { full = true }, { controller?.let(::playPause) }, { controller?.seekToNextMediaItem() }, seek) }
             }
             AnimatedVisibility(full && now != null, enter = slideInVertically(tween(220)) { it }, exit = slideOutVertically(tween(180)) { it }) {
                 BackHandler(full) { full = false }
-                // (the empty pointerInput keeps taps that miss its buttons from reaching the screen under it)
-                Box(Modifier.paperPage(LocalPaper.current).pointerInput(Unit) {}.safeDrawingPadding()) {
-                    now?.let {
-                        FullPlayer(
-                            now = it,
-                            progress = progress,
-                            next = next,
-                            onClose = { full = false },
-                            onSeek = { ms ->
-                                controller?.seekTo(ms)
-                                progress = progress.copy(positionMs = ms)
-                            },
-                            onPrevious = { controller?.seekToPrevious() },
-                            onPlayPause = { controller?.let(::playPause) },
-                            onNext = { controller?.seekToNextMediaItem() },
-                            onShuffle = onShuffle,
-                            onRepeat = { controller?.run { repeatMode = nextRepeat(repeatMode) } },
-                            onSong = { index ->
-                                controller?.run {
-                                    seekTo(index, 0)
-                                    prepare() // (after a failure the player has stopped)
-                                    play()
-                                }
-                            },
-                        )
+                SwipeDownToClose(full, { full = false }) {
+                    // (the empty pointerInput keeps taps that miss its buttons from reaching the screen under it)
+                    Box(Modifier.paperPage(LocalPaper.current).pointerInput(Unit) {}.safeDrawingPadding()) {
+                        now?.let {
+                            FullPlayer(
+                                now = it,
+                                progress = progress,
+                                next = next,
+                                onClose = { full = false },
+                                onSeek = seek,
+                                onPrevious = { controller?.seekToPrevious() },
+                                onPlayPause = { controller?.let(::playPause) },
+                                onNext = { controller?.seekToNextMediaItem() },
+                                onShuffle = onShuffle,
+                                onRepeat = { controller?.run { repeatMode = nextRepeat(repeatMode) } },
+                                onSong = { index ->
+                                    controller?.run {
+                                        seekTo(index, 0)
+                                        prepare() // (after a failure the player has stopped)
+                                        play()
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }

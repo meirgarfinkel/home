@@ -1,19 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.homeplay
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.swipe
 import androidx.media3.common.Player
 import app.home.shell.PaperTheme
 import org.junit.Assert.assertEquals
@@ -135,7 +145,7 @@ class ScreensTest {
 
     @Test fun `the player bar plays, skips and opens the full player`() {
         compose.setContent {
-            PaperTheme { PlayerBar(now(), Progress(), { events += "open" }, { events += "pause" }, { events += "next" }) }
+            PaperTheme { PlayerBar(now(), Progress(), { events += "open" }, { events += "pause" }, { events += "next" }, {}) }
         }
         compose.onNodeWithContentDescription("Pause").performClick()
         compose.onNodeWithContentDescription("Next").performClick()
@@ -144,7 +154,7 @@ class ScreensTest {
     }
 
     @Test fun `the player bar says when the songs' platform stopped it`() {
-        compose.setContent { PaperTheme { PlayerBar(now(playing = false, failed = true), Progress(), {}, { events += "play" }, {}) } }
+        compose.setContent { PaperTheme { PlayerBar(now(playing = false, failed = true), Progress(), {}, { events += "play" }, {}, {}) } }
         compose.onNodeWithText("Stopped: YouTube isn't sending the songs").assertExists()
         compose.onNodeWithContentDescription("Play").performClick()
         assertEquals(listOf("play"), events)
@@ -152,7 +162,7 @@ class ScreensTest {
 
     @Test fun `a phone song that can't be played isn't blamed on YouTube`() {
         val gone = Song("content://media/external/audio/media/7", "Gone", "")
-        compose.setContent { PaperTheme { PlayerBar(now(gone, playing = false, failed = true), Progress(), {}, {}, {}) } }
+        compose.setContent { PaperTheme { PlayerBar(now(gone, playing = false, failed = true), Progress(), {}, {}, {}, {}) } }
         compose.onNodeWithText("Stopped: the song can't be played").assertExists()
     }
 
@@ -180,5 +190,80 @@ class ScreensTest {
         bar.performTouchInput { up() }
         assertEquals(listOf("seek"), events)
         assertTrue("$sought", sought in 140_000..165_000)
+    }
+
+    @Test fun `sliding the player bar's line jumps once, on release, and a tap there opens the player`() {
+        compose.setContent {
+            PaperTheme { PlayerBar(now(), Progress(50_000, 200_000), { events += "open" }, {}, {}, { events += "seek"; sought = it }) }
+        }
+        val line = compose.onNodeWithContentDescription("Position in the song")
+        line.performTouchInput {
+            down(center)
+            moveTo(percentOffset(0.6f, 0.5f))
+            moveTo(percentOffset(0.75f, 0.5f))
+        }
+        compose.onNodeWithText("2:30 of 3:20").assertExists()
+        assertEquals(emptyList<String>(), events)
+        line.performTouchInput { up() }
+        compose.onNodeWithText("Ann Lee").assertExists()
+        assertEquals(listOf("seek"), events)
+        assertTrue("$sought", sought in 145_000..155_000)
+        line.performTouchInput { click() }
+        assertEquals(listOf("seek", "open"), events)
+    }
+
+    private fun swipePage(next: Int = 0) =
+        compose.setContent {
+            PaperTheme {
+                SwipeDownToClose(true, { events += "close" }) {
+                    Box(Modifier.testTag("page")) {
+                        FullPlayer(now(), Progress(), List(next) { it + 1 to Song("$it", "Song $it", "") }, {}, {}, {}, {}, {}, {}, {}, {})
+                    }
+                }
+            }
+        }
+
+    private fun pageTop() = compose.onNodeWithTag("page").fetchSemanticsNode().boundsInRoot.top
+
+    /** In small steps, so slow that it isn't a flick. */
+    private fun TouchInjectionScope.slowly(by: Float) = repeat(20) { moveBy(Offset(0f, by / 20), 50) }
+
+    @Test fun `the full player follows a swipe down and closes`() {
+        swipePage()
+        compose.onNodeWithTag("page").performTouchInput {
+            down(center)
+            slowly(height * 0.4f)
+        }
+        val moved = pageTop() / compose.onRoot().fetchSemanticsNode().size.height
+        assertTrue("$moved", moved in 0.35f..0.41f)
+        assertEquals(emptyList<String>(), events)
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(listOf("close"), events)
+    }
+
+    @Test fun `a flick closes it too, and a short pull goes back up`() {
+        swipePage()
+        compose.onNodeWithTag("page").performTouchInput {
+            down(center)
+            slowly(height * 0.12f)
+            advanceEventTime(300)
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), events)
+        assertEquals(0f, pageTop())
+        compose.onNodeWithTag("page").performTouchInput { swipe(center, center + Offset(0f, height * 0.15f), 80) }
+        compose.waitForIdle()
+        assertEquals(listOf("close"), events)
+    }
+
+    @Test fun `scrolling back up the songs to come doesn't close it`() {
+        swipePage(next = 40)
+        compose.onNode(hasScrollAction()).performScrollToIndex(4)
+        compose.onRoot().performTouchInput { swipe(Offset(centerX, height * 0.1f), Offset(centerX, height * 0.95f), 400) }
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), events)
+        assertEquals(0f, pageTop())
     }
 }

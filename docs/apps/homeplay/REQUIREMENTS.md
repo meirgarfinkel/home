@@ -10,7 +10,7 @@ A very clean, minimal music player for Android (ADR 0037; design `docs/superpowe
 | PLAY-4 | Music goes on with the screen off or another app open; pauses for calls and unplugged earbuds | built |
 | PLAY-5 | Notification, lock screen and earbuds: previous, play/pause, next; a tap on the notification opens HomePlay | built |
 | PLAY-6 | Shuffle that plays every song once from the current one; repeat all or one | built |
-| PLAY-7 | The player bar, and the full player: cover, seek bar, every control, up next | built |
+| PLAY-7 | The player bar, its line slid to seek; the full player: cover, seek bar, every control, up next; a swipe down closes it | built |
 | PLAY-8 | A song that fails is retried once, then skipped; after 5 in a row it stops and says so | built |
 | PLAY-9 | Another web platform beside YouTube | later, if wanted |
 | PLAY-10 | Music from one's own computer over Tailscale | undecided |

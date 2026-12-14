@@ -199,7 +199,7 @@ Each is built once in `packages/design` and shown in every state, day and night,
 
 HomePlay's screens are native (ADR 0037), so the same design is drawn in Compose by `apps/phone-shell/android`:
 `PaperTheme` (the page with its two textures, Inter, the colours) and the paper controls (button, pebble, segmented
-control, field, slider, bar, dialog, menu, progress line). Nothing is copied by hand: the build reads
+control, field, slider, bar, dialog, menu, and a thin line that can be slid). Nothing is copied by hand: the build reads
 `packages/design/tokens/*.json`, and the textures and font are in `packages/design/android/res`. After changing the
 textures run `pnpm --filter @home/design build:textures:android`; a test fails until it is done. A pebble can be a switch:
 on, it is filled with `accent.fill` (shuffle, repeat). Every Android press buzzes as the pages' do. To look at the

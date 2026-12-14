@@ -96,7 +96,7 @@ class ScreenPictures {
         Column(Modifier.padding(top = 24.dp)) {
             Segmented(listOf(true to "Playlists", false to "Songs"), first, {}, Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 0.dp))
             Box(Modifier.weight(1f)) { content() }
-            PlayerBar(now(failed), Progress(70_000, 200_000), {}, {}, {})
+            PlayerBar(now(failed), Progress(70_000, 200_000), {}, {}, {}, {})
         }
     }
 
