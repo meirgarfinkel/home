@@ -34,6 +34,13 @@ INSTRUCTIONS = (
     f'If the passages don\'t answer the question, reply "{NOT_FOUND}" and then say in one sentence what they '
     "do say about it, if anything."
 )
+GATHER_INSTRUCTIONS = (
+    "When the question asks for a count, a total, an average, or which one is the oldest, biggest or cheapest: "
+    "first list each thing it asks about, one per line, with its number from the passages, leaving out "
+    "anything that isn't what it asks about (if it asks about children, leave out the adults). Check what "
+    "each amount is for, such as a month, six months or a year, and change it to the period asked before "
+    "adding. Then write the sum out (like 4 + 13 + 10 = 27) and give the result."
+)
 PARTS_INSTRUCTIONS = "When the question has several numbered parts, answer each part, in order, in a sentence or two."
 SUMMARY_INSTRUCTIONS = (
     "Summarise what the numbered passages below, from the user's own files, say about what the user asks. "
@@ -86,6 +93,7 @@ def prompt(
     history: list[str] | None = None,
     parts: list[str] | None = None,
     summary: bool = False,
+    gather: bool = False,
 ) -> tuple[str, str]:
     """(system, user): the instructions, the same every time (the model keeps them read), and the rest."""
     budget = config.SUMMARY_CHARS if summary else config.ANSWER_CHARS
@@ -93,6 +101,8 @@ def prompt(
     parts = parts if parts and len(parts) > 1 else []
     if parts:
         system += " " + PARTS_INSTRUCTIONS
+    if gather and not summary:
+        system += " " + GATHER_INSTRUCTIONS
     blocks = []
     for i, r in enumerate(pick(passages, budget), 1):
         where = f" — {r.where()}" if r.where() else ""
@@ -282,6 +292,7 @@ def write(
     history: list[str] | None = None,
     parts: list[str] | None = None,
     summary: bool = False,
+    gather: bool = False,
     embedder=None,
     should_stop: Callable[[], bool] = lambda: False,
     on_text: Callable[[str], None] = lambda text: None,
@@ -290,7 +301,7 @@ def write(
     through (the caller says why on the page)."""
     start = time.perf_counter()
     read = pick(passages, config.SUMMARY_CHARS if summary else config.ANSWER_CHARS)
-    system, user = prompt(question, read, history, parts, summary)
+    system, user = prompt(question, read, history, parts, summary, gather)
     tokens = config.SUMMARY_TOKENS if summary else config.ANSWER_TOKENS
     got: list[str] = []
     first = None

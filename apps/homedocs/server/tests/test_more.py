@@ -177,6 +177,16 @@ def test_a_gathering_question_reads_the_top_results_even_without_quotes(tmp_path
     e.close()
 
 
+def test_a_gathering_question_is_written_with_the_counting_instructions(tmp_path, folder):
+    from homedocs_server.written import GATHER_INSTRUCTIONS
+
+    chat = chat_replying(answer="There are three: Ann, Sam and Jo.")
+    e = make(tmp_path, folder, chat)
+    list(e.more("How many people are in the Lee family?", [], [], lambda: False))
+    assert any(GATHER_INSTRUCTIONS in system for system, *_ in chat.calls)
+    e.close()
+
+
 def test_a_plain_question_reads_the_quotes_only(tmp_path, folder):
     e = make(tmp_path, folder, chat_replying(answer="Monthly rent is $1,850."))
     question = "How much is the monthly rent?"
