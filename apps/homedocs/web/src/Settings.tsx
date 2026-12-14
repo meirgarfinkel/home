@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Settings, laid out as HomePix's: one card per folder (its left-out folders under it), then Add folder, which
+// Settings, laid out as HomePix's: one card, a group per folder (its left-out folders under it), then Add folder, which
 // opens the computer's own folder window. Adding, leaving out and Start with this computer are the computer's
 // own (a phone sees the folders; the server refuses changes from it), as is the version and its update.
-import { Button, Dialog, Switch, UpdateOffer } from "@home/design";
+import { Button, Dialog, Switch, ThemeSetting, UpdateOffer } from "@home/design";
 import { useEffect, useState } from "react";
 import {
   bringBack,
@@ -59,12 +59,12 @@ export function Settings({ owner }: { owner: boolean }) {
   if (!settings) return <p className="hd-muted">Loading…</p>;
   const leftOutUnder = (folder: string) => settings.left_out.filter((p) => p.startsWith(folder));
   return (
-    <section className="hd-settings">
+    <section className="ds-card ds-settings">
       <Library />
       <h2>Folders</h2>
       {settings.folders.length === 0 && <p className="hd-muted">No folders yet. Add one to search its documents.</p>}
       {settings.folders.map((f) => (
-        <div className="hd-folder ds-card" key={f}>
+        <div className="ds-group" key={f}>
           <div className="hd-folder-row">
             <span className="hd-folder-name">
               <strong>{f === settings.added_folder ? "Added documents" : folderName(f)}</strong>
@@ -86,6 +86,7 @@ export function Settings({ owner }: { owner: boolean }) {
           Add folder
         </Button>
       )}
+      <ThemeSetting app="HomeDocs" />
       {owner && (
         <>
           <h2>This computer</h2>

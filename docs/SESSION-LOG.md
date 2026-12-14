@@ -1182,3 +1182,15 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - As before: clearer instructions to HomeDocs' chat model for counts and totals (branch
   `homedocs-gather-instructions`), then the same eval again (tuning and held back).
+
+## 2026-12-14 — The bar, Settings and Theme in the three apps (branch `phone-page-wording`)
+
+**Done**
+- The owner's asks: Use on your phone ends with "For use without the app"; the bar as wide as that page's card
+  everywhere, the library too; Settings on one card of the same width (`ds-settings`, `ds-group`); Theme (`ThemeSetting`)
+  in each app; HomeView's Full at the picture's top right, the joystick at its bottom right.
+- HomeDocs' and HomeView's browser tests use the page as it's built: run `pnpm --filter @home/<app>-web build` first.
+
+**Next step**
+- The owner's look, then the PR. After it, as before: clearer instructions to HomeDocs' chat model for counts and
+  totals (branch `homedocs-gather-instructions`), then the same eval again (tuning and held back).

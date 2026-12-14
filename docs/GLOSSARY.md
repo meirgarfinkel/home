@@ -74,7 +74,7 @@ There are no **collections** or albums: homepix uses real folders only (virtual 
 | **live view** | The camera's picture and sound as they happen |
 | **clip** | A recorded stretch of video. Reserved: homeview records nothing yet |
 | **camera reader** | go2rtc, which HomeView runs to read the camera and stream it (ADR 0035); said so on the page |
-| **joystick** | The control in a corner of the picture that pans and tilts a camera while it's held |
+| **joystick** | The control at the picture's bottom right that pans and tilts a camera while it's held |
 | **Full** | The viewer filling the screen |
 | **Change camera** | Settings' way to set up a camera in place of the one in use |
 

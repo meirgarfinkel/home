@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Settings (☰ → Settings, on the computer and the phone): the library's folders, then imports, then (where Share
-// is) how photos are shared from this phone, then (on the computer) the version and its update. Add, and Leave out a folder…, need the computer's own folder window, so
+// is) how photos are shared from this phone, then the theme, then (on the computer) the version and its update. Add, and Leave out a folder…, need the computer's own folder window, so
 // elsewhere they're replaced by words; Remove and Bring back work from anywhere. Nothing here touches a file:
 // HomePix only forgets, hides or shows.
-import { Button, Dialog, SegmentedControl, UpdateOffer } from "@home/design";
+import { Button, Dialog, SegmentedControl, ThemeSetting, UpdateOffer } from "@home/design";
 import { useCallback, useEffect, useState } from "react";
 import { bringBack, getLibraries, type LibraryFolder, leaveOut, type Me, pickFolder, removeLibrary } from "../api.ts";
 import { addFolderMessage } from "../timeline/addFolder.ts";
@@ -99,75 +99,78 @@ export function Settings({ me, onChanged }: Props) {
   };
 
   return (
-    <section className="hp-settings ds-column">
-      <h2>Library folders</h2>
-      {!onComputer && <p className="hp-muted">Choose folders on the computer</p>}
-      {folders?.map((f) => (
-        <div className="hp-folder ds-card" key={f.id}>
-          <div className="hp-folder-row">
-            <span className="hp-folder-name">
-              <strong>{f.label}</strong>
-              <span className="hp-muted">
-                {f.path ?? "Not connected"} · {photos(f.count)}
-              </span>
-            </span>
-            {onComputer && <Button onPress={() => leaveOutIn(f)}>Leave out a folder…</Button>}
-            <Button onPress={() => setRemoving({ folder: f, failed: false })}>Remove</Button>
-          </div>
-          {f.leftOut.map((l) => (
-            <div className="hp-folder-row hp-folder-left" key={l.path}>
+    <div className="hp-settings ds-column">
+      <section className="ds-card ds-settings">
+        <h2>Library folders</h2>
+        {!onComputer && <p className="hp-muted">Choose folders on the computer</p>}
+        {folders?.map((f) => (
+          <div className="ds-group" key={f.id}>
+            <div className="hp-folder-row">
               <span className="hp-folder-name">
-                Left out: {l.path} · {photos(l.count)}
+                <strong>{f.label}</strong>
+                <span className="hp-muted">
+                  {f.path ?? "Not connected"} · {photos(f.count)}
+                </span>
               </span>
-              <Button onPress={() => bringBackIn(f, l.path)}>Bring back</Button>
+              {onComputer && <Button onPress={() => leaveOutIn(f)}>Leave out a folder…</Button>}
+              <Button onPress={() => setRemoving({ folder: f, failed: false })}>Remove</Button>
             </div>
-          ))}
-        </div>
-      ))}
-      {onComputer && <Button onPress={addFolder}>Add folder</Button>}
-      <Imports me={me} onChanged={onChanged} />
-      {canShare() && <SharingHere />}
-      {onComputer && (
-        <>
-          <h2>This computer</h2>
-          <UpdateOffer app="HomePix" />
-        </>
-      )}
-      <Dialog
-        title={said?.title ?? ""}
-        isOpen={said !== null}
-        onOpenChange={(open) => !open && setSaid(null)}
-        actions={
-          <Button variant="primary" onPress={() => setSaid(null)}>
-            OK
-          </Button>
-        }
-      >
-        {said?.text}
-      </Dialog>
-      <Dialog
-        title={removing ? `Remove “${removing.folder.label}”?` : ""}
-        isOpen={removing !== null}
-        onOpenChange={(open) => !open && setRemoving(null)}
-        actions={
+            {f.leftOut.map((l) => (
+              <div className="hp-folder-row hp-folder-left" key={l.path}>
+                <span className="hp-folder-name">
+                  Left out: {l.path} · {photos(l.count)}
+                </span>
+                <Button onPress={() => bringBackIn(f, l.path)}>Bring back</Button>
+              </div>
+            ))}
+          </div>
+        ))}
+        {onComputer && <Button onPress={addFolder}>Add folder</Button>}
+        <Imports me={me} onChanged={onChanged} />
+        {canShare() && <SharingHere />}
+        <ThemeSetting app="HomePix" />
+        {onComputer && (
           <>
-            <Button onPress={() => setRemoving(null)}>Cancel</Button>
-            <Button variant="primary" onPress={confirmRemove}>
-              Remove
-            </Button>
-          </>
-        }
-      >
-        {removing && (
-          <>
-            <p>
-              HomePix will forget this folder and its {photos(removing.folder.count)}. The files stay where they are;
-              Add folder brings them back.
-            </p>
-            {removing.failed && <p>HomePix couldn't remove the folder. Try again.</p>}
+            <h2>This computer</h2>
+            <UpdateOffer app="HomePix" />
           </>
         )}
-      </Dialog>
-    </section>
+        <Dialog
+          title={said?.title ?? ""}
+          isOpen={said !== null}
+          onOpenChange={(open) => !open && setSaid(null)}
+          actions={
+            <Button variant="primary" onPress={() => setSaid(null)}>
+              OK
+            </Button>
+          }
+        >
+          {said?.text}
+        </Dialog>
+        <Dialog
+          title={removing ? `Remove “${removing.folder.label}”?` : ""}
+          isOpen={removing !== null}
+          onOpenChange={(open) => !open && setRemoving(null)}
+          actions={
+            <>
+              <Button onPress={() => setRemoving(null)}>Cancel</Button>
+              <Button variant="primary" onPress={confirmRemove}>
+                Remove
+              </Button>
+            </>
+          }
+        >
+          {removing && (
+            <>
+              <p>
+                HomePix will forget this folder and its {photos(removing.folder.count)}. The files stay where they are;
+                Add folder brings them back.
+              </p>
+              {removing.failed && <p>HomePix couldn't remove the folder. Try again.</p>}
+            </>
+          )}
+        </Dialog>
+      </section>
+    </div>
   );
 }

@@ -66,3 +66,11 @@ test("the question field stays at the bottom of the window, before and after an 
   await expect(page.getByText("In short")).toBeVisible();
   expect(Math.abs((await bottomGap()) - before)).toBeLessThan(2);
 });
+
+test("the theme is chosen in Settings and kept", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+});

@@ -138,3 +138,14 @@ test("where there's no Share (the computer's browser), no sharing section", asyn
   await screen.findByRole("heading", { name: "Library folders" });
   expect(screen.queryByRole("heading", { name: "Sharing from this phone" })).toBeNull();
 });
+
+test("the theme is chosen here, on a phone too, and kept for next time", async () => {
+  mockApi({ "/api/libraries": [pictures] });
+  render(<Settings me={visitor} onChanged={() => {}} />);
+  expect(screen.getByRole("radio", { name: "System" })).toBeChecked();
+  await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
+  expect(document.documentElement).toHaveAttribute("data-theme", "night");
+  expect(localStorage.getItem("homepix-theme")).toBe("night");
+  await userEvent.click(screen.getByRole("radio", { name: "System" }));
+  expect(document.documentElement).not.toHaveAttribute("data-theme");
+});
