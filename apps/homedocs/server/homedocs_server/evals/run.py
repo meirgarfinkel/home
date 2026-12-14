@@ -249,6 +249,7 @@ class Outcome:
     words_per_second: float | None = None
     about_recall: float | None = None  # "tell me about": the share of needed passages in the list
     parts_quoted: float | None = None  # a question in parts: the share of needed passages quoted
+    read_covered: float | None = None  # needs in several files: the share of them the written answer read
 
     @property
     def right(self) -> bool:
@@ -351,7 +352,7 @@ def score_written(o: Outcome, events: list[tuple[float, dict]], asked_at: float,
                   passages: Passages) -> None:  # fmt: skip
     """The written answer's scores from more()'s events (each with its time.perf_counter())."""
     q = o.q
-    text, first, done_at, words = "", None, None, 0
+    text, first, done_at, words, read = "", None, None, 0, set()
     for at, ev in events:
         if ev["type"] == "text" and first is None and ev["text"].strip():
             first = at - asked_at
@@ -364,6 +365,7 @@ def score_written(o: Outcome, events: list[tuple[float, dict]], asked_at: float,
         elif ev["type"] == "done" and ev["written"] is not None:
             w = ev["written"]
             text, done_at, words = w.text, at, w.words
+            read = {r.chunk_id for r in w.passages}
             checked = [b for b in w.sentences if b.checked]
             o.backed_share = sum(b.passage is not None for b in checked) / len(checked) if checked else 1.0
     o.written = text
@@ -380,6 +382,8 @@ def score_written(o: Outcome, events: list[tuple[float, dict]], asked_at: float,
         o.about_recall = _covered(passages, q, set(listed))
     if q.type == "parts":
         o.parts_quoted = _covered(passages, q, set(quoted))
+    if len({n["file"] for n in q.needs}) > 1:
+        o.read_covered = _covered(passages, q, read)
 
 
 def run(questions, docs: Path, data: Path, choice=None, models=None, search_only=False, verbose=False,

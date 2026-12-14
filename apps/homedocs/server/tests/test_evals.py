@@ -269,6 +269,14 @@ def test_the_new_questions_quote_their_documents(household):
     assert all(q.after in ids for q in new if q.type == "followup")
 
 
+def test_the_multi_doc_questions_quote_their_documents(household):
+    every = run.load_questions() + run.load_questions(held_back=True)
+    multi = [q for q in every if q.type == "multi-doc"]
+    assert len(multi) >= 8
+    assert all(len({n["file"] for n in q.needs}) >= 2 for q in multi)
+    assert run.check_quotes(multi, household) == []
+
+
 def test_written_plumbing_with_fakes(household, tmp_path):
     from fakes import FakeChat
 
@@ -278,20 +286,26 @@ def test_written_plumbing_with_fakes(household, tmp_path):
         return "Monthly rent is $1,850. A security deposit of $1,850 was paid."
 
     every = {q.id: q for q in run.load_questions()}
-    picked = [next(q for q in every.values() if q.type == t) for t in ("parts", "about", "followup", "fact")]
+    picked = [
+        next(q for q in every.values() if q.type == t) for t in ("parts", "about", "followup", "fact", "multi-doc")
+    ]
     models = {**fakes(), "chat": FakeChat(reply)}
     outcomes, stats = run.run(picked, household, tmp_path / "index", models=models, written=True)
     for o in outcomes:
         assert o.written is not None, o.q.id
         assert 0.0 <= o.backed_share <= 1.0
-        assert o.first_word is not None
+        assert o.first_word is not None or o.q.type == "multi-doc"  # (the fakes may quote nothing for it)
     about = next(o for o in outcomes if o.q.type == "about")
     assert about.about_recall is not None
     parts = next(o for o in outcomes if o.q.type == "parts")
     assert parts.parts_quoted is not None
+    multi = next(o for o in outcomes if o.q.type == "multi-doc")
+    assert multi.read_covered is not None and 0.0 <= multi.read_covered <= 1.0
+    fact = next(o for o in outcomes if o.q.type == "fact")
+    assert fact.read_covered is None  # (its needs are in one file)
     text = report.report(outcomes, stats)
     for line in ("Written answer", "right:", "wrong, given as answers:", "sentences with a source:",
-                 "first word:", "Tell me about", "Parts quoted:"):  # fmt: skip
+                 "first word:", "Tell me about", "Parts quoted:", "Across files:"):  # fmt: skip
         assert line in text, line
 
 
