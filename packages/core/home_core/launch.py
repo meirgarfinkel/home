@@ -16,6 +16,7 @@ import time
 import webbrowser
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlparse
 
 import uvicorn
@@ -149,6 +150,14 @@ def _wait_until_started(server: uvicorn.Server, timeout: float = 10.0) -> None:
 
 
 AT_LOGIN = "--at-login"
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _source_python() -> str:
+    """The repo's own Python when run from source: the running one can be a passing copy (`uv run --with`), gone by
+    the next login."""
+    own = REPO / ".venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    return str(own) if own.is_file() else sys.executable
 
 
 def start_command(module: str) -> list[str]:
@@ -158,4 +167,4 @@ def start_command(module: str) -> list[str]:
         return [os.environ["APPIMAGE"], AT_LOGIN]
     if getattr(sys, "frozen", False):
         return [sys.executable, AT_LOGIN]
-    return [sys.executable, "-m", module, AT_LOGIN]
+    return [_source_python(), "-m", module, AT_LOGIN]
