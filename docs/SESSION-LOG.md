@@ -1190,8 +1190,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   everywhere, the library too; Settings on one card of the same width (`ds-settings`, `ds-group`); Theme (`ThemeSetting`)
   in each app; the folder, import and camera cards in it pressed in, as the theme picker is; "Start with this computer" is now Auto start (the
   tray too), and HomePix's Settings has it; HomeView's Full at the picture's top right, the joystick at its bottom right.
+- Auto start switched on in an app run with `uv run --with` saved that passing Python's path, gone by the next login: from
+  source it now uses the repo's own `.venv` (`launch.start_command`). Merged as PR #47.
 - HomeDocs' and HomeView's browser tests use the page as it's built: run `pnpm --filter @home/<app>-web build` first.
 
 **Next step**
-- The owner's look, then the PR. After it, as before: clearer instructions to HomeDocs' chat model for counts and
+- As before: clearer instructions to HomeDocs' chat model for counts and
   totals (branch `homedocs-gather-instructions`), then the same eval again (tuning and held back).

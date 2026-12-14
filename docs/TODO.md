@@ -25,9 +25,10 @@ Updated 2026-12-14.
   portable copy is untested with a real second computer: copy a library folder to another one and add it there.
 - One page layout for the three apps, and HomePix's address for another computer: merged (PR #46). The owner's to do:
   remove the old HomeView from their Tailscale network, rename `homeview-1` to `homeview`, and scan its QR code again.
-- Branch `phone-page-wording`: "For use without the app" on every Use on your phone page, the bar as wide as its card on
-  every page, Settings on one card, Theme (System, Light, Dark) and Auto start in each app, and HomeView's Full at the top right with
-  the joystick at the bottom right. Waiting for the owner's look, then a PR.
+- The three apps' pages: "For use without the app" on Use on your phone, the bar as wide as its card on every page,
+  Settings on one card, Theme and Auto start in each app, HomeView's Full and joystick in their new corners: merged
+  (PR #47). The owner's to do: turn Auto start off and on once in HomePix and HomeView (their old entries point at a
+  Python that's gone).
 - The page textures: the owner finds today's background blurry rather than textured. Comparisons were sent
   (kept outside the repo, `~/.cache/home-dev/texture-compare/`): night "lit grain" (the grain lit from above, with
   faint glints) is the favourite so far; tighter versions (B, C) and day "dark hollows" (shadow only; D, E, F)
