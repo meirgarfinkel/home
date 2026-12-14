@@ -227,3 +227,21 @@ quote). The other two: the car's premium (a table) wasn't among the marked, and 
 
 The new files moved the rest little: tuning 143 written right of 186 (142 of 180 before), held back 55 of 83
 (55 of 81); 4 and 3 other questions changed, each way.
+
+Then the written answer was given the search's best 5 besides the quotes (`WRITE_TOP`), three ways, on the same
+eval (question 269's check now needs the oldest named, rescored in each):
+
+| Tuning (186) | Quotes only | Best 5 always | Best 5 when quoted | Best 5 for several things (kept) |
+|---|---|---|---|---|
+| Written right / wrong | 143 / 21 | 147 / 31 | 142 / 24 | 143 / 24 |
+| Multi-doc (6), right | 1 | 3 | 2 | 3 |
+| No answer in the files (21), wrong | 3 | 8 | 6 | 3 |
+| First word, median | 4.2 s | 7.1 s | 7.6 s | 4.8 s |
+
+Always, it wrote from look-alikes for questions without an answer (the home wifi's password for another
+network, a phone number as the propane account) and lost single facts to the extra text. Kept: only a question
+about several things (`understand.gathers()`: how many, total, together, average, oldest, costs more, all my,
+which of the; or one the chat model splits into parts) reads them, even with nothing quoted. Held back: 57
+right, 12 wrong (55, 12 before; the Porters' allergies now right). Still wrong: the chat model counts the
+parents as children for the average, takes the car's six-month premium for a year's, and names a parent the
+oldest child; the trigger catches "How many unused PTO days carry over?", a single fact.
