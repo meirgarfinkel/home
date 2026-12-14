@@ -44,6 +44,12 @@ class RulesTest {
         assertNull(WebSources.of("https://example.com/youtube.com/"))
     }
 
+    @Test fun `a large cover is asked for where the platform may have one`() {
+        val listed = "https://i.ytimg.com/vi/vmS8X64bkZM/hqdefault.jpg?sqp=abc&rs=xyz"
+        assertEquals("https://i.ytimg.com/vi/vmS8X64bkZM/maxresdefault.jpg", WebSources.largeCover(listed))
+        assertNull(WebSources.largeCover("content://media/external/audio/media/12/albumart"))
+    }
+
     @Test fun `the list survives a restart, with odd names`() {
         val file = File(folder.root, "playlists.tsv")
         assertEquals(emptyList<SavedPlaylist>(), PlaylistStore(file).load())

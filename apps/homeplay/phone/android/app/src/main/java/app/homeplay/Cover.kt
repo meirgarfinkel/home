@@ -50,12 +50,17 @@ private class Covers(private val context: Context) {
 
     suspend fun load(address: String, px: Int): Bitmap? =
         ready(address, px) ?: try {
-            runInterruptible(Dispatchers.IO) { square(bytes(address), px) }?.also { ready.put("$px $address", it) }
+            runInterruptible(Dispatchers.IO) { picture(address, px) }?.also { ready.put("$px $address", it) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             null // (no picture, no connection: the note is shown)
         }
+
+    private fun picture(address: String, px: Int): Bitmap? {
+        val large = if (px > LARGE) WebSources.largeCover(address) else null
+        return large?.let { runCatching { square(bytes(it), px) }.getOrNull() } ?: square(bytes(address), px)
+    }
 
     private fun bytes(address: String): ByteArray {
         if (address.startsWith("content:")) {
@@ -79,6 +84,9 @@ private class Covers(private val context: Context) {
     }
 
     companion object {
+        /** Beyond this many pixels a listed cover would be blurred. */
+        const val LARGE = 300
+
         @Volatile private var one: Covers? = null
 
         fun get(context: Context) = one ?: synchronized(this) { one ?: Covers(context.applicationContext).also { one = it } }

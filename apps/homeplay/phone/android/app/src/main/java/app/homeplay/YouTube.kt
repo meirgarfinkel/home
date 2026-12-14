@@ -13,6 +13,7 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 private val LINK = Regex("""https?://(?:music\.|www\.|m\.)?youtube\.com/\S*[?&]list=([A-Za-z0-9_-]+)""")
+private val COVER = Regex("""(https://i\.ytimg\.com/vi/[A-Za-z0-9_-]+/).*""")
 private val ADDRESS = Regex("""https?://(?:[a-z]+\.)?(?:youtube\.com|youtu\.be)/.*""")
 
 /** Playlists and audio links from YouTube and YouTube Music, read by the NewPipe project's extractor. */
@@ -38,6 +39,9 @@ object YouTube : WebSource {
         return "https://music.youtube.com/playlist?list=$id"
     }
 
+    /** Playlists list covers only 188 pixels high. */
+    override fun largeCover(cover: String) = COVER.matchEntire(cover)?.let { "${it.groupValues[1]}maxresdefault.jpg" }
+
     override fun playlistName(link: String): String = PlaylistInfo.getInfo(ServiceList.YouTube, link).name
 
     override fun playlist(link: String): Playlist {
@@ -52,7 +56,7 @@ object YouTube : WebSource {
         return Playlist(info.name, items.map(::song))
     }
 
-    private fun song(item: StreamInfoItem) = 
+    private fun song(item: StreamInfoItem) =
         Song(item.url, item.name, item.uploaderName.orEmpty(), cover = item.thumbnails.maxByOrNull { it.width }?.url)
 
     /** Reused until it is about to expire. */

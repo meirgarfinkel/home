@@ -1,0 +1,19 @@
+# HomePlay requirements
+
+A very clean, minimal music player for Android (ADR 0037; design `docs/superpowers/specs/2026-12-14-homeplay-design.md`).
+
+| | What | State |
+|---|---|---|
+| PLAY-1 | Save web playlists by link (YouTube and YouTube Music, public or unlisted); open, play, remove | built |
+| PLAY-2 | A playlist's songs read fresh on every open, all of them, the current one marked | built |
+| PLAY-3 | The songs on the phone: listed, searched by title, artist or album, sorted by any of them | built |
+| PLAY-4 | Music goes on with the screen off or another app open; pauses for calls and unplugged earbuds | built |
+| PLAY-5 | Notification, lock screen and earbuds: previous, play/pause, next; a tap on the notification opens HomePlay | built |
+| PLAY-6 | Shuffle that plays every song once from the current one; repeat all or one | built |
+| PLAY-7 | The player bar, and the full player: cover, seek bar, every control, up next | built |
+| PLAY-8 | A song that fails is retried once, then skipped; after 5 in a row it stops and says so | built |
+| PLAY-9 | Another web platform beside YouTube | later, if wanted |
+| PLAY-10 | Music from one's own computer over Tailscale | undecided |
+
+Not planned: downloading from the web platforms, accounts and private playlists, searching YouTube, lyrics, an
+equalizer, making playlists of phone songs, an iPhone app.

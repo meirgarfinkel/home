@@ -25,6 +25,9 @@ interface WebSource {
     /** A direct link to a song's audio, which may expire. Uses the network. */
     fun audioLink(songUrl: String): String
 
+    /** Where a larger picture than this cover may be (there may be none), or null if the cover isn't this platform's. */
+    fun largeCover(cover: String): String? = null
+
     /** The song's link didn't work: look it up again the next time. */
     fun forget(songUrl: String)
 }
@@ -33,6 +36,8 @@ object WebSources {
     private val all = listOf<WebSource>(YouTube)
 
     fun of(address: String) = all.firstOrNull { it.has(address) }
+
+    fun largeCover(cover: String) = all.firstNotNullOfOrNull { it.largeCover(cover) }
 
     fun playlistLink(text: String) = all.firstNotNullOfOrNull { it.playlistLink(text) }
 }

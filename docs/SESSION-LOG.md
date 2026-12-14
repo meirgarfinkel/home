@@ -1131,3 +1131,18 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The HomeView phone app over Tailscale on the owner's phone; then a speed check of the written answer on an
   idle computer, and a HomeDocs release carrying slice 3.
+
+## 2026-12-14 — HomePlay: the music player joins the suite (branch `homeplay`)
+
+**Done**
+- The owner's YouTube Music playlist player brought in as HomePlay (`apps/homeplay/phone/android`; ADR 0037, design and
+  plan in `docs/superpowers/`): its playlists, queue, background playing and failure rules kept, native screens in the
+  suite's look, and the songs already on the phone ("just songs that already exist on device") with search and sorting.
+- The design system as native Android controls in `apps/phone-shell/android`, drawn from the design package's tokens.
+- The icon: the family's roof over a record, the owner's choice of five.
+- Checked on this computer only: tests, lint, the screens drawn with made-up songs, and playlists and audio against the
+  real YouTube (it refuses some songs to anonymous listeners, which the player skips).
+
+**Next step**
+- The owner's check of HomePlay on their phone (the list is in TODO, "Now"); once approved, the pull request, then the
+  first release.
