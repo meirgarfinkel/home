@@ -1147,3 +1147,19 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - HomePlay's first release (`homeplay-android-0.1`, with a README download button), when the owner asks. Then as before:
   the HomeView phone app over Tailscale, and a HomeDocs release carrying slice 3.
+
+## 2026-12-14 — HomeDocs: questions needing several documents (branch `homedocs-multi-doc`)
+
+**Done**
+- PR #42 (slice 3) squash-merged.
+- The owner: make questions needing more than one document more accurate; first a simple baseline ("just a
+  base test"). The eval's 8 `multi-doc` questions (the Porters across four files; sums across the policies) and
+  `read_covered` (the share of needed passages the written answer read). Baseline: 1 of 8 right; search found
+  them, but the written answer read only the quotes.
+- Three fixes run on the same eval (BAKEOFF "Across files"): the search's best 5 always (more made-up answers),
+  when quoted (no better), for questions about several things (kept: tuning 143 right, 24 wrong; held back 57,
+  12). Merged as PR #44.
+
+**Next step**
+- The owner: clearer instructions to the chat model for counts and totals (parents counted as children, a
+  six-month premium taken for a year's), then the same eval again (tuning and held back).

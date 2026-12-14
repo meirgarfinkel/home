@@ -72,6 +72,8 @@ CHOSEN = {  # the bake-off's (docs/apps/homedocs/BAKEOFF.md)
 # (SUPPORT_MEANING, the cosine of their vectors): 0.13's measured values, the start. UNSUPPORTED: a sentence
 # nothing backs is "mark"ed on the page, or "drop"ped.
 ANSWER_CHARS = 3000
+WRITE_TOP = 5  # a question about several things (understand.gathers(), or in parts) has the written answer read
+# the search's best this many besides the quotes: the marker may quote one file's passage (BAKEOFF "Across files")
 ANSWER_TOKENS = 300
 SUMMARY_CHARS = 9000
 SUMMARY_TOKENS = 400
