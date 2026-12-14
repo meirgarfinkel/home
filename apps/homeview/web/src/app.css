@@ -2,17 +2,6 @@
 /* HomeView's page, on the shared design system's tokens, laid out as HomePix's and HomeDocs': the bar on top, the
    page under it; cards on layer 1; one main button per screen. The viewer is the picture as large as the screen
    allows, with its controls over it; at night they stay dim (a baby monitor at 3 a.m.). */
-.hv-page {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: var(--ds-space-6) var(--ds-space-7) var(--ds-space-8);
-  min-height: 100dvh;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--ds-space-7);
-}
-
 .hv-page .ds-bar {
   flex: none;
   flex-wrap: nowrap;
@@ -68,17 +57,7 @@
   font-weight: 600;
 }
 
-.hv-card {
-  display: grid;
-  gap: var(--ds-space-6);
-  justify-items: start;
-  padding: var(--ds-space-7) var(--ds-space-8);
-  border-radius: var(--ds-radius-dialog);
-  background: var(--ds-color-layer-1);
-  box-shadow: var(--ds-elevation-bar);
-}
-
-.hv-card .ds-field {
+.ds-card .ds-field {
   width: min(100%, 26rem);
 }
 
@@ -292,7 +271,7 @@
 /* on a phone, the picture runs edge to edge */
 @media (max-width: 40rem) {
   .hv-page {
-    padding: var(--ds-space-5) var(--ds-space-5) var(--ds-space-7);
+    padding-inline: var(--ds-space-5);
   }
 
   /* edge to edge: no side margins, no rounded corners */
@@ -312,7 +291,6 @@
   display: grid;
   gap: var(--ds-space-6);
   justify-items: start;
-  max-width: 44rem;
 }
 
 .hv-choices {
@@ -369,11 +347,14 @@
   display: grid;
   gap: var(--ds-space-6);
   justify-items: start;
-  max-width: 44rem;
+}
+
+.hv-settings > .ds-card {
+  width: 100%;
 }
 
 .hv-settings h2:not(:first-child) {
-  margin-top: var(--ds-space-6);
+  margin-top: var(--ds-space-7);
 }
 
 /* use on your phone */
@@ -389,11 +370,4 @@
   display: grid;
   gap: var(--ds-space-5);
   justify-items: start;
-}
-
-.hv-qr {
-  width: 192px;
-  height: 192px;
-  border-radius: var(--ds-space-4);
-  background: #fff;
 }

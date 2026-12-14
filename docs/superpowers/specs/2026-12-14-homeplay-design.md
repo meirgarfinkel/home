@@ -1,6 +1,6 @@
 # HomePlay: design
 
-Status: built and merged (PR #43). Decision record: ADR 0037.
+Status: built and merged (PR #43, #45). Decision record: ADR 0037.
 
 ## Why
 
@@ -8,6 +8,13 @@ The owner's simple YouTube Music playlist player (`~/dev/ytm-android`) joins the
 minimal music player for the songs already on the phone and for web playlists, YouTube Music first, other platforms
 perhaps later. In the owner's words: "clean and very user friendly while still having the expected music player
 features".
+
+## Added after the first check (the owner, 2026-12-14)
+
+"There needs to be a way to select which folder the app uses to play and display on-device audio, maybe create a top bar
+with icon, songs/playlists, menu": a top bar with the app's icon, the two pages and ☰; in ☰, Music folders. It lists the
+folders that have music (from Android's own list, so no further permission is asked), each with its number of songs. All
+music is the start; choosing a folder includes the folders inside it, and several can be chosen.
 
 ## Goals
 

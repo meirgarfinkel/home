@@ -24,7 +24,7 @@ export function Settings({ owner, onChangeCamera }: { owner: boolean; onChangeCa
   return (
     <section className="hv-settings">
       <h2>Camera</h2>
-      <div className="hv-card">
+      <div className="ds-card">
         {camera ? (
           <>
             <strong>{camera.name}</strong>

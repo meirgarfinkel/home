@@ -99,6 +99,10 @@ owner. Rejected: Plus Jakarta Sans, Figtree, a Newsreader serif for titles.
   9 px, checkbox 5 px, pebble round, tracks (switch, slider, progress) as pills (999 px).
 - Pebble: 40 px across (touch target, see Accessibility).
 - Spacing on a 2 px base: 2, 4, 6, 8, 10, 12, 16, 24, 32.
+- Every app's page is laid out by the same classes in `base.css`: `ds-page` (at most 1600 px wide, 12 px above
+  the bar, 16 px at the sides, 10 px on touch screens, 16 px under the bar), `ds-column` (what's read or filled
+  in: 52 rem, in the middle), `ds-card` (16 px by 24 px inside) and `ds-qr` (black on white, at night too).
+  Photos and the camera's picture use the page's whole width; on phones they run edge to edge.
 
 ### Shadows (elevation)
 
@@ -199,7 +203,7 @@ Each is built once in `packages/design` and shown in every state, day and night,
 
 HomePlay's screens are native (ADR 0037), so the same design is drawn in Compose by `apps/phone-shell/android`:
 `PaperTheme` (the page with its two textures, Inter, the colours) and the paper controls (button, pebble, segmented
-control, field, slider, bar, dialog, menu, and a thin line that can be slid). Nothing is copied by hand: the build reads
+control, field, slider, bar, dialog, menu, tick box, and a thin line that can be slid). Nothing is copied by hand: the build reads
 `packages/design/tokens/*.json`, and the textures and font are in `packages/design/android/res`. After changing the
 textures run `pnpm --filter @home/design build:textures:android`; a test fails until it is done. A pebble can be a switch:
 on, it is filled with `accent.fill` (shuffle, repeat). Every Android press buzzes as the pages' do. To look at the

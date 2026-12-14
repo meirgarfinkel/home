@@ -42,7 +42,6 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import app.home.shell.LocalPaper
 import app.home.shell.PaperTheme
-import app.home.shell.Segmented
 import app.home.shell.paperPage
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.delay
@@ -195,15 +194,29 @@ class MainActivity : ComponentActivity() {
             progress = progress.copy(positionMs = it)
         }
         var tab by rememberSaveable { mutableStateOf(Tab.PLAYLISTS) }
+        var folders by rememberSaveable { mutableStateOf(false) }
         var full by rememberSaveable { mutableStateOf(false) }
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 val open = playlists.open
-                if (open == null) {
-                    Segmented(listOf(Tab.PLAYLISTS to "Playlists", Tab.SONGS to "Songs"), tab, { tab = it }, Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 0.dp))
+                if (open == null && !folders) {
+                    TopBar(tab == Tab.SONGS, { tab = if (it) Tab.SONGS else Tab.PLAYLISTS }, { folders = true })
                 }
                 Box(Modifier.weight(1f)) {
                     when {
+                        folders -> {
+                            BackHandler { folders = false }
+                            FoldersScreen(
+                                access = access,
+                                songs = phone.all?.size,
+                                folders = phone.folders,
+                                chosen = phone.chosen,
+                                onBack = { folders = false },
+                                onAll = phone::chooseAll,
+                                onToggle = phone::toggle,
+                                onAllow = ::allow,
+                            )
+                        }
                         open != null -> {
                             BackHandler { playlists.close() }
                             PlaylistScreen(
@@ -229,6 +242,7 @@ class MainActivity : ComponentActivity() {
                             PhoneSongsScreen(
                                 access = access,
                                 all = phone.all,
+                                here = phone.here,
                                 shown = phone.shown,
                                 search = phone.search,
                                 order = phone.order,
@@ -239,6 +253,7 @@ class MainActivity : ComponentActivity() {
                                 onShuffle = onShuffle,
                                 onSong = { play(PHONE, "Songs", phone.shown, it) },
                                 onAllow = ::allow,
+                                onFolders = { folders = true },
                             )
                     }
                 }

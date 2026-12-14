@@ -83,7 +83,7 @@ export function App() {
   ];
   const title = page === "view" && camera ? camera.name : showSetup ? TITLES.setup : TITLES[page];
   return (
-    <div className="hv-page" data-page={showSetup ? "setup" : page}>
+    <div className="hv-page ds-page" data-page={showSetup ? "setup" : page}>
       <Bar label="HomeView">
         <button
           type="button"
@@ -104,11 +104,11 @@ export function App() {
           />
         </span>
       </Bar>
-      <main className="hv-main">
+      <main className={!showSetup && page === "view" && camera ? "hv-main" : "hv-main ds-column"}>
         {showSetup && <Setup first={first} onDone={setUp} />}
         {!showSetup && page === "view" && camera && <Viewer key={camera.id} camera={camera} />}
         {!showSetup && page === "view" && !camera && (
-          <section className="hv-card">
+          <section className="ds-card">
             <p>HomeView has no camera yet. Set one up on the computer HomeView runs on.</p>
           </section>
         )}

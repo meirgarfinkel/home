@@ -1,15 +1,17 @@
 <h1 align="center">home</h1>
 
 <p align="center">
-  <b>Three apps for your own computer: your photos, your documents, your camera.</b><br>
-  Each one runs on your computer and opens in your browser, and on your phone wherever you are, through your own
-  private Tailscale network. Nothing is uploaded, and nothing is open to the internet.
+  <b>Your photos, your documents and your camera on your own computer, and your music on your phone.</b><br>
+  HomePix, HomeDocs and HomeView run on your computer and open in your browser, and on your phone wherever you are,
+  through your own private Tailscale network. Nothing is uploaded, and nothing is open to the internet. HomePlay is a
+  music player for Android, on its own.
 </p>
 
 <p align="center">
   <a href="#homepix">HomePix</a> ·
   <a href="#homedocs">HomeDocs</a> ·
   <a href="#homeview">HomeView</a> ·
+  <a href="#homeplay">HomePlay</a> ·
   <a href="#installing">Installing</a> ·
   <a href="#on-your-phone">On your phone</a> ·
   <a href="#building-from-source">Building from source</a>
@@ -102,7 +104,27 @@ goes from the camera to your computer and your devices only, never through a com
 
 ---
 
+<h2 id="homeplay">
+  <img src="apps/homeplay/homeplay-icon.svg" width="44" height="44" align="top" alt="">
+  HomePlay
+</h2>
+
+**A clean, simple music player.** The songs already on your phone, from the folders you choose, with search and
+sorting; and YouTube and YouTube Music playlists, public or unlisted, added by their link. It plays on with the screen
+off, from the lock screen and from your earbuds, with shuffle, repeat and what's up next. It needs no computer, no
+account and no Tailscale.
+
+**Phone**
+
+<p>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homeplay-android-0.1/HomePlay-0.1.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomePlay for Android"></a>
+</p>
+
+---
+
 ## How it works
+
+HomePlay is only a phone app; this is about the other three.
 
 - **Each app is its own small server on your computer.** It opens in your browser at `localhost` and sits in
   the tray (the menu bar on a Mac). Install one, two or all three; they share a look and nothing else, with
@@ -119,7 +141,7 @@ goes from the camera to your computer and your devices only, never through a com
 
 ## Installing
 
-All the files are on the [releases page](https://github.com/meirgarfinkel/home/releases), each release with
+HomePlay is installed on the phone ([below](#on-your-phone)); this is for the computer apps. All the files are on the [releases page](https://github.com/meirgarfinkel/home/releases), each release with
 a `SHA256SUMS` file to check them against.
 
 | System | File | How |
@@ -134,7 +156,8 @@ To check a download on Linux or a Mac: `sha256sum -c SHA256SUMS --ignore-missing
 
 ## On your phone
 
-Each app has its own phone app, with Tailscale built in, so the phone needs nothing else.
+HomePlay needs only its download. Each of the others has its own phone app, with Tailscale built in, so the phone needs
+nothing else.
 
 1. On the computer, open the app's **Use on your phone** page.
 2. Install the phone app from the buttons above, open it, and follow the page's steps to connect it to your

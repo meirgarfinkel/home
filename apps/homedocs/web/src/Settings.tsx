@@ -64,7 +64,7 @@ export function Settings({ owner }: { owner: boolean }) {
       <h2>Folders</h2>
       {settings.folders.length === 0 && <p className="hd-muted">No folders yet. Add one to search its documents.</p>}
       {settings.folders.map((f) => (
-        <div className="hd-folder" key={f}>
+        <div className="hd-folder ds-card" key={f}>
           <div className="hd-folder-row">
             <span className="hd-folder-name">
               <strong>{f === settings.added_folder ? "Added documents" : folderName(f)}</strong>

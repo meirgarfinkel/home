@@ -4,11 +4,10 @@ Updated 2026-12-14.
 
 ## Now
 
-- HomePlay (ADR 0037): merged (PR #43); the owner checked it on their phone ("works great"), then asked for the swipe down
-  that closes the full player and the player bar's line to slide, both in. Next: the first release
-  (`homeplay-android-0.1`, `release.sh`, a README download button); the test build on the phone is uninstalled first, as
-  it is signed with another key, and playlist links are pasted again. Possible later: the four Android apps'
-  `app/build.gradle.kts` repeat the signing and Java settings, which one shared Gradle plugin could hold.
+- HomePlay (ADR 0037): merged (PR #43, #45) and released (`homeplay-android-0.1`), checked by the owner on their phone.
+  The test build on their phone is uninstalled before the release is installed, as it is signed with another key;
+  playlist links are then pasted again. Possible later: the four Android apps' `app/build.gradle.kts` repeat the signing
+  and Java settings, which one shared Gradle plugin could hold.
 - HomeView (ADR 0035, 0036): merged (PR #40); the owner checked it on their Kasa camera in Firefox ("everything
   works": picture, sound, the joystick, the sound and Full buttons). Released: `homeview-android-0.1` and the
   `homeview-0.1.0` downloads. Next: the phone app over Tailscale on the owner's phone (a development build is
@@ -24,6 +23,8 @@ Updated 2026-12-14.
   owner's phone as a development build, not released); finding a document by name or contents held back (the
   owner: a Documents page later). Then slice 3. The
   portable copy is untested with a real second computer: copy a library folder to another one and add it there.
+- One page layout for the three apps, and HomePix's address for another computer: merged (PR #46). The owner's to do:
+  remove the old HomeView from their Tailscale network, rename `homeview-1` to `homeview`, and scan its QR code again.
 - The page textures: the owner finds today's background blurry rather than textured. Comparisons were sent
   (kept outside the repo, `~/.cache/home-dev/texture-compare/`): night "lit grain" (the grain lit from above, with
   faint glints) is the favourite so far; tighter versions (B, C) and day "dark hollows" (shadow only; D, E, F)

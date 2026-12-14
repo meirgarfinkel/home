@@ -25,7 +25,7 @@ export function Phone() {
     };
   }, []);
 
-  return <section className="hd-card">{phone && <PhoneStep phone={phone} />}</section>;
+  return <section className="ds-card">{phone && <PhoneStep phone={phone} />}</section>;
 }
 
 function PhoneStep({ phone }: { phone: PhoneState }) {
@@ -49,12 +49,12 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
           <li>
             <h2>1. Get the HomeDocs app</h2>
             <p>Scan this with your phone's camera and install the app.</p>
-            <img className="hd-qr" src="/api/qr?for=app" alt="QR code: get the HomeDocs app" />
+            <img className="ds-qr" src="/api/qr?for=app" alt="QR code: get the HomeDocs app" />
           </li>
           <li>
             <h2>2. Scan this with the HomeDocs app</h2>
             <p>Open the app, sign in with Tailscale, then scan this code.</p>
-            <img className="hd-qr" src="/api/qr?for=connect" alt="QR code: connect the HomeDocs app" />
+            <img className="ds-qr" src="/api/qr?for=connect" alt="QR code: connect the HomeDocs app" />
             <p className="hd-muted">
               Already have Tailscale's own app on the phone? Open {phone.address} in its browser.
             </p>

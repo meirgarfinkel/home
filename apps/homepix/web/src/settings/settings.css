@@ -2,13 +2,12 @@
 /* Settings (layout A): one card per library folder, its left-out folders under it. */
 .hp-settings {
   display: grid;
-  gap: var(--ds-space-5);
-  max-width: 52rem;
-  padding-bottom: var(--ds-space-7); /* (room under the last card when the page scrolls) */
+  gap: var(--ds-space-6);
+  padding-bottom: var(--ds-space-8); /* (room under the last card when the page scrolls) */
 }
 
 .hp-settings h2:not(:first-child) {
-  margin-top: var(--ds-space-5); /* each part of the page set apart from the one before */
+  margin-top: var(--ds-space-7); /* each part of the page set apart from the one before */
 }
 
 .hp-settings > :not(.hp-folder) {
@@ -22,19 +21,15 @@
 }
 
 .hp-folder {
-  display: grid;
-  gap: var(--ds-space-3);
-  padding: var(--ds-space-4) var(--ds-space-5);
-  border-radius: var(--ds-radius-dialog);
-  background: var(--ds-color-layer-1);
-  box-shadow: var(--ds-elevation-bar);
+  justify-items: stretch;
+  gap: var(--ds-space-5);
 }
 
 .hp-folder-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ds-space-3) var(--ds-space-4);
+  gap: var(--ds-space-4) var(--ds-space-5);
 }
 
 .hp-folder-name {
@@ -48,7 +43,7 @@
 }
 
 .hp-folder-left {
-  padding-top: var(--ds-space-3);
+  padding-top: var(--ds-space-5);
   border-top: 1px solid var(--ds-color-layer-2);
 }
 

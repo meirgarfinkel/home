@@ -28,6 +28,7 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         app: [homepix, homedocs, homeview, homeplay]
     steps:
@@ -47,6 +48,23 @@ jobs:
         run: go install golang.org/x/mobile/cmd/gomobile@latest golang.org/x/mobile/cmd/gobind@latest
       - if: matrix.app != 'homeplay'
         run: apps/${{ matrix.app }}/phone/android/build-core.sh
+      # The Android that HomePlay's tests run on. Robolectric would fetch it itself, but gives up when Maven Central turns
+      # a busy runner away (429); this keeps it between runs, and tries again.
+      - if: matrix.app == 'homeplay'
+        id: robolectric
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-15-robolectric-12650502-i7
+      - if: matrix.app == 'homeplay' && steps.robolectric.outputs.cache-hit != 'true'
+        run: |
+          version=15-robolectric-12650502-i7
+          folder=~/.m2/repository/org/robolectric/android-all-instrumented/$version
+          jar=android-all-instrumented-$version.jar
+          mkdir -p "$folder"
+          curl -fL --retry 8 --retry-delay 20 --retry-all-errors -o "$folder/$jar" \
+            "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/$version/$jar"
+          echo "33c2d7cc4186d4605269d5d411fa1818972c5b30a9f70bfbbd3d430b076af52f  $folder/$jar" | sha256sum -c
       - uses: gradle/actions/setup-gradle@v4
       - working-directory: apps/${{ matrix.app }}/phone/android
         run: ./gradlew --no-daemon test lintDebug assembleDebug

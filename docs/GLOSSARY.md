@@ -83,7 +83,8 @@ There are no **collections** or albums: homepix uses real folders only (virtual 
 | Term | Meaning |
 |---|---|
 | **playlist** | A web playlist saved by its link; its songs are read from the platform each time it's opened |
-| **phone songs** | The music already on the phone, on the Songs page |
+| **phone songs** | The music already on the phone, on the Songs page: all of it, or only that in the chosen folders |
+| **music folders** | The page (☰ → Music folders) where the phone's folders to play from are chosen |
 | **web source** | A platform whose playlists HomePlay can play (`WebSource`); YouTube is the only one |
 | **queue** | What the player is playing, in order: a playlist, or the phone songs as they were listed when one was tapped |
 | **player bar** | The strip under every page with what's playing; its line can be slid to seek, a tap opens the **full player** |

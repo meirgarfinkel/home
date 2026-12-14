@@ -101,7 +101,7 @@ function KasaWorking({ onDone, onBack }: { onDone: (c: Camera) => void; onBack: 
 
   return (
     <form
-      className="hv-card"
+      className="ds-card"
       onSubmit={(e) => {
         e.preventDefault();
         if (!busy) void find();
@@ -173,7 +173,7 @@ function NewKasa({
   if (!job) {
     return (
       <form
-        className="hv-card"
+        className="ds-card"
         onSubmit={(e) => {
           e.preventDefault();
           void act(() => startNewKasa(withAccount ? "account" : "local", email, password));
@@ -213,7 +213,7 @@ function NewKasa({
   }
 
   return (
-    <div className="hv-card">
+    <div className="ds-card">
       <Step job={job} onAnswer={(a) => act(() => answerNewKasa(a))} onDone={onDone} />
       <Problem text={error} />
       {job.phase !== "done" && <Button onPress={cancel}>Cancel</Button>}
@@ -382,7 +382,7 @@ function Other({ onDone, onBack }: { onDone: (c: Camera) => void; onBack: () => 
   const chosen = picked !== null || (typed && (host || rtsp));
   return (
     <form
-      className="hv-card"
+      className="ds-card"
       onSubmit={(e) => {
         e.preventDefault();
         if (!busy) void save();
