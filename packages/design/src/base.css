@@ -88,7 +88,7 @@ body::after {
   box-shadow: var(--ds-elevation-bar);
 }
 
-/* A Settings page: one card, its parts set apart, what's in each on the page's own darker ground. */
+/* A Settings page: one card, its parts set apart; a card in it (a folder, an import, the camera) is a well, pressed in as a field is. */
 .ds-settings h2,
 .ds-settings p {
   margin: 0;
@@ -104,7 +104,8 @@ body::after {
   gap: var(--ds-space-5);
   width: 100%;
   padding: var(--ds-space-6) var(--ds-space-7);
-  background: color-mix(in srgb, var(--ds-color-layer-0), var(--ds-color-well)); /* (as dark as the textured page) */
+  background-color: var(--ds-color-well);
+  box-shadow: var(--ds-elevation-field), var(--ds-light-sunk-edge);
   border-radius: var(--ds-radius-field);
 }
 

@@ -71,7 +71,7 @@ export function UpdateOffer({ app }: { app: string }) {
   return (
     <>
       <h2>Updates</h2>
-      <div className="ds-update ds-group">
+      <div className="ds-update">
         <p className="ds-update__version">{`${app} ${status.version}`}</p>
         {status.offer && !updatingFrom && <p>{`${app} ${status.offer} is ready.`}</p>}
         {said && <p className="ds-update__said">{said}</p>}
