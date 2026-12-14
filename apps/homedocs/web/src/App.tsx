@@ -72,7 +72,7 @@ export function App() {
     ...(owner ? [{ id: "phone", label: "Use on your phone" }] : []),
   ];
   return (
-    <div className="hd-page">
+    <div className="hd-page ds-page">
       <Bar label="HomeDocs">
         <button
           type="button"
@@ -93,7 +93,7 @@ export function App() {
           />
         </span>
       </Bar>
-      <main className="hd-main">
+      <main className="hd-main ds-column">
         {page === "ask" && <Ask onAdd={() => go("add")} />}
         {page === "add" && <Add />}
         {page === "settings" && <Settings owner={owner} />}

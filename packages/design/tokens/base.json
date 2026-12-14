@@ -82,6 +82,12 @@
     },
     "target": {
       "$value": "40px"
+    },
+    "page": {
+      "$value": "1600px"
+    },
+    "column": {
+      "$value": "52rem"
     }
   },
   "space": {

@@ -26,7 +26,11 @@ export function Phone() {
     };
   }, []);
 
-  return <section className="hp-card">{phone && <PhoneStep phone={phone} />}</section>;
+  return (
+    <div className="hp-phone ds-column">
+      <section className="ds-card">{phone && <PhoneStep phone={phone} />}</section>
+    </div>
+  );
 }
 
 function PhoneStep({ phone }: { phone: PhoneState }) {
@@ -109,13 +113,13 @@ function Pairing() {
       <li>
         <h2>1. Get the HomePix app</h2>
         <p>Scan this with your phone's camera and install the app.</p>
-        <img className="hp-qr" src="/api/qr?for=app" alt="QR code: get the HomePix app" />
+        <img className="ds-qr" src="/api/qr?for=app" alt="QR code: get the HomePix app" />
         <p className="hp-muted">On iPhone, the app is installed from a Mac for now.</p>
       </li>
       <li>
         <h2>2. Scan this with the HomePix app</h2>
         <p>Open the app, sign in with Tailscale, then scan this code.</p>
-        <img className="hp-qr" src={`/api/qr?for=pair&n=${round}`} alt="QR code: pair this phone" />
+        <img className="ds-qr" src={`/api/qr?for=pair&n=${round}`} alt="QR code: pair this phone" />
         {paired && <p>Paired with {paired}. Its photos will arrive in your library.</p>}
       </li>
     </ol>

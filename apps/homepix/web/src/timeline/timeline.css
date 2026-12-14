@@ -109,7 +109,14 @@
 }
 
 .hp-empty {
+  display: grid;
+  gap: var(--ds-space-6);
   margin-top: var(--ds-space-9);
+}
+
+.hp-empty h1,
+.hp-empty p {
+  margin: 0;
 }
 
 .hp-sizes {

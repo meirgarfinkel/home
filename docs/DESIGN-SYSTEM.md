@@ -99,6 +99,10 @@ owner. Rejected: Plus Jakarta Sans, Figtree, a Newsreader serif for titles.
   9 px, checkbox 5 px, pebble round, tracks (switch, slider, progress) as pills (999 px).
 - Pebble: 40 px across (touch target, see Accessibility).
 - Spacing on a 2 px base: 2, 4, 6, 8, 10, 12, 16, 24, 32.
+- Every app's page is laid out by the same classes in `base.css`: `ds-page` (at most 1600 px wide, 12 px above
+  the bar, 16 px at the sides, 10 px on touch screens, 16 px under the bar), `ds-column` (what's read or filled
+  in: 52 rem, in the middle), `ds-card` (16 px by 24 px inside) and `ds-qr` (black on white, at night too).
+  Photos and the camera's picture use the page's whole width; on phones they run edge to edge.
 
 ### Shadows (elevation)
 

@@ -214,7 +214,7 @@ function Quotes({ pieces }: { pieces: Piece[] }) {
 function Answered({ answer, onAdd }: { answer: Answer; onAdd: () => void }) {
   if (answer.status === "empty") {
     return (
-      <div className="hd-card">
+      <div className="ds-card">
         <p>There's nothing to search yet. Add documents, or a folder in Settings.</p>
         <Button variant="primary" onPress={onAdd}>
           Add documents

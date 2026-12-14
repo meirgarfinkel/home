@@ -87,7 +87,7 @@ export function TimelineView({
 
 function EmptyState({ me }: { me: Me }) {
   return (
-    <section className="hp-card hp-empty">
+    <section className="hp-empty">
       <h1>Your photos will appear here</h1>
       <p className="hp-muted">
         {me.kind === "owner"
