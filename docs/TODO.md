@@ -4,7 +4,7 @@ Updated 2026-12-14.
 
 ## Now
 
-- HomePlay (ADR 0037): merged (PR #43, #44) and released (`homeplay-android-0.1`), checked by the owner on their phone.
+- HomePlay (ADR 0037): merged (PR #43, #45) and released (`homeplay-android-0.1`), checked by the owner on their phone.
   The test build on their phone is uninstalled before the release is installed, as it is signed with another key;
   playlist links are then pasted again. Possible later: the four Android apps' `app/build.gradle.kts` repeat the signing
   and Java settings, which one shared Gradle plugin could hold.

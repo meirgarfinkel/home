@@ -1,6 +1,6 @@
 # HomePlay: design
 
-Status: built and merged (PR #43, #44). Decision record: ADR 0037.
+Status: built and merged (PR #43, #45). Decision record: ADR 0037.
 
 ## Why
 

@@ -1145,7 +1145,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   swipe down to close the full player, and to seek on the player bar; both are in. Merged as PR #43.
 
 - Before the release the owner asked for a choice of music folders and a top bar (icon, Playlists and Songs, ☰) on a sheet
-  like HomePix's; checked on their phone ("perfect"), merged as PR #44, and released as `homeplay-android-0.1`, with its
+  like HomePix's; checked on their phone ("perfect"), merged as PR #45, and released as `homeplay-android-0.1`, with its
   README section and download button.
 
 **Next step**
