@@ -1,0 +1,17 @@
+title: Hartley Home Appliances - Sales Receipt
+bookmarks: no
+---
+# Sales Receipt
+
+Date: January 10, 2025. Order number: HH-90477.
+
+| Item | Price |
+| Vantec 1.2 cu. ft. countertop microwave | $189.00 |
+| Delivery | $0.00 |
+| Total paid | $189.00 |
+
+# Warranty
+
+Manufacturer's warranty: 1 year, parts only. Labor is not covered.
+
+Keep this receipt as proof of purchase for warranty service.

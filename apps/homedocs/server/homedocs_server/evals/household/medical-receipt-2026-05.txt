@@ -1,0 +1,15 @@
+title: QuickCare Urgent Care - Patient Receipt
+bookmarks: no
+---
+# Patient Receipt
+
+Patient: Alex Morgan. Date of service: May 19, 2026. Account: QC-20914.
+
+Service: urgent care visit, sprained ankle, x-ray.
+
+| | Amount |
+| Billed to insurance | $420.00 |
+| Insurance paid | $345.00 |
+| Patient paid today | $75.00 |
+
+Balance due: $0.00. Thank you.

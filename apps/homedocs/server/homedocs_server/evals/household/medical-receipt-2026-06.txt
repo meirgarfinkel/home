@@ -1,0 +1,15 @@
+title: Riverside Physical Therapy - Patient Receipt
+bookmarks: no
+---
+# Patient Receipt
+
+Patient: Alex Morgan. Date of service: June 9, 2026. Account: RPT-3302.
+
+Service: physical therapy session, ankle.
+
+| | Amount |
+| Billed to insurance | $160.00 |
+| Insurance paid | $115.00 |
+| Patient paid today | $45.00 |
+
+Balance due: $0.00. Thank you.

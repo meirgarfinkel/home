@@ -245,3 +245,28 @@ which of the; or one the chat model splits into parts) reads them, even with not
 right, 12 wrong (55, 12 before; the Porters' allergies now right). Still wrong: the chat model counts the
 parents as children for the average, takes the car's six-month premium for a year's, and names a parent the
 oldest child; the trigger catches "How many unused PTO days carry over?", a single fact.
+
+Then counting instructions for such a question (list each thing asked about with its number, leave out what
+isn't asked about, put each amount in the period asked, write the sum out): tuning 144 right, 23 wrong; held
+back 56, 12; the same three still wrong, the same ways. Not kept: the chat model reads them and makes the same
+mistakes, and the first word came later.
+
+### A blind set (2026-12-14)
+
+To check that this holds for documents unlike the eval's, 12 questions of type `blind` (all held back, never
+tuned on) were written before any run, on 11 new files of new kinds: three months' electric bills (each with the
+last month's balance), this year's and last year's pet insurance, three appliance receipts, three medical
+receipts. Several are about several things without the trigger's words ("highest", "go up or down", "over July,
+August and September").
+
+| Blind (12) | Quotes only | Best 5 for several things (kept) | And the counting instructions |
+|---|---|---|---|
+| Written right / wrong | 1 / 3 | 5 / 5 | 5 / 4 |
+| First word, median | 4.5 s | 6.1 s | 14.5 s |
+
+The search's best helps on files it wasn't tuned on (the three months' total, the change from July to August,
+the pet insurance's difference); the instructions don't. Still lost: "highest" and "higher or lower" aren't
+caught by the trigger's words, so only the quotes are read; and "medical visits this year" doesn't find the
+medical receipts (the tax and Medicare booklets come first). Two checks were too strict and were fixed after
+this run (the fridge's 5-year sealed system made "longest warranty" ambiguous: now "longest for both parts and
+labor"; listing the three appliance prices now counts as well as their total); the counts above are before.

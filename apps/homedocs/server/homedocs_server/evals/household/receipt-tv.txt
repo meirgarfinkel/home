@@ -1,0 +1,17 @@
+title: Brightline Electronics - Sales Receipt
+bookmarks: no
+---
+# Sales Receipt
+
+Date: November 28, 2025. Order number: BL-30562.
+
+| Item | Price |
+| Novix 55-inch 4K television, with 3-year protection plan | $649.00 |
+| Delivery | $0.00 |
+| Total paid | $649.00 |
+
+# Warranty
+
+Protection plan: 3 years from the date of purchase, parts and labor, including accidental screen damage (one claim).
+
+Keep this receipt as proof of purchase for warranty service.

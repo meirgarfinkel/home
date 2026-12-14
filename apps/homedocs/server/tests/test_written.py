@@ -9,18 +9,7 @@ from fakes import FakeChat, FakeEmbedder
 
 from homedocs_server import config, written
 from homedocs_server.search import Result
-from homedocs_server.written import (
-    GATHER_INSTRUCTIONS,
-    NOT_FOUND,
-    find_sources,
-    fix_sums,
-    pick,
-    prompt,
-    sentences,
-    tidy,
-    words,
-    write,
-)
+from homedocs_server.written import NOT_FOUND, find_sources, fix_sums, pick, prompt, sentences, tidy, words, write
 
 LATE = "Rent paid after the 5th is late, and a late fee of $75 is charged. Rent is $1,850."
 LEASE = (
@@ -49,13 +38,6 @@ def test_the_prompt_numbers_the_passages_and_keeps_the_instructions_apart():
 def test_prompt_lists_the_parts():
     _, user = prompt("How many and how old?", [passage(LATE)], parts=["How many people?", "How old are they?"])
     assert "1. How many people?\n2. How old are they?" in user
-
-
-def test_a_question_about_several_things_gets_the_counting_instructions():
-    system, _ = prompt("How many children do the Porters have?", [passage(LATE)], gather=True)
-    assert GATHER_INSTRUCTIONS in system
-    plain, _ = prompt("How much is the rent?", [passage(LATE)])
-    assert GATHER_INSTRUCTIONS not in plain
 
 
 def test_one_part_is_just_the_question():

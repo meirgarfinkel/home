@@ -224,19 +224,19 @@ class Engine:
             if not passages:
                 yield {"type": "done", "written": None}
                 return
-            yield from self._write(chat, question, passages, earlier, parts, summary, gather, stopped)
+            yield from self._write(chat, question, passages, earlier, parts, summary, stopped)
         except ChatOff as e:
             if not stopped():
                 yield {"type": "off", "why": str(e)}
 
-    def _write(self, chat, question, passages, earlier, parts, summary, gather, stopped) -> Iterator[dict]:
+    def _write(self, chat, question, passages, earlier, parts, summary, stopped) -> Iterator[dict]:
         """The written answer's events, written on a thread of its own so each piece is sent as it comes."""
         out: queue.Queue = queue.Queue()
 
         def run():
             try:
                 w = written.write(
-                    chat, question, passages, history=earlier, parts=parts, summary=summary, gather=gather,
+                    chat, question, passages, history=earlier, parts=parts, summary=summary,
                     embedder=self.models["dense"], should_stop=stopped,
                     on_text=lambda text: out.put({"type": "text", "text": text}),
                 )  # fmt: skip

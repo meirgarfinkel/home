@@ -1,0 +1,17 @@
+title: Hartley Home Appliances - Sales Receipt
+bookmarks: no
+---
+# Sales Receipt
+
+Date: March 3, 2024. Order number: HH-88213.
+
+| Item | Price |
+| Coldline 25 cu. ft. French-door refrigerator | $1,249.00 |
+| Delivery | $0.00 |
+| Total paid | $1,249.00 |
+
+# Warranty
+
+Manufacturer's warranty: 2 years parts and labor from the date of purchase; 5 years on the sealed cooling system (parts only).
+
+Keep this receipt as proof of purchase for warranty service.

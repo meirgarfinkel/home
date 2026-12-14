@@ -1,0 +1,15 @@
+title: Elm Street Clinic - Patient Receipt
+bookmarks: no
+---
+# Patient Receipt
+
+Patient: Alex Morgan. Date of service: February 3, 2026. Account: EC-7741.
+
+Service: office visit, sore throat.
+
+| | Amount |
+| Billed to insurance | $180.00 |
+| Insurance paid | $150.00 |
+| Patient paid today | $30.00 |
+
+Balance due: $0.00. Thank you.
