@@ -11,7 +11,7 @@ name="${2:?usage: release-apk.sh APP_DIR NAME}"
 props="${HOMEPIX_RELEASE_PROPS:-$HOME/.config/homepix/release.properties}"
 [ -f "$props" ] || { echo "No release key: $props" >&2; exit 1; }
 cd "$app"
-TARGETS=android/arm64 ./build-core.sh
+[ ! -f build-core.sh ] || TARGETS=android/arm64 ./build-core.sh # (HomePlay has no core)
 ./gradlew --no-daemon -q ${GRADLE_ARGS:-} assembleRelease
 version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
 mkdir -p build

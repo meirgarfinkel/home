@@ -42,3 +42,8 @@ apps/homeview/phone/android/.gradle/
 apps/homeview/phone/android/local.properties
 apps/homeview/phone/android/app/libs/
 apps/homeview/phone/android/**/build/
+apps/homeplay/phone/android/.gradle/
+apps/homeplay/phone/android/.kotlin/
+apps/homeplay/phone/android/local.properties
+apps/homeplay/phone/android/**/build/
+apps/phone-shell/android/.kotlin/

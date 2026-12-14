@@ -1,6 +1,6 @@
 # Design system
 
-The one design language shared by homepix, homedocs and homeview. Worked out with the owner on 2026-11-27
+The one design language shared by homepix, homedocs, homeview and homeplay. Worked out with the owner on 2026-11-27
 in browser mockups (kept in `.superpowers/brainstorm/`, not committed). The token source will be one JSON file
 in `packages/design` (ADR 0006). Built in phase 1: `packages/design/tokens/*.json` holds these values and
 generates `dist/tokens.css`; every component below is built and shown in every state on the style page
@@ -194,6 +194,17 @@ Each is built once in `packages/design` and shown in every state, day and night,
 | Checkbox | for lists and settings (not the grid's selection mark); always pressed in, filled with `accent.fill` when checked |
 | Slider | for zoom and the like |
 | Progress line | the one-line status with a thin bar |
+
+## On Android (native screens)
+
+HomePlay's screens are native (ADR 0037), so the same design is drawn in Compose by `apps/phone-shell/android`:
+`PaperTheme` (the page with its two textures, Inter, the colours) and the paper controls (button, pebble, segmented
+control, field, slider, bar, dialog, menu, and a thin line that can be slid). Nothing is copied by hand: the build reads
+`packages/design/tokens/*.json`, and the textures and font are in `packages/design/android/res`. After changing the
+textures run `pnpm --filter @home/design build:textures:android`; a test fails until it is done. A pebble can be a switch:
+on, it is filled with `accent.fill` (shuffle, repeat). Every Android press buzzes as the pages' do. To look at the
+screens without a phone: `./gradlew test -Pscreens` in `apps/homeplay/phone/android` draws them, day and night, into
+`app/build/screens/`.
 
 ## Icons
 

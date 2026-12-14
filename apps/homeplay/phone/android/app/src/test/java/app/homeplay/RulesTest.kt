@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package app.homeplay
+
+import app.homeplay.FailureRule.Action.RETRY
+import app.homeplay.FailureRule.Action.SKIP
+import app.homeplay.FailureRule.Action.STOP
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+class RulesTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    @Test fun `playlist links are recognized in every usual form`() {
+        val standard = "https://music.youtube.com/playlist?list=PLabc_-123"
+        listOf(
+            standard,
+            " https://music.youtube.com/playlist?list=PLabc_-123&si=XYZ ",
+            "https://www.youtube.com/playlist?list=PLabc_-123",
+            "https://music.youtube.com/watch?v=vmS8X64bkZM&list=PLabc_-123",
+            "My mix https://youtube.com/playlist?si=XYZ&list=PLabc_-123",
+        ).forEach { assertEquals(it, standard, WebSources.playlistLink(it)) }
+    }
+
+    @Test fun `anything else is refused, endless mixes too`() {
+        listOf(
+            "",
+            "PLabc",
+            "https://music.youtube.com/watch?v=vmS8X64bkZM",
+            "https://example.com/playlist?list=PLabc",
+            "https://music.youtube.com/watch?v=vmS8X64bkZM&list=RDAMVMvmS8X64bkZM",
+        ).forEach { assertNull(it, WebSources.playlistLink(it)) }
+        val radio = "https://music.youtube.com/playlist?list=RDCLAK5uy_x"
+        assertEquals(radio, WebSources.playlistLink(radio))
+    }
+
+    @Test fun `a song's address says which platform it comes from`() {
+        assertEquals(YouTube, WebSources.of("https://www.youtube.com/watch?v=vmS8X64bkZM"))
+        assertEquals(YouTube, WebSources.of("https://music.youtube.com/playlist?list=PLabc"))
+        assertNull(WebSources.of("content://media/external/audio/media/12"))
+        assertNull(WebSources.of("https://example.com/youtube.com/"))
+    }
+
+    @Test fun `a large cover is asked for where the platform may have one`() {
+        val listed = "https://i.ytimg.com/vi/vmS8X64bkZM/hqdefault.jpg?sqp=abc&rs=xyz"
+        assertEquals("https://i.ytimg.com/vi/vmS8X64bkZM/maxresdefault.jpg", WebSources.largeCover(listed))
+        assertNull(WebSources.largeCover("content://media/external/audio/media/12/albumart"))
+    }
+
+    @Test fun `the list survives a restart, with odd names`() {
+        val file = File(folder.root, "playlists.tsv")
+        assertEquals(emptyList<SavedPlaylist>(), PlaylistStore(file).load())
+        PlaylistStore(file).save(listOf(SavedPlaylist("a", "שירי שבת"), SavedPlaylist("b", "Tab\there\nand line")))
+        assertEquals(listOf(SavedPlaylist("a", "שירי שבת"), SavedPlaylist("b", "Tab here and line")), PlaylistStore(file).load())
+        PlaylistStore(file).save(emptyList())
+        assertEquals(emptyList<SavedPlaylist>(), PlaylistStore(file).load())
+    }
+
+    @Test fun `a failed song is retried once, then skipped`() {
+        val rule = FailureRule()
+        assertEquals(listOf(RETRY, SKIP, RETRY), listOf(rule.failed("a", true), rule.failed("a", true), rule.failed("b", true)))
+    }
+
+    @Test fun `five failed songs in a row stop it, but a song that plays starts the count again`() {
+        val rule = FailureRule()
+        fun lose(song: String) = rule.failed(song, true).let { rule.failed(song, true) }
+        assertEquals(listOf(SKIP, SKIP, SKIP, SKIP, STOP), listOf("a", "b", "c", "d", "e").map(::lose))
+        assertEquals(listOf(SKIP, SKIP), listOf("f", "g").map(::lose))
+        rule.playing()
+        assertEquals(listOf(SKIP, SKIP, SKIP, SKIP, STOP), listOf("h", "i", "j", "k", "l").map(::lose))
+    }
+
+    @Test fun `a failed last song stops it`() {
+        val rule = FailureRule()
+        assertEquals(listOf(RETRY, STOP), listOf(rule.failed("a", false), rule.failed("a", false)))
+    }
+
+    @Test fun `times are written as on a clock`() {
+        assertEquals(listOf("0:00", "0:09", "3:05", "1:02:03"), listOf(0L, 9_999L, 185_000L, 3_723_000L).map(::clock))
+    }
+}

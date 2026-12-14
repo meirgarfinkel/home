@@ -1,17 +1,18 @@
 # home
 
-Three separate apps that anyone can install on their own computer. Each is a local server opened at
-`localhost` on that computer and from the person's other devices over Tailscale, never exposed to the public
-internet. They share one tactile design language and nothing else the user can see.
+Four separate apps. Three are installed on one's own computer: each is a local server opened at `localhost` on that
+computer and from the person's other devices over Tailscale, never exposed to the public internet. The fourth,
+homeplay, is only an Android app. They share one tactile design language and nothing else the user can see.
 
 - **homepix**: photos and videos (faces, search, duplicates, organizing)
 - **homedocs**: questions answered from one's own documents (local RAG)
 - **homeview**: home camera viewer
+- **homeplay**: music player for Android: the phone's own songs and web playlists (no server, no Tailscale; ADR 0037)
 
 Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton) are done. Phase 3, homepix's
 screens: the timeline and the viewer are done; import automations are under way (slice 1, safe file changes,
 merged; slice 2, folder settings, merged; slice 3, imports, merged; slice 4, receiving from the phone, merged; part 2,
-the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.3), the iPhone app built in CI and sideloaded (homepix-ios-0.1)); search (people, dates, descriptions) merged (PR #23); people, part 1 (faces in new photos) merged (PR #24), part 2 (the People pages) merged (PR #25), part 3 (faces in the viewer) merged (PR #26); duplicates (with the ☰ menu redesign) merged (PR #27); Declutter merged (PR #28). Phase 4, homedocs, started (design approved 2026-12-08); slice 1, the engine and its bake-off, merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`); slice 2, the app's pages, with its own Android app (ADR 0028, 0029), merged (PR #33) and checked on the owner's computer and phone; slice 3, the written answer (Qwen3.5 2B in llama-server, ADR 0034), several parts, tell me about and follow-ups, merged (PR #42) and checked on the owner's computer and phone; downloads for both apps (AppImage, .deb, Windows installer) from one packaging, with the update check, merged (PR #34; the Windows installer untested on a real Windows); HomeDocs' Android app released (homedocs-android-0.1); Mac downloads (ADR 0031) merged (PR #35), untested on a Mac; updates on each app's Settings page (ADR 0032) merged (PR #36); the portable copy in each library folder (PIX-1.5, ADR 0033) merged (PR #37); Rotate, Organize library, Share size and multi-select merged (PR #38; phone app 0.5 on the owner's phone, not released). HomeDocs: opening a quote's source, and Ask as a send button, merged (PR #39; HomeDocs app 0.2 built, not released). Phase 5, homeview (ADR 0035, 0036): the server, page, Android app and downloads merged (PR #40), checked on the owner's camera; released (homeview-0.1.0, homeview-android-0.1); its phone app is next to check. First computer releases of HomePix and HomeDocs (0.1.0); a README with download buttons.
+the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.3), the iPhone app built in CI and sideloaded (homepix-ios-0.1)); search (people, dates, descriptions) merged (PR #23); people, part 1 (faces in new photos) merged (PR #24), part 2 (the People pages) merged (PR #25), part 3 (faces in the viewer) merged (PR #26); duplicates (with the ☰ menu redesign) merged (PR #27); Declutter merged (PR #28). Phase 4, homedocs, started (design approved 2026-12-08); slice 1, the engine and its bake-off, merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`); slice 2, the app's pages, with its own Android app (ADR 0028, 0029), merged (PR #33) and checked on the owner's computer and phone; slice 3, the written answer (Qwen3.5 2B in llama-server, ADR 0034), several parts, tell me about and follow-ups, merged (PR #42) and checked on the owner's computer and phone; downloads for both apps (AppImage, .deb, Windows installer) from one packaging, with the update check, merged (PR #34; the Windows installer untested on a real Windows); HomeDocs' Android app released (homedocs-android-0.1); Mac downloads (ADR 0031) merged (PR #35), untested on a Mac; updates on each app's Settings page (ADR 0032) merged (PR #36); the portable copy in each library folder (PIX-1.5, ADR 0033) merged (PR #37); Rotate, Organize library, Share size and multi-select merged (PR #38; phone app 0.5 on the owner's phone, not released). HomeDocs: opening a quote's source, and Ask as a send button, merged (PR #39; HomeDocs app 0.2 built, not released). Phase 5, homeview (ADR 0035, 0036): the server, page, Android app and downloads merged (PR #40), checked on the owner's camera; released (homeview-0.1.0, homeview-android-0.1); its phone app is next to check. First computer releases of HomePix and HomeDocs (0.1.0); a README with download buttons. HomePlay (ADR 0037): merged (PR #43) and checked on the owner's phone; not released yet.
 
 ## Read at the start of every session, in this order
 
@@ -37,8 +38,9 @@ docs/              the project's memory (see the reading order above)
 
 So far: `packages/design`, `packages/core`, `packages/tailnet`, `apps/homepix` (with `phone/`: the Go core, one for
 every phone app, the Android app, the iPhone app), `apps/homedocs` (the server, the web page, `phone/android`: its
-Android app), `apps/homeview` (the same three parts; go2rtc does its camera work, ADR 0035), and
-`apps/phone-shell/android` (what the Android apps share; ADR 0029).
+Android app), `apps/homeview` (the same three parts; go2rtc does its camera work, ADR 0035),
+`apps/homeplay/phone/android` (all of HomePlay), and `apps/phone-shell/android` (what the Android apps share, with the
+design system's native controls; ADR 0029, 0037).
 
 ## Running and testing
 
@@ -92,6 +94,10 @@ apps/homedocs/phone/android/release.sh              # its signed release APK, bu
 apps/homeview/phone/android/build-core.sh           # HomeView's app: the same core into its homeviewcore.aar
 (cd apps/homeview/phone/android && ./gradlew test lintDebug assembleDebug)
 apps/homeview/phone/android/release.sh              # its signed release APK, build/HomeView-<version>.apk
+(cd apps/homeplay/phone/android && ./gradlew test lintDebug assembleDebug)   # HomePlay: no core to build
+(cd apps/homeplay/phone/android && ./gradlew test -Pscreens)   # its screens, day and night, into app/build/screens/
+(cd apps/homeplay/phone/android && ./gradlew test -Plive)      # its YouTube reading, against the real YouTube
+apps/homeplay/phone/android/release.sh              # its signed release APK, build/HomePlay-<version>.apk
 ```
 
 The computer apps' downloads (ADR 0027, 0030) are built by CI from a tag: `git tag homedocs-0.1.0 && git push
@@ -101,7 +107,8 @@ Mac, `apps/packaging/build-mac.sh homedocs 0.0.0`.
 
 The release key lives outside the repo, in `~/.config/homepix/` (`release.keystore`, and `release.properties`
 with its passwords); keep a backup: every later release must be signed with the same key, or phones can't update.
-A release goes on GitHub's releases page as `homepix-android-<version>`, `homedocs-android-<version>` or `homeview-android-<version>`
+A release goes on GitHub's releases page as `homepix-android-<version>`, `homedocs-android-<version>`, `homeview-android-<version>` or
+`homeplay-android-<version>`
 (`gh release create`), which each app's "Get the app" code points at.
 
 Formatting is automatic (ADR 0018): the pre-commit hook formats what you commit (ruff, Biome, gofmt).
@@ -154,7 +161,7 @@ uv run python -m homedocs_server.evals --fake         # the plumbing with fake m
 - **Work on branches, never on main.** Commit as the work goes. When the owner approves the work and a pull
   request makes sense: push, open the PR, and once every check passes, **squash and merge** it (the owner's
   standing instruction, 2026-11-28). Otherwise push only when asked.
-- **Never delete or rewrite the old repos** (`~/dev/homepix`, `~/dev/homedocs`, `~/dev/homeview`). Code is
+- **Never delete or rewrite the old repos** (`~/dev/homepix`, `~/dev/homedocs`, `~/dev/homeview`, `~/dev/ytm-android`). Code is
   copied in from them; they stay as they are. Never copy homeview's `.env` (it holds camera passwords).
 - **Never exposed to the public internet.** No Tailscale Funnel, no port forwarding, no open home network
   (ADR 0011).

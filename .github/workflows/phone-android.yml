@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# The Android apps (HomePix, HomeDocs, HomeView): the phone core (Go, one for all three) built into each app's .aar with gomobile,
-# then each app's unit tests, lint and a debug APK, kept as artifacts for installing on a phone.
+# The Android apps (HomePix, HomeDocs, HomeView, HomePlay): the phone core (Go, one for the first three; HomePlay has
+# none) built into each app's .aar with gomobile, then each app's unit tests, lint and a debug APK, kept as artifacts for installing on a phone.
 name: phone-android
 on:
   push:
@@ -8,14 +8,20 @@ on:
       - "apps/homepix/phone/**"
       - "apps/homedocs/phone/**"
       - "apps/homeview/phone/**"
+      - "apps/homeplay/phone/**"
       - "apps/phone-shell/**"
+      - "packages/design/tokens/**"
+      - "packages/design/android/**"
       - ".github/workflows/phone-android.yml"
   pull_request:
     paths:
       - "apps/homepix/phone/**"
       - "apps/homedocs/phone/**"
       - "apps/homeview/phone/**"
+      - "apps/homeplay/phone/**"
       - "apps/phone-shell/**"
+      - "packages/design/tokens/**"
+      - "packages/design/android/**"
       - ".github/workflows/phone-android.yml"
 
 jobs:
@@ -23,7 +29,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        app: [homepix, homedocs, homeview]
+        app: [homepix, homedocs, homeview, homeplay]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -37,8 +43,10 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-35 build-tools;35.0.0 ndk;29.0.14206865"
-      - run: go install golang.org/x/mobile/cmd/gomobile@latest golang.org/x/mobile/cmd/gobind@latest
-      - run: apps/${{ matrix.app }}/phone/android/build-core.sh
+      - if: matrix.app != 'homeplay'
+        run: go install golang.org/x/mobile/cmd/gomobile@latest golang.org/x/mobile/cmd/gobind@latest
+      - if: matrix.app != 'homeplay'
+        run: apps/${{ matrix.app }}/phone/android/build-core.sh
       - uses: gradle/actions/setup-gradle@v4
       - working-directory: apps/${{ matrix.app }}/phone/android
         run: ./gradlew --no-daemon test lintDebug assembleDebug

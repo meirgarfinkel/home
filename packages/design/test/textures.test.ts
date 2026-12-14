@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { readFileSync } from "node:fs";
 import { PNG } from "pngjs";
 import { makeNoiseTile, noiseAt, TEXTURES } from "../scripts/make-textures.ts";
 
@@ -68,3 +69,11 @@ test("the fibre is woven: it runs across and down about equally", () => {
   expect(across / down).toBeGreaterThan(0.8);
   expect(across / down).toBeLessThan(1.25);
 });
+
+// Committed for the Android build, which has no Node. After changing TEXTURES: pnpm build:textures:android
+for (const [name, opts] of Object.entries(TEXTURES)) {
+  test(`Android's copy of the ${name} texture is the current one`, () => {
+    const copy = PNG.sync.read(readFileSync(`${import.meta.dirname}/../android/res/drawable-nodpi/paper_${name}.png`));
+    expect(copy.data.equals(PNG.sync.read(makeNoiseTile(opts)).data)).toBe(true);
+  });
+}

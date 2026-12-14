@@ -23,7 +23,8 @@ two Tailscale devices. They don't want duplicate code.
   (ADR 0017); HomeDocs takes nothing from a phone but documents.
 - **Shared Android parts** in `apps/phone-shell/android` (an Android library, AGPL: app code, so not in
   `packages/`, ADR 0016): giving the core the network (`Net`), the page in a web view (`WebPage`, with the file
-  picker), the design system's colours (`HomeTheme`), and the first run's screen (`SetupColumn`). Both apps include
+  picker), the design system's colours (`HomeTheme`) and native controls (`PaperTheme`, ADR 0037), and the first run's
+  screen (`SetupColumn`). Both apps include
   it from their Gradle settings. HomePix's app now uses it.
 
 ## Consequences

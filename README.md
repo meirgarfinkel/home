@@ -171,7 +171,8 @@ download is built by CI from a tag: `git tag homeview-0.1.0 && git push origin h
 apps/homepix/      photos: the server (Python, FastAPI), the web page (React), the phone apps (Go core, Android, iPhone)
 apps/homedocs/     documents: the server, the web page, the Android app
 apps/homeview/     the camera: the server (with go2rtc), the web page, the Android app
-apps/phone-shell/  what the Android apps share
+apps/homeplay/     music: an Android app (the phone's songs and web playlists); no server
+apps/phone-shell/  what the Android apps share, with the design system's native controls
 apps/packaging/    one packaging for every app's downloads
 packages/design/   the shared design system: tokens, textures, components
 packages/core/     shared Python: folders, the request gatekeeper, the tray, start-up
@@ -186,4 +187,5 @@ is built this way, in [`docs/adr/`](docs/adr/).
 
 The apps (`apps/`) are [AGPL-3.0](apps/LICENSE); the shared packages (`packages/`) are
 [Apache-2.0](packages/LICENSE). The platform marks on the download buttons are from
-[Simple Icons](https://simpleicons.org) (CC0).
+[Simple Icons](https://simpleicons.org) (CC0). The Inter font (`packages/design/android`) is under the
+[SIL Open Font License](packages/design/android/Inter-OFL.txt).
