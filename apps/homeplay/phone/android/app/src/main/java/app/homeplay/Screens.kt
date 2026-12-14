@@ -25,9 +25,11 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +61,7 @@ import app.home.shell.PaperTick
 import app.home.shell.Pebble
 import app.home.shell.Segmented
 import app.home.shell.R as Shared
+import app.home.shell.paperSheet
 
 @Composable
 fun PlaylistsScreen(
@@ -152,14 +155,22 @@ fun PlaylistScreen(
 @Composable
 fun TopBar(songs: Boolean, onSongs: (Boolean) -> Unit, onFolders: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 12.dp, 0.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    // On a sheet of its own, with the same room around and inside it as HomePix's bar
+    Row(
+        Modifier.padding(10.dp, 12.dp, 10.dp, 0.dp).fillMaxWidth().paperSheet().padding(8.dp),
+        Arrangement.spacedBy(10.dp),
+        Alignment.CenterVertically,
+    ) {
         // The launcher's own drawing, whose middle two thirds are what a launcher shows
         Box(Modifier.size(40.dp).clip(CircleShape).background(colorResource(R.color.ic_launcher_background)), Alignment.Center) {
             Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(60.dp))
         }
         Segmented(listOf(false to "Playlists", true to "Songs"), songs, onSongs, Modifier.weight(1f))
         Box {
-            Pebble(R.drawable.ic_menu, "Menu", { menu = true })
+            // Without this the button takes 48 dp, and stands further from the sheet's edge than the icon does
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                Pebble(R.drawable.ic_menu, "Menu", { menu = true })
+            }
             PaperMenu(menu, { menu = false }) {
                 PaperMenuAction("Music folders") {
                     menu = false
