@@ -1273,5 +1273,5 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   found: the old app wasn't stopped by the restart, or its Tailscale was stuck.
 
 **Next step**
-- Approved by the owner ("approved") and merged. Next: release the four APKs (`release.sh`, from main after the
+- Approved by the owner ("approved") and merged (PR #51). Next: release the four APKs (`release.sh`, from main after the
   merge), and tag the computer apps 0.2.1 so their pages show the phone app's update section.

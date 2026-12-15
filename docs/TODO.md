@@ -4,7 +4,7 @@ Updated 2026-12-16.
 
 ## Now
 
-- Approved (2026-12-16), merged from `updates-and-centered-bars`:
+- Approved (2026-12-16), merged (PR #51):
   - The phone apps update themselves (ADR 0038). HomePlay has ☰ → Updates; in HomePix, HomeDocs and HomeView, the
     page's Settings shows "<App> app" with Check now and Update.
   - HomeDocs' and HomeView's bar titles are centred, as HomePix's are. HomePlay's page headings (a playlist, Music
