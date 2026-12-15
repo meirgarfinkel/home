@@ -1220,7 +1220,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner: the info panel should stay open for the next photo opened from the library, and the date at the top
   shouldn't show while it's open, since the panel has the date. On the computer, open or closed is remembered
   (`homepix.info`, like the faces' boxes); a phone's sheet still starts put away. The day at the top goes while the
-  info is open, on the phone too. Tests in `viewer-app` and `viewer-chrome`. Not pushed.
+  info is open, on the phone too. Tests in `viewer-app` and `viewer-chrome`. PR #49.
+- The owner: on the phone, a swipe down from anywhere should close the info. On a real phone a swipe down on the
+  sheet did nothing: the sheet scrolls, so the browser took the finger's pointer events (a pointercancel). The sheet
+  now follows a finger by its touch events (a mouse by its pointer events); begun scrolled down, it only scrolls up.
 
 **Next step**
-- The owner's look on the computer, then push and the PR.
+- The owner's look on the computer and the phone; merge PR #49 once they say so.
