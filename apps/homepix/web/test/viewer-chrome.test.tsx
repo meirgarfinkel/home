@@ -147,7 +147,7 @@ test("idle after two seconds without the mouse moving, and back on a move", () =
   vi.useRealTimers();
 });
 
-test("on the phone, a swipe down on the info sheet puts it away", () => {
+function phoneSheet() {
   const toggled = vi.fn();
   render(
     <ViewerChrome
@@ -163,8 +163,50 @@ test("on the phone, a swipe down on the info sheet puts it away", () => {
       onDelete={() => {}}
     />,
   );
-  const sheet = screen.getByRole("complementary", { name: "Info" });
+  return { toggled, sheet: screen.getByRole("complementary", { name: "Info" }) };
+}
+
+/** A finger down the sheet as a phone sends it: the browser starts scrolling the sheet (which can scroll), so the
+ * pointer events stop with a pointercancel, while the touch events go on to the end. */
+function fingerDown(sheet: HTMLElement, from: number, to: number) {
   const at = { pointerId: 1, pointerType: "touch", buttons: 1, button: 0, clientX: 200 };
+  fireEvent.pointerDown(sheet, { ...at, clientY: from });
+  fireEvent.touchStart(sheet, { touches: [{ clientX: 200, clientY: from }] });
+  fireEvent.pointerCancel(sheet, { ...at, clientY: from + 10 });
+  for (const y of [from + 20, from + 60, to]) fireEvent.touchMove(sheet, { touches: [{ clientX: 200, clientY: y }] });
+  fireEvent.touchEnd(sheet, { touches: [], changedTouches: [{ clientX: 200, clientY: to }] });
+}
+
+test("on the phone, a finger down the info sheet puts it away (though the browser took the pointer to scroll)", () => {
+  const { toggled, sheet } = phoneSheet();
+  fingerDown(sheet, 700, 840);
+  expect(toggled).toHaveBeenCalledTimes(1);
+});
+
+test("on the phone, a finger down the sheet that's scrolled down scrolls it back up, and only that", () => {
+  const { toggled, sheet } = phoneSheet();
+  Object.defineProperty(sheet, "scrollTop", { value: 120, configurable: true });
+  fingerDown(sheet, 700, 840);
+  expect(toggled).not.toHaveBeenCalled();
+});
+
+test("on the phone, a finger whose pointer events also reach the end puts the sheet away once", () => {
+  const { toggled, sheet } = phoneSheet();
+  const at = { pointerId: 1, pointerType: "touch", buttons: 1, button: 0, clientX: 200 };
+  fireEvent.pointerDown(sheet, { ...at, clientY: 700 });
+  fireEvent.touchStart(sheet, { touches: [{ clientX: 200, clientY: 700 }] });
+  for (const y of [720, 760, 800, 840]) {
+    fireEvent.pointerMove(sheet, { ...at, clientY: y });
+    fireEvent.touchMove(sheet, { touches: [{ clientX: 200, clientY: y }] });
+  }
+  fireEvent.pointerUp(sheet, { ...at, clientY: 840 });
+  fireEvent.touchEnd(sheet, { touches: [], changedTouches: [{ clientX: 200, clientY: 840 }] });
+  expect(toggled).toHaveBeenCalledTimes(1);
+});
+
+test("a mouse dragged down the sheet puts it away too (a touch screen with a mouse)", () => {
+  const { toggled, sheet } = phoneSheet();
+  const at = { pointerId: 1, pointerType: "mouse", buttons: 1, button: 0, clientX: 200 };
   fireEvent.pointerDown(sheet, { ...at, clientY: 700 });
   for (const y of [720, 760, 800, 840]) fireEvent.pointerMove(sheet, { ...at, clientY: y });
   fireEvent.pointerUp(sheet, { ...at, clientY: 840 });
@@ -312,4 +354,30 @@ test("in a phone's browser, Share says Getting the photo… at once, until the s
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test("the day at the top shows with the info closed, and not while the info (which has it) is open", () => {
+  const { view } = setup();
+  expect(screen.getByText("Mar 4, 2026")).toBeInTheDocument();
+  view.rerender(
+    <ViewerChrome
+      touch={false}
+      idle={false}
+      infoOpen
+      owner
+      info={info}
+      onBack={() => {}}
+      onToggleInfo={() => {}}
+      onOpenElsewhere={() => {}}
+      onShowInFolder={() => {}}
+      onDelete={() => {}}
+    />,
+  );
+  expect(screen.queryByText("Mar 4, 2026")).toBeNull();
+});
+
+test("on a phone the day at the top goes too while the info sheet is up", () => {
+  setup({ touch: true, infoOpen: true });
+  expect(screen.getByRole("complementary", { name: "Info" })).toBeInTheDocument();
+  expect(screen.queryByText("Mar 4, 2026")).toBeNull();
 });

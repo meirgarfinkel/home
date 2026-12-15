@@ -76,7 +76,10 @@ written, to be built on the owner's Mac). Everything else here is still to build
   phone**, kept on that phone: share photos as **Original quality** (the default) or **Smaller, quicker to send**
   (2,048 px JPEG, its date and place kept); videos are always sent as they are. The app's shared copy is deleted
   before the next Share and when the app starts.
-- **PIX-2.9 Info panel:** date and where it came from, camera, size, dimensions, GPS, people, path.
+- **PIX-2.9 Info panel:** date and where it came from, camera, size, dimensions, GPS, people, path. On the computer
+  it stays open from photo to photo, also for one opened later from the library, until it's closed (remembered);
+  while it's open, the day at the top of the viewer doesn't show, since the panel has the date. On a phone, a swipe
+  down anywhere puts the info sheet away: on the photo, or on the sheet itself (unless it's scrolled down).
 
 ## 3. Organizing (real folders only; no virtual albums)
 

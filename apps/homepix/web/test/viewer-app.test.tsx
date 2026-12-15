@@ -380,3 +380,24 @@ test("with Info pressed (its button focused), the arrow keys still change photo,
   await waitFor(() => expect(window.location.pathname).toBe("/photo/9"));
   expect(screen.getByRole("button", { name: "Info" })).toHaveFocus(); // the focus didn't move along the bar
 });
+
+test("on the computer the info panel stays open for the next photo opened from the library", async () => {
+  serve();
+  render(<App />);
+  await userEvent.click((await screen.findAllByRole("img", { name: "Photo" }))[1]!);
+  await screen.findByRole("dialog", { name: "Photo" });
+  await userEvent.click(screen.getByRole("button", { name: "Info" }));
+  expect(await screen.findByRole("complementary", { name: "Info" })).toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await userEvent.click((await screen.findAllByRole("img", { name: "Photo" }))[1]!);
+  await screen.findByRole("dialog", { name: "Photo" });
+  expect(await screen.findByRole("complementary", { name: "Info" })).toBeInTheDocument(); // (open at once)
+  await userEvent.click(screen.getByRole("button", { name: "Info" })); // closed: the next one opens without it
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await userEvent.click((await screen.findAllByRole("img", { name: "Photo" }))[1]!);
+  await screen.findByRole("dialog", { name: "Photo" });
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByRole("complementary", { name: "Info" })).toBeNull();
+});

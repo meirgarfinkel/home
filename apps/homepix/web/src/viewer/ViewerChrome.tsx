@@ -4,7 +4,8 @@
 // stays as it is). On a phone: a white back arrow; along the bottom, Share and Delete as icons alone, no words
 // (the owner: "bottom row like google photos, and only icons"); the info comes up from the bottom on a swipe up
 // and goes away with a swipe down on it (or a tap on the photo). On both, the day it was taken at the top in the
-// middle as plain text ("Dec 2, 2026", like Google Photos'; the owner's words), fading with the computer's bar.
+// middle as plain text ("Dec 2, 2026", like Google Photos'; the owner's words), fading with the computer's bar,
+// and gone while the info, which has the date, is open (the owner's words).
 import { Bar, Button, Menu, Pebble } from "@home/design";
 import { useGesture } from "@use-gesture/react";
 import { ArrowLeft, Info, Menu as MenuIcon, RotateCw, ScanFace, Share2, Trash2 } from "lucide-react";
@@ -54,7 +55,9 @@ export function ViewerChrome(props: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const top = <p className={touch || !idle || infoOpen ? "hp-viewer-day" : "hp-viewer-day is-hidden"}>{day(info)}</p>;
+  const top = infoOpen ? null : (
+    <p className={touch || !idle ? "hp-viewer-day" : "hp-viewer-day is-hidden"}>{day(info)}</p>
+  );
   if (touch) {
     return (
       <>
@@ -295,19 +298,44 @@ function InfoList({ info, faces, onPerson }: { info: ItemInfo; faces: Face[]; on
   );
 }
 
-/** The phone's info sheet: a swipe down on it puts it away. */
+/** The phone's info sheet: a swipe down on it puts it away, as a swipe down on the photo does (the owner: "from
+ * anywhere"). The sheet scrolls, so on a phone the browser takes the finger's pointer events to scroll it (a
+ * pointercancel): a finger is followed by its touch events, which go on to the end. Begun with the sheet scrolled
+ * down, the finger scrolls it back up and nothing more. A mouse goes by its pointer events. */
 function Sheet({ onDown, children }: { onDown: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLElement>(null);
+  const atTop = () => (ref.current?.scrollTop ?? 0) <= 0;
+  const finger = useRef<{ x: number; y: number; top: boolean } | null>(null);
+  const mouseTop = useRef(true);
   useGesture(
     {
-      onDrag: ({ movement, last, tap }) => {
-        if (last && !tap && dragOutcome(movement, 1) === "down") onDown();
+      onDrag: ({ movement, first, last, tap, event }) => {
+        if ((event as PointerEvent).pointerType === "touch") return; // (its touch events, below)
+        if (first) mouseTop.current = atTop();
+        if (last && !tap && mouseTop.current && dragOutcome(movement, 1) === "down") onDown();
       },
     },
     { target: ref, drag: { filterTaps: true } },
   );
   return (
-    <aside ref={ref} className="hp-sheet" aria-label="Info">
+    <aside
+      ref={ref}
+      className="hp-sheet"
+      aria-label="Info"
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        finger.current = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY, top: atTop() } : null;
+      }}
+      onTouchEnd={(e) => {
+        const f = finger.current;
+        const t = e.changedTouches[0];
+        finger.current = null;
+        if (f?.top && t && dragOutcome([t.clientX - f.x, t.clientY - f.y], 1) === "down") onDown();
+      }}
+      onTouchCancel={() => {
+        finger.current = null;
+      }}
+    >
       {children}
     </aside>
   );

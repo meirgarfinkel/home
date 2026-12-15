@@ -1213,3 +1213,17 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - None for HomeDocs' answers; what's left (the trigger's words, "medical visits" not finding the receipts, the 2B
   model's counting) is in TODO, to take up only if real use shows it.
+
+## 2026-12-15 — HomePix: the info panel stays open (branch `homepix-info-stays-open`)
+
+**Done**
+- The owner: the info panel should stay open for the next photo opened from the library, and the date at the top
+  shouldn't show while it's open, since the panel has the date. On the computer, open or closed is remembered
+  (`homepix.info`, like the faces' boxes); a phone's sheet still starts put away. The day at the top goes while the
+  info is open, on the phone too. Tests in `viewer-app` and `viewer-chrome`. Merged as PR #49.
+- The owner: on the phone, a swipe down from anywhere should close the info. On a real phone a swipe down on the
+  sheet did nothing: the sheet scrolls, so the browser took the finger's pointer events (a pointercancel). The sheet
+  now follows a finger by its touch events (a mouse by its pointer events); begun scrolled down, it only scrolls up.
+
+**Next step**
+- None for the viewer's info: merged as PR #49 (the owner's word), to check on the computer and the phone.
