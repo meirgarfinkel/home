@@ -24,8 +24,8 @@ Clay the owner kept the round back button, which became the pebble (below).
 
 - **Light comes from the top left,** always. Shadows fall down and to the right; lit edges are on top.
 - **Layers are sheets.** Each layer up casts a longer, softer shadow and, at night, is a step lighter.
-- **Texture is pre-rendered, never a live filter.** Two layers sit once behind the page (a fine grain, and
-  long fibres with soft mottling); every control (buttons, pebbles) also carries its own fine grain, a small
+- **Texture is pre-rendered, never a live filter.** The web page is anodized aluminium: a flat colour and a
+  fine grey grain, one tiled image (below); the phone apps' page has a fine grain and long fibres; every control (buttons, pebbles) also carries its own fine grain, a small
   tiled image on its face. The owner noticed that warmth reads as texture; texture gives that feeling while
   the colour stays clean. Rejected for controls: a dish in the middle (darker centre), the inverted dish
   (lighter centre), a dish with grain, and a stringier fibre.
@@ -37,8 +37,9 @@ Clay the owner kept the round back button, which became the pebble (below).
 
 | Layer | What sits on it | Day | Night |
 |---|---|---|---|
-| 0 page | the page itself, the photo grid | `#e9ebed` (was `#e6e8ea`; owner: "a tiny bit lighter") | `#1b1c21` (was `#0e0f11`, too dark; a cool blue-grey chosen over `#1b1d20`, which read slightly green) |
-| 1 bar | toolbars, sidebars, panels | `#f3f4f5` | `#2a2c30` |
+| 0 page | the photo grid, the phone apps' page | `#e9ebed` (was `#e6e8ea`; owner: "a tiny bit lighter") | `#1b1c21` (was `#0e0f11`, too dark; a cool blue-grey chosen over `#1b1d20`, which read slightly green) |
+| page | the web page's own background, under everything (`color.page`, with `texture.page`, below) | `#dadbdd` | `#1f2124` |
+| 1 bar | toolbars, sidebars, panels; on the web page the bar on top and the cards (Settings, Use on your phone, …) and the ☰ menu (on layer 2; its row under the finger stays solid) are 40% opaque (`sheet.opacity`; the owner tried 85%, 50% and 90%, and chose 40%), and blur what is behind them by 12 px (`sheet.blur`; the owner: see-through, but not distracting), so the aluminium shows faintly through them | `#f3f4f5` | `#2a2c30` |
 | 2 control | buttons, menus, pebbles | `#f5f6f7` | `#3a3d42` |
 | 3 dialog | dialogs, the chosen menu row | `#f8f9fa` | `#464a50` |
 | 4 control on a dialog | buttons inside a dialog | `#ffffff` | `#555960` |
@@ -130,6 +131,30 @@ outline to every raised sheet.
 | `light.sunkEdge` | added to every sunk part (switch track, checkbox, fields, segmented well, slider and progress tracks). Night: the lower edge catches the light, `inset 0 -1px 0` white 32% and `0 1px 0` white 16%; day: nothing. Light comes from above, so a recess's lower inside edge is lit; by night a black shadow vanishes on the near-black paper, so this edge is what shows the depth (owner chose "strong" over "medium"). Pressed buttons don't get it |
 
 ### Texture
+
+**The web page (anodized aluminium).** The owner tuned it on a test page; the values are theirs, kept exactly, but for the day base (below).
+`body` is `color.page` with `texture.page.image` blended `overlay` (`texture.page.blend`): a 300 px tiling SVG,
+`feTurbulence` fractalNoise, baseFrequency 0.75 (one number: two stretch it into streaks), 2 octaves, averaged
+to opaque grey by an `feColorMatrix`, then its contrast stretched by an `feComponentTransfer`, all with
+`color-interpolation-filters="sRGB"` (in linearRGB the grain goes lighter and looks wrong). No gradient or
+sheen: they banded on the night colour. The browser draws the SVG once into a tile; it is not a live filter on
+an element.
+
+| | Day | Night |
+|---|---|---|
+| base | `#dadbdd` (the owner's `#b5b8bc`, lightened in the same hue until muted and accent text reach 4.5:1 and the focus ring 3:1 on it; the owner kept the text colours) | `#1f2124` |
+| seed | 7 | 4 |
+| contrast (slope, intercept) | 3, −1 | 4, −1.5 |
+| grain opacity (`opacity` on the SVG's `<rect>`) | 0.2 | 0.23 |
+
+HomeDocs' dock fades in over what scrolls behind it with this same background, masked, not a flat colour (which would
+show as a band without grain).
+
+The grain's strength is the `opacity='…'` near the end of `texture.page.image` in `tokens/day.json` and
+`tokens/night.json`. The web page no longer draws `texture.grain` and `texture.fibre`; the phone apps' native
+page still does (below).
+
+**Controls and the phone apps' page.**
 
 The owner asked for a much tighter, closer grain, "more like matte sheen", in both themes. So each tile is
 drawn at twice the size it is shown (`texture.*.tile`): on a high-density screen one grain is one device

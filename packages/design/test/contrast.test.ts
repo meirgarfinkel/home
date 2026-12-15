@@ -4,8 +4,8 @@ import { contrastRatio } from "../src/contrast.ts";
 
 const themes = { day, night } as const;
 const text = ["color.ink", "color.muted", "color.accent.text"];
-const textOn = ["color.layer.0", "color.layer.1", "color.layer.2", "color.layer.3", "color.well"];
-const layers = ["color.layer.0", "color.layer.1", "color.layer.2", "color.layer.3", "color.layer.4"];
+const textOn = ["color.page", "color.layer.0", "color.layer.1", "color.layer.2", "color.layer.3", "color.well"];
+const layers = ["color.page", "color.layer.0", "color.layer.1", "color.layer.2", "color.layer.3", "color.layer.4"];
 
 type Pair = [theme: string, fg: string, bg: string, min: number];
 const pairs: Pair[] = [];

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // The switch and slider carry no white light (no glare on the thumb; by day no white lip on the track), a switch
-// thumb stays flat when pressed (it only slides), and the paper grain is drawn at twice the pixel density.
+// thumb stays flat when pressed (it only slides), and the controls' grain is drawn at twice the pixel density.
 import { expect, type Page, test } from "@playwright/test";
 
 const style = (page: Page, selector: string, prop: string) =>
@@ -45,8 +45,7 @@ for (const theme of ["day", "night"] as const) {
   });
 }
 
-test("page and control grain are drawn at twice the pixel density", async ({ page }) => {
+test("control grain is drawn at twice the pixel density", async ({ page }) => {
   await open(page, "day");
-  expect(await page.evaluate(() => getComputedStyle(document.body, "::before").backgroundSize)).toBe("128px auto");
   expect(await style(page, ".ds-button", "--ds-texture-control-tile")).toBe("64px");
 });

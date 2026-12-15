@@ -82,13 +82,17 @@
   isolation: isolate;
 }
 
-/* its backdrop runs the window's whole width, fading in over what scrolls behind it */
+/* its backdrop runs the window's whole width: the page itself, its colour and grain, fading in over what scrolls
+   behind it (a flat colour would show as a band without grain) */
 .hd-dock::before {
   content: "";
   position: absolute;
   inset: 0 calc(50% - 50vw);
   z-index: -1;
-  background: linear-gradient(to bottom, transparent, var(--ds-color-layer-0) var(--ds-space-8));
+  background-color: var(--ds-color-page);
+  background-image: var(--ds-texture-page-image);
+  background-blend-mode: var(--ds-texture-page-blend);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--ds-space-8));
   pointer-events: none;
 }
 
