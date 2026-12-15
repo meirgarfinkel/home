@@ -1237,7 +1237,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   `#dadbdd`, the first lighter value in its hue that passes. Layer 0 and the phone apps' page are unchanged.
 - HomeDocs' dock fades in with the page's own colour and grain (masked), not a flat colour.
 - The page's bar, cards and the ☰ menu are 40% opaque (`sheet.opacity`; the owner tried 85%, 50%, 90%) and blur
-  what is behind them by 12 px (`sheet.blur`; the owner: see-through, but not scrambling to read).
+  what is behind them by 14 px (`sheet.blur`; the owner: see-through, but not distracting).
 - The owner: new work always on a regular branch in `~/dev/home`, uncommitted until approved, so they can edit
   it and see it in Source Control and the running apps (CLAUDE.md's branch rule). Merged as PR #50.
 

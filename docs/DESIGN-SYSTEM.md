@@ -39,7 +39,7 @@ Clay the owner kept the round back button, which became the pebble (below).
 |---|---|---|---|
 | 0 page | the photo grid, the phone apps' page | `#e9ebed` (was `#e6e8ea`; owner: "a tiny bit lighter") | `#1b1c21` (was `#0e0f11`, too dark; a cool blue-grey chosen over `#1b1d20`, which read slightly green) |
 | page | the web page's own background, under everything (`color.page`, with `texture.page`, below) | `#dadbdd` | `#1f2124` |
-| 1 bar | toolbars, sidebars, panels; on the web page the bar on top and the cards (Settings, Use on your phone, …) and the ☰ menu (on layer 2; its row under the finger stays solid) are 40% opaque (`sheet.opacity`; the owner tried 85%, 50% and 90%, and chose 40%), and blur what is behind them by 12 px (`sheet.blur`; the owner: see-through, but not distracting), so the aluminium shows faintly through them | `#f3f4f5` | `#2a2c30` |
+| 1 bar | toolbars, sidebars, panels; on the web page the bar on top and the cards (Settings, Use on your phone, …) and the ☰ menu (on layer 2; its row under the finger stays solid) are 40% opaque (`sheet.opacity`; the owner tried 85%, 50% and 90%, and chose 40%), and blur what is behind them by 14 px (`sheet.blur`; the owner: see-through, but not distracting), so the aluminium shows faintly through them | `#f3f4f5` | `#2a2c30` |
 | 2 control | buttons, menus, pebbles | `#f5f6f7` | `#3a3d42` |
 | 3 dialog | dialogs, the chosen menu row | `#f8f9fa` | `#464a50` |
 | 4 control on a dialog | buttons inside a dialog | `#ffffff` | `#555960` |
