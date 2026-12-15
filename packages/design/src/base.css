@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* The page: Inter, the paper colour, the two page textures, the focus ring, reduced motion. */
+/* The page: Inter, the page's colour and its grain (texture.page), the focus ring, reduced motion. */
 @import "@fontsource-variable/inter";
 @import "../dist/tokens.css";
 
@@ -25,31 +25,12 @@ body {
   font-size: var(--ds-type-ui-size);
   font-weight: var(--ds-type-ui-weight);
   color: var(--ds-color-ink);
-  background-color: var(--ds-color-layer-0);
+  /* Anodized aluminium: the flat colour with a grey noise tile overlaid (tokens/day.json and night.json,
+     texture.page.image; its strength is the opacity on the SVG's <rect>). No gradient: it bands. */
+  background-color: var(--ds-color-page);
+  background-image: var(--ds-texture-page-image);
+  background-blend-mode: var(--ds-texture-page-blend);
   -webkit-font-smoothing: antialiased;
-}
-
-body::before,
-body::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-body::before {
-  background-image: url("../textures/grain.png");
-  background-size: var(--ds-texture-grain-tile);
-  opacity: var(--ds-texture-grain-opacity);
-  mix-blend-mode: var(--ds-texture-grain-blend);
-}
-
-body::after {
-  background-image: url("../textures/fibre.png");
-  background-size: var(--ds-texture-fibre-tile);
-  opacity: var(--ds-texture-fibre-opacity);
-  mix-blend-mode: multiply;
 }
 
 /* Every app's page: the same width, margins and gap under the bar. */
@@ -71,6 +52,14 @@ body::after {
 }
 
 /* The bar is as wide as that column on every page, also above photos or a picture that use the whole page. */
+/* The page's bar and its cards are see-through sheets (sheet.opacity) that blur what is behind them (sheet.blur),
+   so it shows only as soft colour, not as detail. */
+.ds-page > .ds-bar,
+.ds-card {
+  background-color: color-mix(in srgb, var(--ds-color-layer-1) var(--ds-sheet-opacity), transparent);
+  backdrop-filter: blur(var(--ds-sheet-blur));
+}
+
 .ds-page > .ds-bar {
   width: 100%;
   max-width: var(--ds-size-column);
@@ -84,7 +73,6 @@ body::after {
   justify-items: start;
   padding: var(--ds-space-7) var(--ds-space-8);
   border-radius: var(--ds-radius-dialog);
-  background: var(--ds-color-layer-1);
   box-shadow: var(--ds-elevation-bar);
 }
 

@@ -158,9 +158,12 @@ uv run python -m homedocs_server.evals --fake         # the plumbing with fake m
 - **No hover tooltips** in the UI. Information is visible text. Only an icon-only control may keep one, with
   the owner's approval.
 - **No command-line tools for the apps** unless the owner asks for one.
-- **Work on branches, never on main.** Commit as the work goes. When the owner approves the work and a pull
-  request makes sense: push, open the PR, and once every check passes, **squash and merge** it (the owner's
-  standing instruction, 2026-11-28). Otherwise push only when asked.
+- **Work on branches, never on main.** New work goes on a regular new branch checked out in `~/dev/home` itself,
+  not a hidden worktree, and stays uncommitted until the owner approves it, so they can edit it with me, see every
+  change in their editor's Source Control tab, and see it in the running apps (the owner, 2026-12-15). Keep the
+  design tokens rebuilding while working (`node --watch-path=tokens scripts/build-tokens.ts` in
+  `packages/design`). When the owner approves: commit, push, open the PR, and once every check passes, **squash
+  and merge** it (the owner's standing instruction, 2026-11-28). Otherwise push only when asked.
 - **Never delete or rewrite the old repos** (`~/dev/homepix`, `~/dev/homedocs`, `~/dev/homeview`, `~/dev/ytm-android`). Code is
   copied in from them; they stay as they are. Never copy homeview's `.env` (it holds camera passwords).
 - **Never exposed to the public internet.** No Tailscale Funnel, no port forwarding, no open home network

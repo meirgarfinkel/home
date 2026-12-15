@@ -5,7 +5,9 @@
   padding: var(--ds-space-4);
   border-radius: var(--ds-radius-menu);
   color: var(--ds-color-ink);
-  background-color: var(--ds-color-layer-2);
+  /* see-through and blurring as the page's bar and cards (sheet.*); the row under the finger stays solid */
+  background-color: color-mix(in srgb, var(--ds-color-layer-2) var(--ds-sheet-opacity), transparent);
+  backdrop-filter: blur(var(--ds-sheet-blur));
   box-shadow: var(--ds-elevation-menu);
   transform-origin: top right;
   transition:

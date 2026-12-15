@@ -201,5 +201,13 @@
         "$value": "64px"
       }
     }
+  },
+  "sheet": {
+    "opacity": {
+      "$value": "40%"
+    },
+    "blur": {
+      "$value": "14px"
+    }
   }
 }
