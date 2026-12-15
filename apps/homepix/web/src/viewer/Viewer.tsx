@@ -148,6 +148,21 @@ function useFaces(id: number, video: boolean, version: number): Face[] {
   return !video && got?.item === id ? got.faces : [];
 }
 
+const INFO_KEY = "homepix.info";
+
+/** Whether the info is open. On the computer it's remembered: left open, it's open on the next photo, also one
+ * opened later from the library (the owner's wish, like Google Photos'). A phone's sheet starts put away. */
+function useInfoOpen(touch: boolean): [boolean, (to: boolean | ((open: boolean) => boolean)) => void] {
+  const [open, setOpen] = useState(() => !touch && localStorage.getItem(INFO_KEY) === "1");
+  const set = (to: boolean | ((open: boolean) => boolean)) =>
+    setOpen((o) => {
+      const next = typeof to === "function" ? to(o) : to;
+      if (!touch) localStorage.setItem(INFO_KEY, next ? "1" : "0");
+      return next;
+    });
+  return [open, set];
+}
+
 const FACES_KEY = "homepix.faces";
 
 /** Whether the boxes on the faces show (remembered; off at first), and N to turn them on and off. */
@@ -278,7 +293,7 @@ export function Viewer({
   const opened = useRef(at.id);
   const touch = useTouch();
   const idle = useIdle(2000);
-  const [infoOpen, setInfoOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useInfoOpen(touch);
   // why a change asked for here didn't happen ("Couldn't delete …"), until it moves on
   const [problem, setProblem] = useState<string | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: cleared on moving to another item

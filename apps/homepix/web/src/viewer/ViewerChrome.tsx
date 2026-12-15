@@ -4,7 +4,8 @@
 // stays as it is). On a phone: a white back arrow; along the bottom, Share and Delete as icons alone, no words
 // (the owner: "bottom row like google photos, and only icons"); the info comes up from the bottom on a swipe up
 // and goes away with a swipe down on it (or a tap on the photo). On both, the day it was taken at the top in the
-// middle as plain text ("Dec 2, 2026", like Google Photos'; the owner's words), fading with the computer's bar.
+// middle as plain text ("Dec 2, 2026", like Google Photos'; the owner's words), fading with the computer's bar,
+// and gone while the info, which has the date, is open (the owner's words).
 import { Bar, Button, Menu, Pebble } from "@home/design";
 import { useGesture } from "@use-gesture/react";
 import { ArrowLeft, Info, Menu as MenuIcon, RotateCw, ScanFace, Share2, Trash2 } from "lucide-react";
@@ -54,7 +55,9 @@ export function ViewerChrome(props: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const top = <p className={touch || !idle || infoOpen ? "hp-viewer-day" : "hp-viewer-day is-hidden"}>{day(info)}</p>;
+  const top = infoOpen ? null : (
+    <p className={touch || !idle ? "hp-viewer-day" : "hp-viewer-day is-hidden"}>{day(info)}</p>
+  );
   if (touch) {
     return (
       <>

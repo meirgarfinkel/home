@@ -313,3 +313,29 @@ test("in a phone's browser, Share says Getting the photo… at once, until the s
     vi.unstubAllGlobals();
   }
 });
+
+test("the day at the top shows with the info closed, and not while the info (which has it) is open", () => {
+  const { view } = setup();
+  expect(screen.getByText("Mar 4, 2026")).toBeInTheDocument();
+  view.rerender(
+    <ViewerChrome
+      touch={false}
+      idle={false}
+      infoOpen
+      owner
+      info={info}
+      onBack={() => {}}
+      onToggleInfo={() => {}}
+      onOpenElsewhere={() => {}}
+      onShowInFolder={() => {}}
+      onDelete={() => {}}
+    />,
+  );
+  expect(screen.queryByText("Mar 4, 2026")).toBeNull();
+});
+
+test("on a phone the day at the top goes too while the info sheet is up", () => {
+  setup({ touch: true, infoOpen: true });
+  expect(screen.getByRole("complementary", { name: "Info" })).toBeInTheDocument();
+  expect(screen.queryByText("Mar 4, 2026")).toBeNull();
+});
