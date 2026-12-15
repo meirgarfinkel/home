@@ -1,9 +1,27 @@
 # TODO
 
-Updated 2026-12-15.
+Updated 2026-12-16.
 
 ## Now
 
+- Approved (2026-12-16), merged (PR #51):
+  - The phone apps update themselves (ADR 0038). HomePlay has ☰ → Updates; in HomePix, HomeDocs and HomeView, the
+    page's Settings shows "<App> app" with Check now and Update.
+  - HomeDocs' and HomeView's bar titles are centred, as HomePix's are. HomePlay's page headings (a playlist, Music
+    folders, Updates) are centred too.
+  - The phone core follows a computer renamed on the tailnet. It keeps the computer's node and finds its new name
+    when the page can't reach it. A pairing made before this finds the one online device named as the app. This is the
+    owner's HomeView app after `homeview-1` was renamed `homeview`: "Webpage not available,
+    ERR_HTTP_RESPONSE_CODE_FAILURE". When the computer doesn't answer, the page now says so in words and tries again.
+    The phone already had `homeview` saved, so the rename wasn't that failure's cause; after the update over adb it
+    shows the camera. Watch for it coming back.
+  - A computer app run from source shows Updates: it runs from source, and Check now gives the newest release.
+  - Versions: HomePix app 0.6, HomeDocs app 0.3, HomeView app 0.2, HomePlay 0.2. On the owner's phone over adb
+    (debug builds; HomePlay signed). Next: release all four with `release.sh`, and tag the computer apps 0.2.1.
+- Released on 2026-12-16 from main (91482b1): `homepix-0.2.0`, `homedocs-0.2.0` and `homeview-0.2.0` (CI's
+  downloads), and `homepix-android-0.5` and `homedocs-android-0.2`. HomePlay and HomeView's phone app had nothing
+  new to release. The README's buttons point at these releases. Still to do: a real update from 0.1.0 to 0.2.0 on an
+  installed copy, the first test of that path.
 - The web page is anodized aluminium, with see-through, blurring bar, cards and menu: merged (PR #50). Possible
   later: the phone apps' native page (`Paper.kt`) still has the old paper colour, grain and fibre.
 - HomePlay (ADR 0037): merged (PR #43, #45) and released (`homeplay-android-0.1`), checked by the owner on their phone.
@@ -25,16 +43,12 @@ Updated 2026-12-15.
   owner's phone as a development build, not released); finding a document by name or contents held back (the
   owner: a Documents page later). Then slice 3. The
   portable copy is untested with a real second computer: copy a library folder to another one and add it there.
-- One page layout for the three apps, and HomePix's address for another computer: merged (PR #46). The owner's to do:
-  remove the old HomeView from their Tailscale network, rename `homeview-1` to `homeview`, and scan its QR code again.
+- One page layout for the three apps, and HomePix's address for another computer: merged (PR #46). The owner renamed
+  `homeview-1` to `homeview` (2026-12-16).
 - The three apps' pages: "For use without the app" on Use on your phone, the bar as wide as its card on every page,
   Settings on one card, Theme and Auto start in each app, HomeView's Full and joystick in their new corners: merged
   (PR #47). The owner's to do: turn Auto start off and on once in HomePix and HomeView (their old entries point at a
   Python that's gone).
-- The page textures: the owner finds today's background blurry rather than textured. Comparisons were sent
-  (kept outside the repo, `~/.cache/home-dev/texture-compare/`): night "lit grain" (the grain lit from above, with
-  faint glints) is the favourite so far; tighter versions (B, C) and day "dark hollows" (shadow only; D, E, F)
-  await the owner's choice. Then: make the textures from it (`packages/design/scripts/make-textures.ts`).
 - First computer releases: `homepix-0.1.0` and `homedocs-0.1.0` tagged (the owner, 2026-12-13); the README's
   download buttons point at them and at each phone release, by version: update its links with each release.
 - HomeDocs, questions needing several documents (the owner, 2026-12-14): merged (PR #44, #48). The eval's 8 multi-doc
@@ -119,8 +133,6 @@ Updated 2026-12-15.
   as "No photos of …" rather than its problem; results group by month, the spec says day; a reloaded viewer's
   photo may have moved group. "beach" gives 2,845 clear matches: the match bar may be too generous (watch the
   owner's searches). Description results have no scrubber (not in date order); a plain drag handle is an option.
-- In-app updates for the phone app (the owner asked, 2026-12-04; then: "I didn't realize I can already use new
-  features without updating, so it's good for now"): not needed yet.
 
 - The owner: back up the release key (`~/.config/homepix/release.keystore` and `release.properties`): without it
   no later release can update the app on a phone. Installing the release over the debug app needs the debug app

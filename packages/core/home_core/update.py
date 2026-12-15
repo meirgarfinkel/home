@@ -103,6 +103,13 @@ def newest(releases: list[dict], app: str, current: str) -> tuple[str, dict] | N
     return (best[1], best[2]) if best else None
 
 
+def newest_release(app: str, get=None) -> str | None:
+    """The newest release's version of this app, for a copy run from source (which has none of its own)."""
+    with (get or _get)(RELEASES) as resp:
+        found = newest(json.load(resp), app, "0.0")
+    return found[0] if found else None
+
+
 def expected_hash(sums: str, file: str) -> str | None:
     for line in sums.splitlines():
         parts = line.split()

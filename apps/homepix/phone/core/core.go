@@ -37,10 +37,12 @@ type Core struct {
 	client *http.Client  // to the computer: over tsnet, or a test server's
 	paired *pairing      // nil until paired
 
-	page    *pageServer
-	sending sendState
-	hostOK  func(string) bool // which computers may be paired with: tailnet names only (tests allow theirs)
-	app     app               // which app this core is for (HomePix, or HomeDocs: see connect.go)
+	page     *pageServer
+	sending  sendState
+	hostOK   func(string) bool      // which computers may be paired with: tailnet names only (tests allow theirs)
+	app      app                    // which app this core is for (HomePix, or HomeDocs: see connect.go)
+	peers    func() ([]peer, error) // the tailnet's other devices (nil: Tailscale's own; tests give theirs)
+	followed time.Time              // when followComputer last looked
 }
 
 // New makes the core: stateDir is the app's private folder for it, deviceName the phone's name.

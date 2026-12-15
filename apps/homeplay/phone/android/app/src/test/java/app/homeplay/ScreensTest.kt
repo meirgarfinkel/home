@@ -271,14 +271,16 @@ class ScreensTest {
         assertEquals(0f, pageTop())
     }
 
-    @Test fun `the top bar changes the page and leads to the folders`() {
-        compose.setContent { PaperTheme { TopBar(false, { events += "songs $it" }, { events += "folders" }) } }
+    @Test fun `the top bar changes the page and leads to the folders and updates`() {
+        compose.setContent { PaperTheme { TopBar(false, { events += "songs $it" }, { events += "folders" }, { events += "updates" }) } }
         compose.onNodeWithText("Playlists").assertIsSelected()
         compose.onNodeWithText("Songs").performClick()
         compose.onNodeWithContentDescription("Menu").performClick()
         compose.onNodeWithText("Music folders").performClick()
         compose.onNodeWithText("Music folders").assertDoesNotExist()
-        assertEquals(listOf("songs true", "folders"), events)
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Updates").performClick()
+        assertEquals(listOf("songs true", "folders", "updates"), events)
     }
 
     @Test fun `folders are chosen, and opened to choose inside them`() {

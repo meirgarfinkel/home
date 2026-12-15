@@ -85,15 +85,18 @@ export function App() {
   return (
     <div className="hv-page ds-page" data-page={showSetup ? "setup" : page}>
       <Bar label="HomeView">
-        <button
-          type="button"
-          className="hv-home"
-          aria-label="HomeView"
-          onPointerDown={() => buzz()}
-          onClick={() => go("view")}
-        >
-          <img src="/homeview-icon.svg" alt="" width={40} height={40} />
-        </button>
+        {/* the logo (home) and the menu take equal room on each side, so the title sits in the middle */}
+        <span className="hv-bar-start">
+          <button
+            type="button"
+            className="hv-home"
+            aria-label="HomeView"
+            onPointerDown={() => buzz()}
+            onClick={() => go("view")}
+          >
+            <img src="/homeview-icon.svg" alt="" width={40} height={40} />
+          </button>
+        </span>
         <h1 className="hv-bar-title">{title}</h1>
         <span className="hv-bar-end">
           <Menu

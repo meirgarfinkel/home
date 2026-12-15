@@ -319,3 +319,14 @@ the player and its queue, and goes on with the screen off; the screens (Compose,
 what it reports, so they can close at any time. A web platform is a `WebSource` (`YouTube.kt`); a song carries its page's
 address, and the audio link is looked up when the player opens it. Phone songs come from Android's MediaStore. The saved
 playlists are one text file in the app's own storage. The look comes from `apps/phone-shell/android`.
+
+**The phone apps' updates** (ADR 0038): `AppUpdates` in `apps/phone-shell/android` reads the releases list for the
+newest `<app>-android-<version>` with an APK. It checks the download against its release's `SHA-256:` line and hands
+it to Android's `PackageInstaller`. `UpdateReceiver` opens Android's confirmation. HomePlay shows it as ☰ → Updates.
+In the other apps, `WebPage` gives the page `window.HomeAppUpdates`, and their Settings show `AppUpdateOffer`
+(`packages/design`).
+
+**A renamed computer** (`apps/homepix/phone/core/follow.go`): a pairing keeps the computer's Tailscale node with its
+name. When the page's request can't reach the computer, the core looks the node up and follows it to its new name. A
+pairing from before this finds the one online device in its tailnet named as the app. Until it answers, the page
+shows "<App> isn't answering" and tries again every 5 seconds.

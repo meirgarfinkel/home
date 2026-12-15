@@ -33,16 +33,16 @@ undone.
 **Computer**
 
 <p>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.1.0/HomePix-0.1.0-x86_64.AppImage"><img src="docs/readme/buttons/linux-appimage.svg" width="200" alt="Download HomePix for Linux (AppImage)"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.1.0/homepix_0.1.0_amd64.deb"><img src="docs/readme/buttons/linux-deb.svg" width="200" alt="Download HomePix for Linux (.deb)"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.1.0/HomePix-0.1.0-Setup.exe"><img src="docs/readme/buttons/windows.svg" width="200" alt="Download HomePix for Windows"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.1.0/HomePix-0.1.0-arm64.dmg"><img src="docs/readme/buttons/mac.svg" width="200" alt="Download HomePix for Mac"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.2.0/HomePix-0.2.0-x86_64.AppImage"><img src="docs/readme/buttons/linux-appimage.svg" width="200" alt="Download HomePix for Linux (AppImage)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.2.0/homepix_0.2.0_amd64.deb"><img src="docs/readme/buttons/linux-deb.svg" width="200" alt="Download HomePix for Linux (.deb)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.2.0/HomePix-0.2.0-Setup.exe"><img src="docs/readme/buttons/windows.svg" width="200" alt="Download HomePix for Windows"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.2.0/HomePix-0.2.0-arm64.dmg"><img src="docs/readme/buttons/mac.svg" width="200" alt="Download HomePix for Mac"></a>
 </p>
 
 **Phone**
 
 <p>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-android-0.3/HomePix-0.3.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomePix for Android"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-android-0.5/HomePix-0.5.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomePix for Android"></a>
   <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-ios-0.1/HomePix.ipa"><img src="docs/readme/buttons/iphone.svg" width="200" alt="Download HomePix for iPhone (test build)"></a>
 </p>
 
@@ -61,16 +61,16 @@ card, and nothing leaves it.
 **Computer**
 
 <p>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.1.0/HomeDocs-0.1.0-x86_64.AppImage"><img src="docs/readme/buttons/linux-appimage.svg" width="200" alt="Download HomeDocs for Linux (AppImage)"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.1.0/homedocs_0.1.0_amd64.deb"><img src="docs/readme/buttons/linux-deb.svg" width="200" alt="Download HomeDocs for Linux (.deb)"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.1.0/HomeDocs-0.1.0-Setup.exe"><img src="docs/readme/buttons/windows.svg" width="200" alt="Download HomeDocs for Windows"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.1.0/HomeDocs-0.1.0-arm64.dmg"><img src="docs/readme/buttons/mac.svg" width="200" alt="Download HomeDocs for Mac"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.2.0/HomeDocs-0.2.0-x86_64.AppImage"><img src="docs/readme/buttons/linux-appimage.svg" width="200" alt="Download HomeDocs for Linux (AppImage)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.2.0/homedocs_0.2.0_amd64.deb"><img src="docs/readme/buttons/linux-deb.svg" width="200" alt="Download HomeDocs for Linux (.deb)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.2.0/HomeDocs-0.2.0-Setup.exe"><img src="docs/readme/buttons/windows.svg" width="200" alt="Download HomeDocs for Windows"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-0.2.0/HomeDocs-0.2.0-arm64.dmg"><img src="docs/readme/buttons/mac.svg" width="200" alt="Download HomeDocs for Mac"></a>
 </p>
 
 **Phone**
 
 <p>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-android-0.1/HomeDocs-0.1.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomeDocs for Android"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-android-0.2/HomeDocs-0.2.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomeDocs for Android"></a>
   <img src="docs/readme/buttons/iphone-soon.svg" width="200" alt="iPhone: coming soon">
 </p>
 
@@ -89,10 +89,10 @@ goes from the camera to your computer and your devices only, never through a com
 **Computer**
 
 <p>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homeview-0.1.0/HomeView-0.1.0-x86_64.AppImage"><img src="docs/readme/buttons/linux-appimage.svg" width="200" alt="Download HomeView for Linux (AppImage)"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homeview-0.1.0/homeview_0.1.0_amd64.deb"><img src="docs/readme/buttons/linux-deb.svg" width="200" alt="Download HomeView for Linux (.deb)"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homeview-0.1.0/HomeView-0.1.0-Setup.exe"><img src="docs/readme/buttons/windows.svg" width="200" alt="Download HomeView for Windows"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homeview-0.1.0/HomeView-0.1.0-arm64.dmg"><img src="docs/readme/buttons/mac.svg" width="200" alt="Download HomeView for Mac"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homeview-0.2.0/HomeView-0.2.0-x86_64.AppImage"><img src="docs/readme/buttons/linux-appimage.svg" width="200" alt="Download HomeView for Linux (AppImage)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homeview-0.2.0/homeview_0.2.0_amd64.deb"><img src="docs/readme/buttons/linux-deb.svg" width="200" alt="Download HomeView for Linux (.deb)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homeview-0.2.0/HomeView-0.2.0-Setup.exe"><img src="docs/readme/buttons/windows.svg" width="200" alt="Download HomeView for Windows"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homeview-0.2.0/HomeView-0.2.0-arm64.dmg"><img src="docs/readme/buttons/mac.svg" width="200" alt="Download HomeView for Mac"></a>
 </p>
 
 **Phone**

@@ -74,15 +74,18 @@ export function App() {
   return (
     <div className="hd-page ds-page">
       <Bar label="HomeDocs">
-        <button
-          type="button"
-          className="hd-home"
-          aria-label="HomeDocs"
-          onPointerDown={() => buzz()}
-          onClick={() => go("ask")}
-        >
-          <img src="/homedocs-icon.svg" alt="" width={40} height={40} />
-        </button>
+        {/* the logo (home) and the menu take equal room on each side, so the title sits in the middle */}
+        <span className="hd-bar-start">
+          <button
+            type="button"
+            className="hd-home"
+            aria-label="HomeDocs"
+            onPointerDown={() => buzz()}
+            onClick={() => go("ask")}
+          >
+            <img src="/homedocs-icon.svg" alt="" width={40} height={40} />
+          </button>
+        </span>
         <h1 className="hd-bar-title">{TITLES[page]}</h1>
         <span className="hd-bar-end">
           <Menu

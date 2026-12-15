@@ -195,15 +195,20 @@ class MainActivity : ComponentActivity() {
         }
         var tab by rememberSaveable { mutableStateOf(Tab.PLAYLISTS) }
         var folders by rememberSaveable { mutableStateOf(false) }
+        var updates by rememberSaveable { mutableStateOf(false) }
         var full by rememberSaveable { mutableStateOf(false) }
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 val open = playlists.open
-                if (open == null && !folders) {
-                    TopBar(tab == Tab.SONGS, { tab = if (it) Tab.SONGS else Tab.PLAYLISTS }, { folders = true })
+                if (open == null && !folders && !updates) {
+                    TopBar(tab == Tab.SONGS, { tab = if (it) Tab.SONGS else Tab.PLAYLISTS }, { folders = true }, { updates = true })
                 }
                 Box(Modifier.weight(1f)) {
                     when {
+                        updates -> {
+                            BackHandler { updates = false }
+                            UpdatesScreen(onBack = { updates = false })
+                        }
                         folders -> {
                             BackHandler { folders = false }
                             FoldersScreen(

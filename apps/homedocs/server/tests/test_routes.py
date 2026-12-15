@@ -168,7 +168,7 @@ def test_the_phone_apps_codes(client):
 
 def test_the_page_sees_the_version_and_only_the_computer_can_update(client):
     body = client.get("/api/update", headers=AWAY).json()
-    assert body == {"version": None, "can_update": False, "offer": None, "restarts": False}
+    assert body == {"version": None, "can_update": False, "offer": None, "restarts": False, "latest": None}
     assert client.post("/api/update", headers=AWAY).status_code == 403
     assert client.post("/api/update", headers=OWNER).status_code == 409  # (run from source: nothing to update)
 

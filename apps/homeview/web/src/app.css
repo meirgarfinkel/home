@@ -27,13 +27,21 @@
   margin: 0;
   font-size: inherit;
   font-weight: 600;
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* The logo and the menu take equal room on each side, so the title sits in the middle (as HomePix's). */
+.hv-bar-start,
 .hv-bar-end {
-  margin-left: auto;
+  flex: 1 1 0;
+  display: inline-flex;
+}
+
+.hv-bar-end {
+  justify-content: flex-end;
 }
 
 .hv-main {

@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 // An installed app's version and update, for its Settings page on the computer (the tray offers the same).
 // The server checks daily and downloads a newer version before it's offered; Check now looks at once. A copy run
-// from source shows nothing. After an update that restarts the app, the page reloads once the new version answers.
+// from source says so, and its Check now tells the newest release. After an update that restarts the app, the page reloads once the new version answers.
 import { useEffect, useState } from "react";
 import { getJson, sendJson } from "../http.ts";
 import { Button } from "./Button.tsx";
 import "./update.css";
 
-type Status = { version: string | null; can_update: boolean; offer: string | null; restarts: boolean };
+type Status = {
+  version: string | null;
+  can_update: boolean;
+  offer: string | null;
+  restarts: boolean;
+  latest?: string | null; // (run from source: the newest release, once checked)
+};
 
 const RELOAD_EVERY_MS = 2000;
 
@@ -34,7 +40,7 @@ export function UpdateOffer({ app }: { app: string }) {
     return () => clearInterval(timer);
   }, [updatingFrom]);
 
-  if (!status?.can_update) return null;
+  if (!status) return null;
 
   async function checkNow() {
     setBusy(true);
@@ -42,7 +48,8 @@ export function UpdateOffer({ app }: { app: string }) {
     try {
       const s = await sendJson<Status>("POST", "/api/update/check");
       setStatus(s);
-      if (!s.offer) setSaid("This is the newest version.");
+      if (!s.can_update) setSaid(s.latest ? `The newest release is ${app} ${s.latest}.` : `${app} has no release yet.`);
+      else if (!s.offer) setSaid("This is the newest version.");
     } catch (e) {
       setSaid(e instanceof Error ? e.message : `${app} couldn't check for updates.`);
     } finally {
@@ -66,6 +73,21 @@ export function UpdateOffer({ app }: { app: string }) {
       setSaid(e instanceof Error ? e.message : `${app} couldn't update.`);
       setBusy(false);
     }
+  }
+
+  if (!status.can_update) {
+    return (
+      <>
+        <h2>Updates</h2>
+        <div className="ds-update">
+          <p className="ds-update__version">{`${app} runs from its source code here, so it updates with the code.`}</p>
+          {said && <p className="ds-update__said">{said}</p>}
+          <Button onPress={checkNow} isDisabled={busy}>
+            Check now
+          </Button>
+        </div>
+      </>
+    );
   }
 
   return (

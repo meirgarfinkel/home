@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.content.FileProvider
+import app.home.shell.AppUpdates
 import app.home.shell.WebPage
 import app.homepix.homepixcore.Core
 import org.json.JSONArray
@@ -24,7 +25,8 @@ import java.io.File
 fun LibraryPage(core: Core, address: String, onSettings: () -> Unit, modifier: Modifier = Modifier) {
     val activity = LocalActivity.current ?: return
     val bridge = remember { Bridge(activity, core, onSettings) }
-    WebPage(address, modifier, bridgeName = "HomePixApp", bridge = bridge)
+    val updates = remember { AppUpdates(activity, "homepix-android") }
+    WebPage(address, modifier, bridgeName = "HomePixApp", bridge = bridge, updates = updates)
 }
 
 /** window.HomePixApp in the page. */

@@ -22,6 +22,6 @@ in-app": seen and chosen from the app's own page, where they spend their time, n
 - Phone apps: no in-app update (the owner said on 2026-12-04 it isn't needed yet).
 
 ## Consequences
-- A copy run from source shows nothing (no version, nothing to update).
+- A copy run from source says it runs from source and updates with its code; its Check now says what the newest release is (the owner wanted a manual check in every app, 2026-12-16).
 - After an AppImage or Mac update the app comes back in the tray (`--at-login`), so the page reloads itself;
   after a Windows update the installer starts the app again.

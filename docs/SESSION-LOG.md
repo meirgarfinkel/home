@@ -1245,3 +1245,33 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - None for the page's look: merged as PR #50. Possible later: the phone apps' native page in the same
   aluminium.
 
+
+## 2026-12-16 — Releases; the phone apps update themselves; centred bar titles; HomeView's app after the rename (branch `updates-and-centered-bars`)
+
+**Done**
+- Released from main (91482b1), at the owner's request ("release whatever has not been released"):
+  `homepix-0.2.0`, `homedocs-0.2.0` and `homeview-0.2.0` (CI's downloads), and `homepix-android-0.5` and
+  `homedocs-android-0.2`. The APKs were built from a clean copy of main. HomePlay and HomeView's phone app had nothing
+  new. The README's buttons point at the new releases (on the branch).
+- The owner's HomeView app showed "Webpage not available" after `homeview-1` was renamed `homeview`. The phone keeps the
+  computer's name, and the old one no longer answers, so the core's proxy gave an empty 502. Fix: the core follows the
+  renamed computer by its Tailscale node (`follow.go`). A pairing from before this finds the one online device named as
+  the app. When the computer doesn't answer, the page now says so in words and tries again.
+- The owner asked that every app, HomePlay included, have updates built in (ADR 0038). The computer apps already had
+  them in Settings. The four Android apps now have them too: HomePlay through ☰ → Updates, the others through a
+  "<App> app" section in the page's Settings, shown only inside the app.
+- The owner: "the other apps should have top bar headings centered just like homepix". HomeDocs' and HomeView's bar
+  titles are now centred, and so are HomePlay's page headings.
+- Versions bumped: HomePix app 0.6, HomeDocs app 0.3, HomeView app 0.2, HomePlay 0.2.
+- The owner: no manual update check showed in the desktop apps. They run from source, and a source copy's Updates
+  section showed nothing. Now it says the copy runs from source and updates with its code, and Check now gives the
+  newest release (ADR 0032 updated).
+- The owner's HomeView app still showed the error after a restart. Its saved name was already `homeview`, and its node
+  is now kept. Over adb, the four apps were updated on the owner's Pixel: HomePix 0.6, HomeDocs 0.3 and HomeView 0.2
+  as debug builds, HomePlay 0.2 signed with the release key, so its playlists stay. After the update HomeView showed
+  the camera (the web view, checked by remote debugging: the picture playing). The first failure's cause wasn't
+  found: the old app wasn't stopped by the restart, or its Tailscale was stuck.
+
+**Next step**
+- Approved by the owner ("approved") and merged (PR #51). Next: release the four APKs (`release.sh`, from main after the
+  merge), and tag the computer apps 0.2.1 so their pages show the phone app's update section.

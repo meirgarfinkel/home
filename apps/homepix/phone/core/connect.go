@@ -100,5 +100,6 @@ func (c *Core) Connect(qr string) error {
 	c.mu.Lock()
 	c.paired = p
 	c.mu.Unlock()
+	go c.followComputer() // (its node learned, to follow it if it's renamed)
 	return nil
 }
