@@ -41,7 +41,7 @@ export function AppUpdateOffer({ app }: { app: string }) {
 
   return (
     <>
-      <h2>{`${app} app`}</h2>
+      <h2>Updates</h2>
       <div className="ds-update">
         <p className="ds-update__version">{`${app} app ${phone.version()}`}</p>
         {offer && <p>{`${app} app ${offer} is ready.`}</p>}

@@ -6,7 +6,7 @@ Updated 2026-12-16.
 
 - Approved (2026-12-16), merged (PR #51):
   - The phone apps update themselves (ADR 0038). HomePlay has ☰ → Updates; in HomePix, HomeDocs and HomeView, the
-    page's Settings shows "<App> app" with Check now and Update.
+    page's Settings shows Updates (the app's version, Check now and Update).
   - HomeDocs' and HomeView's bar titles are centred, as HomePix's are. HomePlay's page headings (a playlist, Music
     folders, Updates) are centred too.
   - The phone core follows a computer renamed on the tailnet. It keeps the computer's node and finds its new name
@@ -16,8 +16,11 @@ Updated 2026-12-16.
     The phone already had `homeview` saved, so the rename wasn't that failure's cause; after the update over adb it
     shows the camera. Watch for it coming back.
   - A computer app run from source shows Updates: it runs from source, and Check now gives the newest release.
-  - Versions: HomePix app 0.6, HomeDocs app 0.3, HomeView app 0.2, HomePlay 0.2. On the owner's phone over adb
-    (debug builds; HomePlay signed). Next: release all four with `release.sh`, and tag the computer apps 0.2.1.
+  - Released (2026-12-16, from 0b612ce): `homepix-android-0.6`, `homedocs-android-0.3`, `homeview-android-0.2`,
+    `homeplay-android-0.2`. On the owner's phone: HomePix, HomeDocs and HomeView are debug builds, which a release
+    can't install over. To get updates from the app, uninstall each once and install its release. The computer apps
+    are tagged 0.2.1 (the centred bars, the phone apps' Updates section, Updates in a source copy). The README's
+    computer buttons still point at 0.2.0.
 - Released on 2026-12-16 from main (91482b1): `homepix-0.2.0`, `homedocs-0.2.0` and `homeview-0.2.0` (CI's
   downloads), and `homepix-android-0.5` and `homedocs-android-0.2`. HomePlay and HomeView's phone app had nothing
   new to release. The README's buttons point at these releases. Still to do: a real update from 0.1.0 to 0.2.0 on an
