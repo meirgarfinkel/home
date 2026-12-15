@@ -50,14 +50,27 @@ def client(updates, owner=True):
 
 def test_a_copy_run_from_source_has_no_version_and_no_updates():
     body = client(None).get("/api/update").json()
-    assert body == {"version": None, "can_update": False, "offer": None, "restarts": False}
+    assert body == {"version": None, "can_update": False, "offer": None, "restarts": False, "latest": None}
+
+
+def test_check_now_from_source_says_the_newest_release():
+    updates = update_api.Updates(None, "", latest_release=lambda: "0.2.0")
+    c = client(updates)
+    assert c.post("/api/update/check").json()["latest"] == "0.2.0"
+    assert c.get("/api/update").json()["latest"] == "0.2.0"
 
 
 def test_an_installed_copy_shows_its_version_and_the_offer_once_one_is_ready():
     updater = FakeUpdater(found="1.2.0")
     updates = update_api.Updates(updater, "1.1.0")
     c = client(updates)
-    assert c.get("/api/update").json() == {"version": "1.1.0", "can_update": True, "offer": None, "restarts": True}
+    assert c.get("/api/update").json() == {
+        "version": "1.1.0",
+        "can_update": True,
+        "offer": None,
+        "restarts": True,
+        "latest": None,
+    }
     assert c.post("/api/update/check").json()["offer"] == "1.2.0"
     assert c.get("/api/update").json()["offer"] == "1.2.0"
 

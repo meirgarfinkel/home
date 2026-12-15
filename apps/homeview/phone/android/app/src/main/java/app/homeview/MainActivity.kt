@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import app.home.shell.HomeTheme
+import app.home.shell.AppUpdates
 import app.home.shell.WebPage
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -72,7 +73,8 @@ private fun App() {
         if (state == SetupState.View && page != null) {
             val activity = LocalActivity.current
             val screen = remember(activity) { activity?.let { Screen(it) { on -> full = on } } }
-            WebPage(page, bridgeName = "HomeViewApp", bridge = screen)
+            val updates = remember { AppUpdates(context, "homeview-android") }
+            WebPage(page, bridgeName = "HomeViewApp", bridge = screen, updates = updates)
         } else {
             SetupScreen(
                 state = state,

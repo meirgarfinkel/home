@@ -134,3 +134,15 @@ def test_a_mac_update_waits_for_this_copy_then_replaces_the_app(tmp_path, monkey
     assert args[:3] == ["/bin/sh", "-c", update.MAC_SCRIPT]
     dmg = str(tmp_path / "HomePix-0.2.0-arm64.dmg")
     assert args[4:] == [str(update.os.getpid()), dmg, "/Applications/HomePix.app", "HomePix"]
+
+
+def test_a_copy_run_from_source_learns_the_newest_release():
+    releases = [
+        {"tag_name": "homepix-0.2.0", "assets": []},
+        {"tag_name": "homepix-android-0.9", "assets": []},
+        {"tag_name": "homepix-0.3.0", "prerelease": True, "assets": []},
+        {"tag_name": "homepix-0.1.0", "assets": []},
+    ]
+    get = lambda url, timeout=30: io.BytesIO(json.dumps(releases).encode())  # noqa: E731
+    assert update.newest_release("homepix", get) == "0.2.0"
+    assert update.newest_release("homedocs", get) is None

@@ -6,4 +6,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- the page's buzz on a press (navigator.vibrate, design/haptics.ts): the web view needs the app to allow it -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- the app's own updates (AppUpdates): Android's installer, which asks once to allow it -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <receiver android:name="app.home.shell.UpdateReceiver" android:exported="false" />
+    </application>
 </manifest>

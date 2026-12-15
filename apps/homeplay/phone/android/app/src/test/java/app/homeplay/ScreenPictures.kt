@@ -92,7 +92,7 @@ class ScreenPictures {
     @Composable
     private fun Home(first: Boolean, failed: Boolean = false, content: @Composable () -> Unit) {
         Column(Modifier.padding(top = 24.dp)) {
-            TopBar(!first, {}, {})
+            TopBar(!first, {}, {}, {})
             Box(Modifier.weight(1f)) { content() }
             PlayerBar(now(failed), Progress(70_000, 200_000), {}, {}, {}, {})
         }

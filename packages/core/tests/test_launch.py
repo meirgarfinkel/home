@@ -71,7 +71,8 @@ def test_run_app_serves_on_localhost_opens_the_browser_and_cleans_up(tmp_path, m
     assert opened == [f"http://localhost:{ctx.port}/"]
     assert seen["labels"] == ["Open homepix", "Use on your phone", "Auto start", "Quit"]
     assert seen["tailnet_host"] == "homepix.t.ts.net"
-    assert ctx.updates.status() == {"version": None, "can_update": False, "offer": None, "restarts": False}
+    assert ctx.updates.status()["can_update"] is False
+    assert ctx.updates.status()["version"] is None
     assert seen["stops_the_tray"]
     assert ctx.helper.status.state == "off"
     assert not ctx.places.instance_file.exists()

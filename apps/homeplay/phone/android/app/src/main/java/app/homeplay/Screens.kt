@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -132,15 +134,7 @@ fun PlaylistScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Pebble(Shared.drawable.ic_arrow_left, "Back to playlists", onBack)
-            Text(
-                open.saved.name,
-                Modifier.weight(1f).semantics { heading() },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = LocalPaper.current.title,
-            )
+        PageHeading(open.saved.name, "Back to playlists", onBack) {
             Pebble(R.drawable.ic_shuffle, "Shuffle", { onShuffle(!shuffle) }, on = shuffle)
         }
         when {
@@ -153,7 +147,7 @@ fun PlaylistScreen(
 
 /** The app's own bar, over its two pages: its icon, the pages, and the menu. */
 @Composable
-fun TopBar(songs: Boolean, onSongs: (Boolean) -> Unit, onFolders: () -> Unit) {
+fun TopBar(songs: Boolean, onSongs: (Boolean) -> Unit, onFolders: () -> Unit, onUpdates: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     // On a sheet of its own, with the same room around and inside it as HomePix's bar
     Row(
@@ -175,6 +169,10 @@ fun TopBar(songs: Boolean, onSongs: (Boolean) -> Unit, onFolders: () -> Unit) {
                 PaperMenuAction("Music folders") {
                     menu = false
                     onFolders()
+                }
+                PaperMenuAction("Updates") {
+                    menu = false
+                    onUpdates()
                 }
             }
         }
@@ -199,10 +197,7 @@ fun FoldersScreen(
         mutableStateOf(chosen.flatMap { path -> path.indices.filter { path[it] == '/' && it < path.lastIndex }.map { path.take(it + 1) } }.distinct())
     }
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Pebble(Shared.drawable.ic_arrow_left, "Back", onBack)
-            Text("Music folders", Modifier.weight(1f).semantics { heading() }, style = LocalPaper.current.title)
-        }
+        PageHeading("Music folders", "Back", onBack)
         when {
             access != Access.ALLOWED -> Asking(access, onAllow)
             songs == null -> Note("Finding your music...")
@@ -375,9 +370,27 @@ fun SongRow(song: Song, current: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** A page's own heading, in the middle as on the computer apps' pages: Back on its left, and on its right [end], or
+ * room as wide as Back so that the middle is the page's. */
 @Composable
-private fun Note(text: String) = Text(text, Modifier.padding(20.dp, 8.dp), color = LocalPaper.current.muted, style = LocalPaper.current.body)
+fun PageHeading(title: String, backName: String, onBack: () -> Unit, end: @Composable () -> Unit = { Spacer(Modifier.minimumInteractiveComponentSize().size(LocalPaper.current.pebble)) }) {
+    Row(Modifier.fillMaxWidth().padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Pebble(Shared.drawable.ic_arrow_left, backName, onBack)
+        Text(
+            title,
+            Modifier.weight(1f).semantics { heading() },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            style = LocalPaper.current.title,
+        )
+        end()
+    }
+}
 
 @Composable
-private fun Problem(text: String) =
+internal fun Note(text: String) = Text(text, Modifier.padding(20.dp, 8.dp), color = LocalPaper.current.muted, style = LocalPaper.current.body)
+
+@Composable
+internal fun Problem(text: String) =
     Text(text, Modifier.padding(20.dp, 0.dp, 20.dp, 12.dp), color = MaterialTheme.colorScheme.error, style = LocalPaper.current.body)

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import app.home.shell.HomeTheme
+import app.home.shell.AppUpdates
 import app.home.shell.WebPage
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -67,7 +68,8 @@ private fun App() {
         if (state == SetupState.Docs && page != null) {
             val activity = LocalActivity.current
             val documents = remember(activity) { activity?.let { Documents(it) } }
-            WebPage(page, bridgeName = "HomeDocsApp", bridge = documents)
+            val updates = remember { AppUpdates(context, "homedocs-android") }
+            WebPage(page, bridgeName = "HomeDocsApp", bridge = documents, updates = updates)
         } else {
             SetupScreen(
                 state = state,

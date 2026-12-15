@@ -3,7 +3,13 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { UpdateOffer } from "../src/index.ts";
 
-type Status = { version: string | null; can_update: boolean; offer: string | null; restarts: boolean };
+type Status = {
+  version: string | null;
+  can_update: boolean;
+  offer: string | null;
+  restarts: boolean;
+  latest?: string | null;
+};
 
 function serve(first: Status, after: Partial<Record<string, Status | number>> = {}) {
   const calls: string[] = [];
@@ -24,11 +30,16 @@ afterEach(() => vi.unstubAllGlobals());
 
 const current = { version: "1.1.0", can_update: true, offer: null, restarts: true };
 
-test("a copy run from source shows nothing", async () => {
-  serve({ version: null, can_update: false, offer: null, restarts: false });
-  const { container } = render(<UpdateOffer app="HomePix" />);
-  await new Promise((r) => setTimeout(r, 0));
-  expect(container).toBeEmptyDOMElement();
+test("a copy run from source says so, and Check now tells the newest release", async () => {
+  const user = userEvent.setup();
+  const source = { version: null, can_update: false, offer: null, restarts: false };
+  serve(source, { "POST /api/update/check": { ...source, latest: "0.2.0" } as Status });
+  render(<UpdateOffer app="HomePix" />);
+  expect(
+    await screen.findByText("HomePix runs from its source code here, so it updates with the code."),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Check now" }));
+  expect(await screen.findByText("The newest release is HomePix 0.2.0.")).toBeInTheDocument();
 });
 
 test("check now says when this is the newest version", async () => {

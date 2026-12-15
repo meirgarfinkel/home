@@ -7,6 +7,8 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
+	"html"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -72,6 +74,7 @@ func (c *Core) PageAddress() (string, error) {
 	p.srv = &http.Server{Handler: c.forwarder(p), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = p.srv.Serve(ln) }()
 	c.page = p
+	go c.followComputer() // (its node learned, or a renamed computer followed, before the page asks)
 	return p.addr, nil
 }
 
@@ -117,6 +120,14 @@ func (c *Core) forwarder(p *pageServer) http.Handler {
 			if ref := r.In.Header.Get("Referer"); ref != "" {
 				r.Out.Header.Set("Referer", "https://"+computer+"/")
 			}
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			// the computer didn't answer: if it was renamed, the next try goes to its new name (follow.go)
+			c.followSoon()
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			w.WriteHeader(http.StatusBadGateway)
+			_, _ = io.WriteString(w, unreachable(c.app.name))
 		},
 		ModifyResponse: func(resp *http.Response) error {
 			p.thumbs.keep(resp)
@@ -176,4 +187,16 @@ func listenPage(stateDir string) (net.Listener, error) {
 	}
 	_ = os.WriteFile(file, []byte(strconv.Itoa(ln.Addr().(*net.TCPAddr).Port)), 0o600)
 	return ln, nil
+}
+
+// unreachable is the page shown when the computer doesn't answer, in words, trying again by itself.
+// (Its colours are the design tokens' page colours, day and night.)
+func unreachable(app string) string {
+	a := html.EscapeString(app)
+	return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+		`<meta http-equiv="refresh" content="5"><title>` + a + `</title><style>` +
+		`body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:48px 24px;color:#222;background:#dadbdd}` +
+		`@media (prefers-color-scheme:dark){body{color:#eee;background:#1f2124}}h1{font-size:20px}</style></head><body>` +
+		`<h1>` + a + ` isn't answering</h1><p>Is your computer on, with ` + a + ` open on it? This page tries again by itself.</p>` +
+		`</body></html>`
 }

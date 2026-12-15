@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Settings: the camera in use (Change camera, on the computer), the theme (this device's own), and, on the
 // computer, Auto start and updates.
-import { AutoStart, Button, ThemeSetting, UpdateOffer } from "@home/design";
+import { AppUpdateOffer, AutoStart, Button, ThemeSetting, UpdateOffer } from "@home/design";
 import { useEffect, useState } from "react";
 import { getSettings, type Settings as SettingsState, setStartWithComputer } from "./api.ts";
 
@@ -61,6 +61,7 @@ export function Settings({ owner, onChangeCamera }: { owner: boolean; onChangeCa
           <UpdateOffer app="HomeView" />
         </>
       )}
+      <AppUpdateOffer app="HomeView" />
     </section>
   );
 }

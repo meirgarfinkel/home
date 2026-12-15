@@ -2,7 +2,7 @@
 // Settings, laid out as HomePix's: one card, a group per folder (its left-out folders under it), then Add folder, which
 // opens the computer's own folder window. Adding, leaving out and Auto start are the computer's
 // own (a phone sees the folders; the server refuses changes from it), as is the version and its update.
-import { AutoStart, Button, Dialog, ThemeSetting, UpdateOffer } from "@home/design";
+import { AppUpdateOffer, AutoStart, Button, Dialog, ThemeSetting, UpdateOffer } from "@home/design";
 import { useEffect, useState } from "react";
 import {
   bringBack,
@@ -97,6 +97,7 @@ export function Settings({ owner }: { owner: boolean }) {
           <UpdateOffer app="HomeDocs" />
         </>
       )}
+      <AppUpdateOffer app="HomeDocs" />
       <Dialog
         title="Settings"
         isOpen={said !== null}

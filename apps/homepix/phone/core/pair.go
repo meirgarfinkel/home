@@ -27,6 +27,7 @@ type pairing struct {
 	Token string `json:"token"`
 	Name  string `json:"name"`
 	Open  bool   `json:"open,omitempty"` // connected (HomeDocs): the page only, no token (connect.go)
+	Node  string `json:"node,omitempty"` // the computer's Tailscale node, to follow it when it's renamed (follow.go)
 }
 
 func loadPairing(stateDir string) *pairing {
@@ -91,6 +92,7 @@ func (c *Core) Pair(qr string) (string, error) {
 	c.mu.Lock()
 	c.paired = p
 	c.mu.Unlock()
+	go c.followComputer() // (its node learned, to follow it if it's renamed)
 	return got.Name, nil
 }
 

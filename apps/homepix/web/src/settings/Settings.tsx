@@ -3,7 +3,7 @@
 // is) how photos are shared from this phone, then the theme, then (on the computer) Auto start, the version and its update. Add, and Leave out a folder…, need the computer's own folder window, so
 // elsewhere they're replaced by words; Remove and Bring back work from anywhere. Nothing here touches a file:
 // HomePix only forgets, hides or shows.
-import { AutoStart, Button, Dialog, SegmentedControl, ThemeSetting, UpdateOffer } from "@home/design";
+import { AppUpdateOffer, AutoStart, Button, Dialog, SegmentedControl, ThemeSetting, UpdateOffer } from "@home/design";
 import { useCallback, useEffect, useState } from "react";
 import {
   bringBack,
@@ -154,6 +154,7 @@ export function Settings({ me, onChanged }: Props) {
         <ThemeSetting app="HomePix" />
         {onComputer && autoStart !== null && <AutoStart app="HomePix" isOn={autoStart} onChange={turnAutoStart} />}
         {onComputer && <UpdateOffer app="HomePix" />}
+        <AppUpdateOffer app="HomePix" />
         <Dialog
           title={said?.title ?? ""}
           isOpen={said !== null}

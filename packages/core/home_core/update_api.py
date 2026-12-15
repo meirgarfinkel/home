@@ -2,6 +2,7 @@
 """The update offer on the app's own page (ADR 0032): the same offer as the tray's, with Check now and Update.
 
 Anyone can see the app's version and whether an update is ready; only the computer itself checks or updates.
+A copy run from source has no version and updates with its code; its Check now says what the newest release is.
 An update that restarts the app (all but a .deb) closes it a moment after answering, as the tray's item does.
 """
 
@@ -10,6 +11,7 @@ from collections.abc import Callable
 
 from fastapi import FastAPI, HTTPException, Request
 
+from . import update
 from .gatekeeper import require_owner
 from .update import Updater
 
@@ -17,8 +19,16 @@ from .update import Updater
 class Updates:
     """An installed copy's updater as its page sees it. `stop_app` (set once the tray is up) closes the app."""
 
-    def __init__(self, updater: Updater | None, version: str, delay: float = 1.0) -> None:
+    def __init__(
+        self,
+        updater: Updater | None,
+        version: str,
+        delay: float = 1.0,
+        latest_release: Callable[[], str | None] | None = None,
+    ) -> None:
         self.updater, self.version, self.delay = updater, version, delay
+        self.latest_release = latest_release  # (run from source: the newest release's version, for Check now)
+        self.latest: str | None = None
         self.stop_app: Callable[[], None] = lambda: None
         self.closing: threading.Thread | None = None
 
@@ -29,11 +39,14 @@ class Updates:
             "can_update": u is not None,
             "offer": u.offer.version if u is not None and u.offer is not None else None,
             "restarts": bool(u is not None and u.quits),
+            "latest": self.latest,
         }
 
     def check(self) -> dict:
         if self.updater is not None:
             self.updater.check()
+        elif self.latest_release is not None:
+            self.latest = self.latest_release()
         return self.status()
 
     def apply(self) -> dict:
@@ -53,6 +66,8 @@ class Updates:
 
 def register(api: FastAPI, updates: Updates | None, shown: str) -> None:
     updates = updates or Updates(None, "")
+    if updates.updater is None and updates.latest_release is None:
+        updates.latest_release = lambda: update.newest_release(shown.lower())
     only_here = f"Updates are chosen on the computer {shown} runs on."
 
     @api.get("/api/update")
