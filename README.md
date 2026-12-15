@@ -42,7 +42,7 @@ undone.
 **Phone**
 
 <p>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-android-0.5/HomePix-0.5.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomePix for Android"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-android-0.6/HomePix-0.6.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomePix for Android"></a>
   <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-ios-0.1/HomePix.ipa"><img src="docs/readme/buttons/iphone.svg" width="200" alt="Download HomePix for iPhone (test build)"></a>
 </p>
 
@@ -70,7 +70,7 @@ card, and nothing leaves it.
 **Phone**
 
 <p>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-android-0.2/HomeDocs-0.2.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomeDocs for Android"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homedocs-android-0.3/HomeDocs-0.3.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomeDocs for Android"></a>
   <img src="docs/readme/buttons/iphone-soon.svg" width="200" alt="iPhone: coming soon">
 </p>
 
@@ -98,7 +98,7 @@ goes from the camera to your computer and your devices only, never through a com
 **Phone**
 
 <p>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homeview-android-0.1/HomeView-0.1.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomeView for Android"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homeview-android-0.2/HomeView-0.2.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomeView for Android"></a>
   <img src="docs/readme/buttons/iphone-soon.svg" width="200" alt="iPhone: coming soon">
 </p>
 
@@ -117,7 +117,7 @@ account and no Tailscale.
 **Phone**
 
 <p>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homeplay-android-0.1/HomePlay-0.1.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomePlay for Android"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homeplay-android-0.2/HomePlay-0.2.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomePlay for Android"></a>
 </p>
 
 ---

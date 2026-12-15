@@ -18,7 +18,7 @@ HomeDocs' and HomeView's pages come from the computer and change without a phone
   asks to confirm the update, and refuses an APK that isn't signed with the app's own key (the release key outside the
   repo).
 - **Where it shows**: HomePlay has ☰ → Updates, a page of its own. HomePix, HomeDocs and HomeView show the computer's
-  page, so the phone app gives the page `window.HomeAppUpdates`. The page's Settings shows "<App> app" with its
+  page, so the phone app gives the page `window.HomeAppUpdates`. The page's Settings shows Updates with the app's
   version, Check now and Update (`AppUpdateOffer` in `packages/design`). It shows only inside the app.
 - **Releases keep their `SHA-256:` line** in their notes, as they do now.
 

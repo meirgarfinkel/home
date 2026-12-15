@@ -1273,5 +1273,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   found: the old app wasn't stopped by the restart, or its Tailscale was stuck.
 
 **Next step**
-- Approved by the owner ("approved") and merged (PR #51). Next: release the four APKs (`release.sh`, from main after the
-  merge), and tag the computer apps 0.2.1 so their pages show the phone app's update section.
+- The owner merged PR #51 by hand, before the Mac and iPhone checks finished. Released from 0b612ce:
+  `homepix-android-0.6`, `homedocs-android-0.3`, `homeview-android-0.2`, `homeplay-android-0.2`. The README's buttons
+  point at them. The phone app's section in Settings is titled "Updates" (the owner). Merged, then the computer apps
+  tagged 0.2.1 (the owner: "yes"). The owner asked whether the Linux tests should run only locally: nothing in the
+  docs records that, and CI runs them.
