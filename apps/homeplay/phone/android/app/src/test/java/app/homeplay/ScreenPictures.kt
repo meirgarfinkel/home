@@ -20,7 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
-import app.home.shell.PaperTheme
+import app.home.paper.PaperTheme
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule

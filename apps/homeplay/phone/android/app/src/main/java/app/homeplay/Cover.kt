@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.homeplay
 
+import app.homeplay.resources.ic_note
+import app.homeplay.resources.Res
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -25,10 +27,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.background
-import app.home.shell.LocalPaper
+import app.home.paper.LocalPaper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
@@ -103,7 +105,7 @@ fun Cover(address: String?, size: Dp, radius: Dp, modifier: Modifier = Modifier)
     LaunchedEffect(address, px) { if (picture == null && address != null) picture = covers.load(address, px) }
     Box(modifier.size(size).clip(RoundedCornerShape(radius)).background(look.well), Alignment.Center) {
         when (val p = picture) {
-            null -> Icon(painterResource(R.drawable.ic_note), null, Modifier.size(size * 0.4f), look.muted)
+            null -> Icon(painterResource(Res.drawable.ic_note), null, Modifier.size(size * 0.4f), look.muted)
             else -> Image(p.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
     }

@@ -40,9 +40,9 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import app.home.shell.LocalPaper
-import app.home.shell.PaperTheme
-import app.home.shell.paperPage
+import app.home.paper.LocalPaper
+import app.home.paper.PaperTheme
+import app.home.paper.paperPage
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.delay
 

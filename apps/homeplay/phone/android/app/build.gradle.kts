@@ -24,6 +24,7 @@ val releaseProps =
 android {
     namespace = "app.homeplay"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "app.homeplay"
@@ -59,7 +60,7 @@ android {
 }
 
 // The screen tests need the debug build's empty activity; the release build's tests would be the same ones again
-androidComponents { beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false } }
+androidComponents { beforeVariants(selector().withBuildType("release")) { it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false } }
 
 // The live check talks to YouTube, so it only runs when asked for: ./gradlew test -Plive. The pictures of the screens
 // (build/screens/) are only drawn when asked for too: -Pscreens
@@ -71,6 +72,7 @@ tasks.withType<Test>().configureEach {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":paper"))
     implementation(project(":shell"))
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.media3:media3-exoplayer:1.8.0")

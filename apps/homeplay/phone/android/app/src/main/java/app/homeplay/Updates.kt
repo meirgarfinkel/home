@@ -17,8 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.home.shell.AppUpdates
-import app.home.shell.LocalPaper
-import app.home.shell.PaperButton
+import app.home.paper.LocalPaper
+import app.home.paper.PaperButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

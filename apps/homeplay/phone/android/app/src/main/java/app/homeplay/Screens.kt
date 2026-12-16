@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.homeplay
 
+import app.home.paper.resources.ic_arrow_left
+import app.homeplay.resources.ic_down
+import app.homeplay.resources.ic_launcher_foreground
+import app.homeplay.resources.ic_menu
+import app.home.paper.resources.ic_search
+import app.homeplay.resources.ic_shuffle
+import app.homeplay.resources.ic_sort
+import app.home.paper.resources.ic_x
+import app.homeplay.resources.Res
+import app.home.paper.resources.Res as PaperRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,7 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -54,18 +64,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.home.shell.LocalPaper
-import app.home.shell.PaperButton
-import app.home.shell.PaperDialog
-import app.home.shell.PaperField
-import app.home.shell.PaperMenu
-import app.home.shell.PaperMenuAction
-import app.home.shell.PaperMenuChoice
-import app.home.shell.PaperTick
-import app.home.shell.Pebble
-import app.home.shell.Segmented
-import app.home.shell.R as Shared
-import app.home.shell.paperSheet
+import app.home.paper.LocalPaper
+import app.home.paper.PaperButton
+import app.home.paper.PaperDialog
+import app.home.paper.PaperField
+import app.home.paper.PaperMenu
+import app.home.paper.PaperMenuAction
+import app.home.paper.PaperMenuChoice
+import app.home.paper.PaperTick
+import app.home.paper.Pebble
+import app.home.paper.Segmented
+import app.home.paper.paperSheet
 
 @Composable
 fun PlaylistsScreen(
@@ -118,7 +127,7 @@ fun PlaylistsScreen(
                         color = if (playlist.link == nowQueue) look.accentText else look.ink,
                         style = look.body,
                     )
-                    Pebble(Shared.drawable.ic_x, "Remove ${playlist.name}", { removing = playlist }, size = 32.dp)
+                    Pebble(PaperRes.drawable.ic_x, "Remove ${playlist.name}", { removing = playlist }, size = 32.dp)
                 }
             }
         }
@@ -166,7 +175,7 @@ fun PlaylistScreen(
 ) {
     Column(modifier.fillMaxSize()) {
         PageHeading(open.saved.name, "Back to playlists", onBack) {
-            Pebble(R.drawable.ic_shuffle, "Shuffle", { onShuffle(!shuffle) }, on = shuffle)
+            Pebble(Res.drawable.ic_shuffle, "Shuffle", { onShuffle(!shuffle) }, on = shuffle)
         }
         when {
             open.error != null -> Problem(open.error)
@@ -192,13 +201,13 @@ fun TopBar(songs: Boolean, onSongs: (Boolean) -> Unit, onFolders: () -> Unit, on
     ) {
         // The launcher's own drawing, whose middle two thirds are what a launcher shows
         Box(Modifier.size(40.dp).clip(CircleShape).background(colorResource(R.color.ic_launcher_background)), Alignment.Center) {
-            Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(60.dp))
+            Image(painterResource(Res.drawable.ic_launcher_foreground), null, Modifier.requiredSize(60.dp))
         }
         Segmented(listOf(false to "Playlists", true to "Songs"), songs, onSongs, Modifier.weight(1f))
         Box {
             // Without this the button takes 48 dp, and stands further from the sheet's edge than the icon does
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                Pebble(R.drawable.ic_menu, "Menu", { menu = true })
+                Pebble(Res.drawable.ic_menu, "Menu", { menu = true })
             }
             PaperMenu(menu, { menu = false }) {
                 PaperMenuAction("Music folders") {
@@ -251,7 +260,7 @@ fun FoldersScreen(
                             if (folder.inside.isNotEmpty() && !on) {
                                 val shown = folder.path in open
                                 Pebble(
-                                    R.drawable.ic_down,
+                                    Res.drawable.ic_down,
                                     "Folders in ${folder.name}",
                                     { open = if (shown) open - folder.path else open + folder.path },
                                     Modifier.rotate(if (shown) 180f else 0f),
@@ -328,12 +337,12 @@ fun PhoneSongsScreen(
                         onSearch,
                         "Search your songs",
                         Modifier.weight(1f).padding(end = 4.dp),
-                        Shared.drawable.ic_search,
+                        PaperRes.drawable.ic_search,
                         { onSearch("") },
                         KeyboardOptions(imeAction = ImeAction.Search),
                         KeyboardActions { keyboard?.hide() },
                     )
-                    Pebble(R.drawable.ic_shuffle, "Shuffle", { onShuffle(!shuffle) }, on = shuffle)
+                    Pebble(Res.drawable.ic_shuffle, "Shuffle", { onShuffle(!shuffle) }, on = shuffle)
                     Sort(order, onOrder)
                 }
                 if (shown.isEmpty()) Note("No songs match “${search.trim()}”.")
@@ -347,7 +356,7 @@ fun PhoneSongsScreen(
 private fun Sort(order: SongOrder, onOrder: (SongOrder) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Pebble(R.drawable.ic_sort, "Sort", { open = true }, state = "By ${order.label.lowercase()}")
+        Pebble(Res.drawable.ic_sort, "Sort", { open = true }, state = "By ${order.label.lowercase()}")
         PaperMenu(open, { open = false }) {
             SongOrder.entries.forEach {
                 PaperMenuChoice(it.label, it == order) {
@@ -427,7 +436,7 @@ fun SongRow(song: Song, current: Boolean, onClick: () -> Unit) {
 @Composable
 fun PageHeading(title: String, backName: String, onBack: () -> Unit, end: @Composable () -> Unit = { Spacer(Modifier.minimumInteractiveComponentSize().size(LocalPaper.current.pebble)) }) {
     Row(Modifier.fillMaxWidth().padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Pebble(Shared.drawable.ic_arrow_left, backName, onBack)
+        Pebble(PaperRes.drawable.ic_arrow_left, backName, onBack)
         Text(
             title,
             Modifier.weight(1f).semantics { heading() },

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the phone apps share on Android: giving the core the network, the page in a web view, the first run's screen,
-// and the design system for native screens (its tokens, textures and font from packages/design, and the paper
-// controls). Each app includes this module from its own Gradle project (settings.gradle.kts); the core itself (Go)
+// the design system's colours (its tokens from packages/design) and the update check. The paper for native screens
+// is ../paper, on every phone. Each app includes this module from its own Gradle project (settings.gradle.kts); the core itself (Go)
 // is each app's, so nothing here names it.
 import groovy.json.JsonSlurper
 
@@ -21,7 +21,6 @@ android {
     }
     kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
     buildFeatures { compose = true }
-    sourceSets["main"].res.srcDir("../../../packages/design/android/res") // (the paper textures and Inter)
 }
 
 /** The JSON files in packages/design/tokens as Kotlin: each theme's values under their CSS names ("color-layer-0"). */

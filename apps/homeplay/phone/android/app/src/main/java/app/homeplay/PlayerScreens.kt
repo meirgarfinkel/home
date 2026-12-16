@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.homeplay
 
+import app.homeplay.resources.ic_down
+import app.homeplay.resources.ic_next
+import app.homeplay.resources.ic_pause
+import app.homeplay.resources.ic_play
+import app.homeplay.resources.ic_previous
+import app.homeplay.resources.ic_repeat
+import app.homeplay.resources.ic_repeat_one
+import app.homeplay.resources.ic_shuffle
+import app.homeplay.resources.Res
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,12 +42,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
-import app.home.shell.LineSlider
-import app.home.shell.LocalPaper
-import app.home.shell.PaperButton
-import app.home.shell.PaperSlider
-import app.home.shell.Pebble
-import app.home.shell.paperSheet
+import app.home.paper.LineSlider
+import app.home.paper.LocalPaper
+import app.home.paper.PaperButton
+import app.home.paper.PaperSlider
+import app.home.paper.Pebble
+import app.home.paper.paperSheet
 
 fun clock(ms: Long): String {
     val s = ms / 1000
@@ -69,7 +78,7 @@ fun PlayerBar(
                 if (slid != null) Text(times, color = look.muted, maxLines = 1, style = look.small.copy(fontFeatureSettings = "tnum")) else ArtistOrProblem(now, look.small)
             }
             PlayPause(now, onPlayPause)
-            Pebble(R.drawable.ic_next, "Next", onNext)
+            Pebble(Res.drawable.ic_next, "Next", onNext)
         }
         LineSlider(
             part,
@@ -116,10 +125,10 @@ fun FullPlayer(
                     ArtistOrProblem(now, look.body)
                     SeekBar(now, progress, onSeek, Modifier.padding(top = 8.dp))
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Pebble(R.drawable.ic_shuffle, "Shuffle", { onShuffle(!now.shuffle) }, on = now.shuffle)
-                        Pebble(R.drawable.ic_previous, "Previous", onPrevious, size = 52.dp)
+                        Pebble(Res.drawable.ic_shuffle, "Shuffle", { onShuffle(!now.shuffle) }, on = now.shuffle)
+                        Pebble(Res.drawable.ic_previous, "Previous", onPrevious, size = 52.dp)
                         PlayPause(now, onPlayPause, 68)
-                        Pebble(R.drawable.ic_next, "Next", onNext, size = 52.dp)
+                        Pebble(Res.drawable.ic_next, "Next", onNext, size = 52.dp)
                         Repeat(now.repeat, onRepeat)
                     }
                     RadioControl(radio, onRadio, onSave)
@@ -130,7 +139,7 @@ fun FullPlayer(
             item {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(Modifier.fillMaxWidth().padding(12.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Pebble(R.drawable.ic_down, "Close the player", onClose)
+                        Pebble(Res.drawable.ic_down, "Close the player", onClose)
                         Text(now.queueName, Modifier.weight(1f).padding(horizontal = 8.dp), color = look.muted, textAlign = TextAlign.Center,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.width(48.dp)) // (as wide as the button, so the name is in the middle)
@@ -173,15 +182,15 @@ private fun RadioControl(radio: RadioState?, onRadio: () -> Unit, onSave: () -> 
 
 @Composable
 private fun PlayPause(now: Now, onPlayPause: () -> Unit, size: Int = 40) =
-    Pebble(if (now.playing) R.drawable.ic_pause else R.drawable.ic_play, if (now.playing) "Pause" else "Play", onPlayPause, size = size.dp, primary = true)
+    Pebble(if (now.playing) Res.drawable.ic_pause else Res.drawable.ic_play, if (now.playing) "Pause" else "Play", onPlayPause, size = size.dp, primary = true)
 
 @Composable
 private fun Repeat(mode: Int, onRepeat: () -> Unit) {
     val (icon, state) =
         when (mode) {
-            Player.REPEAT_MODE_ONE -> R.drawable.ic_repeat_one to "This song"
-            Player.REPEAT_MODE_ALL -> R.drawable.ic_repeat to "All songs"
-            else -> R.drawable.ic_repeat to "Off"
+            Player.REPEAT_MODE_ONE -> Res.drawable.ic_repeat_one to "This song"
+            Player.REPEAT_MODE_ALL -> Res.drawable.ic_repeat to "All songs"
+            else -> Res.drawable.ic_repeat to "Off"
         }
     Pebble(icon, "Repeat", onRepeat, on = mode != Player.REPEAT_MODE_OFF, state = state)
 }

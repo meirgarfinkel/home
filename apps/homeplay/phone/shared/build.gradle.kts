@@ -4,6 +4,8 @@
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.library")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.compose")
 }
 
 kotlin {
@@ -15,6 +17,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api("com.github.MetrolistGroup.innertubex:innertubex:v0.14.0") // YouTube Music (GPL-3.0)
+            api(project(":paper"))
+            implementation(compose.components.resources) // (so that its icons get their accessors)
         }
         androidMain.dependencies { implementation("io.ktor:ktor-client-okhttp:3.6.2") }
         val desktopMain by getting { dependencies { implementation("io.ktor:ktor-client-okhttp:3.6.2") } }
@@ -28,5 +32,11 @@ kotlin {
 android {
     namespace = "app.homeplay.shared"
     compileSdk = 37
+    compileSdkMinor = 2
     defaultConfig { minSdk = 30 }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "app.homeplay.resources"
 }

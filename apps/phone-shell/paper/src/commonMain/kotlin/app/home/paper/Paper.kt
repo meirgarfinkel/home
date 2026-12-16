@@ -1,25 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The design system's material for native screens: sheets of paper with their shadows, lit edges and grain, drawn from
-// the same tokens and textures as the web pages (docs/DESIGN-SYSTEM.md).
-package app.home.shell
+// the same tokens and textures as the web pages (docs/DESIGN-SYSTEM.md). The same code draws on Android and the iPhone.
+package app.home.paper
 
-import android.content.res.Resources
-import android.graphics.BitmapFactory
-import android.graphics.BitmapShader
-import android.graphics.BlendMode
-import android.graphics.BlurMaskFilter
-import android.graphics.LinearGradient
-import android.graphics.Matrix
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
-import android.graphics.Shader
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -27,25 +21,54 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.home.paper.resources.Res
+import app.home.paper.resources.inter
+import app.home.paper.resources.paper_control
+import app.home.paper.resources.paper_fibre
+import app.home.paper.resources.paper_grain
+import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.imageResource
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
+/** A paint that blurs what it draws by [sigma] pixels: each platform's own. */
+internal expect fun softPaint(sigma: Float): Paint
+
+/** Drags at the screen's edges go to this control, not to Android's back gesture; nothing elsewhere. */
+internal expect fun Modifier.ownTheEdges(): Modifier
+
+/** The three textures' tiles, as loaded. */
+class PaperTiles(internal val grain: ImageBitmap, internal val fibre: ImageBitmap, internal val control: ImageBitmap)
+
 /** One theme's values from the design tokens, ready to draw with. */
-class PaperLook internal constructor(internal val css: Css, resources: Resources) {
+class PaperLook internal constructor(internal val css: Css, tiles: PaperTiles, private val inter: FontFamily) {
     private fun color(name: String) = Color(css.color("color-$name"))
 
     private fun radius(name: String) = css.number("radius-$name").dp
@@ -89,53 +112,48 @@ class PaperLook internal constructor(internal val css: Css, resources: Resources
     internal val face = css.gradient("light-face")
     internal val pebbleFace = css.gradient("light-face-pebble")
 
-    internal val grain = Texture(resources, R.drawable.paper_grain, "grain", blend("grain"))
-    internal val fibre = Texture(resources, R.drawable.paper_fibre, "fibre", BlendMode.MULTIPLY)
-    internal val controlGrain = Texture(resources, R.drawable.paper_control, "control", blend("control"))
+    internal val grain = Texture(tiles.grain, "grain", blend("grain"))
+    internal val fibre = Texture(tiles.fibre, "fibre", BlendMode.Multiply)
+    internal val controlGrain = Texture(tiles.control, "control", blend("control"))
 
-    private fun blend(name: String) = BlendMode.valueOf(css.word("texture-$name-blend").uppercase())
+    private fun blend(name: String) =
+        when (val word = css.word("texture-$name-blend")) {
+            "multiply" -> BlendMode.Multiply
+            "overlay" -> BlendMode.Overlay
+            "soft-light" -> BlendMode.Softlight
+            "screen" -> BlendMode.Screen
+            "normal" -> BlendMode.SrcOver
+            else -> error("No blend $word")
+        }
 
     private fun type(name: String) =
-        TextStyle(fontFamily = INTER, fontSize = css.number("type-$name-size").sp, fontWeight = FontWeight(css.number("type-$name-weight").toInt()))
+        TextStyle(fontFamily = inter, fontSize = css.number("type-$name-size").sp, fontWeight = FontWeight(css.number("type-$name-weight").toInt()))
 
     /** A tile and how it lies on the paper. */
-    internal inner class Texture(resources: Resources, id: Int, name: String, blend: BlendMode) {
+    internal inner class Texture(private val image: ImageBitmap, name: String, private val blend: BlendMode) {
         private val tile = css.number("texture-$name-tile")
         private val opacity = css.number("texture-$name-opacity")
-        private val bitmap = BitmapFactory.decodeResource(resources, id)
-        private val blend = blend
 
         fun paint(density: Float) =
             Paint().apply {
-                val scale = tile * density / bitmap.width
-                shader =
-                    BitmapShader(bitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT).apply {
-                        setLocalMatrix(Matrix().apply { setScale(scale, scale) })
-                    }
-                alpha = (opacity * 255).toInt()
+                shader = ImageShader(scaled(image, (tile * density).roundToInt().coerceAtLeast(1)), TileMode.Repeated, TileMode.Repeated)
+                alpha = opacity
                 blendMode = blend
-                isFilterBitmap = true
+                filterQuality = FilterQuality.Low
             }
     }
 }
 
-@OptIn(ExperimentalTextApi::class)
-private val INTER =
-    FontFamily(
-        listOf(400, 500, 650).map {
-            Font(R.font.inter, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
-        },
-    )
-
 val LocalPaper = staticCompositionLocalOf<PaperLook> { error("Wrap the screen in PaperTheme") }
 
-/** A screen made of paper: [HomeTheme]'s colours, the page's two textures, Inter, and the values the controls use. */
+/** A screen made of paper: the design's colours for Material's own parts, the page's two textures, Inter, and the values the controls use. */
 @Composable
 fun PaperTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val resources = LocalContext.current.resources
-    val look = remember(dark, resources) { PaperLook(Css(Tokens.base + if (dark) Tokens.night else Tokens.day), resources) }
-    HomeTheme {
+    val tiles = PaperTiles(imageResource(Res.drawable.paper_grain), imageResource(Res.drawable.paper_fibre), imageResource(Res.drawable.paper_control))
+    val inter = FontFamily(listOf(400, 500, 650).map { Font(Res.font.inter, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) })
+    val look = remember(dark, tiles, inter) { PaperLook(Css(Tokens.base + if (dark) Tokens.night else Tokens.day), tiles, inter) }
+    MaterialColours(look, dark) {
         CompositionLocalProvider(
             LocalPaper provides look,
             LocalContentColor provides look.ink,
@@ -155,8 +173,8 @@ fun Modifier.paperPage(look: PaperLook) =
         onDrawBehind {
             drawRect(look.page)
             drawIntoCanvas {
-                it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, grain)
-                it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, fibre)
+                it.drawRect(0f, 0f, size.width, size.height, grain)
+                it.drawRect(0f, 0f, size.width, size.height, fibre)
             }
         }
     }
@@ -184,7 +202,7 @@ internal fun Modifier.paper(
     pressed: () -> Float = { 0f },
 ) = drawWithCache {
     val r = minOf(radius.toPx(), size.minDimension / 2)
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = android.graphics.Color.argb(color.alpha, color.red, color.green, color.blue) }
+    val fill = Paint().apply { this.color = color }
     val light = face?.let { lit(it) }
     val grain = if (textured) look.controlGrain.paint(density) else null
     val rest = shadows.reversed().map { drawn(it, r) }
@@ -193,8 +211,7 @@ internal fun Modifier.paper(
     val dimBy = 1 - look.css.number("motion-press-dim")
     onDrawWithContent {
         val p = pressed()
-        drawIntoCanvas { c ->
-            val canvas = c.nativeCanvas
+        drawIntoCanvas { canvas ->
             rest.forEach { if (!it.inset) it.draw(canvas, 1 - p) }
             sunk.forEach { if (!it.inset) it.draw(canvas, p) }
             canvas.drawRoundRect(0f, 0f, w, h, r, r, fill)
@@ -205,30 +222,30 @@ internal fun Modifier.paper(
         }
         drawContent()
         if (dim && p > 0) {
-            drawRoundRect(Color.Black, alpha = dimBy * p, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+            drawRoundRect(Color.Black, alpha = dimBy * p, cornerRadius = CornerRadius(r))
         }
     }
 }
 
 /** CSS's gradient line: along the angle, as long as the box is in that direction. */
 private fun CacheDrawScope.lit(g: Gradient): Paint {
-    val a = Math.toRadians(g.angle.toDouble())
+    val a = g.angle * PI / 180
     val (dx, dy) = sin(a).toFloat() to -cos(a).toFloat()
     val half = (abs(size.width * dx) + abs(size.height * dy)) / 2
     val (cx, cy) = size.width / 2 to size.height / 2
-    return Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    return Paint().apply {
         shader =
-            LinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half, intArrayOf(g.color, g.color and 0xFFFFFF),
-                floatArrayOf(0f, g.end), Shader.TileMode.CLAMP)
+            LinearGradientShader(Offset(cx - dx * half, cy - dy * half), Offset(cx + dx * half, cy + dy * half),
+                listOf(Color(g.color), Color(g.color and 0xFFFFFF)), listOf(0f, g.end))
     }
 }
 
 private class DrawnShadow(val inset: Boolean, private val shape: Path, private val clip: Path?, private val paint: Paint) {
     private val alpha = paint.alpha
 
-    fun draw(canvas: android.graphics.Canvas, strength: Float) {
-        if (strength <= 0 || alpha == 0) return
-        paint.alpha = (alpha * strength).toInt().coerceIn(0, 255)
+    fun draw(canvas: Canvas, strength: Float) {
+        if (strength <= 0 || alpha == 0f) return
+        paint.alpha = (alpha * strength).coerceIn(0f, 1f)
         if (clip == null) {
             canvas.drawPath(shape, paint)
         } else {
@@ -243,23 +260,37 @@ private class DrawnShadow(val inset: Boolean, private val shape: Path, private v
 private fun CacheDrawScope.drawn(s: Shadow, r: Float): DrawnShadow {
     val (x, y, blur, spread) = listOf(s.x.dp.toPx(), s.y.dp.toPx(), s.blur.dp.toPx(), s.spread.dp.toPx())
     val paint =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = s.color
-            // (a CSS blur is twice the softness (sigma); Android's radius is (sigma - 0.5) / 0.57735)
-            val soft = (blur / 2 - 0.5f) / 0.57735f
-            if (soft > 0) maskFilter = BlurMaskFilter(soft, BlurMaskFilter.Blur.NORMAL)
-        }
+        (if (blur > 0) softPaint(blur / 2) else Paint()).apply { color = Color(s.color) } // (a CSS blur is twice sigma)
     val grow = if (s.inset) -spread else spread
-    val box = RectF(x - grow, y - grow, size.width + x + grow, size.height + y + grow)
-    val corner = (r + grow).coerceAtLeast(0f)
-    if (!s.inset) return DrawnShadow(false, Path().apply { addRoundRect(box, corner, corner, Path.Direction.CW) }, null, paint)
+    val box = Rect(x - grow, y - grow, size.width + x + grow, size.height + y + grow)
+    val corner = CornerRadius((r + grow).coerceAtLeast(0f))
+    if (!s.inset) return DrawnShadow(false, Path().apply { addRoundRect(RoundRect(box, corner)) }, null, paint)
     val far = blur * 2 + abs(x) + abs(y) + 4
     val frame =
         Path().apply {
-            fillType = Path.FillType.EVEN_ODD
-            addRect(-far, -far, size.width + far, size.height + far, Path.Direction.CW)
-            addRoundRect(box, corner, corner, Path.Direction.CW)
+            fillType = PathFillType.EvenOdd
+            addRect(Rect(-far, -far, size.width + far, size.height + far))
+            addRoundRect(RoundRect(box, corner))
         }
-    val edge = Path().apply { addRoundRect(0f, 0f, size.width, size.height, r, r, Path.Direction.CW) }
+    val edge = Path().apply { addRoundRect(RoundRect(Rect(0f, 0f, size.width, size.height), CornerRadius(r))) }
     return DrawnShadow(true, frame, edge, paint)
+}
+
+/** [image] redrawn [side] pixels square, so that it tiles at the token's size. */
+private fun scaled(image: ImageBitmap, side: Int): ImageBitmap {
+    val out = ImageBitmap(side, side)
+    Canvas(out).drawImageRect(image, dstSize = IntSize(side, side), paint = Paint().apply { filterQuality = FilterQuality.Medium })
+    return out
+}
+
+/** Material's own parts (text fields' cursors, the menu's surface) in the design's colours. */
+@Composable
+private fun MaterialColours(look: PaperLook, dark: Boolean, content: @Composable () -> Unit) {
+    val start = if (dark) darkColorScheme() else lightColorScheme()
+    val scheme =
+        start.copy(primary = look.accent, onPrimary = look.onAccent, background = look.page, surface = look.page,
+            onBackground = look.ink, onSurface = look.ink, secondary = look.accentText)
+    MaterialTheme(colorScheme = scheme) {
+        Surface(Modifier.fillMaxSize().background(scheme.background), color = scheme.background) { content() }
+    }
 }

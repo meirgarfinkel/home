@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The design system's controls for native screens, as packages/design/src/components has them for the web pages.
-package app.home.shell
+package app.home.paper
 
-import android.view.HapticFeedbackConstants
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -33,7 +31,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -64,8 +61,13 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import app.home.paper.resources.Res
+import app.home.paper.resources.ic_check
+import app.home.paper.resources.ic_x
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -93,9 +95,9 @@ private fun pressing(interactions: MutableInteractionSource): State<Float> {
 /** The design's short buzz, then what the press does. */
 @Composable
 private fun buzzing(action: () -> Unit): () -> Unit {
-    val view = LocalView.current
+    val haptics = LocalHapticFeedback.current
     return {
-        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
         action()
     }
 }
@@ -148,7 +150,7 @@ fun PaperButton(
  */
 @Composable
 fun Pebble(
-    @DrawableRes icon: Int,
+    icon: DrawableResource,
     name: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -223,7 +225,7 @@ fun PaperField(
     onChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    @DrawableRes icon: Int? = null,
+    icon: DrawableResource? = null,
     onClear: (() -> Unit)? = null,
     keyboard: KeyboardOptions = KeyboardOptions.Default,
     actions: KeyboardActions = KeyboardActions.Default,
@@ -253,7 +255,7 @@ fun PaperField(
             }
             if (onClear != null && text.isNotEmpty()) {
                 Box(Modifier.size(44.dp).clickable(onClickLabel = "Clear", role = Role.Button, onClick = onClear), Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_x), "Clear", Modifier.size(16.dp), look.muted)
+                    Icon(painterResource(Res.drawable.ic_x), "Clear", Modifier.size(16.dp), look.muted)
                 }
             } else {
                 Box(Modifier.width(4.dp))
@@ -287,7 +289,7 @@ fun PaperSlider(
             value,
             onChange,
             // Near the screen's edge a drag would otherwise count as Android's back gesture
-            modifier.height(40.dp).systemGestureExclusion().semantics {
+            modifier.height(40.dp).ownTheEdges().semantics {
                 contentDescription = name
                 if (state != null) stateDescription = state
             },
@@ -331,7 +333,7 @@ fun LineSlider(
     Box(
         modifier
             .height(24.dp)
-            .systemGestureExclusion()
+            .ownTheEdges()
             .semantics(mergeDescendants = true) {
                 contentDescription = name
                 if (state != null) stateDescription = state
@@ -396,7 +398,7 @@ private fun Track(part: Float, height: Dp, modifier: Modifier) {
 @Composable
 fun PaperDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val look = LocalPaper.current
-    Dialog(onDismiss) {
+    Dialog(onDismissRequest = onDismiss) {
         Column(
             // (the padding is room for the shadow: the dialog's window ends where this does)
             Modifier.padding(16.dp).widthIn(max = 440.dp).fillMaxWidth().paper(look, look.dialogRadius, look.dialog, look.dialogShadow).padding(20.dp),
@@ -431,7 +433,7 @@ fun PaperMenuAction(label: String, onClick: () -> Unit) =
 fun PaperTick(on: Boolean) {
     val look = LocalPaper.current
     Box(Modifier.size(24.dp).paper(look, 7.dp, if (on) look.accent else look.well, look.track), Alignment.Center) {
-        if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), look.onAccent)
+        if (on) Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(16.dp), look.onAccent)
     }
 }
 
@@ -445,6 +447,6 @@ fun PaperMenuChoice(label: String, chosen: Boolean, onClick: () -> Unit) {
         Alignment.CenterVertically,
     ) {
         Text(label, color = look.ink)
-        if (chosen) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), look.accentText)
+        if (chosen) Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(18.dp), look.accentText)
     }
 }
