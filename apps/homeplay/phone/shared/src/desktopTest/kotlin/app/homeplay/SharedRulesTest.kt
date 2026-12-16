@@ -83,4 +83,16 @@ class SharedRulesTest {
         val rule = FailureRule()
         assertEquals(listOf(RETRY, STOP), listOf(rule.failed("a", false), rule.failed("a", false)))
     }
+
+    @Test fun `a song's own length wins over what its audio file says`() {
+        assertEquals(Progress(60_000, 220_000), heard(60_000, 440_000, 220_000))
+        assertEquals(Progress(60_000, 440_000), heard(60_000, 440_000, null))
+        assertEquals(Progress(220_000, 220_000), heard(225_000, 440_000, 220_000))
+    }
+
+    @Test fun `a song with a known length ends a second after it`() {
+        assertFalse(pastEnd(220_500, 220_000))
+        assertTrue(pastEnd(221_000, 220_000))
+        assertFalse(pastEnd(500_000, null))
+    }
 }

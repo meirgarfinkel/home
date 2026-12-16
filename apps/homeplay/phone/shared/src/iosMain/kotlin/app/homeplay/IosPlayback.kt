@@ -61,6 +61,7 @@ class IosPlayback : Playback {
     private var ended: String? = null
     private var wantsToPlay = false
     private var failed = false
+    private var knownLengthMs: Long? = null // the song's own length: its audio file's can be wrong (see heard)
 
     override var now by mutableStateOf<Now?>(null)
         private set
@@ -118,6 +119,10 @@ class IosPlayback : Playback {
         val item = player.currentItem
         if (item != null && item.status == AVPlayerItemStatusFailed && !failed) failedSong()
         tick()
+        if (item != null && wantsToPlay && pastEnd(CMTimeGetSeconds(player.currentTime()).toMs(), knownLengthMs)) {
+            ended()
+            return
+        }
         val song = queue.current() ?: return
         val info = mutableMapOf<Any?, Any?>(
             MPMediaItemPropertyTitle to song.title,
@@ -169,6 +174,7 @@ class IosPlayback : Playback {
         player.pause()
         player.replaceCurrentItemWithPlayerItem(null)
         failed = false
+        knownLengthMs = null
         progress = Progress()
         changed()
         val song = queue.current() ?: return
@@ -177,6 +183,7 @@ class IosPlayback : Playback {
                 try {
                     val web = WebSources.of(song.address) ?: error("No platform for ${song.address}")
                     val audio = web.audio(song.address)
+                    knownLengthMs = audio.lengthMs
                     val url = NSURL.URLWithString(audio.url) ?: error("Not an address")
                     val asset = AVURLAsset(url, mapOf<Any?, Any?>("AVURLAssetHTTPHeaderFieldsKey" to audio.headers))
                     player.replaceCurrentItemWithPlayerItem(AVPlayerItem(asset))
@@ -299,11 +306,8 @@ class IosPlayback : Playback {
 
     override fun tick() {
         val item = player.currentItem ?: return
-        val position = CMTimeGetSeconds(player.currentTime())
-        val length = CMTimeGetSeconds(item.duration)
-        progress = Progress(
-            if (position.isFinite()) (position * 1000).roundToLong() else 0,
-            if (length.isFinite()) (length * 1000).roundToLong() else 0,
-        )
+        progress = heard(CMTimeGetSeconds(player.currentTime()).toMs(), CMTimeGetSeconds(item.duration).toMs(), knownLengthMs)
     }
+
+    private fun Double.toMs() = if (isFinite()) (this * 1000).roundToLong() else 0
 }

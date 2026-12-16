@@ -1340,6 +1340,12 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   on makes the device reachable, but SideStore's Apple ID sign-in is broken upstream (issues #1787, #1790), so
   HomePlay goes in with iloader's Import IPA instead (`~/Downloads/homeplay-ipa/HomePlay.ipa`); README says how.
 
+- On the owner's iPhone, HomePlay played: but the timeline showed each song twice its length and ran on in silence
+  after it ended (the iPhone's player reads YouTube's AAC audio file as twice as long). Fixed on
+  `homeplay-iphone-install`: the song's own length from YouTube Music (`heard`, `pastEnd` in `Now.kt`) sets the
+  timeline and ends the song a second after it. The owner: "Yes" to commit and push it for a new `HomePlay.ipa`.
+
 **Next step**
-- The owner installs `HomePlay.ipa` with iloader's Import IPA and tries it on the iPhone: search, play, the screen off,
-  the lock screen's controls. The docs change for this (branch `homeplay-iphone-install`) waits for the owner's OK.
+- The owner installs the branch's new `HomePlay.ipa` (CI run on `homeplay-iphone-install`) with iloader's Import IPA
+  and checks a song's length and that the next one starts; then the lock screen's controls and the screen off. Then
+  merge the branch (PR) once the owner approves.

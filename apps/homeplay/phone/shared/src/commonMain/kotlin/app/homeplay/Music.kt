@@ -20,7 +20,14 @@ import com.metrolist.innertubex.pages.watchQueue
 import io.ktor.client.HttpClient
 
 /** A song's audio: where it is, the headers to ask with, and until when the address works. */
-data class Audio(val url: String, val headers: Map<String, String>, val expiresAtMs: Long?, val lengthBytes: Long?)
+/** A song's audio: where to read it, and the song's own length ([lengthMs], when the platform gives it). */
+data class Audio(
+    val url: String,
+    val headers: Map<String, String>,
+    val expiresAtMs: Long?,
+    val lengthBytes: Long?,
+    val lengthMs: Long? = null,
+)
 
 /**
  * The phone's language as YouTube takes it: a tag's private part and its unit or calendar settings (`-u-…`, such as
@@ -79,7 +86,13 @@ class Music(http: HttpClient) {
         val video = YouTubeLinks.videoId(songAddress) ?: throw IllegalArgumentException("Not a song: $songAddress")
         val stream = extractor.extract(video, ContentHints(wantVideo = false), audioQuality = phoneAudio)
         if (stream == null || stream.audioUrl.isBlank()) throw IllegalStateException("No playable audio for this song")
-        return Audio(stream.audioUrl, stream.headers, stream.expiresAt?.toEpochMilliseconds(), stream.contentLengthBytes)
+        return Audio(
+            stream.audioUrl,
+            stream.headers,
+            stream.expiresAt?.toEpochMilliseconds(),
+            stream.contentLengthBytes,
+            stream.mediaMetadata?.durationSeconds?.let { it * 1000 },
+        )
     }
 }
 
