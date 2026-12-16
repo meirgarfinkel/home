@@ -41,7 +41,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.Player
 import app.home.paper.LineSlider
 import app.home.paper.LocalPaper
 import app.home.paper.PaperButton
@@ -51,7 +50,8 @@ import app.home.paper.paperSheet
 
 fun clock(ms: Long): String {
     val s = ms / 1000
-    return if (s < 3600) "%d:%02d".format(s / 60, s % 60) else "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
+    fun two(n: Long) = n.toString().padStart(2, '0')
+    return if (s < 3600) "${s / 60}:${two(s % 60)}" else "${s / 3600}:${two(s / 60 % 60)}:${two(s % 60)}"
 }
 
 /** What is playing, under every screen. Tapping it opens the full player. */
@@ -129,7 +129,7 @@ fun FullPlayer(
                         Pebble(Res.drawable.ic_previous, "Previous", onPrevious, size = 52.dp)
                         PlayPause(now, onPlayPause, 68)
                         Pebble(Res.drawable.ic_next, "Next", onNext, size = 52.dp)
-                        Repeat(now.repeat, onRepeat)
+                        RepeatControl(now.repeat, onRepeat)
                     }
                     RadioControl(radio, onRadio, onSave)
                     radioMessage?.let { Text(it, Modifier.fillMaxWidth().padding(top = 4.dp), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, style = look.small) }
@@ -185,14 +185,14 @@ private fun PlayPause(now: Now, onPlayPause: () -> Unit, size: Int = 40) =
     Pebble(if (now.playing) Res.drawable.ic_pause else Res.drawable.ic_play, if (now.playing) "Pause" else "Play", onPlayPause, size = size.dp, primary = true)
 
 @Composable
-private fun Repeat(mode: Int, onRepeat: () -> Unit) {
+private fun RepeatControl(mode: Repeat, onRepeat: () -> Unit) {
     val (icon, state) =
         when (mode) {
-            Player.REPEAT_MODE_ONE -> Res.drawable.ic_repeat_one to "This song"
-            Player.REPEAT_MODE_ALL -> Res.drawable.ic_repeat to "All songs"
+            Repeat.ONE -> Res.drawable.ic_repeat_one to "This song"
+            Repeat.ALL -> Res.drawable.ic_repeat to "All songs"
             else -> Res.drawable.ic_repeat to "Off"
         }
-    Pebble(icon, "Repeat", onRepeat, on = mode != Player.REPEAT_MODE_OFF, state = state)
+    Pebble(icon, "Repeat", onRepeat, on = mode != Repeat.OFF, state = state)
 }
 
 @Composable

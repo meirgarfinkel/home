@@ -20,7 +20,10 @@ kotlin {
             api(project(":paper"))
             implementation(compose.components.resources) // (so that its icons get their accessors)
         }
-        androidMain.dependencies { implementation("io.ktor:ktor-client-okhttp:3.6.2") }
+        androidMain.dependencies {
+            implementation("io.ktor:ktor-client-okhttp:3.6.2")
+            implementation("androidx.activity:activity-compose:1.10.1")
+        }
         val desktopMain by getting { dependencies { implementation("io.ktor:ktor-client-okhttp:3.6.2") } }
         iosMain.dependencies { implementation("io.ktor:ktor-client-darwin:3.6.2") }
         val desktopTest by getting {

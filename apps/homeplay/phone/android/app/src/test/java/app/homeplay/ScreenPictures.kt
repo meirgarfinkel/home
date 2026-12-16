@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import androidx.compose.runtime.CompositionLocalProvider
 import app.home.paper.PaperTheme
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -69,13 +70,13 @@ class ScreenPictures {
     }
     private val lists = listOf("Morning mix", "Songs for the road", "שירי שבת", "Focus").map { SavedPlaylist(it, it) }
 
-    private fun now(failed: Boolean = false) = Now("Morning mix", "Morning mix", 0, songs[0], !failed, failed, shuffle = true, repeat = Player.REPEAT_MODE_OFF)
+    private fun now(failed: Boolean = false) = Now("Morning mix", "Morning mix", 0, songs[0], !failed, failed, shuffle = true, repeat = Repeat.OFF)
 
     private fun draw(name: String, before: () -> Unit = {}, screen: @Composable () -> Unit) {
         lateinit var page: View
         compose.setContent {
             page = LocalView.current.rootView
-            PaperTheme { screen() }
+            PaperTheme { CompositionLocalProvider(LocalPictures provides Covers.get(androidx.test.core.app.ApplicationProvider.getApplicationContext())) { screen() } }
         }
         before()
         Thread.sleep(600) // (the covers are read beside the test's clock)

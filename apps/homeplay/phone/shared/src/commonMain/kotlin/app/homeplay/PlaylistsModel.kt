@@ -1,19 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.homeplay
 
-import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
+
 
 /**
  * A playlist on screen. No songs yet means it is loading, unless there is an error. An [endless] one reads more near
@@ -34,8 +29,8 @@ data class Radio(val link: String, val name: String, val songs: List<Song>)
 /** Songs found by the [words]. No songs yet means it is searching, unless there is an error. */
 data class Found(val words: String, val songs: List<Song>? = null, val error: String? = null)
 
-class PlaylistsModel(app: Application) : AndroidViewModel(app) {
-    private val store = PlaylistStore(File(app.filesDir, "playlists.tsv"))
+/** The Playlists page's state: the saved playlists, the one open, a search and a radio being read. */
+class PlaylistsModel(private val store: PlaylistStore, private val viewModelScope: CoroutineScope) {
     private var loading: Job? = null
     private var searching: Job? = null
     private var readingMore: Job? = null
@@ -75,10 +70,10 @@ class PlaylistsModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch {
                 found =
                     try {
-                        Found(words, withContext(Dispatchers.IO) { WebSources.search(words) })
+                        Found(words, WebSources.search(words))
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (e: IOException) {
+                    } catch (e: Exception) {
                         Found(words, error = "Can't reach the site. Check the connection and try again.")
                     }
             }
@@ -92,11 +87,11 @@ class PlaylistsModel(app: Application) : AndroidViewModel(app) {
         radioMessage = null
         viewModelScope.launch {
             try {
-                val songs = withContext(Dispatchers.IO) { source(link).playlist(link).songs }
+                val songs = source(link).playlist(link).songs
                 toRadio = Radio(link, "${song.title} radio", songs)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: IOException) {
+            } catch (e: WebProblem) {
                 radioMessage = explain(e, link)
             } catch (e: Exception) {
                 radioMessage = "${source(link).name} has no radio for this song."
@@ -129,7 +124,7 @@ class PlaylistsModel(app: Application) : AndroidViewModel(app) {
         adding = true
         viewModelScope.launch {
             try {
-                val name = withContext(Dispatchers.IO) { source(link).playlistName(link) }
+                val name = source(link).playlistName(link)
                 change(saved + SavedPlaylist(link, name))
                 onAdded()
             } catch (e: CancellationException) {
@@ -169,7 +164,7 @@ class PlaylistsModel(app: Application) : AndroidViewModel(app) {
         readingMore =
             viewModelScope.launch {
                 try {
-                    val read = withContext(Dispatchers.IO) { source(now.saved.link).more(now.saved.link, wanderFrom(songs)) }
+                    val read = source(now.saved.link).more(now.saved.link, wanderFrom(songs))
                     val had = open?.songs ?: return@launch
                     val fresh = nextSongs(had, read)
                     open = open?.copy(songs = had + fresh, endless = fresh.isNotEmpty(), readingMore = false)
@@ -187,7 +182,7 @@ class PlaylistsModel(app: Application) : AndroidViewModel(app) {
         loading =
             viewModelScope.launch {
                 try {
-                    val read = withContext(Dispatchers.IO) { source(playlist.link).playlist(playlist.link).songs }
+                    val read = source(playlist.link).playlist(playlist.link).songs
                     val songs = if (WebSources.endless(playlist.link)) nextSongs(emptyList(), read) else read
                     val loaded =
                         OpenPlaylist(playlist, songs, if (songs.isEmpty()) "This playlist is empty" else null, endless = WebSources.endless(playlist.link))
@@ -213,7 +208,7 @@ class PlaylistsModel(app: Application) : AndroidViewModel(app) {
 
     private fun explain(e: Exception, link: String): String {
         val name = WebSources.of(link)?.name ?: "The site"
-        return if (e is IOException) {
+        return if (e is WebProblem) {
             "Can't reach $name. Check the connection and try again."
         } else {
             "$name wouldn't open that playlist. It has to be public or unlisted."

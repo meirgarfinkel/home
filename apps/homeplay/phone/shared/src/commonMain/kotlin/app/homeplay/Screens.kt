@@ -54,7 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.graphics.Color
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -189,9 +189,9 @@ fun PlaylistScreen(
     }
 }
 
-/** The app's own bar, over its two pages: its icon, the pages, and the menu. */
+/** The app's own bar: its icon, the pages (when there is a Songs page: [songs] isn't null), and the menu. */
 @Composable
-fun TopBar(songs: Boolean, onSongs: (Boolean) -> Unit, onFolders: () -> Unit, onUpdates: () -> Unit) {
+fun TopBar(songs: Boolean?, onSongs: (Boolean) -> Unit, onFolders: () -> Unit, onUpdates: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     // On a sheet of its own, with the same room around and inside it as HomePix's bar
     Row(
@@ -200,8 +200,12 @@ fun TopBar(songs: Boolean, onSongs: (Boolean) -> Unit, onFolders: () -> Unit, on
         Alignment.CenterVertically,
     ) {
         // The launcher's own drawing, whose middle two thirds are what a launcher shows
-        Box(Modifier.size(40.dp).clip(CircleShape).background(colorResource(R.color.ic_launcher_background)), Alignment.Center) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF17454F)), Alignment.Center) {
             Image(painterResource(Res.drawable.ic_launcher_foreground), null, Modifier.requiredSize(60.dp))
+        }
+        if (songs == null) {
+            Text("HomePlay", Modifier.weight(1f), style = LocalPaper.current.title)
+            return@Row
         }
         Segmented(listOf(false to "Playlists", true to "Songs"), songs, onSongs, Modifier.weight(1f))
         Box {

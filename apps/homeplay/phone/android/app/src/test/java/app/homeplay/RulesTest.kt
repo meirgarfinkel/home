@@ -77,11 +77,11 @@ class RulesTest {
 
     @Test fun `the list survives a restart, with odd names`() {
         val file = File(folder.root, "playlists.tsv")
-        assertEquals(emptyList<SavedPlaylist>(), PlaylistStore(file).load())
-        PlaylistStore(file).save(listOf(SavedPlaylist("a", "שירי שבת"), SavedPlaylist("b", "Tab\there\nand line")))
-        assertEquals(listOf(SavedPlaylist("a", "שירי שבת"), SavedPlaylist("b", "Tab here and line")), PlaylistStore(file).load())
-        PlaylistStore(file).save(emptyList())
-        assertEquals(emptyList<SavedPlaylist>(), PlaylistStore(file).load())
+        assertEquals(emptyList<SavedPlaylist>(), FilePlaylistStore(file).load())
+        FilePlaylistStore(file).save(listOf(SavedPlaylist("a", "שירי שבת"), SavedPlaylist("b", "Tab\there\nand line")))
+        assertEquals(listOf(SavedPlaylist("a", "שירי שבת"), SavedPlaylist("b", "Tab here and line")), FilePlaylistStore(file).load())
+        FilePlaylistStore(file).save(emptyList())
+        assertEquals(emptyList<SavedPlaylist>(), FilePlaylistStore(file).load())
     }
 
     @Test fun `times are written as on a clock`() {
@@ -91,7 +91,7 @@ class RulesTest {
     @Test fun `the full player offers a radio for a web song, and Save while a Mix plays`() {
         val mix = "https://music.youtube.com/playlist?list=RDAMVMvmS8X64bkZM"
         val web = Song("https://www.youtube.com/watch?v=vmS8X64bkZM", "First", "Ann Lee")
-        fun now(queue: String, song: Song = web) = Now(queue, "Quiet", 0, song, true, false, false, 0)
+        fun now(queue: String, song: Song = web) = Now(queue, "Quiet", 0, song, true, false, false, Repeat.OFF)
         val ordinary = now("https://music.youtube.com/playlist?list=PLabc_-123")
         assertEquals(RadioState.RADIO, radioState(ordinary, emptyList(), starting = false, saving = false))
         assertEquals(RadioState.STARTING, radioState(ordinary, emptyList(), starting = true, saving = false))

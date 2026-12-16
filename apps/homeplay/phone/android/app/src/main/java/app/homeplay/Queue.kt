@@ -9,24 +9,6 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 
-/** The phone's songs as a queue's address; a web playlist's is its link. */
-const val PHONE = "phone"
-
-/** What the player is doing, for the screens. [queue] is the address of what it plays, [index] the song's place in it. */
-data class Now(
-    val queue: String?,
-    val queueName: String,
-    val index: Int,
-    val song: Song,
-    val playing: Boolean,
-    val failed: Boolean,
-    val shuffle: Boolean,
-    val repeat: Int,
-)
-
-/** How far into the song it is. The length is 0 until it is known. */
-data class Progress(val positionMs: Long = 0, val lengthMs: Long = 0)
-
 fun nowOf(player: Player): Now? {
     val song = player.currentMediaItem ?: return null
     return Now(
@@ -37,7 +19,7 @@ fun nowOf(player: Player): Now? {
         playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED,
         failed = player.playerError != null && !player.playWhenReady,
         shuffle = player.shuffleModeEnabled,
-        repeat = player.repeatMode,
+        repeat = repeatOf(player.repeatMode),
     )
 }
 
@@ -87,26 +69,17 @@ fun upNext(queue: Timeline, current: Int, repeat: Int, shuffle: Boolean): List<I
 
 private const val MOST_NEXT = 100
 
-/** What the full player offers for the song: a radio, or saving the radio (a playlist that never ends) playing. */
-enum class RadioState { RADIO, STARTING, SAVE, SAVING, SAVED }
 
-/** Nothing for a song with no radio, as the phone's songs. */
-fun radioState(now: Now, saved: List<SavedPlaylist>, starting: Boolean, saving: Boolean): RadioState? =
-    when {
-        WebSources.endless(now.queue) ->
-            when {
-                saved.any { it.link == now.queue } -> RadioState.SAVED
-                saving -> RadioState.SAVING
-                else -> RadioState.SAVE
-            }
-        WebSources.radioLink(now.song.address) == null -> null
-        starting -> RadioState.STARTING
-        else -> RadioState.RADIO
+fun repeatOf(mode: Int) =
+    when (mode) {
+        Player.REPEAT_MODE_ALL -> Repeat.ALL
+        Player.REPEAT_MODE_ONE -> Repeat.ONE
+        else -> Repeat.OFF
     }
 
-fun nextRepeat(mode: Int) =
-    when (mode) {
-        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-        else -> Player.REPEAT_MODE_OFF
+fun modeOf(repeat: Repeat) =
+    when (repeat) {
+        Repeat.OFF -> Player.REPEAT_MODE_OFF
+        Repeat.ALL -> Player.REPEAT_MODE_ALL
+        Repeat.ONE -> Player.REPEAT_MODE_ONE
     }

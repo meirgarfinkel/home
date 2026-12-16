@@ -17,5 +17,6 @@ version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
 mkdir -p build
 out="build/$name-$version.apk"
 cp app/build/outputs/apk/release/app-release.apk "$out"
-"$ANDROID_HOME"/build-tools/*/apksigner verify "$out"
+signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1) # (the newest, when there are several)
+"$signer" verify "$out"
 echo "built $app/$out"

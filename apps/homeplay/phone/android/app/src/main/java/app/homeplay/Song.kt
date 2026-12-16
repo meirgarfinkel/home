@@ -3,7 +3,6 @@ package app.homeplay
 
 import java.text.Normalizer
 
-enum class SongOrder(val label: String) { TITLE("Title"), ARTIST("Artist"), ALBUM("Album") }
 
 private val MARKS = Regex("\\p{Mn}+")
 

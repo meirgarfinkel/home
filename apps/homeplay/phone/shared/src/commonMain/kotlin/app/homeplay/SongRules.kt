@@ -61,3 +61,12 @@ fun wanderFrom(queue: List<Song>, heard: List<Song> = emptyList(), skipped: Set<
 
 /** Whether a queue that never ends should read more, with [left] songs to come. */
 fun wantsMore(left: Int) = left <= 5
+
+/** How the Songs page orders the phone's songs. */
+enum class SongOrder(val label: String) { TITLE("Title"), ARTIST("Artist"), ALBUM("Album") }
+
+/**
+ * A folder with music in it, or in folders [inside] it. [path] is as in [Song.folder], [where] the folders it is in, for
+ * telling two of the same name apart, and [songs] how many there are, with those inside.
+ */
+data class MusicFolder(val path: String, val name: String, val where: String, val songs: Int, val inside: List<MusicFolder>)

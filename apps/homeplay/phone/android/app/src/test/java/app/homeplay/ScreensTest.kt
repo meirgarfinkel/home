@@ -50,7 +50,7 @@ class ScreensTest {
     private var sought = -1L
 
     private fun now(song: Song = first, playing: Boolean = true, failed: Boolean = false) =
-        Now("link-1", "Quiet", 0, song, playing, failed, shuffle = false, repeat = Player.REPEAT_MODE_OFF)
+        Now("link-1", "Quiet", 0, song, playing, failed, shuffle = false, repeat = Repeat.OFF)
 
     private fun fullPlayer(now: Now, progress: Progress = Progress(), radio: RadioState? = RadioState.RADIO, radioMessage: String? = null) =
         compose.setContent {
