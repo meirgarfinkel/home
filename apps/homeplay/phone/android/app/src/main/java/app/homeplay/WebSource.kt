@@ -30,6 +30,18 @@ interface WebSource {
 
     /** The song's link didn't work: look it up again the next time. */
     fun forget(songUrl: String)
+
+    /** Songs found by the [words]. Uses the network. */
+    fun search(words: String): List<Song> = emptyList()
+
+    /** The link of a playlist of songs like this one (a radio), or null if the platform has none for it. */
+    fun radioLink(songUrl: String): String? = null
+
+    /** Whether the playlist never ends: [playlist] gives its first songs, [more] those that follow. */
+    fun endless(link: String): Boolean = false
+
+    /** The songs that follow [after] in an endless playlist; some may be ones already had. Uses the network. */
+    fun more(link: String, after: Song): List<Song> = emptyList()
 }
 
 object WebSources {
@@ -40,4 +52,11 @@ object WebSources {
     fun largeCover(cover: String) = all.firstNotNullOfOrNull { it.largeCover(cover) }
 
     fun playlistLink(text: String) = all.firstNotNullOfOrNull { it.playlistLink(text) }
+
+    /** Uses the network. */
+    fun search(words: String) = all.first().search(words)
+
+    fun radioLink(songUrl: String) = of(songUrl)?.radioLink(songUrl)
+
+    fun endless(link: String?) = link != null && of(link)?.endless(link) == true
 }

@@ -32,6 +32,24 @@ class YouTubeLiveTest {
         assertEquals("songs that failed", emptyList<Song>(), failed)
     }
 
+    @Test fun `a song search finds songs that play`() {
+        val found = YouTube.search("moonlight sonata")
+        println("found ${found.size}: ${found.take(5).map { "${it.title} / ${it.artist}" }}")
+        assertTrue(found.size > 3)
+        assertTrue(downloads(found.first()))
+    }
+
+    @Test fun `a song's radio reads a first page and goes on`() {
+        val song = YouTube.search("classical piano").first()
+        val link = YouTube.radioLink(song.address)!!
+        val first = YouTube.playlist(link).songs
+        val more = newSongs(first, YouTube.more(link, first.last()))
+        println("${YouTube.playlistName(link)}: ${first.size} songs, then ${more.size} more")
+        assertTrue(first.size >= 10)
+        assertTrue(more.isNotEmpty())
+        assertTrue(YouTube.playlistName(link).isNotBlank())
+    }
+
     /** Like the player: from the start, read in full. */
     private fun downloads(song: Song): Boolean =
         try {

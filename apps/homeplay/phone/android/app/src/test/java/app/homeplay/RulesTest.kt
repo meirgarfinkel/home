@@ -5,7 +5,9 @@ import app.homeplay.FailureRule.Action.RETRY
 import app.homeplay.FailureRule.Action.SKIP
 import app.homeplay.FailureRule.Action.STOP
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -25,16 +27,42 @@ class RulesTest {
         ).forEach { assertEquals(it, standard, WebSources.playlistLink(it)) }
     }
 
-    @Test fun `anything else is refused, endless mixes too`() {
+    @Test fun `anything else is refused`() {
         listOf(
             "",
             "PLabc",
             "https://music.youtube.com/watch?v=vmS8X64bkZM",
             "https://example.com/playlist?list=PLabc",
-            "https://music.youtube.com/watch?v=vmS8X64bkZM&list=RDAMVMvmS8X64bkZM",
+            "https://music.youtube.com/playlist?list=RDMMabcdefghijk",
         ).forEach { assertNull(it, WebSources.playlistLink(it)) }
         val radio = "https://music.youtube.com/playlist?list=RDCLAK5uy_x"
         assertEquals(radio, WebSources.playlistLink(radio))
+    }
+
+    @Test fun `mixes are saved in the standard form`() {
+        assertEquals(
+            "https://music.youtube.com/playlist?list=RDAMVMvmS8X64bkZM",
+            WebSources.playlistLink("https://music.youtube.com/watch?v=vmS8X64bkZM&list=RDAMVMvmS8X64bkZM"),
+        )
+        assertEquals(
+            "https://music.youtube.com/playlist?list=RDvmS8X64bkZM",
+            WebSources.playlistLink("https://www.youtube.com/watch?v=vmS8X64bkZM&list=RDvmS8X64bkZM"),
+        )
+    }
+
+    @Test fun `a song's radio is its Mix`() {
+        val radio = "https://music.youtube.com/playlist?list=RDAMVMvmS8X64bkZM"
+        assertEquals(radio, WebSources.radioLink("https://www.youtube.com/watch?v=vmS8X64bkZM"))
+        assertEquals(radio, WebSources.radioLink("https://music.youtube.com/watch?v=vmS8X64bkZM&si=x"))
+        assertEquals(radio, WebSources.radioLink("https://youtu.be/vmS8X64bkZM"))
+        assertNull(WebSources.radioLink("content://media/external/audio/media/1"))
+    }
+
+    @Test fun `only Mixes are endless`() {
+        assertTrue(WebSources.endless("https://music.youtube.com/playlist?list=RDAMVMvmS8X64bkZM"))
+        assertTrue(WebSources.endless("https://music.youtube.com/playlist?list=RDvmS8X64bkZM"))
+        listOf("https://music.youtube.com/playlist?list=PLabc_-123", "https://music.youtube.com/playlist?list=RDCLAK5uy_x", PHONE, null)
+            .forEach { assertFalse(it, WebSources.endless(it)) }
     }
 
     @Test fun `a song's address says which platform it comes from`() {
@@ -80,5 +108,18 @@ class RulesTest {
 
     @Test fun `times are written as on a clock`() {
         assertEquals(listOf("0:00", "0:09", "3:05", "1:02:03"), listOf(0L, 9_999L, 185_000L, 3_723_000L).map(::clock))
+    }
+
+    @Test fun `the full player offers a radio for a web song, and Save while a Mix plays`() {
+        val mix = "https://music.youtube.com/playlist?list=RDAMVMvmS8X64bkZM"
+        val web = Song("https://www.youtube.com/watch?v=vmS8X64bkZM", "First", "Ann Lee")
+        fun now(queue: String, song: Song = web) = Now(queue, "Quiet", 0, song, true, false, false, 0)
+        val ordinary = now("https://music.youtube.com/playlist?list=PLabc_-123")
+        assertEquals(RadioState.RADIO, radioState(ordinary, emptyList(), starting = false, saving = false))
+        assertEquals(RadioState.STARTING, radioState(ordinary, emptyList(), starting = true, saving = false))
+        assertEquals(RadioState.SAVE, radioState(now(mix), emptyList(), starting = false, saving = false))
+        assertEquals(RadioState.SAVING, radioState(now(mix), emptyList(), starting = false, saving = true))
+        assertEquals(RadioState.SAVED, radioState(now(mix), listOf(SavedPlaylist(mix, "Mix")), starting = false, saving = false))
+        assertNull(radioState(now(PHONE, Song("content://media/external/audio/media/1", "Rain", "")), emptyList(), false, false))
     }
 }

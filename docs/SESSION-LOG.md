@@ -1278,3 +1278,32 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   point at them. The phone app's section in Settings is titled "Updates" (the owner). Merged, then the computer apps
   tagged 0.2.1 (the owner: "yes"). The owner asked whether the Linux tests should run only locally: nothing in the
   docs records that, and CI runs them.
+
+## 2026-12-16 — HomePlay: song search, song radio and saved Mixes (branch `homeplay-radio`)
+
+**Done**
+- The owner asked whether a song radio could be done legally and whether HomePlay's YouTube use is legal. Answered:
+  it breaks YouTube's terms (a contract matter; the risk is in the public releases), and a Mix radio adds none.
+  The owner chose "YouTube mix radio only", then "mixes to be saved as playlists as well", then song search in the
+  same piece: "search a song, and then from within homeplay press radio to create and play the mix and then save
+  the radio as a playlist".
+- Built (uncommitted, HomePlay 0.3): the Playlists field takes a link or words (Add / Search), songs found play on
+  their own; Radio in the full player plays the song's YouTube Music Mix after it, Save keeps it in Playlists; pasted
+  Mix links are saved; a Mix is read a page at a time, topped up by the playback service from the last song
+  (`EndlessQueue.kt`), so it goes on with the screen off. Docs: PLAY-12–14, ADR 0037, GLOSSARY, ROADMAP.
+- Tests: 92 (20 skipped: live and screens), lint and the debug build pass. Live: search gives songs with artists, a
+  radio reads 25 songs then 7 more. YouTube blocked this computer's anonymous audio ("not a bot"), the old playlist
+  live test too. Gradle runs outside the sandbox here (Robolectric and the Kotlin daemon write in the home folder).
+
+- Installed over adb; the owner: "Seems to work well and looks good, however the radio doesn't have enough variety".
+  YouTube's Mixes lean on the song's artist (22 of 43 for one rapper, YouTube Music's and YouTube's alike). Added
+  (the owner: "3 sounds perfect", then "Change it to 3/6 same artist"): no artist more than 3 times in any 6
+  songs, and more is read from the Mix of a
+  song by another artist (heard to its end, never one skipped: the owner asked for that too), so the radio drifts.
+  Reinstalled on the phone.
+
+- The owner: "Merge". Merged (PR #53).
+
+**Next step**
+- Release `homeplay-android-0.3` when the owner asks (the APK is built by `release.sh`; the README's HomePlay button
+  then points at it).

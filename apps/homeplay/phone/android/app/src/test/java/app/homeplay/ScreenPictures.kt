@@ -99,14 +99,19 @@ class ScreenPictures {
     }
 
     @Composable
-    private fun Playlists(message: String? = null) = PlaylistsScreen(lists, "Morning mix", false, message, { _, _ -> }, {}, {})
+    private fun Playlists(message: String? = null) = PlaylistsScreen(lists, "Morning mix", false, message, null, { _, _ -> }, {}, {}, {}, {})
 
     @Composable
     private fun Phone(access: Access = Access.ALLOWED) =
         PhoneSongsScreen(access, songs, songs, songs, "", SongOrder.TITLE, "3", false, {}, {}, {}, {}, {}, {})
 
     @Composable
-    private fun Full() = FullPlayer(now(), Progress(70_000, 200_000), songs.drop(1).mapIndexed { i, s -> i + 1 to s }, {}, {}, {}, {}, {}, {}, {}, {})
+    private fun Full(radio: RadioState? = RadioState.RADIO) =
+        FullPlayer(now(), Progress(70_000, 200_000), songs.drop(1).mapIndexed { i, s -> i + 1 to s }, {}, {}, {}, {}, {}, {}, {}, {}, radio = radio)
+
+    @Composable
+    private fun Search() =
+        PlaylistsScreen(lists, null, false, null, Found("morning", songs.take(5)), { _, _ -> }, {}, {}, {}, {})
 
     @Test fun playlists() = draw("playlists") { Home(true) { Playlists() } }
 
@@ -116,7 +121,7 @@ class ScreenPictures {
 
     @Test fun asking() = draw("asking") { Home(false) { Phone(Access.ASK) } }
 
-    @Test fun playlist() = draw("playlist") { PlaylistScreen(OpenPlaylist(lists[0], songs), 0, true, {}, {}, {}) }
+    @Test fun playlist() = draw("playlist") { PlaylistScreen(OpenPlaylist(lists[0], songs), 0, true, {}, {}, {}, {}) }
 
     @Composable
     private fun Folders() {
@@ -132,6 +137,12 @@ class ScreenPictures {
     @Test @Config(qualifiers = "+night") fun foldersAtNight() = draw("folders") { Folders() }
 
     @Test fun full() = draw("full") { Full() }
+
+    @Test fun radio() = draw("radio") { Full(RadioState.SAVE) }
+
+    @Test fun search() = draw("search") { Home(true) { Search() } }
+
+    @Test @Config(qualifiers = "+night") fun searchAtNight() = draw("search") { Home(true) { Search() } }
 
     @Test fun remove() = draw("remove", { compose.onNodeWithContentDescription("Remove Focus").performClick() }) { Playlists() }
 

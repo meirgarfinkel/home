@@ -32,6 +32,8 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,7 +73,10 @@ fun PlaylistsScreen(
     nowQueue: String?,
     adding: Boolean,
     message: String?,
-    onAdd: (text: String, onAdded: () -> Unit) -> Unit,
+    found: Found?,
+    onSubmit: (text: String, onAdded: () -> Unit) -> Unit,
+    onClearSearch: () -> Unit,
+    onFound: (Song) -> Unit,
     onOpen: (SavedPlaylist) -> Unit,
     onRemove: (SavedPlaylist) -> Unit,
     modifier: Modifier = Modifier,
@@ -79,22 +84,31 @@ fun PlaylistsScreen(
     val look = LocalPaper.current
     var text by rememberSaveable { mutableStateOf("") }
     var removing by remember { mutableStateOf<SavedPlaylist?>(null) }
-    val add = { if (!adding && text.isNotBlank()) onAdd(text) { text = "" } }
+    val link = text.isBlank() || WebSources.playlistLink(text) != null
+    // A link is cleared once it is added; words stay, above what they found
+    val submit = { if (!adding && text.isNotBlank()) onSubmit(text) { if (link) text = "" } }
     Column(modifier.fillMaxSize()) {
         Row(Modifier.padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             PaperField(
                 text,
                 { text = it },
-                "Paste a playlist link",
+                "Paste a playlist link or search for a song",
                 Modifier.weight(1f),
-                onClear = { text = "" },
-                keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                actions = KeyboardActions { add() },
+                onClear = {
+                    text = ""
+                    onClearSearch()
+                },
+                keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = if (link) ImeAction.Done else ImeAction.Search),
+                actions = KeyboardActions { submit() },
             )
-            PaperButton(if (adding) "Adding" else "Add", add, primary = true, enabled = !adding && text.isNotBlank())
+            PaperButton(if (adding) "Adding" else if (link) "Add" else "Search", submit, primary = true, enabled = !adding && text.isNotBlank())
         }
         if (message != null) Problem(message)
-        if (saved.isEmpty()) Note("No playlists yet. In YouTube Music, share a playlist, copy its link and paste it here.")
+        if (found != null) {
+            FoundSongs(found, onFound)
+            return@Column
+        }
+        if (saved.isEmpty()) Note("No playlists yet. Search for a song, or in YouTube Music share a playlist, copy its link and paste it here.")
         LazyColumn(contentPadding = PaddingValues(8.dp, 0.dp, 8.dp, 8.dp)) {
             items(saved, key = { it.link }) { playlist ->
                 Row(Modifier.fillMaxWidth().clickable { onOpen(playlist) }.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -124,6 +138,22 @@ fun PlaylistsScreen(
 }
 
 @Composable
+private fun FoundSongs(found: Found, onFound: (Song) -> Unit) {
+    val look = LocalPaper.current
+    when {
+        found.error != null -> Problem(found.error)
+        found.songs == null -> Note("Searching...")
+        found.songs.isEmpty() -> Note("No songs found for “${found.words}”")
+        else -> {
+            Text("Songs for “${found.words}”", Modifier.padding(20.dp, 4.dp, 20.dp, 4.dp).semantics { heading() }, color = look.muted, style = look.ui)
+            LazyColumn(contentPadding = PaddingValues(8.dp, 0.dp, 8.dp, 8.dp)) {
+                items(found.songs) { song -> SongRow(song, false) { onFound(song) } }
+            }
+        }
+    }
+}
+
+@Composable
 fun PlaylistScreen(
     open: OpenPlaylist,
     currentIndex: Int?,
@@ -131,6 +161,7 @@ fun PlaylistScreen(
     onBack: () -> Unit,
     onShuffle: (Boolean) -> Unit,
     onSong: (Int) -> Unit,
+    onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -140,7 +171,11 @@ fun PlaylistScreen(
         when {
             open.error != null -> Problem(open.error)
             open.songs == null -> Note("Loading the songs...")
-            else -> Songs(open.songs, currentIndex, onSong)
+            else ->
+                Songs(open.songs, currentIndex, onSong, onNearEnd = onMore.takeIf { open.endless }) {
+                    if (open.readingMore) Note("Reading more...")
+                    open.moreError?.let { Problem(it) }
+                }
         }
     }
 }
@@ -341,14 +376,31 @@ private fun Asking(access: Access, onAllow: () -> Unit) {
     }
 }
 
-/** The songs, starting near the current one. A new [arrangement] starts again at the top. */
+/**
+ * The songs, starting near the current one. A new [arrangement] starts again at the top. [onNearEnd] is called once
+ * the last 5 songs are in sight, once for each length of the list; [end] comes after the songs.
+ */
 @Composable
-private fun Songs(songs: List<Song>, current: Int?, onSong: (Int) -> Unit, arrangement: Any? = null) {
+private fun Songs(
+    songs: List<Song>,
+    current: Int?,
+    onSong: (Int) -> Unit,
+    arrangement: Any? = null,
+    onNearEnd: (() -> Unit)? = null,
+    end: @Composable () -> Unit = {},
+) {
     val start = rememberSaveable(arrangement, saver = LazyListState.Saver) {
         LazyListState(((current ?: 0) - 2).coerceAtLeast(0))
     }
+    if (onNearEnd != null) {
+        val near by remember(songs.size) {
+            derivedStateOf { (start.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= songs.size - 5 }
+        }
+        LaunchedEffect(songs.size, near) { if (near) onNearEnd() }
+    }
     LazyColumn(state = start, contentPadding = PaddingValues(8.dp, 0.dp, 8.dp, 8.dp)) {
         itemsIndexed(songs) { index, song -> SongRow(song, index == current) { onSong(index) } }
+        item { end() }
     }
 }
 

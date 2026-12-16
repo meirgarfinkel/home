@@ -15,16 +15,30 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-/** A playlist on screen. No songs yet means it is loading, unless there is an error. */
+/**
+ * A playlist on screen. No songs yet means it is loading, unless there is an error. An [endless] one reads more near
+ * its end.
+ */
 data class OpenPlaylist(
     val saved: SavedPlaylist,
     val songs: List<Song>? = null,
     val error: String? = null,
+    val endless: Boolean = false,
+    val readingMore: Boolean = false,
+    val moreError: String? = null,
 )
+
+/** A song's radio, read and waiting for the player. */
+data class Radio(val link: String, val name: String, val songs: List<Song>)
+
+/** Songs found by the [words]. No songs yet means it is searching, unless there is an error. */
+data class Found(val words: String, val songs: List<Song>? = null, val error: String? = null)
 
 class PlaylistsModel(app: Application) : AndroidViewModel(app) {
     private val store = PlaylistStore(File(app.filesDir, "playlists.tsv"))
     private var loading: Job? = null
+    private var searching: Job? = null
+    private var readingMore: Job? = null
 
     var saved by mutableStateOf(store.load())
         private set
@@ -35,8 +49,72 @@ class PlaylistsModel(app: Application) : AndroidViewModel(app) {
     var message by mutableStateOf<String?>(null)
         private set
 
+    var found by mutableStateOf<Found?>(null)
+        private set
+    var startingRadio by mutableStateOf(false)
+        private set
+    var radioMessage by mutableStateOf<String?>(null)
+        private set
+
+    /** Read and waiting for the player. */
+    var toRadio by mutableStateOf<Radio?>(null)
+
     /** Loaded and waiting for the player, which is only connected while the app is on screen. */
     var toPlay by mutableStateOf<OpenPlaylist?>(null)
+
+    /** A playlist link is added; anything else is searched for. */
+    fun submit(text: String, onAdded: () -> Unit) {
+        if (WebSources.playlistLink(text) != null) add(text, onAdded) else search(text.trim())
+    }
+
+    private fun search(words: String) {
+        searching?.cancel()
+        message = null
+        found = Found(words)
+        searching =
+            viewModelScope.launch {
+                found =
+                    try {
+                        Found(words, withContext(Dispatchers.IO) { WebSources.search(words) })
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: IOException) {
+                        Found(words, error = "Can't reach the site. Check the connection and try again.")
+                    }
+            }
+    }
+
+    /** Reads the song's radio for the player; it is named after the song. */
+    fun radio(song: Song) {
+        val link = WebSources.radioLink(song.address) ?: return
+        if (startingRadio) return
+        startingRadio = true
+        radioMessage = null
+        viewModelScope.launch {
+            try {
+                val songs = withContext(Dispatchers.IO) { source(link).playlist(link).songs }
+                toRadio = Radio(link, "${song.title} radio", songs)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                radioMessage = explain(e, link)
+            } catch (e: Exception) {
+                radioMessage = "${source(link).name} has no radio for this song."
+            } finally {
+                startingRadio = false
+            }
+        }
+    }
+
+    /** Problems about the radio belong to the song they were about. */
+    fun forgetRadioMessage() {
+        radioMessage = null
+    }
+
+    fun clearSearch() {
+        searching?.cancel()
+        found = null
+    }
 
     fun add(text: String, onAdded: () -> Unit) {
         if (adding) return
@@ -74,7 +152,33 @@ class PlaylistsModel(app: Application) : AndroidViewModel(app) {
     /** Shows songs that are already in the player. */
     fun show(playlist: SavedPlaylist, songs: List<Song>) {
         close()
-        open = OpenPlaylist(playlist, songs)
+        open = OpenPlaylist(playlist, songs, endless = WebSources.endless(playlist.link))
+    }
+
+    /** The open playlist's songs as the player now has them, when it added some. */
+    fun follow(songs: List<Song>) {
+        open = open?.copy(songs = songs)
+    }
+
+    /** The next songs of an endless playlist; none new is its end. */
+    fun more() {
+        val now = open ?: return
+        val songs = now.songs ?: return
+        if (!now.endless || now.readingMore || songs.isEmpty()) return
+        open = now.copy(readingMore = true, moreError = null)
+        readingMore =
+            viewModelScope.launch {
+                try {
+                    val read = withContext(Dispatchers.IO) { source(now.saved.link).more(now.saved.link, wanderFrom(songs)) }
+                    val had = open?.songs ?: return@launch
+                    val fresh = nextSongs(had, read)
+                    open = open?.copy(songs = had + fresh, endless = fresh.isNotEmpty(), readingMore = false)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    open = open?.copy(readingMore = false, moreError = explain(e, now.saved.link))
+                }
+            }
     }
 
     fun loadAndPlay(playlist: SavedPlaylist) {
@@ -83,8 +187,10 @@ class PlaylistsModel(app: Application) : AndroidViewModel(app) {
         loading =
             viewModelScope.launch {
                 try {
-                    val songs = withContext(Dispatchers.IO) { source(playlist.link).playlist(playlist.link).songs }
-                    val loaded = OpenPlaylist(playlist, songs, if (songs.isEmpty()) "This playlist is empty" else null)
+                    val read = withContext(Dispatchers.IO) { source(playlist.link).playlist(playlist.link).songs }
+                    val songs = if (WebSources.endless(playlist.link)) nextSongs(emptyList(), read) else read
+                    val loaded =
+                        OpenPlaylist(playlist, songs, if (songs.isEmpty()) "This playlist is empty" else null, endless = WebSources.endless(playlist.link))
                     open = loaded
                     if (songs.isNotEmpty()) toPlay = loaded
                 } catch (e: CancellationException) {
@@ -97,6 +203,7 @@ class PlaylistsModel(app: Application) : AndroidViewModel(app) {
 
     fun close() {
         loading?.cancel()
+        readingMore?.cancel()
         toPlay = null
         open = null
         message = null
