@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# HomePlay for iPhone, built on GitHub's Macs: the shared Kotlin code as a framework, the app on a simulator (opened,
+# and its screen kept as a picture), and an unsigned HomePlay.ipa, which Sideloadly signs with the owner's free Apple
+# ID when it installs it (apps/homeplay/phone/ios/README.md).
+name: phone-ios-homeplay
+on:
+  push:
+    paths:
+      - "apps/homeplay/phone/**"
+      - "apps/phone-shell/paper/**"
+      - "packages/design/tokens/**"
+      - "packages/design/android/**"
+      - ".github/workflows/phone-ios-homeplay.yml"
+  pull_request:
+    paths:
+      - "apps/homeplay/phone/**"
+      - "apps/phone-shell/paper/**"
+      - "packages/design/tokens/**"
+      - "packages/design/android/**"
+      - ".github/workflows/phone-ios-homeplay.yml"
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: apps/homeplay/phone/ios
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      # (the shared module is built from the Android project, which wants the Android SDK it compiles against)
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-37.2 build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ hashFiles('apps/homeplay/phone/android/build.gradle.kts') }}
+      - run: brew install xcodegen
+      - name: the app on a simulator
+        run: |
+          ./build-shared.sh simulator
+          HOMEPLAY_TEAM="" HOMEPLAY_BUNDLE_ID=app.homeplay xcodegen
+          xcodebuild build -project HomePlay.xcodeproj -scheme HomePlay -configuration Release \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > sim.log 2>&1 \
+            || { grep -A4 ": error:" sim.log | head -150; tail -40 sim.log; exit 1; }
+          sim=$(xcrun simctl list devices available | sed -n 's/^ *\(iPhone [^(]*\) (\([0-9A-F-]*\)).*/\2/p' | head -1)
+          xcrun simctl boot "$sim"
+          xcrun simctl bootstatus "$sim"
+          xcrun simctl install "$sim" build/Build/Products/Release-iphonesimulator/HomePlay.app
+          # What the app prints (a Kotlin crash says why here) goes to screens/app.log
+          mkdir -p screens
+          xcrun simctl launch --console-pty "$sim" app.homeplay > screens/app.log 2>&1 &
+          sleep 20
+          mkdir -p screens
+          xcrun simctl io "$sim" screenshot screens/playlists.png
+          xcrun simctl ui "$sim" appearance dark
+          sleep 4
+          xcrun simctl io "$sim" screenshot screens/playlists-night.png
+          # Still running after all that: it didn't crash on the way up
+          xcrun simctl spawn "$sim" launchctl list | grep -q UIKitApplication:app.homeplay || {
+            tail -80 screens/app.log
+            for f in ~/Library/Logs/DiagnosticReports/HomePlay*; do [ -f "$f" ] && head -120 "$f" && cp "$f" screens/; done
+            exit 1
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homeplay-ios-screens
+          path: apps/homeplay/phone/ios/screens
+      - name: HomePlay.ipa (unsigned)
+        run: |
+          ./build-shared.sh
+          HOMEPLAY_TEAM="" HOMEPLAY_BUNDLE_ID=app.homeplay xcodegen
+          rm -rf build
+          xcodebuild build -project HomePlay.xcodeproj -scheme HomePlay -configuration Release \
+            -destination generic/platform=iOS -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 \
+            || { grep -A4 ": error:" build.log | head -150; tail -40 build.log; exit 1; }
+          rm -rf Payload && mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/HomePlay.app Payload/
+          test ! -e Payload/HomePlay.app/HomePlayShared.framework
+          zip -qry HomePlay.ipa Payload
+          ls -la HomePlay.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: homeplay-ipa
+          path: apps/homeplay/phone/ios/HomePlay.ipa

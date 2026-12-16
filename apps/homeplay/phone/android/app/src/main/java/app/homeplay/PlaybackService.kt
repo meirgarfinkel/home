@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.homeplay
 
+import kotlinx.coroutines.runBlocking
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
@@ -40,7 +41,13 @@ class PlaybackService : MediaSessionService() {
             ResolvingDataSource.Factory(DefaultDataSource.Factory(this, http)) { spec ->
                 val address = spec.uri.toString()
                 val web = WebSources.of(address) ?: return@Factory spec
-                val direct = spec.withUri(Uri.parse(web.audioLink(address)))
+                // (the player handles a song it can't read as an IOException)
+                val audio = try {
+                    runBlocking { web.audio(address) }
+                } catch (e: WebProblem) {
+                    throw java.io.IOException(e.message, e)
+                }
+                val direct = spec.withUri(Uri.parse(audio.url)).withAdditionalHeaders(audio.headers)
                 // The player asks for a range only when starting mid-song, and YouTube is too slow without one
                 val fromStart = spec.position == 0L && spec.length == C.LENGTH_UNSET.toLong()
                 if (fromStart) direct.withAdditionalHeaders(mapOf("Range" to "bytes=0-")) else direct
@@ -62,7 +69,7 @@ class PlaybackService : MediaSessionService() {
         player.addListener(Events(player))
         player.addListener(ShuffleFromCurrent(player))
         val main = ContextCompat.getMainExecutor(this)
-        player.addListener(EndlessQueue(player, { link, after -> WebSources.of(link)?.more(link, after).orEmpty() }, reading, main))
+        player.addListener(EndlessQueue(player, { link, after -> runBlocking { WebSources.of(link)?.more(link, after).orEmpty() } }, reading, main))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         session = MediaSession.Builder(this, player).setCallback(Callback()).setSessionActivity(open).build()
         setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_note) })
@@ -100,7 +107,7 @@ class PlaybackService : MediaSessionService() {
         override fun onPlayerError(error: PlaybackException) {
             val song = player.currentMediaItem?.mediaId ?: return
             Log.w("PlaybackService", "Song failed: $song", error)
-            WebSources.of(song)?.forget(song)
+            WebSources.of(song)?.let { runBlocking { it.forget(song) } }
             when (rule.failed(song, player.hasNextMediaItem())) {
                 FailureRule.Action.RETRY -> player.prepare()
                 FailureRule.Action.SKIP -> {

@@ -43,7 +43,7 @@ jobs:
           java-version: "17"
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platforms;android-35 build-tools;35.0.0 ndk;29.0.14206865"
+          packages: "platforms;android-35 platforms;android-37.2 build-tools;35.0.0 ndk;29.0.14206865"
       - if: matrix.app != 'homeplay'
         run: go install golang.org/x/mobile/cmd/gomobile@latest golang.org/x/mobile/cmd/gobind@latest
       - if: matrix.app != 'homeplay'

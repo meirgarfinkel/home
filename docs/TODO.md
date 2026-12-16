@@ -4,13 +4,16 @@ Updated 2026-12-16.
 
 ## Now
 
-- HomePlay 0.3: song search, a song's radio and saved Mixes (design `docs/superpowers/specs/2026-12-16-homeplay-radio-design.md`):
-  merged (PR #53), checked on the owner's phone ("Seems to work well and looks good"), installed there over adb
-  (release-signed). Not released: `homeplay-android-0.3` when the owner asks. The radio keeps any 6 songs in a row to
-  at most 3 by one artist and drifts to other artists' Mixes, never from a skipped song. Known: with shuffle on, songs
-  added to a radio restart the shuffle order, so songs already heard may come again; the open saved radio's own
-  reading (scrolling) doesn't know the skips. YouTube refused this computer's anonymous audio ("not a bot") in the
-  live tests. Playing YouTube this way breaks YouTube's terms (the owner was told; the risk is in public releases).
+- HomePlay on iPhone and Android from one code base (ADR 0039): merged (PR #54), released (`homeplay-android-0.4`,
+  `homeplay-ios-0.1`; the owner: "Merge and publish"). The shared module (rules, YouTube Music through InnerTubeX,
+  playlists, every screen), the paper in Compose Multiplatform, the iPhone app (`apps/homeplay/phone/ios`, built by
+  `phone-ios-homeplay.yml`). With it: Liked songs (the heart beside the song), one search field (a link opens and plays
+  unsaved), saving as an icon at the top, a radio from any song inside a radio, the keyboard no longer opening over
+  the full player. Android 0.4 checked on the owner's phone ("Everything looks fantastic"). Next: the owner installs
+  `HomePlay.ipa` with Sideloadly and tries it on an iPhone (only seen on GitHub's simulator so far). The old Android
+  app is in `~/dev/homeplay-old`. Known: InnerTubeX's range-chunked streams aren't handled (none seen yet); the iPhone
+  app has no Updates page; with shuffle on, songs added to a radio may repeat heard songs (Android). Playing YouTube
+  this way breaks YouTube's terms (the owner was told).
 - Approved (2026-12-16), merged (PR #51):
   - The phone apps update themselves (ADR 0038). HomePlay has ☰ → Updates; in HomePix, HomeDocs and HomeView, the
     page's Settings shows Updates (the app's version, Check now and Update).

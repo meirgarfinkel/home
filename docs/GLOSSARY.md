@@ -7,7 +7,7 @@ meaning there unless noted.
 
 | Term | Meaning |
 |---|---|
-| **app** | One of homepix, homedocs, homeview: its server, web UI and tray icon, as one download; or homeplay, an Android app on its own |
+| **app** | One of homepix, homedocs, homeview: its server, web UI and tray icon, as one download; or homeplay, a phone app on its own (Android and iPhone) |
 | **home machine** | The computer an app runs on |
 | **install** | One app installed on one computer, with its own library, shared by everyone who can reach it |
 | **household** | The people who can reach an install, through the tailnet or a shared machine |
@@ -86,8 +86,11 @@ There are no **collections** or albums: homepix uses real folders only (virtual 
 | **phone songs** | The music already on the phone, on the Songs page: all of it, or only that in the chosen folders |
 | **music folders** | The page (☰ → Music folders) where the phone's folders to play from are chosen |
 | **web source** | A platform whose playlists HomePlay can play and whose songs it can search (`WebSource`); YouTube is the only one |
-| **radio** | A song's Mix played after it, from the full player's Radio; Save keeps it in Playlists |
+| **radio** | A song's Mix played after it, from the full player's Radio; the save icon keeps it in Playlists |
+| **liked songs** | Songs kept with the full player's heart, newest first; the first row of Playlists, played as a playlist |
 | **Mix** | YouTube's playlist of songs like one song, which never ends; HomePlay reads it a page at a time |
 | **queue** | What the player is playing, in order: a playlist, or the phone songs as they were listed when one was tapped |
 | **player bar** | The strip under every page with what's playing; its line can be slid to seek, a tap opens the **full player** |
 | **up next** | The songs to come, in the order they will play (shuffled, if shuffle is on) |
+| **shared code** | `apps/homeplay/phone/shared`: what HomePlay is on both phones (screens, rules, YouTube Music), Kotlin Multiplatform |
+| **paper** | The design system's material for native screens (sheets, shadows, grain, controls), `apps/phone-shell/paper` |

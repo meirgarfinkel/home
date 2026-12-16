@@ -117,7 +117,7 @@ account and no Tailscale.
 **Phone**
 
 <p>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homeplay-android-0.2/HomePlay-0.2.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomePlay for Android"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homeplay-android-0.3/HomePlay-0.3.apk"><img src="docs/readme/buttons/android.svg" width="200" alt="Download HomePlay for Android"></a>
 </p>
 
 ---

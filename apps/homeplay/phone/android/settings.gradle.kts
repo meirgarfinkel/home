@@ -11,12 +11,17 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // NewPipeExtractor and its nanojson are only published here
+        // InnerTubeX and its QuackJS are only published here
         maven("https://jitpack.io") { content { includeGroupByRegex("com\\.github\\..*") } }
     }
 }
 rootProject.name = "HomePlay"
 include(":app")
-// What the phone apps share on Android (apps/phone-shell): here, the paper look
+// HomePlay on every phone (../shared), the paper on every phone (apps/phone-shell/paper), and what the Android apps
+// share (apps/phone-shell/android): here, the update check
+include(":shared")
+project(":shared").projectDir = file("../shared")
+include(":paper")
+project(":paper").projectDir = file("../../../phone-shell/paper")
 include(":shell")
 project(":shell").projectDir = file("../../../phone-shell/android")

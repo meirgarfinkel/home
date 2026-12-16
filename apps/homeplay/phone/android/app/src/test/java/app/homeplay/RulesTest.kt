@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.homeplay
 
-import app.homeplay.FailureRule.Action.RETRY
-import app.homeplay.FailureRule.Action.SKIP
-import app.homeplay.FailureRule.Action.STOP
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -80,46 +77,36 @@ class RulesTest {
 
     @Test fun `the list survives a restart, with odd names`() {
         val file = File(folder.root, "playlists.tsv")
-        assertEquals(emptyList<SavedPlaylist>(), PlaylistStore(file).load())
-        PlaylistStore(file).save(listOf(SavedPlaylist("a", "שירי שבת"), SavedPlaylist("b", "Tab\there\nand line")))
-        assertEquals(listOf(SavedPlaylist("a", "שירי שבת"), SavedPlaylist("b", "Tab here and line")), PlaylistStore(file).load())
-        PlaylistStore(file).save(emptyList())
-        assertEquals(emptyList<SavedPlaylist>(), PlaylistStore(file).load())
-    }
-
-    @Test fun `a failed song is retried once, then skipped`() {
-        val rule = FailureRule()
-        assertEquals(listOf(RETRY, SKIP, RETRY), listOf(rule.failed("a", true), rule.failed("a", true), rule.failed("b", true)))
-    }
-
-    @Test fun `five failed songs in a row stop it, but a song that plays starts the count again`() {
-        val rule = FailureRule()
-        fun lose(song: String) = rule.failed(song, true).let { rule.failed(song, true) }
-        assertEquals(listOf(SKIP, SKIP, SKIP, SKIP, STOP), listOf("a", "b", "c", "d", "e").map(::lose))
-        assertEquals(listOf(SKIP, SKIP), listOf("f", "g").map(::lose))
-        rule.playing()
-        assertEquals(listOf(SKIP, SKIP, SKIP, SKIP, STOP), listOf("h", "i", "j", "k", "l").map(::lose))
-    }
-
-    @Test fun `a failed last song stops it`() {
-        val rule = FailureRule()
-        assertEquals(listOf(RETRY, STOP), listOf(rule.failed("a", false), rule.failed("a", false)))
+        assertEquals(emptyList<SavedPlaylist>(), FilePlaylistStore(file).load())
+        FilePlaylistStore(file).save(listOf(SavedPlaylist("a", "שירי שבת"), SavedPlaylist("b", "Tab\there\nand line")))
+        assertEquals(listOf(SavedPlaylist("a", "שירי שבת"), SavedPlaylist("b", "Tab here and line")), FilePlaylistStore(file).load())
+        FilePlaylistStore(file).save(emptyList())
+        assertEquals(emptyList<SavedPlaylist>(), FilePlaylistStore(file).load())
     }
 
     @Test fun `times are written as on a clock`() {
         assertEquals(listOf("0:00", "0:09", "3:05", "1:02:03"), listOf(0L, 9_999L, 185_000L, 3_723_000L).map(::clock))
     }
 
-    @Test fun `the full player offers a radio for a web song, and Save while a Mix plays`() {
+    @Test fun `the full player offers a radio for any web song, in a radio too, but not the song whose radio plays`() {
         val mix = "https://music.youtube.com/playlist?list=RDAMVMvmS8X64bkZM"
         val web = Song("https://www.youtube.com/watch?v=vmS8X64bkZM", "First", "Ann Lee")
-        fun now(queue: String, song: Song = web) = Now(queue, "Quiet", 0, song, true, false, false, 0)
+        fun now(queue: String, song: Song = web) = Now(queue, "Quiet", 0, song, true, false, false, Repeat.OFF)
         val ordinary = now("https://music.youtube.com/playlist?list=PLabc_-123")
-        assertEquals(RadioState.RADIO, radioState(ordinary, emptyList(), starting = false, saving = false))
-        assertEquals(RadioState.STARTING, radioState(ordinary, emptyList(), starting = true, saving = false))
-        assertEquals(RadioState.SAVE, radioState(now(mix), emptyList(), starting = false, saving = false))
-        assertEquals(RadioState.SAVING, radioState(now(mix), emptyList(), starting = false, saving = true))
-        assertEquals(RadioState.SAVED, radioState(now(mix), listOf(SavedPlaylist(mix, "Mix")), starting = false, saving = false))
-        assertNull(radioState(now(PHONE, Song("content://media/external/audio/media/1", "Rain", "")), emptyList(), false, false))
+        assertEquals(RadioState.RADIO, radioState(ordinary, starting = false))
+        assertEquals(RadioState.STARTING, radioState(ordinary, starting = true))
+        assertNull(radioState(now(mix), starting = false))
+        val other = Song("https://music.youtube.com/watch?v=aaaaaaaaaaa", "Second", "Sam Porter")
+        assertEquals(RadioState.RADIO, radioState(now(mix, other), starting = false))
+        assertNull(radioState(now(PHONE, Song("content://media/external/audio/media/1", "Rain", "")), false))
+    }
+
+    @Test fun `web playlists and Mixes can be saved, the phone's songs, the liked ones and one song found can't`() {
+        assertTrue(saveable("https://music.youtube.com/playlist?list=PLabc_-123"))
+        assertTrue(saveable("https://music.youtube.com/playlist?list=RDAMVMvmS8X64bkZM"))
+        assertFalse(saveable(PHONE))
+        assertFalse(saveable(LIKED))
+        assertFalse(saveable("https://music.youtube.com/watch?v=vmS8X64bkZM"))
+        assertFalse(saveable(null))
     }
 }

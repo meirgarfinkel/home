@@ -1307,3 +1307,33 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - Release `homeplay-android-0.3` when the owner asks (the APK is built by `release.sh`; the README's HomePlay button
   then points at it).
+
+## 2026-12-16 — HomePlay on iPhone and Android from one code base (PR #54)
+
+**Done**
+- Released `homeplay-android-0.3` (the owner: "Publish"). The owner chose InnerTubeX ("Ok go with innertubex") and
+  one code base ("build and push whatever is the best most efficient plan to build both, you may commit and push
+  whatever you need to"); the Android app as it was copied to `~/dev/homeplay-old` first.
+- `apps/homeplay/phone/shared` (Kotlin Multiplatform): the rules, YouTube Music over InnerTubeX (NewPipe gone), the
+  playlists model, every screen (Compose Multiplatform) over a `Playback` interface, and the iPhone's queue
+  (`SongQueue`). `apps/phone-shell/paper`: the paper in Compose Multiplatform; the screen pictures are unchanged.
+  HomePlay builds with Kotlin 2.5, AGP 9.5, Gradle 9.9, Android 37.2. ADR 0039, PLAY-15.
+- HomePlay 0.4 on the owner's phone: search failed ("Can't reach the site"): InnerTubeX sent YouTube the phone's
+  whole language tag (`en-US-u-ms-metric-mu-celsius`), refused with HTTP 400; fixed (a plain tag), the owner: "It
+  worked". Later builds (the shared screens) not yet installed: the phone was out of reach.
+- The iPhone app (`apps/homeplay/phone/ios`): Swift that shows the shared screens, `IosPlayback` (AVPlayer, AAC
+  streams, the lock screen, background audio, a Mix topped up), the icon, `project.yml`, `build-shared.sh`, README;
+  `.github/workflows/phone-ios-homeplay.yml` builds it, opens it on a simulator and keeps its screen, and makes the
+  unsigned `HomePlay.ipa`.
+- Liked songs (the owner: "build the liked songs playlist feature"): a heart in the full player, Liked songs first
+  in Playlists. The keyboard opening over the full player on coming back to the app (the owner found it): the search
+  field lets go when the full player opens. Then search only (no Add button; a link opens unsaved) and Save/Saved
+  as an icon at the top (the owner: "Saved should definitely be somewhere else"). Installed on the owner's phone.
+
+- The iPhone app closed on launch in the simulator: its pictures were one folder too high
+  (`compose-resources/composeResources/`); fixed. A radio can start from any song, inside a radio too.
+- The owner: "Everything looks fantastic", then "Merge and publish": merged (PR #54), released
+  `homeplay-android-0.4` and `homeplay-ios-0.1`.
+
+**Next step**
+- The owner installs `HomePlay.ipa` (release `homeplay-ios-0.1`) with Sideloadly and tries it on an iPhone.

@@ -63,7 +63,7 @@ class QueueTest {
     }
 
     @Test fun `repeat goes from off to all to one and off again`() {
-        val modes = generateSequence(Player.REPEAT_MODE_OFF, ::nextRepeat).take(4).toList()
-        assertEquals(listOf(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL, Player.REPEAT_MODE_ONE, Player.REPEAT_MODE_OFF), modes)
+        val modes = generateSequence(Repeat.OFF, ::nextRepeat).take(4).toList()
+        assertEquals(listOf(Repeat.OFF, Repeat.ALL, Repeat.ONE, Repeat.OFF), modes)
     }
 }

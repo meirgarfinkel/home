@@ -7,12 +7,6 @@ import java.util.TreeMap
 private const val PHONE_STORAGE = "external_primary"
 private const val CARD = "SD card"
 
-/**
- * A folder with music in it, or in folders [inside] it. [path] is as in [Song.folder], [where] the folders it is in, for
- * telling two of the same name apart, and [songs] how many there are, with those inside.
- */
-data class MusicFolder(val path: String, val name: String, val where: String, val songs: Int, val inside: List<MusicFolder>)
-
 /** The folders the [songs] are in. One that only leads to another is left out, unless it is [chosen]. */
 fun musicFolders(songs: List<Song>, chosen: Set<String> = emptySet()): List<MusicFolder> {
     class Node(val path: String, val name: String, val where: String) {
