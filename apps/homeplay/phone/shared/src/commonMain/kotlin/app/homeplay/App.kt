@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import app.home.paper.LocalPaper
 import app.home.paper.paperPage
 import kotlinx.coroutines.delay
@@ -125,6 +126,9 @@ fun HomePlayApp(playback: Playback, playlists: PlaylistsModel, phone: PhonePages
     var folders by rememberSaveable { mutableStateOf(false) }
     var updates by rememberSaveable { mutableStateOf(false) }
     var full by rememberSaveable { mutableStateOf(false) }
+    // The field under the full player lets go, or coming back to the app would open the keyboard over the player
+    val focus = LocalFocusManager.current
+    LaunchedEffect(full) { if (full) focus.clearFocus(force = true) }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding()) {
             if (open == null && !folders && !updates) {
@@ -170,6 +174,7 @@ fun HomePlayApp(playback: Playback, playlists: PlaylistsModel, phone: PhonePages
                             onFound = { playback.play(it.address, it.title, listOf(it), 0) },
                             onOpen = openPlaylist,
                             onRemove = { playlists.remove(it) },
+                            liked = playlists.liked.size,
                         )
                 }
             }
@@ -197,6 +202,8 @@ fun HomePlayApp(playback: Playback, playlists: PlaylistsModel, phone: PhonePages
                             radioMessage = playlists.radioMessage ?: playlists.message.takeIf { _ -> WebSources.endless(it.queue) },
                             onRadio = { playlists.radio(it.song) },
                             onSave = { it.queue?.let { link -> playlists.add(link) {} } },
+                            liked = if (likeable(it.song)) playlists.isLiked(it.song) else null,
+                            onLike = { playlists.like(it.song) },
                         )
                     }
                 }

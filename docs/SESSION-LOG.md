@@ -1325,7 +1325,9 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   streams, the lock screen, background audio, a Mix topped up), the icon, `project.yml`, `build-shared.sh`, README;
   `.github/workflows/phone-ios-homeplay.yml` builds it, opens it on a simulator and keeps its screen, and makes the
   unsigned `HomePlay.ipa`.
-- The owner asked about a Like button keeping a list of liked songs to play as a playlist: noted as an idea.
+- Liked songs (the owner: "build the liked songs playlist feature"): a heart in the full player, Liked songs first
+  in Playlists. The keyboard opening over the full player on coming back to the app (the owner found it): the search
+  field lets go when the full player opens. Both installed on the owner's phone.
 
 **Next step**
 - The owner installs HomePlay 0.4 (Android, the shared screens) and `HomePlay.ipa` (Sideloadly) and tries both; then

@@ -30,7 +30,7 @@ data class Radio(val link: String, val name: String, val songs: List<Song>)
 data class Found(val words: String, val songs: List<Song>? = null, val error: String? = null)
 
 /** The Playlists page's state: the saved playlists, the one open, a search and a radio being read. */
-class PlaylistsModel(private val store: PlaylistStore, private val viewModelScope: CoroutineScope) {
+class PlaylistsModel(private val store: PlaylistStore, private val viewModelScope: CoroutineScope, private val likes: LikedStore) {
     private var loading: Job? = null
     private var searching: Job? = null
     private var readingMore: Job? = null
@@ -42,6 +42,10 @@ class PlaylistsModel(private val store: PlaylistStore, private val viewModelScop
     var adding by mutableStateOf(false)
         private set
     var message by mutableStateOf<String?>(null)
+        private set
+
+    /** Newest first. */
+    var liked by mutableStateOf(likes.loadLiked())
         private set
 
     var found by mutableStateOf<Found?>(null)
@@ -139,6 +143,15 @@ class PlaylistsModel(private val store: PlaylistStore, private val viewModelScop
 
     fun remove(playlist: SavedPlaylist) = change(saved - playlist)
 
+    fun isLiked(song: Song) = liked.any { it.address == song.address }
+
+    /** Liked, or no longer. */
+    fun like(song: Song) {
+        val songs = if (isLiked(song)) liked.filter { it.address != song.address } else listOf(song) + liked
+        likes.saveLiked(songs)
+        liked = songs
+    }
+
     private fun change(playlists: List<SavedPlaylist>) {
         store.save(playlists)
         saved = playlists
@@ -178,6 +191,11 @@ class PlaylistsModel(private val store: PlaylistStore, private val viewModelScop
 
     fun loadAndPlay(playlist: SavedPlaylist) {
         close()
+        if (playlist.link == LIKED) {
+            open = OpenPlaylist(playlist, liked, if (liked.isEmpty()) "No liked songs yet" else null)
+            if (liked.isNotEmpty()) toPlay = open
+            return
+        }
         open = OpenPlaylist(playlist)
         loading =
             viewModelScope.launch {

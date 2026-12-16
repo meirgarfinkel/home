@@ -15,16 +15,21 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 import platform.Foundation.NSUserDefaults
 import platform.UIKit.UIViewController
 
-/** The saved playlists in the app's own settings. */
-class DefaultsPlaylistStore : PlaylistStore {
+/** The saved playlists and the liked songs in the app's own settings. */
+class DefaultsPlaylistStore : PlaylistStore, LikedStore {
     private val defaults = NSUserDefaults.standardUserDefaults
 
     override fun load() = savedOf(defaults.stringForKey(KEY).orEmpty())
 
     override fun save(playlists: List<SavedPlaylist>) = defaults.setObject(textOf(playlists), KEY)
 
+    override fun loadLiked() = likedOf(defaults.stringForKey(LIKED_KEY).orEmpty())
+
+    override fun saveLiked(songs: List<Song>) = defaults.setObject(textOfLiked(songs), LIKED_KEY)
+
     private companion object {
         const val KEY = "playlists"
+        const val LIKED_KEY = "liked"
     }
 }
 
@@ -55,7 +60,7 @@ class WebPictures : Pictures {
 
 private val scope: CoroutineScope = MainScope()
 private val playback by lazy { IosPlayback() }
-private val playlists by lazy { PlaylistsModel(DefaultsPlaylistStore(), scope) }
+private val playlists by lazy { DefaultsPlaylistStore().let { PlaylistsModel(it, scope, it) } }
 private val pictures by lazy { WebPictures() }
 
 /** The whole app, for the iPhone app's Swift to show. */

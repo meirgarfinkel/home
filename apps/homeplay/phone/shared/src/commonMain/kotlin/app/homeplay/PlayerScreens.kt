@@ -2,6 +2,7 @@
 package app.homeplay
 
 import app.homeplay.resources.ic_down
+import app.homeplay.resources.ic_heart
 import app.homeplay.resources.ic_next
 import app.homeplay.resources.ic_pause
 import app.homeplay.resources.ic_play
@@ -110,6 +111,8 @@ fun FullPlayer(
     radioMessage: String? = null,
     onRadio: () -> Unit = {},
     onSave: () -> Unit = {},
+    liked: Boolean? = null,
+    onLike: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val look = LocalPaper.current
@@ -142,7 +145,12 @@ fun FullPlayer(
                         Pebble(Res.drawable.ic_down, "Close the player", onClose)
                         Text(now.queueName, Modifier.weight(1f).padding(horizontal = 8.dp), color = look.muted, textAlign = TextAlign.Center,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.width(48.dp)) // (as wide as the button, so the name is in the middle)
+                        // Only a song from the web can be liked; otherwise a space as wide, so the name is in the middle
+                        if (liked != null) {
+                            Pebble(Res.drawable.ic_heart, "Like", onLike, on = liked, state = if (liked) "Liked" else "Not liked")
+                        } else {
+                            Spacer(Modifier.width(48.dp))
+                        }
                     }
                     if (wide) {
                         Row(Modifier.padding(start = 24.dp), verticalAlignment = Alignment.CenterVertically) {

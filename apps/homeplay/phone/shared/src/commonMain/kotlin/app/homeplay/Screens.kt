@@ -88,6 +88,7 @@ fun PlaylistsScreen(
     onFound: (Song) -> Unit,
     onOpen: (SavedPlaylist) -> Unit,
     onRemove: (SavedPlaylist) -> Unit,
+    liked: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     val look = LocalPaper.current
@@ -117,8 +118,22 @@ fun PlaylistsScreen(
             FoundSongs(found, onFound)
             return@Column
         }
-        if (saved.isEmpty()) Note("No playlists yet. Search for a song, or in YouTube Music share a playlist, copy its link and paste it here.")
+        if (saved.isEmpty() && liked == 0) Note("No playlists yet. Search for a song, or in YouTube Music share a playlist, copy its link and paste it here.")
         LazyColumn(contentPadding = PaddingValues(8.dp, 0.dp, 8.dp, 8.dp)) {
+            // The liked songs come first, once there are some; they are emptied by unliking, never removed
+            if (liked > 0) {
+                item(key = LIKED) {
+                    Row(Modifier.fillMaxWidth().clickable { onOpen(LIKED_PLAYLIST) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            LIKED_PLAYLIST.name,
+                            Modifier.weight(1f).padding(vertical = 16.dp),
+                            color = if (nowQueue == LIKED) look.accentText else look.ink,
+                            style = look.body,
+                        )
+                        Text(if (liked == 1) "1 song" else "$liked songs", color = look.muted, style = look.small)
+                    }
+                }
+            }
             items(saved, key = { it.link }) { playlist ->
                 Row(Modifier.fillMaxWidth().clickable { onOpen(playlist) }.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(

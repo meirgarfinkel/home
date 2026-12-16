@@ -52,7 +52,13 @@ class ScreensTest {
     private fun now(song: Song = first, playing: Boolean = true, failed: Boolean = false) =
         Now("link-1", "Quiet", 0, song, playing, failed, shuffle = false, repeat = Repeat.OFF)
 
-    private fun fullPlayer(now: Now, progress: Progress = Progress(), radio: RadioState? = RadioState.RADIO, radioMessage: String? = null) =
+    private fun fullPlayer(
+        now: Now,
+        progress: Progress = Progress(),
+        radio: RadioState? = RadioState.RADIO,
+        radioMessage: String? = null,
+        liked: Boolean? = null,
+    ) =
         compose.setContent {
             PaperTheme {
                 FullPlayer(
@@ -61,15 +67,17 @@ class ScreensTest {
                     onPlayPause = { events += "play" }, onNext = { events += "next" }, onShuffle = { events += "shuffle $it" },
                     onRepeat = { events += "repeat" }, onSong = { events += "song $it" },
                     radio = radio, radioMessage = radioMessage, onRadio = { events += "radio" }, onSave = { events += "save" },
+                    liked = liked, onLike = { events += "like" },
                 )
             }
         }
 
-    private fun playlistsScreen(found: Found? = null, message: String? = "A message") =
+    private fun playlistsScreen(found: Found? = null, message: String? = "A message", liked: Int = 0) =
         compose.setContent {
             PaperTheme {
                 PlaylistsScreen(
                     saved = listOf(quiet),
+                    liked = liked,
                     nowQueue = null,
                     adding = false,
                     message = message,
@@ -248,6 +256,35 @@ class ScreensTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Third"))
         compose.onNodeWithText("Third").performClick()
         assertEquals(listOf("shuffle true", "previous", "play", "next", "repeat", "close", "song 2"), events)
+    }
+
+    @Test fun `a web song is liked with the heart, and a liked one shows it`() {
+        fullPlayer(now(), liked = false)
+        compose.onNodeWithContentDescription("Like").assertIsOff().performClick()
+        assertEquals(listOf("like"), events)
+    }
+
+    @Test fun `a liked song's heart is on`() {
+        fullPlayer(now(), liked = true)
+        compose.onNodeWithContentDescription("Like").assertIsOn()
+    }
+
+    @Test fun `a phone song has no heart`() {
+        fullPlayer(now(), liked = null)
+        compose.onNodeWithContentDescription("Like").assertDoesNotExist()
+    }
+
+    @Test fun `the liked songs are the first playlist, once there are some, and can't be removed`() {
+        playlistsScreen(liked = 2)
+        compose.onNodeWithText("2 songs").assertExists()
+        compose.onNodeWithContentDescription("Remove Liked songs").assertDoesNotExist()
+        compose.onNodeWithText("Liked songs").performClick()
+        assertEquals(listOf("open Liked songs"), events)
+    }
+
+    @Test fun `no liked songs, no row for them`() {
+        playlistsScreen(liked = 0)
+        compose.onNodeWithText("Liked songs").assertDoesNotExist()
     }
 
     @Test fun `the full player starts a radio`() {

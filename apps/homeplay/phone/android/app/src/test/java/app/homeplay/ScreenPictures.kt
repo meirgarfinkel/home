@@ -100,7 +100,7 @@ class ScreenPictures {
     }
 
     @Composable
-    private fun Playlists(message: String? = null) = PlaylistsScreen(lists, "Morning mix", false, message, null, { _, _ -> }, {}, {}, {}, {})
+    private fun Playlists(message: String? = null) = PlaylistsScreen(lists, "Morning mix", false, message, null, { _, _ -> }, {}, {}, {}, {}, liked = 24)
 
     @Composable
     private fun Phone(access: Access = Access.ALLOWED) =

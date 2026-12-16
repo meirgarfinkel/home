@@ -36,7 +36,8 @@ private val MUSIC = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_ME
 
 /** The playlists' state lives as long as the app's screen, not just this activity. */
 class PlaylistsHolder(app: Application) : AndroidViewModel(app) {
-    val model = PlaylistsModel(FilePlaylistStore(File(app.filesDir, "playlists.tsv")), viewModelScope)
+    private val store = FilePlaylistStore(File(app.filesDir, "playlists.tsv"))
+    val model = PlaylistsModel(store, viewModelScope, store)
 }
 
 class MainActivity : ComponentActivity() {

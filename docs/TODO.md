@@ -13,7 +13,9 @@ Updated 2026-12-16.
   The old Android app, as it was, is in `~/dev/homeplay-old`. Known: InnerTubeX's range-chunked streams aren't
   handled (none seen yet); the iPhone app has no Updates page; with shuffle on, songs added to a radio may repeat
   heard songs (Android). Playing YouTube this way breaks YouTube's terms (the owner was told).
-- Idea (the owner, 2026-12-16): a Like button that keeps a big list of liked songs, played as a playlist.
+- Liked songs (the owner, 2026-12-16): the full player's heart keeps a web song in Liked songs, the first row of
+  Playlists once there is one, played as a playlist; kept on the phone (both phones). With it, the keyboard no longer
+  opens over the full player on coming back to the app. On the owner's phone, not yet checked there.
 - Approved (2026-12-16), merged (PR #51):
   - The phone apps update themselves (ADR 0038). HomePlay has ☰ → Updates; in HomePix, HomeDocs and HomeView, the
     page's Settings shows Updates (the app's version, Check now and Update).
