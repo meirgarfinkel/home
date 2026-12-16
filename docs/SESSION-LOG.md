@@ -1335,5 +1335,11 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner: "Everything looks fantastic", then "Merge and publish": merged (PR #54), released
   `homeplay-android-0.4` and `homeplay-ios-0.1`.
 
+- Installing on the owner's iPhone 13 mini (Israel), from homeserver: iloader 2.4.5 in `~/Applications`; SideStore
+  installed with it. LocalDevVPN isn't in Israel's App Store; WireGuard with SideStore's `SideStore.conf` and EMProxy
+  on makes the device reachable, but SideStore's Apple ID sign-in is broken upstream (issues #1787, #1790), so
+  HomePlay goes in with iloader's Import IPA instead (`~/Downloads/homeplay-ipa/HomePlay.ipa`); README says how.
+
 **Next step**
-- The owner installs `HomePlay.ipa` (release `homeplay-ios-0.1`) with Sideloadly and tries it on an iPhone.
+- The owner installs `HomePlay.ipa` with iloader's Import IPA and tries it on the iPhone: search, play, the screen off,
+  the lock screen's controls. The docs change for this (branch `homeplay-iphone-install`) waits for the owner's OK.

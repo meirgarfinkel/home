@@ -18,6 +18,12 @@ Releases named `homeplay-ios-*` carry it.
    Security → Developer Mode → on.
 4. A free Apple ID's signature lasts 7 days: install the same file again before then (the saved playlists stay).
 
+## Install from Linux: iloader
+
+iloader (<https://github.com/nab138/iloader>, AppImage for Linux) signs in with an Apple ID and installs any `.ipa`
+over USB: plug in the iPhone, Trust, sign in, Import IPA, pick `HomePlay.ipa`. To re-sign before the 7 days end, do
+the same again with the same Apple ID: the app is installed over itself and keeps its playlists and liked songs.
+
 ## Build with Xcode (a Mac new enough for current Xcode)
 
 One-time: Xcode, Java 17, the Android SDK (the shared module is built from the Android project; `ANDROID_HOME` set),
