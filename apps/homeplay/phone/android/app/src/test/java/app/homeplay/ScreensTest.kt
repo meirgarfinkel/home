@@ -266,6 +266,17 @@ class ScreensTest {
         assertEquals(listOf("play"), events)
     }
 
+    @Test fun `the full player says why the songs stopped`() {
+        fullPlayer(now(playing = false, failed = true).copy(problem = "HTTP 403: Forbidden"))
+        compose.onNodeWithText("Stopped: YouTube isn't sending the songs").assertExists()
+        compose.onNodeWithText("Why: HTTP 403: Forbidden").assertExists()
+    }
+
+    @Test fun `a song that plays shows no reason`() {
+        fullPlayer(now().copy(problem = "HTTP 403: Forbidden"))
+        compose.onNodeWithText("Why: HTTP 403: Forbidden").assertDoesNotExist()
+    }
+
     @Test fun `a phone song that can't be played isn't blamed on YouTube`() {
         val gone = Song("content://media/external/audio/media/7", "Gone", "")
         compose.setContent { PaperTheme { PlayerBar(now(gone, playing = false, failed = true), Progress(), {}, {}, {}, {}) } }

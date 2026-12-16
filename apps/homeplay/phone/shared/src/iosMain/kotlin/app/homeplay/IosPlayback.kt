@@ -18,6 +18,8 @@ import platform.AVFAudio.setActive
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
+import platform.AVFoundation.AVPlayerItemErrorLogEvent
+import platform.AVFoundation.errorLog
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.currentItem
@@ -30,6 +32,7 @@ import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMakeWithSeconds
+import platform.Foundation.NSLog
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
@@ -61,6 +64,8 @@ class IosPlayback : Playback {
     private var ended: String? = null
     private var wantsToPlay = false
     private var failed = false
+    private var problem: String? = null // why the last song failed, for the screen
+    private var knownLengthMs: Long? = null // the song's own length: its audio file's can be wrong (see heard)
 
     override var now by mutableStateOf<Now?>(null)
         private set
@@ -116,8 +121,18 @@ class IosPlayback : Playback {
 
     private fun watch() {
         val item = player.currentItem
-        if (item != null && item.status == AVPlayerItemStatusFailed && !failed) failedSong()
+        if (item != null && item.status == AVPlayerItemStatusFailed && !failed) {
+            // What the player met (often the web's answer, such as 403), for the phone's log
+            val event = item.errorLog()?.events?.lastOrNull() as? AVPlayerItemErrorLogEvent
+            problem = playerProblem(item.error?.localizedDescription, event?.errorStatusCode, event?.errorComment)
+            NSLog("HomePlay: the player failed on %@: %@", queue.current()?.address ?: "", problem ?: "")
+            failedSong()
+        }
         tick()
+        if (item != null && wantsToPlay && pastEnd(CMTimeGetSeconds(player.currentTime()).toMs(), knownLengthMs)) {
+            ended()
+            return
+        }
         val song = queue.current() ?: return
         val info = mutableMapOf<Any?, Any?>(
             MPMediaItemPropertyTitle to song.title,
@@ -135,7 +150,7 @@ class IosPlayback : Playback {
         val song = queue.current()
         now =
             song?.let {
-                Now(queue.link, queue.name, queue.index, it, wantsToPlay, failed, queue.shuffled, queue.repeat)
+                Now(queue.link, queue.name, queue.index, it, wantsToPlay, failed, queue.shuffled, queue.repeat, problem)
             }
         next = queue.upNext()
         shuffle = queue.shuffled
@@ -169,6 +184,7 @@ class IosPlayback : Playback {
         player.pause()
         player.replaceCurrentItemWithPlayerItem(null)
         failed = false
+        knownLengthMs = null
         progress = Progress()
         changed()
         val song = queue.current() ?: return
@@ -177,6 +193,7 @@ class IosPlayback : Playback {
                 try {
                     val web = WebSources.of(song.address) ?: error("No platform for ${song.address}")
                     val audio = web.audio(song.address)
+                    knownLengthMs = audio.lengthMs
                     val url = NSURL.URLWithString(audio.url) ?: error("Not an address")
                     val asset = AVURLAsset(url, mapOf<Any?, Any?>("AVURLAssetHTTPHeaderFieldsKey" to audio.headers))
                     player.replaceCurrentItemWithPlayerItem(AVPlayerItem(asset))
@@ -185,6 +202,7 @@ class IosPlayback : Playback {
                     throw e
                 } catch (e: Exception) {
                     report("Couldn't play ${song.address}", e)
+                    problem = e.message ?: e.toString()
                     failedSong()
                 }
             }
@@ -230,6 +248,7 @@ class IosPlayback : Playback {
     override fun play(queue: String, name: String, songs: List<Song>, index: Int) {
         AVAudioSession.sharedInstance().setActive(true, null)
         wantsToPlay = true
+        problem = null
         if (this.queue.link == queue && this.queue.songs == songs) {
             this.queue.jump(index)
         } else {
@@ -299,11 +318,8 @@ class IosPlayback : Playback {
 
     override fun tick() {
         val item = player.currentItem ?: return
-        val position = CMTimeGetSeconds(player.currentTime())
-        val length = CMTimeGetSeconds(item.duration)
-        progress = Progress(
-            if (position.isFinite()) (position * 1000).roundToLong() else 0,
-            if (length.isFinite()) (length * 1000).roundToLong() else 0,
-        )
+        progress = heard(CMTimeGetSeconds(player.currentTime()).toMs(), CMTimeGetSeconds(item.duration).toMs(), knownLengthMs)
     }
+
+    private fun Double.toMs() = if (isFinite()) (this * 1000).roundToLong() else 0
 }

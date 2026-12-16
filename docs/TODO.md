@@ -10,7 +10,14 @@ Updated 2026-12-16.
   `phone-ios-homeplay.yml`). With it: Liked songs (the heart beside the song), one search field (a link opens and plays
   unsaved), saving as an icon at the top, a radio from any song inside a radio, the keyboard no longer opening over
   the full player. Android 0.4 checked on the owner's phone ("Everything looks fantastic"). Next: the owner installs
-  `HomePlay.ipa` with Sideloadly and tries it on an iPhone (only seen on GitHub's simulator so far). The old Android
+  `HomePlay.ipa` with iloader (Import IPA, on homeserver, `~/Applications/iloader.AppImage`) and tries it on an iPhone.
+  It played on the owner's iPhone, with each song shown twice its length; fixed on `homeplay-iphone-install` (the
+  song's own length from YouTube Music), installed through SideStore (signed in after #1790's anisette settings).
+  Songs then stopped ("YouTube isn't sending the songs"): the full player now says why; waiting on the owner's
+  "Why:" line. SideStore source for updates (`apps/homeplay/phone/ios/sidestore-source.json`, read from main; PR #55):
+  the next iPhone release is 0.2 (`project.yml`), added with `sidestore_source.py` once released. SideStore is on the owner's iPhone but can't sign in (Apple/anisette
+  breakage, SideStore issues #1787, #1790); LocalDevVPN isn't in Israel's App Store, WireGuard with SideStore.conf and
+  EMProxy on reaches the device ("Reachable: Yes"). The old Android
   app is in `~/dev/homeplay-old`. Known: InnerTubeX's range-chunked streams aren't handled (none seen yet); the iPhone
   app has no Updates page; with shuffle on, songs added to a radio may repeat heard songs (Android). Playing YouTube
   this way breaks YouTube's terms (the owner was told).

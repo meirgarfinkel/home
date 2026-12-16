@@ -1335,5 +1335,25 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner: "Everything looks fantastic", then "Merge and publish": merged (PR #54), released
   `homeplay-android-0.4` and `homeplay-ios-0.1`.
 
+- Installing on the owner's iPhone 13 mini (Israel), from homeserver: iloader 2.4.5 in `~/Applications`; SideStore
+  installed with it. LocalDevVPN isn't in Israel's App Store; WireGuard with SideStore's `SideStore.conf` and EMProxy
+  on makes the device reachable, but SideStore's Apple ID sign-in is broken upstream (issues #1787, #1790), so
+  HomePlay goes in with iloader's Import IPA instead (`~/Downloads/homeplay-ipa/HomePlay.ipa`); README says how.
+
+- On the owner's iPhone, HomePlay played: but the timeline showed each song twice its length and ran on in silence
+  after it ended (the iPhone's player reads YouTube's AAC audio file as twice as long). Fixed on
+  `homeplay-iphone-install`: the song's own length from YouTube Music (`heard`, `pastEnd` in `Now.kt`) sets the
+  timeline and ends the song a second after it. The owner: "Yes" to commit and push it for a new `HomePlay.ipa`.
+- SideStore signed in after #1790's anisette settings (Client Info `Mac OS X;`, a Mac anisette server) and a new
+  pairing file from iloader; HomePlay installed through SideStore's +, its lengths now right. Then "Stopped: YouTube
+  isn't sending the songs" on the iPhone, while the same songs' MP4 audio downloads fine from homeserver (itag 140,
+  AAC-LC). The owner: "Build on-screen reason": the full player now says why under "Stopped" (`Now.problem`: the
+  web's HTTP answer or the player's code and words; Android's player error too).
+
+- A SideStore source for HomePlay's iPhone releases (`apps/homeplay/phone/ios/sidestore-source.json`, read from main;
+  `sidestore_source.py` adds a release); the next iPhone version is 0.2. The owner: "Approved": merged (PR #55).
+
 **Next step**
-- The owner installs `HomePlay.ipa` (release `homeplay-ios-0.1`) with Sideloadly and tries it on an iPhone.
+- The owner installs the newest `HomePlay.ipa` (with the "Why:" line) through SideStore's +, adds the source
+  (SideStore → Sources → +), and sends the "Why:" line when songs stop; fix that cause, then release
+  `homeplay-ios-0.2` (with the owner's OK) and add it to the source. Then the lock screen's controls and the screen off.
