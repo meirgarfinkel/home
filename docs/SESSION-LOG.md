@@ -1350,7 +1350,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   AAC-LC). The owner: "Build on-screen reason": the full player now says why under "Stopped" (`Now.problem`: the
   web's HTTP answer or the player's code and words; Android's player error too).
 
+- A SideStore source for HomePlay's iPhone releases (`apps/homeplay/phone/ios/sidestore-source.json`, read from main;
+  `sidestore_source.py` adds a release); the next iPhone version is 0.2. The owner: "Approved": merged (PR #55).
+
 **Next step**
-- The owner installs the branch's newest `HomePlay.ipa` with SideStore's + and sends the "Why:" line when songs stop;
-  fix that cause. Then the lock screen's controls and the screen off; then a SideStore source for HomePlay's iPhone
-  releases (updates in SideStore). Merge the branch (PR) once the owner approves.
+- The owner installs the newest `HomePlay.ipa` (with the "Why:" line) through SideStore's +, adds the source
+  (SideStore → Sources → +), and sends the "Why:" line when songs stop; fix that cause, then release
+  `homeplay-ios-0.2` (with the owner's OK) and add it to the source. Then the lock screen's controls and the screen off.

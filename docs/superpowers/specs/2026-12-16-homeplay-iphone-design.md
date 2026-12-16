@@ -1,7 +1,8 @@
 # HomePlay for iPhone: design
 
 Status: built, merged (PR #54) and released (homeplay-android-0.4, homeplay-ios-0.1); the owner approved it (2026-12-16:
-"Yes"; the reader: "go with innertubex"; "Merge and publish").
+"Yes"; the reader: "go with innertubex"; "Merge and publish"). On the owner's iPhone through SideStore, with fixes and
+a SideStore source (PR #55).
 
 ## Why
 

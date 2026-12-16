@@ -14,8 +14,8 @@ Updated 2026-12-16.
   It played on the owner's iPhone, with each song shown twice its length; fixed on `homeplay-iphone-install` (the
   song's own length from YouTube Music), installed through SideStore (signed in after #1790's anisette settings).
   Songs then stopped ("YouTube isn't sending the songs"): the full player now says why; waiting on the owner's
-  "Why:" line. SideStore source for updates (`apps/homeplay/phone/ios/sidestore-source.json`, read from main): the
-  next iPhone release is 0.2 (`project.yml`), added with `sidestore_source.py` once released. SideStore is on the owner's iPhone but can't sign in (Apple/anisette
+  "Why:" line. SideStore source for updates (`apps/homeplay/phone/ios/sidestore-source.json`, read from main; PR #55):
+  the next iPhone release is 0.2 (`project.yml`), added with `sidestore_source.py` once released. SideStore is on the owner's iPhone but can't sign in (Apple/anisette
   breakage, SideStore issues #1787, #1790); LocalDevVPN isn't in Israel's App Store, WireGuard with SideStore.conf and
   EMProxy on reaches the device ("Reachable: Yes"). The old Android
   app is in `~/dev/homeplay-old`. Known: InnerTubeX's range-chunked streams aren't handled (none seen yet); the iPhone
