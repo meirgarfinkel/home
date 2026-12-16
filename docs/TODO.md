@@ -4,20 +4,16 @@ Updated 2026-12-16.
 
 ## Now
 
-- HomePlay on iPhone and Android from one code base (ADR 0039, branch `homeplay-iphone`, plan
-  `docs/superpowers/plans/2026-12-16-homeplay-iphone.md`): the shared module (rules, YouTube Music through
-  InnerTubeX, playlists, every screen), the paper in Compose Multiplatform, the iPhone app (`apps/homeplay/phone/ios`,
-  built by `phone-ios-homeplay.yml`). HomePlay 0.4 (Android) on the owner's phone: search checked ("It worked") after
-  the language-tag fix; the shared screens not yet checked there. Next: the owner installs `HomePlay.ipa` with
-  Sideloadly and tries it; then review, PR, and releases (`homeplay-android-0.4`, `homeplay-ios-0.1`) when asked.
-  The old Android app, as it was, is in `~/dev/homeplay-old`. Known: InnerTubeX's range-chunked streams aren't
-  handled (none seen yet); the iPhone app has no Updates page; with shuffle on, songs added to a radio may repeat
-  heard songs (Android). Playing YouTube this way breaks YouTube's terms (the owner was told).
-- Liked songs (the owner, 2026-12-16): the full player's heart keeps a web song in Liked songs, the first row of
-  Playlists once there is one, played as a playlist; kept on the phone (both phones). With it, the keyboard no longer
-  opens over the full player on coming back to the app. The Playlists field is search only (the owner: "Yes build
-  it"): a link opens and plays its playlist unsaved; a save icon (full player's top corner, a playlist's page) keeps
-  it, shown saved in the icon itself; the heart sits beside the song's name. On the owner's phone, not yet checked.
+- HomePlay on iPhone and Android from one code base (ADR 0039): merged (PR #54), released (`homeplay-android-0.4`,
+  `homeplay-ios-0.1`; the owner: "Merge and publish"). The shared module (rules, YouTube Music through InnerTubeX,
+  playlists, every screen), the paper in Compose Multiplatform, the iPhone app (`apps/homeplay/phone/ios`, built by
+  `phone-ios-homeplay.yml`). With it: Liked songs (the heart beside the song), one search field (a link opens and plays
+  unsaved), saving as an icon at the top, a radio from any song inside a radio, the keyboard no longer opening over
+  the full player. Android 0.4 checked on the owner's phone ("Everything looks fantastic"). Next: the owner installs
+  `HomePlay.ipa` with Sideloadly and tries it on an iPhone (only seen on GitHub's simulator so far). The old Android
+  app is in `~/dev/homeplay-old`. Known: InnerTubeX's range-chunked streams aren't handled (none seen yet); the iPhone
+  app has no Updates page; with shuffle on, songs added to a radio may repeat heard songs (Android). Playing YouTube
+  this way breaks YouTube's terms (the owner was told).
 - Approved (2026-12-16), merged (PR #51):
   - The phone apps update themselves (ADR 0038). HomePlay has ☰ → Updates; in HomePix, HomeDocs and HomeView, the
     page's Settings shows Updates (the app's version, Check now and Update).

@@ -1308,7 +1308,7 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - Release `homeplay-android-0.3` when the owner asks (the APK is built by `release.sh`; the README's HomePlay button
   then points at it).
 
-## 2026-12-16 — HomePlay on iPhone and Android from one code base (branch `homeplay-iphone`)
+## 2026-12-16 — HomePlay on iPhone and Android from one code base (PR #54)
 
 **Done**
 - Released `homeplay-android-0.3` (the owner: "Publish"). The owner chose InnerTubeX ("Ok go with innertubex") and
@@ -1330,6 +1330,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   field lets go when the full player opens. Then search only (no Add button; a link opens unsaved) and Save/Saved
   as an icon at the top (the owner: "Saved should definitely be somewhere else"). Installed on the owner's phone.
 
+- The iPhone app closed on launch in the simulator: its pictures were one folder too high
+  (`compose-resources/composeResources/`); fixed. A radio can start from any song, inside a radio too.
+- The owner: "Everything looks fantastic", then "Merge and publish": merged (PR #54), released
+  `homeplay-android-0.4` and `homeplay-ios-0.1`.
+
 **Next step**
-- The owner installs HomePlay 0.4 (Android, the shared screens) and `HomePlay.ipa` (Sideloadly) and tries both; then
-  the review, the PR, and the releases when asked.
+- The owner installs `HomePlay.ipa` (release `homeplay-ios-0.1`) with Sideloadly and tries it on an iPhone.

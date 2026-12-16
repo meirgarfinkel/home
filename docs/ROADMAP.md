@@ -111,6 +111,6 @@ released (`homeplay-android-0.1`): web playlists, the phone's own songs from the
 design system as native Android controls. Song search, a song's radio and saved Mixes (2026-12-16, design
 `docs/superpowers/specs/2026-12-16-homeplay-radio-design.md`): merged (PR #53), checked on the owner's phone, released (`homeplay-android-0.3`). HomePlay on iPhone
 (2026-12-16, ADR 0039, design `docs/superpowers/specs/2026-12-16-homeplay-iphone-design.md`): one Kotlin
-Multiplatform code base for both phones, YouTube Music through InnerTubeX; branch `homeplay-iphone`, Android 0.4
-checked on the owner's phone, the iPhone app built on GitHub, not yet on an iPhone. Later, if wanted: a Liked list,
-other platforms, music from a computer over Tailscale.
+Multiplatform code base for both phones, YouTube Music through InnerTubeX, with Liked songs: merged (PR #54),
+released (`homeplay-android-0.4`, `homeplay-ios-0.1`), Android checked on the owner's phone, the iPhone app not yet
+tried on an iPhone. Later, if wanted: other platforms, music from a computer over Tailscale.

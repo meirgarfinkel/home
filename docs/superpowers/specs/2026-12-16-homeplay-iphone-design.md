@@ -1,6 +1,7 @@
 # HomePlay for iPhone: design
 
-Status: approved by the owner (2026-12-16: "Yes"; the reader: "go with innertubex").
+Status: built, merged (PR #54) and released (homeplay-android-0.4, homeplay-ios-0.1); the owner approved it (2026-12-16:
+"Yes"; the reader: "go with innertubex"; "Merge and publish").
 
 ## Why
 
