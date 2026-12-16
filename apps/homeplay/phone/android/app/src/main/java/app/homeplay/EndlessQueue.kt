@@ -9,9 +9,6 @@ import androidx.media3.common.Player
 import java.io.IOException
 import java.util.concurrent.Executor
 
-/** Whether a queue that never ends should read more, with [left] songs to come. */
-fun wantsMore(left: Int) = left <= 5
-
 /**
  * Keeps a queue that never ends going: near its end, more is read (after [wanderFrom]'s song) and added, spread. It lives with the
  * player in the service, so it goes on with the screen off. Nothing is kept between readings; one that brings nothing

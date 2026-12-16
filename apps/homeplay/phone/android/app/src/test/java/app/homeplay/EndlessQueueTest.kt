@@ -54,12 +54,6 @@ class EndlessQueueTest {
 
     private fun held() = List(player.mediaItemCount) { songOf(player.getMediaItemAt(it)).title }
 
-    @Test fun `wants more with five songs or fewer left`() {
-        assertTrue(wantsMore(5))
-        assertFalse(wantsMore(6))
-        assertTrue(wantsMore(0))
-    }
-
     @Test fun `an endless queue is topped up near its end`() {
         answer = { listOf(song(5), song(6), song(7)) }
         queue(mix, List(6) { song(it) }, 1)

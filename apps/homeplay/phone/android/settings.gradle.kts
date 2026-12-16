@@ -18,5 +18,7 @@ dependencyResolutionManagement {
 rootProject.name = "HomePlay"
 include(":app")
 // What the phone apps share on Android (apps/phone-shell): here, the paper look
+include(":shared")
+project(":shared").projectDir = file("../shared")
 include(":shell")
 project(":shell").projectDir = file("../../../phone-shell/android")
