@@ -20,6 +20,7 @@ fun nowOf(player: Player): Now? {
         failed = player.playerError != null && !player.playWhenReady,
         shuffle = player.shuffleModeEnabled,
         repeat = repeatOf(player.repeatMode),
+        problem = player.playerError?.let { "${it.errorCodeName}: ${it.cause?.message ?: it.message}" },
     )
 }
 

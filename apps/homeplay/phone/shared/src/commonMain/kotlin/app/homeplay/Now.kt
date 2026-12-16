@@ -4,7 +4,10 @@ package app.homeplay
 /** The phone's songs as a queue's address; a web playlist's is its link. */
 const val PHONE = "phone"
 
-/** What the player is doing, for the screens. [queue] is the address of what it plays, [index] the song's place in it. */
+/**
+ * What the player is doing, for the screens. [queue] is the address of what it plays, [index] the song's place in it;
+ * [problem], why the last song failed, in the player's or the web's own words (shown when it [failed]).
+ */
 data class Now(
     val queue: String?,
     val queueName: String,
@@ -14,6 +17,7 @@ data class Now(
     val failed: Boolean,
     val shuffle: Boolean,
     val repeat: Repeat,
+    val problem: String? = null,
 )
 
 /** How far into the song it is. The length is 0 until it is known. */
@@ -31,6 +35,14 @@ fun heard(positionMs: Long, playerLengthMs: Long, knownLengthMs: Long?): Progres
 /** Played past the song's own length (whole seconds, so a second after it): its sound is over. */
 fun pastEnd(positionMs: Long, knownLengthMs: Long?) =
     knownLengthMs != null && knownLengthMs > 0 && positionMs >= knownLengthMs + 1000
+
+/** The iPhone player's failure in a line: the web's answer (`HTTP 403`) or the player's code, and what it said. */
+fun playerProblem(error: String?, status: Long?, comment: String?): String =
+    listOfNotNull(
+        status?.takeIf { it != 0L }?.let { if (it > 0) "HTTP $it" else "error $it" },
+        comment?.takeIf { it.isNotBlank() },
+        error?.takeIf { it.isNotBlank() },
+    ).distinct().joinToString(": ").ifEmpty { "the player gave no reason" }
 
 /** Off, the whole queue over again, or the one song. */
 enum class Repeat { OFF, ALL, ONE }

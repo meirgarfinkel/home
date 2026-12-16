@@ -95,4 +95,11 @@ class SharedRulesTest {
         assertTrue(pastEnd(221_000, 220_000))
         assertFalse(pastEnd(500_000, null))
     }
+
+    @Test fun `the player's failure says the web's answer and the player's words`() {
+        assertEquals("HTTP 403: Forbidden: The operation couldn't be completed", playerProblem("The operation couldn't be completed", 403, "Forbidden"))
+        assertEquals("Cannot Open", playerProblem("Cannot Open", 0, null))
+        assertEquals("error -12938: Cannot Open", playerProblem("Cannot Open", -12938, null))
+        assertEquals("the player gave no reason", playerProblem(null, null, " "))
+    }
 }

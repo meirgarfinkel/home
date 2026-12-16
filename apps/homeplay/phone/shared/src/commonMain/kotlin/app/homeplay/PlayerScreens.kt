@@ -130,6 +130,9 @@ fun FullPlayer(
                         Column(Modifier.weight(1f)) {
                             Text(now.song.title, Modifier.semantics { heading() }, maxLines = 2, overflow = TextOverflow.Ellipsis, style = look.title)
                             ArtistOrProblem(now, look.body)
+                            if (now.failed && now.problem != null) {
+                                Text("Why: ${now.problem}", color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis, style = look.small)
+                            }
                         }
                         if (liked != null) Pebble(Res.drawable.ic_heart, "Like", onLike, on = liked, state = if (liked) "Liked" else "Not liked")
                     }

@@ -1344,8 +1344,13 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   after it ended (the iPhone's player reads YouTube's AAC audio file as twice as long). Fixed on
   `homeplay-iphone-install`: the song's own length from YouTube Music (`heard`, `pastEnd` in `Now.kt`) sets the
   timeline and ends the song a second after it. The owner: "Yes" to commit and push it for a new `HomePlay.ipa`.
+- SideStore signed in after #1790's anisette settings (Client Info `Mac OS X;`, a Mac anisette server) and a new
+  pairing file from iloader; HomePlay installed through SideStore's +, its lengths now right. Then "Stopped: YouTube
+  isn't sending the songs" on the iPhone, while the same songs' MP4 audio downloads fine from homeserver (itag 140,
+  AAC-LC). The owner: "Build on-screen reason": the full player now says why under "Stopped" (`Now.problem`: the
+  web's HTTP answer or the player's code and words; Android's player error too).
 
 **Next step**
-- The owner installs the branch's new `HomePlay.ipa` (CI run on `homeplay-iphone-install`) with iloader's Import IPA
-  and checks a song's length and that the next one starts; then the lock screen's controls and the screen off. Then
-  merge the branch (PR) once the owner approves.
+- The owner installs the branch's newest `HomePlay.ipa` with SideStore's + and sends the "Why:" line when songs stop;
+  fix that cause. Then the lock screen's controls and the screen off; then a SideStore source for HomePlay's iPhone
+  releases (updates in SideStore). Merge the branch (PR) once the owner approves.

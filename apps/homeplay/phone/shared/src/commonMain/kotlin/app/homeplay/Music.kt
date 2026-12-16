@@ -19,7 +19,6 @@ import com.metrolist.innertubex.pages.searchPage
 import com.metrolist.innertubex.pages.watchQueue
 import io.ktor.client.HttpClient
 
-/** A song's audio: where it is, the headers to ask with, and until when the address works. */
 /** A song's audio: where to read it, and the song's own length ([lengthMs], when the platform gives it). */
 data class Audio(
     val url: String,
