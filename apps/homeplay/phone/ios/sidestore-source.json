@@ -1,0 +1,34 @@
+{
+  "name": "HomePlay",
+  "identifier": "app.homeplay.source",
+  "sourceURL": "https://raw.githubusercontent.com/meirgarfinkel/home/main/apps/homeplay/phone/ios/sidestore-source.json",
+  "subtitle": "HomePlay's iPhone app",
+  "description": "Each release of HomePlay for iPhone, so SideStore can install and update it.",
+  "iconURL": "https://raw.githubusercontent.com/meirgarfinkel/home/main/apps/homeplay/phone/ios/HomePlay/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+  "website": "https://github.com/meirgarfinkel/home",
+  "apps": [
+    {
+      "name": "HomePlay",
+      "bundleIdentifier": "app.homeplay",
+      "developerName": "HomePlay",
+      "subtitle": "Music: web playlists, radio and liked songs",
+      "localizedDescription": "HomePlay plays YouTube Music's songs and playlists, a song's radio, and your liked songs.",
+      "iconURL": "https://raw.githubusercontent.com/meirgarfinkel/home/main/apps/homeplay/phone/ios/HomePlay/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+      "tintColor": "#AD552B",
+      "category": "entertainment",
+      "versions": [
+        {
+          "version": "0.1",
+          "buildVersion": "1",
+          "date": "2026-12-16",
+          "localizedDescription": "The first iPhone release: YouTube Music search, playlists, a song's radio, Liked songs.",
+          "downloadURL": "https://github.com/meirgarfinkel/home/releases/download/homeplay-ios-0.1/HomePlay.ipa",
+          "size": 12963994,
+          "sha256": "0c46c26f3afef71593ef2ccd04c671c802203d4d1998beac4bd92bc2c725104e",
+          "minOSVersion": "16.0"
+        }
+      ]
+    }
+  ],
+  "news": []
+}

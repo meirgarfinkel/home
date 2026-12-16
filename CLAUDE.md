@@ -114,7 +114,8 @@ The release key lives outside the repo, in `~/.config/homepix/` (`release.keysto
 with its passwords); keep a backup: every later release must be signed with the same key, or phones can't update.
 A release goes on GitHub's releases page as `homepix-android-<version>`, `homedocs-android-<version>`, `homeview-android-<version>` or
 `homeplay-android-<version>`
-(`gh release create`; HomePlay's iPhone app as `homeplay-ios-<version>`, the CI's unsigned .ipa), which each app's "Get the app" code points at.
+(`gh release create`; HomePlay's iPhone app as `homeplay-ios-<version>`, the CI's unsigned .ipa, then added to SideStore's
+source with `apps/homeplay/phone/ios/sidestore_source.py`), which each app's "Get the app" code points at.
 
 Formatting is automatic (ADR 0018): the pre-commit hook formats what you commit (ruff, Biome, gofmt).
 

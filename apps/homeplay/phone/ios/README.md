@@ -24,6 +24,18 @@ iloader (<https://github.com/nab138/iloader>, AppImage for Linux) signs in with 
 over USB: plug in the iPhone, Trust, sign in, Import IPA, pick `HomePlay.ipa`. To re-sign before the 7 days end, do
 the same again with the same Apple ID: the app is installed over itself and keeps its playlists and liked songs.
 
+## Updates through SideStore
+
+With SideStore on the iPhone (installed with iloader, signed in), add this source once, in SideStore → Sources → +:
+
+    https://raw.githubusercontent.com/meirgarfinkel/home/main/apps/homeplay/phone/ios/sidestore-source.json
+
+HomePlay is then in SideStore's Browse; each new `homeplay-ios-<version>` release shows as an update in My Apps, and
+SideStore re-signs it with the 7 days' refresh. A release adds itself to the source with
+`python3 apps/homeplay/phone/ios/sidestore_source.py HomePlay.ipa "What changed"` (the release's own .ipa; the
+version comes from it, so raise `CFBundleShortVersionString` and `CFBundleVersion` in `project.yml` first), committed
+to main with the release.
+
 ## Build with Xcode (a Mac new enough for current Xcode)
 
 One-time: Xcode, Java 17, the Android SDK (the shared module is built from the Android project; `ANDROID_HOME` set),
