@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# HomePlay's iPhone app as text: `xcodegen` makes HomePlay.xcodeproj from this (README.md). All of the app is the shared
+# Kotlin code, built first into HomePlayShared.framework (`./build-shared.sh`).
+name: HomePlay
+options:
+  bundleIdPrefix: app.homeplay
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ${HOMEPLAY_TEAM}
+targets:
+  HomePlay:
+    type: application
+    platform: iOS
+    sources:
+      - HomePlay
+      - path: Frameworks/compose-resources
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - framework: Frameworks/HomePlayShared.framework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${HOMEPLAY_BUNDLE_ID}
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        FRAMEWORK_SEARCH_PATHS: $(PROJECT_DIR)/Frameworks
+        OTHER_LDFLAGS: [-lsqlite3]
+    info:
+      path: HomePlay/Info.plist
+      properties:
+        CFBundleDisplayName: HomePlay
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio]
+        CADisableMinimumFrameDurationOnPhone: true
+schemes:
+  HomePlay:
+    build:
+      targets:
+        HomePlay: all

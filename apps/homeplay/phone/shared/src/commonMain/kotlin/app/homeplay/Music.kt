@@ -77,11 +77,14 @@ class Music(http: HttpClient) {
     /** The song's best audio, without video. */
     suspend fun audio(songAddress: String): Audio {
         val video = YouTubeLinks.videoId(songAddress) ?: throw IllegalArgumentException("Not a song: $songAddress")
-        val stream = extractor.extract(video, ContentHints(wantVideo = false), audioQuality = AudioQuality.HIGH)
+        val stream = extractor.extract(video, ContentHints(wantVideo = false), audioQuality = phoneAudio)
         if (stream == null || stream.audioUrl.isBlank()) throw IllegalStateException("No playable audio for this song")
         return Audio(stream.audioUrl, stream.headers, stream.expiresAt?.toEpochMilliseconds(), stream.contentLengthBytes)
     }
 }
+
+/** The audio the phone can play: Android any (the best is Opus), the iPhone only AAC in MP4. */
+expect val phoneAudio: AudioQuality
 
 /** The phone's own way to the web, for [Music]. */
 expect fun webClient(): HttpClient

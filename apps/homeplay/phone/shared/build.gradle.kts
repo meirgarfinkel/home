@@ -11,7 +11,12 @@ plugins {
 kotlin {
     androidTarget()
     jvm("desktop") // (the tests run here, on any computer)
-    listOf(iosArm64(), iosSimulatorArm64()).forEach { it.binaries.framework { baseName = "HomePlayShared" } }
+    listOf(iosArm64(), iosSimulatorArm64()).forEach {
+        it.binaries.framework {
+            baseName = "HomePlayShared"
+            isStatic = true // (linked into the app: nothing to embed or sign apart)
+        }
+    }
     jvmToolchain(17)
 
     sourceSets {

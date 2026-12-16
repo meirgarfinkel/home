@@ -1,0 +1,6 @@
+Frameworks/
+HomePlay.xcodeproj/
+build/
+Payload/
+*.ipa
+*.log
