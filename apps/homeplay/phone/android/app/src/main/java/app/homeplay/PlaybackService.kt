@@ -20,13 +20,16 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.core.content.ContextCompat
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import java.util.concurrent.Executors
 
 /** Plays the songs. A foreground service with a wake lock, so Android lets it continue with the screen off. */
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
+    private val reading = Executors.newSingleThreadExecutor()
 
     override fun onCreate() {
         super.onCreate()
@@ -58,6 +61,8 @@ class PlaybackService : MediaSessionService() {
                 .build()
         player.addListener(Events(player))
         player.addListener(ShuffleFromCurrent(player))
+        val main = ContextCompat.getMainExecutor(this)
+        player.addListener(EndlessQueue(player, { link, after -> WebSources.of(link)?.more(link, after).orEmpty() }, reading, main))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         session = MediaSession.Builder(this, player).setCallback(Callback()).setSessionActivity(open).build()
         setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_note) })
@@ -71,6 +76,7 @@ class PlaybackService : MediaSessionService() {
             release()
         }
         session = null
+        reading.shutdownNow()
         super.onDestroy()
     }
 

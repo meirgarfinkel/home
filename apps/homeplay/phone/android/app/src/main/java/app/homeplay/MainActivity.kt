@@ -151,6 +151,17 @@ class MainActivity : ComponentActivity() {
         controller.play()
     }
 
+    /** The radio plays after the song playing, which goes on: the rest of the queue is replaced. */
+    private fun startRadio(controller: MediaController, radio: Radio) {
+        val current = controller.currentMediaItemIndex
+        if (controller.mediaItemCount == 0 || current < 0) return
+        val song = songOf(controller.getMediaItemAt(current))
+        controller.removeMediaItems(current + 1, controller.mediaItemCount)
+        controller.removeMediaItems(0, current)
+        controller.addMediaItems(nextSongs(listOf(song), radio.songs).map(::itemOf))
+        controller.playlistMetadata = MediaMetadata.Builder().setTitle(radio.name).setDescription(radio.link).build()
+    }
+
     private fun playPause(controller: MediaController) {
         if (now?.playing == true) {
             controller.pause()
@@ -174,6 +185,26 @@ class MainActivity : ComponentActivity() {
                 playlists.toPlay = null
             }
         }
+        val toRadio = playlists.toRadio
+        LaunchedEffect(controller, toRadio) {
+            if (controller != null && toRadio != null) {
+                startRadio(controller, toRadio)
+                playlists.toRadio = null
+            }
+        }
+        // The open playlist that is playing shows the songs the player has added, and gives it those it read itself
+        val open = playlists.open
+        LaunchedEffect(controller, open?.songs?.size, now?.queue, next) {
+            val songs = open?.songs
+            if (controller == null || songs == null || now?.queue != open.saved.link) return@LaunchedEffect
+            val playing = List(controller.mediaItemCount) { songOf(controller.getMediaItemAt(it)) }
+            val extra = newSongs(playing, songs)
+            when {
+                extra.isNotEmpty() && songs.size > playing.size -> controller.addMediaItems(extra.map(::itemOf))
+                playing.size > songs.size -> playlists.follow(playing)
+            }
+        }
+        LaunchedEffect(now?.song?.address) { playlists.forgetRadioMessage() }
         LaunchedEffect(controller, now?.playing) {
             while (controller != null && now?.playing == true) {
                 progress = progressOf(controller)
@@ -199,7 +230,6 @@ class MainActivity : ComponentActivity() {
         var full by rememberSaveable { mutableStateOf(false) }
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
-                val open = playlists.open
                 if (open == null && !folders && !updates) {
                     TopBar(tab == Tab.SONGS, { tab = if (it) Tab.SONGS else Tab.PLAYLISTS }, { folders = true }, { updates = true })
                 }
@@ -231,6 +261,7 @@ class MainActivity : ComponentActivity() {
                                 onBack = playlists::close,
                                 onShuffle = onShuffle,
                                 onSong = { play(open.saved.link, open.saved.name, open.songs.orEmpty(), it) },
+                                onMore = playlists::more,
                             )
                         }
                         tab == Tab.PLAYLISTS ->
@@ -239,7 +270,10 @@ class MainActivity : ComponentActivity() {
                                 nowQueue = now?.queue,
                                 adding = playlists.adding,
                                 message = playlists.message,
-                                onAdd = playlists::add,
+                                found = playlists.found,
+                                onSubmit = playlists::submit,
+                                onClearSearch = playlists::clearSearch,
+                                onFound = { play(it.address, it.title, listOf(it), 0) },
                                 onOpen = ::open,
                                 onRemove = { playlists.remove(it) },
                             )
@@ -288,6 +322,10 @@ class MainActivity : ComponentActivity() {
                                         play()
                                     }
                                 },
+                                radio = radioState(it, playlists.saved, playlists.startingRadio, playlists.adding),
+                                radioMessage = playlists.radioMessage ?: playlists.message.takeIf { _ -> WebSources.endless(it.queue) },
+                                onRadio = { playlists.radio(it.song) },
+                                onSave = { it.queue?.let { link -> playlists.add(link) {} } },
                             )
                         }
                     }

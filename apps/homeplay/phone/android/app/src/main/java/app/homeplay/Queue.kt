@@ -87,6 +87,23 @@ fun upNext(queue: Timeline, current: Int, repeat: Int, shuffle: Boolean): List<I
 
 private const val MOST_NEXT = 100
 
+/** What the full player offers for the song: a radio, or saving the radio (a playlist that never ends) playing. */
+enum class RadioState { RADIO, STARTING, SAVE, SAVING, SAVED }
+
+/** Nothing for a song with no radio, as the phone's songs. */
+fun radioState(now: Now, saved: List<SavedPlaylist>, starting: Boolean, saving: Boolean): RadioState? =
+    when {
+        WebSources.endless(now.queue) ->
+            when {
+                saved.any { it.link == now.queue } -> RadioState.SAVED
+                saving -> RadioState.SAVING
+                else -> RadioState.SAVE
+            }
+        WebSources.radioLink(now.song.address) == null -> null
+        starting -> RadioState.STARTING
+        else -> RadioState.RADIO
+    }
+
 fun nextRepeat(mode: Int) =
     when (mode) {
         Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL

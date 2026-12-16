@@ -30,8 +30,9 @@ music is the start; choosing a folder includes the folders inside it, and severa
 ## Non-goals
 
 Tailscale or a computer; downloading from YouTube (the owner: "just songs that already exist on device"); accounts,
-private playlists, searching YouTube; lyrics, equalizer, making playlists; an iPhone app; bringing the old app's
-saved links over (paste them again).
+private playlists; lyrics, equalizer, making playlists; an iPhone app; bringing the old app's
+saved links over (paste them again). (Searching YouTube for songs was added later: song search, radio and saved
+Mixes, `docs/superpowers/specs/2026-12-16-homeplay-radio-design.md`.)
 
 ## Failure even if it "works"
 

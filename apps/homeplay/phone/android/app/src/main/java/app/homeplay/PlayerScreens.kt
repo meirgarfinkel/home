@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import app.home.shell.LineSlider
 import app.home.shell.LocalPaper
+import app.home.shell.PaperButton
 import app.home.shell.PaperSlider
 import app.home.shell.Pebble
 import app.home.shell.paperSheet
@@ -96,6 +97,10 @@ fun FullPlayer(
     onShuffle: (Boolean) -> Unit,
     onRepeat: () -> Unit,
     onSong: (Int) -> Unit,
+    radio: RadioState? = null,
+    radioMessage: String? = null,
+    onRadio: () -> Unit = {},
+    onSave: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val look = LocalPaper.current
@@ -117,6 +122,8 @@ fun FullPlayer(
                         Pebble(R.drawable.ic_next, "Next", onNext, size = 52.dp)
                         Repeat(now.repeat, onRepeat)
                     }
+                    RadioControl(radio, onRadio, onSave)
+                    radioMessage?.let { Text(it, Modifier.fillMaxWidth().padding(top = 4.dp), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, style = look.small) }
                 }
             }
         LazyColumn(Modifier.widthIn(max = if (wide) 900.dp else 560.dp).fillMaxWidth().fillMaxHeight(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -145,6 +152,21 @@ fun FullPlayer(
                 }
                 items(next) { (index, song) -> Box(Modifier.padding(horizontal = 16.dp)) { SongRow(song, false) { onSong(index) } } }
             }
+        }
+    }
+}
+
+/** Radio for a song, Save for the radio playing: words, in the middle under the controls. */
+@Composable
+private fun RadioControl(radio: RadioState?, onRadio: () -> Unit, onSave: () -> Unit) {
+    if (radio == null) return
+    Box(Modifier.fillMaxWidth().padding(top = 4.dp), Alignment.Center) {
+        when (radio) {
+            RadioState.RADIO -> PaperButton("Radio", onRadio)
+            RadioState.STARTING -> PaperButton("Starting radio", {}, enabled = false)
+            RadioState.SAVE -> PaperButton("Save", onSave)
+            RadioState.SAVING -> PaperButton("Saving", {}, enabled = false)
+            RadioState.SAVED -> Text("Saved", Modifier.padding(vertical = 12.dp), color = LocalPaper.current.muted, style = LocalPaper.current.ui)
         }
     }
 }

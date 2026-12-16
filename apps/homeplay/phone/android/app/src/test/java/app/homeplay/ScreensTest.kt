@@ -52,7 +52,7 @@ class ScreensTest {
     private fun now(song: Song = first, playing: Boolean = true, failed: Boolean = false) =
         Now("link-1", "Quiet", 0, song, playing, failed, shuffle = false, repeat = Player.REPEAT_MODE_OFF)
 
-    private fun fullPlayer(now: Now, progress: Progress = Progress()) =
+    private fun fullPlayer(now: Now, progress: Progress = Progress(), radio: RadioState? = RadioState.RADIO, radioMessage: String? = null) =
         compose.setContent {
             PaperTheme {
                 FullPlayer(
@@ -60,40 +60,110 @@ class ScreensTest {
                     onClose = { events += "close" }, onSeek = { events += "seek"; sought = it }, onPrevious = { events += "previous" },
                     onPlayPause = { events += "play" }, onNext = { events += "next" }, onShuffle = { events += "shuffle $it" },
                     onRepeat = { events += "repeat" }, onSong = { events += "song $it" },
+                    radio = radio, radioMessage = radioMessage, onRadio = { events += "radio" }, onSave = { events += "save" },
                 )
             }
         }
 
-    @Test fun `playlists can be added, opened, and removed after a confirmation`() {
+    private fun playlistsScreen(found: Found? = null, message: String? = "A message") =
         compose.setContent {
             PaperTheme {
                 PlaylistsScreen(
                     saved = listOf(quiet),
                     nowQueue = null,
                     adding = false,
-                    message = "A message",
-                    onAdd = { text, done -> events += "add $text"; done() },
+                    message = message,
+                    found = found,
+                    onSubmit = { text, done -> events += "submit $text"; done() },
+                    onClearSearch = { events += "clear search" },
+                    onFound = { events += "found ${it.title}" },
                     onOpen = { events += "open ${it.name}" },
                     onRemove = { events += "remove ${it.name}" },
                 )
             }
         }
+
+    private val field = "Paste a playlist link or search for a song"
+
+    @Test fun `playlists can be added, opened, and removed after a confirmation`() {
+        playlistsScreen()
         compose.onNodeWithText("A message").assertExists()
-        compose.onNodeWithContentDescription("Paste a playlist link").performTextInput("xyz")
+        compose.onNodeWithContentDescription(field).performTextInput("https://music.youtube.com/playlist?list=PLx")
         compose.onNodeWithText("Add").performClick()
-        compose.onNodeWithText("xyz").assertDoesNotExist()
+        compose.onNodeWithText("https://music.youtube.com/playlist?list=PLx").assertDoesNotExist()
         compose.onNodeWithText("Quiet").performClick()
         compose.onNodeWithContentDescription("Remove Quiet").performClick()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithContentDescription("Remove Quiet").performClick()
         compose.onNodeWithText("Remove").performClick()
-        assertEquals(listOf("add xyz", "open Quiet", "remove Quiet"), events)
+        assertEquals(listOf("submit https://music.youtube.com/playlist?list=PLx", "open Quiet", "remove Quiet"), events)
+    }
+
+    @Test fun `words search for songs`() {
+        playlistsScreen()
+        compose.onNodeWithContentDescription(field).performTextInput("piano")
+        compose.onNodeWithText("Search").performClick()
+        compose.onNodeWithText("piano").assertExists() // the words stay, for the results under them
+        assertEquals(listOf("submit piano"), events)
+    }
+
+    @Test fun `found songs replace the playlists, and one tapped plays`() {
+        playlistsScreen(Found("piano", songs), message = null)
+        compose.onNodeWithText("Songs for “piano”").assertExists()
+        compose.onNodeWithText("Quiet").assertDoesNotExist()
+        compose.onNodeWithText("Second").performClick()
+        assertEquals(listOf("found Second"), events)
+    }
+
+    @Test fun `clearing the field goes back to the playlists`() {
+        playlistsScreen(Found("piano", songs), message = null)
+        compose.onNodeWithContentDescription(field).performTextInput("piano")
+        compose.onNodeWithContentDescription("Clear").performClick()
+        assertEquals(listOf("clear search"), events)
+    }
+
+    @Test fun `a search says when nothing is found or YouTube can't be reached`() {
+        playlistsScreen(Found("zzz", emptyList()), message = null)
+        compose.onNodeWithText("No songs found for “zzz”").assertExists()
+    }
+
+    @Test fun `a search that failed says why`() {
+        playlistsScreen(Found("x", error = "Can't reach the site."), message = null)
+        compose.onNodeWithText("Can't reach the site.").assertExists()
+    }
+
+    @Test fun `a search under way says so`() {
+        playlistsScreen(Found("x"), message = null)
+        compose.onNodeWithText("Searching...").assertExists()
+    }
+
+    @Test fun `an endless playlist reads more near its end`() {
+        val many = List(30) { Song("s$it", "Song $it", "Ann Lee") }
+        compose.setContent {
+            PaperTheme {
+                PlaylistScreen(OpenPlaylist(quiet, many, endless = true), null, false, {}, {}, {}, onMore = { events += "more" })
+            }
+        }
+        assertEquals(emptyList<String>(), events)
+        compose.onNode(hasScrollAction()).performScrollToIndex(29)
+        compose.waitForIdle()
+        assertEquals(listOf("more"), events)
+    }
+
+    @Test fun `an endless playlist says when it is reading more, or couldn't`() {
+        compose.setContent {
+            PaperTheme {
+                PlaylistScreen(OpenPlaylist(quiet, songs, endless = true, readingMore = true, moreError = "Can't reach the site."), null, false, {}, {}, {}, {})
+            }
+        }
+        compose.onNodeWithText("Reading more...").assertExists()
+        compose.onNodeWithText("Can't reach the site.").assertExists()
     }
 
     @Test fun `a playlist marks the current song and any song can be picked`() {
         compose.setContent {
             PaperTheme {
-                PlaylistScreen(OpenPlaylist(quiet, songs), 1, false, { events += "back" }, { events += "shuffle $it" }, { events += "song $it" })
+                PlaylistScreen(OpenPlaylist(quiet, songs), 1, false, { events += "back" }, { events += "shuffle $it" }, { events += "song $it" }, {})
             }
         }
         compose.onNodeWithText("Second").assertIsSelected()
@@ -178,6 +248,32 @@ class ScreensTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Third"))
         compose.onNodeWithText("Third").performClick()
         assertEquals(listOf("shuffle true", "previous", "play", "next", "repeat", "close", "song 2"), events)
+    }
+
+    @Test fun `the full player starts a radio`() {
+        fullPlayer(now())
+        compose.onNodeWithText("Radio").performClick()
+        assertEquals(listOf("radio"), events)
+    }
+
+    @Test fun `while a radio plays it can be saved`() {
+        fullPlayer(now(), radio = RadioState.SAVE)
+        compose.onNodeWithText("Radio").assertDoesNotExist()
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("save"), events)
+    }
+
+    @Test fun `a saved radio says so`() {
+        fullPlayer(now(), radio = RadioState.SAVED)
+        compose.onNodeWithText("Saved").performClick()
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test fun `a phone song has no radio, and a radio's problem is said in words`() {
+        fullPlayer(now(), radio = null, radioMessage = "Can't reach the site.")
+        compose.onNodeWithText("Radio").assertDoesNotExist()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithText("Can't reach the site.").assertExists()
     }
 
     @Test fun `dragging the seek bar jumps once, on release`() {

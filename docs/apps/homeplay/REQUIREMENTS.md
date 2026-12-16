@@ -13,8 +13,11 @@ A very clean, minimal music player for Android (ADR 0037; design `docs/superpowe
 | PLAY-7 | The player bar, its line slid to seek; the full player: cover, seek bar, every control, up next; a swipe down closes it | built |
 | PLAY-8 | A song that fails is retried once, then skipped; after 5 in a row it stops and says so | built |
 | PLAY-11 | The folders the phone's songs come from: all music, or the folders chosen (☰ → Music folders), each with those inside it | built |
+| PLAY-12 | Search YouTube Music for songs from the Playlists page's field; a song found plays on its own | built |
+| PLAY-13 | Radio in the full player: a web song's Mix plays after it; Save keeps it in Playlists | built |
+| PLAY-14 | Mix links saved as playlists; a Mix is read a page at a time and never runs dry, with the screen off too | built |
 | PLAY-9 | Another web platform beside YouTube | later, if wanted |
 | PLAY-10 | Music from one's own computer over Tailscale | undecided |
 
-Not planned: downloading from the web platforms, accounts and private playlists, searching YouTube, lyrics, an
+Not planned: downloading from the web platforms, accounts and private playlists, searching for videos, albums or artists, a radio from a phone song, lyrics, an
 equalizer, making playlists of phone songs, an iPhone app.
