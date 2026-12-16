@@ -48,7 +48,7 @@ jobs:
           ./build-shared.sh simulator
           HOMEPLAY_TEAM="" HOMEPLAY_BUNDLE_ID=app.homeplay xcodegen
           xcodebuild build -project HomePlay.xcodeproj -scheme HomePlay -configuration Release \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > sim.log 2>&1 \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > sim.log 2>&1 \
             || { grep -A4 ": error:" sim.log | head -150; tail -40 sim.log; exit 1; }
           sim=$(xcrun simctl list devices available | sed -n 's/^ *\(iPhone [^(]*\) (\([0-9A-F-]*\)).*/\2/p' | head -1)
           xcrun simctl boot "$sim"
