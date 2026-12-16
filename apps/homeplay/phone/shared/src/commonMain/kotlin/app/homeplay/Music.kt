@@ -9,6 +9,7 @@ import com.metrolist.innertubex.extraction.AudioQuality
 import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.extraction.InnerTubeExtractor
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
+import com.metrolist.innertubex.models.YouTubeLocale
 import com.metrolist.innertubex.pages.PageContinuation
 import com.metrolist.innertubex.pages.SearchFilter
 import com.metrolist.innertubex.pages.SongItem
@@ -21,6 +22,15 @@ import io.ktor.client.HttpClient
 /** A song's audio: where it is, the headers to ask with, and until when the address works. */
 data class Audio(val url: String, val headers: Map<String, String>, val expiresAtMs: Long?, val lengthBytes: Long?)
 
+/**
+ * The phone's language as YouTube takes it: a tag's private part and its unit or calendar settings (`-u-…`, such as
+ * metric units) make YouTube refuse every request, and a missing country is the US.
+ */
+fun plainLocale(locale: YouTubeLocale): YouTubeLocale {
+    val tag = locale.hl.replace('_', '-').split("-u-", "-x-", "-t-").first().ifBlank { "en" }
+    return YouTubeLocale(locale.gl.ifBlank { "US" }, tag)
+}
+
 /** HomePlay's song from YouTube Music's. */
 fun songOf(item: SongItem) =
     Song(YouTubeLinks.songAddress(item.id), item.title, item.artists.joinToString(", ") { it.name }, item.album?.name.orEmpty(), cover = item.thumbnail)
@@ -30,7 +40,7 @@ fun songOf(item: SongItem) =
  * uses the network and may throw; the caller owns [http].
  */
 class Music(http: HttpClient) {
-    private val tube = InnerTube(httpClient = http)
+    private val tube = InnerTube(httpClient = http).apply { locale = plainLocale(locale) }
     private val extractor by lazy {
         val configs = RemotePlayerConfigStore(httpClient = tube.httpClient, repository = PlayerConfigRepository.disabled())
         val cipher = YouTubeCipherService(tube.httpClient, configs)

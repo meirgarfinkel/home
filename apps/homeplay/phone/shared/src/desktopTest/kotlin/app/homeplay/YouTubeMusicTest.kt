@@ -3,6 +3,7 @@ package app.homeplay
 
 import com.metrolist.innertubex.pages.AlbumRef
 import com.metrolist.innertubex.pages.ArtistRef
+import com.metrolist.innertubex.models.YouTubeLocale
 import com.metrolist.innertubex.pages.SongItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,5 +54,12 @@ class YouTubeMusicTest {
         assertEquals("https://lh3.googleusercontent.com/abc=w1080-h1080-l90-rj", YouTubeLinks.largeCover("https://lh3.googleusercontent.com/abc=w60-h60-l90-rj"))
         assertEquals("https://i.ytimg.com/vi/vmS8X64bkZM/maxresdefault.jpg", YouTubeLinks.largeCover("https://i.ytimg.com/vi/vmS8X64bkZM/hqdefault.jpg?sqp=a"))
         assertNull(YouTubeLinks.largeCover("content://media/external/audio/media/12/albumart"))
+    }
+
+    @Test fun `the phone's language goes to YouTube without its unit and calendar settings`() {
+        assertEquals(YouTubeLocale("US", "en-US"), plainLocale(YouTubeLocale("US", "en-US-u-ms-metric-mu-celsius")))
+        assertEquals(YouTubeLocale("IL", "he-IL"), plainLocale(YouTubeLocale("IL", "he-IL-u-ca-hebrew")))
+        assertEquals(YouTubeLocale("TW", "zh-Hant-TW"), plainLocale(YouTubeLocale("TW", "zh-Hant-TW")))
+        assertEquals(YouTubeLocale("US", "en"), plainLocale(YouTubeLocale("", "en-x-private")))
     }
 }

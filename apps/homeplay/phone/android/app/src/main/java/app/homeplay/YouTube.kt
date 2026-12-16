@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.homeplay
 
+import android.util.Log
 import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -54,8 +55,10 @@ object YouTube : WebSource {
         try {
             runBlocking { read() }
         } catch (e: IOException) {
+            Log.w("HomePlay", "YouTube reading failed", e)
             throw e
         } catch (e: Exception) {
+            Log.w("HomePlay", "YouTube reading failed", e)
             throw IOException("YouTube: ${e.message}", e)
         }
 }
