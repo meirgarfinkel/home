@@ -88,7 +88,7 @@ class RulesTest {
         assertEquals(listOf("0:00", "0:09", "3:05", "1:02:03"), listOf(0L, 9_999L, 185_000L, 3_723_000L).map(::clock))
     }
 
-    @Test fun `the full player offers a radio for a web song, but not while a Mix plays`() {
+    @Test fun `the full player offers a radio for any web song, in a radio too, but not the song whose radio plays`() {
         val mix = "https://music.youtube.com/playlist?list=RDAMVMvmS8X64bkZM"
         val web = Song("https://www.youtube.com/watch?v=vmS8X64bkZM", "First", "Ann Lee")
         fun now(queue: String, song: Song = web) = Now(queue, "Quiet", 0, song, true, false, false, Repeat.OFF)
@@ -96,6 +96,8 @@ class RulesTest {
         assertEquals(RadioState.RADIO, radioState(ordinary, starting = false))
         assertEquals(RadioState.STARTING, radioState(ordinary, starting = true))
         assertNull(radioState(now(mix), starting = false))
+        val other = Song("https://music.youtube.com/watch?v=aaaaaaaaaaa", "Second", "Sam Porter")
+        assertEquals(RadioState.RADIO, radioState(now(mix, other), starting = false))
         assertNull(radioState(now(PHONE, Song("content://media/external/audio/media/1", "Rain", "")), false))
     }
 

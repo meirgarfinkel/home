@@ -32,10 +32,10 @@ fun nextRepeat(mode: Repeat) =
 /** What the full player offers for the song: its radio, or that it is starting. */
 enum class RadioState { RADIO, STARTING }
 
-/** Nothing for a song with no radio, as the phone's songs, nor while a radio plays (its own Mix). */
+/** Any web song's radio, in a radio too; nothing for a song with none (the phone's), nor for the song whose radio plays. */
 fun radioState(now: Now, starting: Boolean): RadioState? =
     when {
-        WebSources.endless(now.queue) || WebSources.radioLink(now.song.address) == null -> null
+        WebSources.radioLink(now.song.address).let { it == null || it == now.queue } -> null
         starting -> RadioState.STARTING
         else -> RadioState.RADIO
     }
