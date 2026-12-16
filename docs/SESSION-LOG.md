@@ -1307,3 +1307,26 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - Release `homeplay-android-0.3` when the owner asks (the APK is built by `release.sh`; the README's HomePlay button
   then points at it).
+
+## 2026-12-16 — HomePlay on iPhone and Android from one code base (branch `homeplay-iphone`)
+
+**Done**
+- Released `homeplay-android-0.3` (the owner: "Publish"). The owner chose InnerTubeX ("Ok go with innertubex") and
+  one code base ("build and push whatever is the best most efficient plan to build both, you may commit and push
+  whatever you need to"); the Android app as it was copied to `~/dev/homeplay-old` first.
+- `apps/homeplay/phone/shared` (Kotlin Multiplatform): the rules, YouTube Music over InnerTubeX (NewPipe gone), the
+  playlists model, every screen (Compose Multiplatform) over a `Playback` interface, and the iPhone's queue
+  (`SongQueue`). `apps/phone-shell/paper`: the paper in Compose Multiplatform; the screen pictures are unchanged.
+  HomePlay builds with Kotlin 2.5, AGP 9.5, Gradle 9.9, Android 37.2. ADR 0039, PLAY-15.
+- HomePlay 0.4 on the owner's phone: search failed ("Can't reach the site"): InnerTubeX sent YouTube the phone's
+  whole language tag (`en-US-u-ms-metric-mu-celsius`), refused with HTTP 400; fixed (a plain tag), the owner: "It
+  worked". Later builds (the shared screens) not yet installed: the phone was out of reach.
+- The iPhone app (`apps/homeplay/phone/ios`): Swift that shows the shared screens, `IosPlayback` (AVPlayer, AAC
+  streams, the lock screen, background audio, a Mix topped up), the icon, `project.yml`, `build-shared.sh`, README;
+  `.github/workflows/phone-ios-homeplay.yml` builds it, opens it on a simulator and keeps its screen, and makes the
+  unsigned `HomePlay.ipa`.
+- The owner asked about a Like button keeping a list of liked songs to play as a playlist: noted as an idea.
+
+**Next step**
+- The owner installs HomePlay 0.4 (Android, the shared screens) and `HomePlay.ipa` (Sideloadly) and tries both; then
+  the review, the PR, and the releases when asked.

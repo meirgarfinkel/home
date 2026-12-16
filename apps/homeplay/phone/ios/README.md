@@ -1,0 +1,30 @@
+# HomePlay for iPhone
+
+The whole app is the shared Kotlin code (`../shared`: the screens, YouTube Music, the playlists, the queue's rules)
+and the iPhone's player over it (`IosPlayback`: AVPlayer, the lock screen's controls, playing on with the screen off).
+This folder only holds the Swift that shows the shared screens, the icon, and the Xcode project as text.
+
+It has the Playlists page, search, playlists, the radio and saved Mixes; not the Songs page (an iPhone's own music
+isn't open to other apps).
+
+## Install (any Mac, or Windows)
+
+GitHub builds the app on every change (`.github/workflows/phone-ios-homeplay.yml`): an unsigned `HomePlay.ipa`.
+Releases named `homeplay-ios-*` carry it.
+
+1. Install Sideloadly (<https://sideloadly.io>); on a Mac, Control-click it → Open the first time.
+2. Plug in the iPhone, drag `HomePlay.ipa` into Sideloadly, enter your Apple ID, Start.
+3. On the iPhone: Settings → General → VPN & Device Management → your Apple ID → Trust; Settings → Privacy &
+   Security → Developer Mode → on.
+4. A free Apple ID's signature lasts 7 days: install the same file again before then (the saved playlists stay).
+
+## Build with Xcode (a Mac new enough for current Xcode)
+
+One-time: Xcode, Java 17, the Android SDK (the shared module is built from the Android project; `ANDROID_HOME` set),
+and `brew install xcodegen`. Then, in this folder:
+
+```bash
+./build-shared.sh                 # the shared code into Frameworks/ (./build-shared.sh simulator for the simulator)
+HOMEPLAY_TEAM=ABCDE12345 HOMEPLAY_BUNDLE_ID=app.homeplay.yourname xcodegen   # makes HomePlay.xcodeproj
+open HomePlay.xcodeproj
+```

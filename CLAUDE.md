@@ -13,7 +13,9 @@ Status: phases 0 (decisions), 1 (the design system) and 2 (homepix's skeleton) a
 screens: the timeline and the viewer are done; import automations are under way (slice 1, safe file changes,
 merged; slice 2, folder settings, merged; slice 3, imports, merged; slice 4, receiving from the phone, merged; part 2,
 the phone app, merged (PR #19) and checked on Android; its APK released (homepix-android-0.3), the iPhone app built in CI and sideloaded (homepix-ios-0.1)); search (people, dates, descriptions) merged (PR #23); people, part 1 (faces in new photos) merged (PR #24), part 2 (the People pages) merged (PR #25), part 3 (faces in the viewer) merged (PR #26); duplicates (with the ☰ menu redesign) merged (PR #27); Declutter merged (PR #28). Phase 4, homedocs, started (design approved 2026-12-08); slice 1, the engine and its bake-off, merged (PR #30; ADR 0026, `docs/apps/homedocs/BAKEOFF.md`); slice 2, the app's pages, with its own Android app (ADR 0028, 0029), merged (PR #33) and checked on the owner's computer and phone; slice 3, the written answer (Qwen3.5 2B in llama-server, ADR 0034), several parts, tell me about and follow-ups, merged (PR #42) and checked on the owner's computer and phone; questions needing several documents (the eval's multi-doc questions; a question about several things reads the search's best besides the quotes) merged (PR #44); a blind set of new kinds of files confirms it, and counting instructions were tried and dropped (PR #48); downloads for both apps (AppImage, .deb, Windows installer) from one packaging, with the update check, merged (PR #34; the Windows installer untested on a real Windows); HomeDocs' Android app released (homedocs-android-0.1); Mac downloads (ADR 0031) merged (PR #35), untested on a Mac; updates on each app's Settings page (ADR 0032) merged (PR #36); the portable copy in each library folder (PIX-1.5, ADR 0033) merged (PR #37); Rotate, Organize library, Share size and multi-select merged (PR #38; phone app 0.5 on the owner's phone, not released). HomeDocs: opening a quote's source, and Ask as a send button, merged (PR #39; HomeDocs app 0.2 built, not released). Phase 5, homeview (ADR 0035, 0036): the server, page, Android app and downloads merged (PR #40), checked on the owner's camera; released (homeview-0.1.0, homeview-android-0.1); its phone app is next to check. First computer releases of HomePix and HomeDocs (0.1.0); a README with download buttons. HomePlay (ADR 0037): merged (PR #43, #45), checked on the owner's phone and released (homeplay-android-0.1). Releases of 2026-12-16: the computer apps 0.2.0 and 0.2.1; HomePix app 0.5 and 0.6, HomeDocs app 0.2 and 0.3, HomeView app 0.2, HomePlay 0.2 (each updating itself from then on). The phone apps' own updates (ADR 0038), centred bar titles, following a renamed computer, and Updates in a source copy: merged (PR #51). HomePlay 0.3: song search, a song's radio (spread across artists,
-drifting, never from a skipped song) and saved Mixes, merged (PR #53) and checked on the owner's phone; not released.
+drifting, never from a skipped song) and saved Mixes, merged (PR #53) and checked on the owner's phone; released
+(homeplay-android-0.3). HomePlay on iPhone (ADR 0039): one Kotlin Multiplatform code base for both phones, on branch
+`homeplay-iphone`, the iPhone app built on GitHub, not yet tried on an iPhone.
 
 ## Read at the start of every session, in this order
 
@@ -40,8 +42,9 @@ docs/              the project's memory (see the reading order above)
 So far: `packages/design`, `packages/core`, `packages/tailnet`, `apps/homepix` (with `phone/`: the Go core, one for
 every phone app, the Android app, the iPhone app), `apps/homedocs` (the server, the web page, `phone/android`: its
 Android app), `apps/homeview` (the same three parts; go2rtc does its camera work, ADR 0035),
-`apps/homeplay/phone/android` (all of HomePlay), and `apps/phone-shell/android` (what the Android apps share, with the
-design system's native controls; ADR 0029, 0037).
+`apps/homeplay/phone/` (HomePlay: `shared`, all of it that both phones share; `android`; `ios`; ADR 0039),
+`apps/phone-shell/android` (what the Android apps share; ADR 0029) and `apps/phone-shell/paper` (the design system's
+native controls, Compose Multiplatform, HomePlay's).
 
 ## Running and testing
 
@@ -95,7 +98,8 @@ apps/homedocs/phone/android/release.sh              # its signed release APK, bu
 apps/homeview/phone/android/build-core.sh           # HomeView's app: the same core into its homeviewcore.aar
 (cd apps/homeview/phone/android && ./gradlew test lintDebug assembleDebug)
 apps/homeview/phone/android/release.sh              # its signed release APK, build/HomeView-<version>.apk
-(cd apps/homeplay/phone/android && ./gradlew test lintDebug assembleDebug)   # HomePlay: no core to build
+(cd apps/homeplay/phone/android && ./gradlew test lintDebug assembleDebug)   # HomePlay, and its shared module's tests
+apps/homeplay/phone/ios/build-shared.sh             # (on a Mac) the shared code as the iPhone app's framework
 (cd apps/homeplay/phone/android && ./gradlew test -Pscreens)   # its screens, day and night, into app/build/screens/
 (cd apps/homeplay/phone/android && ./gradlew test -Plive)      # its YouTube reading, against the real YouTube
 apps/homeplay/phone/android/release.sh              # its signed release APK, build/HomePlay-<version>.apk

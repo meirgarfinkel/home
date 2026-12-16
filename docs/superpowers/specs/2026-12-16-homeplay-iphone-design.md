@@ -47,18 +47,23 @@ not plain YouTube ("Is there a way to just use ytmusic?"), so a radio can't drif
 
 ## How it is built
 
-- **`apps/homeplay/phone/music`**: a small Kotlin Multiplatform module (desktop JVM, `iosArm64`,
-  `iosSimulatorArm64`) over InnerTubeX: HomePlay's own `Song`, search, a playlist's pages, a song's radio pages, a
-  song's audio link. It is built into `HomePlayMusic.xcframework` on GitHub's Macs, as HomePix's Go core is.
-- **`apps/homeplay/phone/rules`**: the pure rules both phones share (new songs, spread, wander, the failure rule),
-  moved out of the Android app, which then uses them from there: one copy of the radio's rules.
-- **`apps/phone-shell/ios`**: the paper controls in SwiftUI, with the design's colours and sizes generated from
-  `packages/design`'s token JSON at build time.
-- **`apps/homeplay/phone/ios`**: the app (SwiftUI over AVPlayer, background audio, the lock screen's controls), its
-  `project.yml`, README; GitHub builds and tests it (`phone-ios-homeplay.yml`: the framework, simulator tests, the
-  unsigned `HomePlay.ipa`).
-- The first step proves on GitHub's Mac that a song found by search plays in the iPhone's player before any screen
-  is built. Calls to YouTube are only made there and on the phone (auto mode refuses them from the owner's computer).
+One code base for both phones, in Kotlin Multiplatform (the owner: "Should the Android app be converted so that
+android and iOS can be built using multiplatform?", then "build and push whatever is the best most efficient plan
+to build both"):
+
+- **`apps/homeplay/phone/shared`**: everything HomePlay is apart from its player and the Android-only pages: the
+  rules (new songs, spread, wander, the failure rule, the iPhone's queue), YouTube Music over InnerTubeX, the
+  playlists model and every screen (Compose Multiplatform), over a `Playback` interface.
+- **`apps/phone-shell/paper`**: the paper and its controls in Compose Multiplatform, drawn from the same tokens,
+  textures and font as before; the screen pictures are unchanged.
+- **Android** (`apps/homeplay/phone/android`): its media session's controller as `Playback`, the Songs page, the
+  music folders and Updates.
+- **iPhone** (`apps/homeplay/phone/ios`): `Playback` over one AVPlayer and the shared queue (`IosPlayback`), the
+  lock screen's controls, background audio; a SwiftUI shell that shows the shared screens; `project.yml`, README.
+  GitHub builds it (`phone-ios-homeplay.yml`: the framework, the app opened on a simulator with its screen kept, the
+  unsigned `HomePlay.ipa`). The iPhone has no Songs page (its own music isn't open to other apps).
+- Calls to YouTube are only made on the phones and GitHub's machines (auto mode refuses them from the owner's
+  computer).
 
 ## Reused from HomePix's iPhone app
 
@@ -67,4 +72,4 @@ the Sideloadly install and README, the app icon's set-up.
 
 ## Left to the builder
 
-The reader's library or own code (after the check above); the Swift structure; the words of messages.
+The words of messages; the Swift around the shared screens.

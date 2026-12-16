@@ -16,6 +16,7 @@ A very clean, minimal music player for Android (ADR 0037; design `docs/superpowe
 | PLAY-12 | Search YouTube Music for songs from the Playlists page's field; a song found plays on its own | built |
 | PLAY-13 | Radio in the full player: a web song's Mix plays after it; Save keeps it in Playlists | built |
 | PLAY-14 | Mix links saved as playlists; a Mix is read a page at a time and never runs dry, with the screen off too | built |
+| PLAY-15 | HomePlay on iPhone: Playlists, search, radio and saved Mixes, the lock screen's controls, playing with the screen off (no Songs page) | built, unchecked on an iPhone |
 | PLAY-9 | Another web platform beside YouTube | later, if wanted |
 | PLAY-10 | Music from one's own computer over Tailscale | undecided |
 
