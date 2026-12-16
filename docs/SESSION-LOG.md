@@ -1327,7 +1327,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   unsigned `HomePlay.ipa`.
 - Liked songs (the owner: "build the liked songs playlist feature"): a heart in the full player, Liked songs first
   in Playlists. The keyboard opening over the full player on coming back to the app (the owner found it): the search
-  field lets go when the full player opens. Both installed on the owner's phone.
+  field lets go when the full player opens. Then search only (no Add button; a link opens unsaved) and Save/Saved
+  as an icon at the top (the owner: "Saved should definitely be somewhere else"). Installed on the owner's phone.
 
 **Next step**
 - The owner installs HomePlay 0.4 (Android, the shared screens) and `HomePlay.ipa` (Sideloadly) and tries both; then

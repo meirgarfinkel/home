@@ -88,16 +88,23 @@ class RulesTest {
         assertEquals(listOf("0:00", "0:09", "3:05", "1:02:03"), listOf(0L, 9_999L, 185_000L, 3_723_000L).map(::clock))
     }
 
-    @Test fun `the full player offers a radio for a web song, and Save while a Mix plays`() {
+    @Test fun `the full player offers a radio for a web song, but not while a Mix plays`() {
         val mix = "https://music.youtube.com/playlist?list=RDAMVMvmS8X64bkZM"
         val web = Song("https://www.youtube.com/watch?v=vmS8X64bkZM", "First", "Ann Lee")
         fun now(queue: String, song: Song = web) = Now(queue, "Quiet", 0, song, true, false, false, Repeat.OFF)
         val ordinary = now("https://music.youtube.com/playlist?list=PLabc_-123")
-        assertEquals(RadioState.RADIO, radioState(ordinary, emptyList(), starting = false, saving = false))
-        assertEquals(RadioState.STARTING, radioState(ordinary, emptyList(), starting = true, saving = false))
-        assertEquals(RadioState.SAVE, radioState(now(mix), emptyList(), starting = false, saving = false))
-        assertEquals(RadioState.SAVING, radioState(now(mix), emptyList(), starting = false, saving = true))
-        assertEquals(RadioState.SAVED, radioState(now(mix), listOf(SavedPlaylist(mix, "Mix")), starting = false, saving = false))
-        assertNull(radioState(now(PHONE, Song("content://media/external/audio/media/1", "Rain", "")), emptyList(), false, false))
+        assertEquals(RadioState.RADIO, radioState(ordinary, starting = false))
+        assertEquals(RadioState.STARTING, radioState(ordinary, starting = true))
+        assertNull(radioState(now(mix), starting = false))
+        assertNull(radioState(now(PHONE, Song("content://media/external/audio/media/1", "Rain", "")), false))
+    }
+
+    @Test fun `web playlists and Mixes can be saved, the phone's songs, the liked ones and one song found can't`() {
+        assertTrue(saveable("https://music.youtube.com/playlist?list=PLabc_-123"))
+        assertTrue(saveable("https://music.youtube.com/playlist?list=RDAMVMvmS8X64bkZM"))
+        assertFalse(saveable(PHONE))
+        assertFalse(saveable(LIKED))
+        assertFalse(saveable("https://music.youtube.com/watch?v=vmS8X64bkZM"))
+        assertFalse(saveable(null))
     }
 }

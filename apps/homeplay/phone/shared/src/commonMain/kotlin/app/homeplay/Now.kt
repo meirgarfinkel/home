@@ -29,19 +29,16 @@ fun nextRepeat(mode: Repeat) =
         Repeat.ONE -> Repeat.OFF
     }
 
-/** What the full player offers for the song: a radio, or saving the radio (a playlist that never ends) playing. */
-enum class RadioState { RADIO, STARTING, SAVE, SAVING, SAVED }
+/** What the full player offers for the song: its radio, or that it is starting. */
+enum class RadioState { RADIO, STARTING }
 
-/** Nothing for a song with no radio, as the phone's songs. */
-fun radioState(now: Now, saved: List<SavedPlaylist>, starting: Boolean, saving: Boolean): RadioState? =
+/** Nothing for a song with no radio, as the phone's songs, nor while a radio plays (its own Mix). */
+fun radioState(now: Now, starting: Boolean): RadioState? =
     when {
-        WebSources.endless(now.queue) ->
-            when {
-                saved.any { it.link == now.queue } -> RadioState.SAVED
-                saving -> RadioState.SAVING
-                else -> RadioState.SAVE
-            }
-        WebSources.radioLink(now.song.address) == null -> null
+        WebSources.endless(now.queue) || WebSources.radioLink(now.song.address) == null -> null
         starting -> RadioState.STARTING
         else -> RadioState.RADIO
     }
+
+/** What can be kept in Playlists: a web playlist or a Mix; not the phone's songs, the liked ones, or one song found. */
+fun saveable(link: String?) = link != null && (WebSources.playlistLink(link) != null || WebSources.endless(link))

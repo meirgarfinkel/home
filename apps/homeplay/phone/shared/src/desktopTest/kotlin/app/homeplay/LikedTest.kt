@@ -62,6 +62,21 @@ class LikedTest {
         assertEquals("No liked songs yet", model.open?.error)
     }
 
+    @Test fun `what plays is saved to the playlists by its name, and the icon again takes it off`() {
+        val link = "https://music.youtube.com/playlist?list=RDAMVMvmS8X64bkZM"
+        model.toggleSave(link, "First radio")
+        assertEquals(listOf(SavedPlaylist(link, "First radio")), kept.playlists)
+        assertTrue(model.isSaved(link))
+        model.toggleSave(link, "First radio")
+        assertEquals(emptyList<SavedPlaylist>(), kept.playlists)
+    }
+
+    @Test fun `only web playlists are saved`() {
+        model.toggleSave(PHONE, "Phone")
+        model.toggleSave(LIKED, "Liked songs")
+        assertEquals(emptyList<SavedPlaylist>(), kept.playlists)
+    }
+
     @Test fun `only web songs can be liked`() {
         assertTrue(likeable(first))
         assertFalse(likeable(Song("content://media/external/audio/media/1", "Mine", "Ann Lee")))

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
@@ -58,6 +59,7 @@ class ScreensTest {
         radio: RadioState? = RadioState.RADIO,
         radioMessage: String? = null,
         liked: Boolean? = null,
+        saved: Boolean? = null,
     ) =
         compose.setContent {
             PaperTheme {
@@ -66,8 +68,8 @@ class ScreensTest {
                     onClose = { events += "close" }, onSeek = { events += "seek"; sought = it }, onPrevious = { events += "previous" },
                     onPlayPause = { events += "play" }, onNext = { events += "next" }, onShuffle = { events += "shuffle $it" },
                     onRepeat = { events += "repeat" }, onSong = { events += "song $it" },
-                    radio = radio, radioMessage = radioMessage, onRadio = { events += "radio" }, onSave = { events += "save" },
-                    liked = liked, onLike = { events += "like" },
+                    radio = radio, radioMessage = radioMessage, onRadio = { events += "radio" },
+                    saved = saved, onSave = { events += "save" }, liked = liked, onLike = { events += "like" },
                 )
             }
         }
@@ -79,10 +81,9 @@ class ScreensTest {
                     saved = listOf(quiet),
                     liked = liked,
                     nowQueue = null,
-                    adding = false,
                     message = message,
                     found = found,
-                    onSubmit = { text, done -> events += "submit $text"; done() },
+                    onSubmit = { events += "submit $it" },
                     onClearSearch = { events += "clear search" },
                     onFound = { events += "found ${it.title}" },
                     onOpen = { events += "open ${it.name}" },
@@ -91,13 +92,21 @@ class ScreensTest {
             }
         }
 
-    private val field = "Paste a playlist link or search for a song"
+    private val field = "Search songs, or paste a playlist link"
 
-    @Test fun `playlists can be added, opened, and removed after a confirmation`() {
+    @Test fun `an empty search does nothing`() {
+        playlistsScreen()
+        compose.onNodeWithContentDescription(field).performImeAction()
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test fun `a link is opened from the search, with no button, and playlists are opened, and removed after a confirmation`() {
         playlistsScreen()
         compose.onNodeWithText("A message").assertExists()
+        compose.onNodeWithText("Add").assertDoesNotExist()
+        compose.onNodeWithText("Search").assertDoesNotExist()
         compose.onNodeWithContentDescription(field).performTextInput("https://music.youtube.com/playlist?list=PLx")
-        compose.onNodeWithText("Add").performClick()
+        compose.onNodeWithContentDescription(field).performImeAction()
         compose.onNodeWithText("https://music.youtube.com/playlist?list=PLx").assertDoesNotExist()
         compose.onNodeWithText("Quiet").performClick()
         compose.onNodeWithContentDescription("Remove Quiet").performClick()
@@ -110,7 +119,7 @@ class ScreensTest {
     @Test fun `words search for songs`() {
         playlistsScreen()
         compose.onNodeWithContentDescription(field).performTextInput("piano")
-        compose.onNodeWithText("Search").performClick()
+        compose.onNodeWithContentDescription(field).performImeAction()
         compose.onNodeWithText("piano").assertExists() // the words stay, for the results under them
         assertEquals(listOf("submit piano"), events)
     }
@@ -143,6 +152,21 @@ class ScreensTest {
     @Test fun `a search under way says so`() {
         playlistsScreen(Found("x"), message = null)
         compose.onNodeWithText("Searching...").assertExists()
+    }
+
+    @Test fun `a playlist opened from a link can be saved from its page`() {
+        compose.setContent {
+            PaperTheme {
+                PlaylistScreen(OpenPlaylist(quiet, songs), null, false, {}, {}, {}, {}, saved = false, onSave = { events += "save" })
+            }
+        }
+        compose.onNodeWithContentDescription("Save to Playlists").assertIsOff().performClick()
+        assertEquals(listOf("save"), events)
+    }
+
+    @Test fun `the liked songs' page has nothing to save`() {
+        compose.setContent { PaperTheme { PlaylistScreen(OpenPlaylist(LIKED_PLAYLIST, songs), null, false, {}, {}, {}, {}) } }
+        compose.onNodeWithContentDescription("Save to Playlists").assertDoesNotExist()
     }
 
     @Test fun `an endless playlist reads more near its end`() {
@@ -293,23 +317,22 @@ class ScreensTest {
         assertEquals(listOf("radio"), events)
     }
 
-    @Test fun `while a radio plays it can be saved`() {
-        fullPlayer(now(), radio = RadioState.SAVE)
-        compose.onNodeWithText("Radio").assertDoesNotExist()
-        compose.onNodeWithText("Save").performClick()
+    @Test fun `what is playing is saved, and unsaved, with the icon at the top`() {
+        fullPlayer(now(), radio = null, saved = false)
+        compose.onNodeWithContentDescription("Save to Playlists").assertIsOff().performClick()
         assertEquals(listOf("save"), events)
     }
 
-    @Test fun `a saved radio says so`() {
-        fullPlayer(now(), radio = RadioState.SAVED)
-        compose.onNodeWithText("Saved").performClick()
-        assertEquals(emptyList<String>(), events)
+    @Test fun `a saved one shows it in the icon, not in words`() {
+        fullPlayer(now(), radio = null, saved = true)
+        compose.onNodeWithContentDescription("Save to Playlists").assertIsOn()
+        compose.onNodeWithText("Saved").assertDoesNotExist()
     }
 
     @Test fun `a phone song has no radio, and a radio's problem is said in words`() {
         fullPlayer(now(), radio = null, radioMessage = "Can't reach the site.")
         compose.onNodeWithText("Radio").assertDoesNotExist()
-        compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Save to Playlists").assertDoesNotExist()
         compose.onNodeWithText("Can't reach the site.").assertExists()
     }
 

@@ -110,6 +110,7 @@ fun FullPlayer(
     radio: RadioState? = null,
     radioMessage: String? = null,
     onRadio: () -> Unit = {},
+    saved: Boolean? = null,
     onSave: () -> Unit = {},
     liked: Boolean? = null,
     onLike: () -> Unit = {},
@@ -124,8 +125,14 @@ fun FullPlayer(
         val rest =
             @Composable { place: Modifier ->
                 Column(place.padding(24.dp, if (wide) 4.dp else 20.dp, 24.dp, 0.dp)) {
-                    Text(now.song.title, Modifier.semantics { heading() }, maxLines = 2, overflow = TextOverflow.Ellipsis, style = look.title)
-                    ArtistOrProblem(now, look.body)
+                    // The song, and its heart beside it (only a song from the web can be liked)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(now.song.title, Modifier.semantics { heading() }, maxLines = 2, overflow = TextOverflow.Ellipsis, style = look.title)
+                            ArtistOrProblem(now, look.body)
+                        }
+                        if (liked != null) Pebble(Res.drawable.ic_heart, "Like", onLike, on = liked, state = if (liked) "Liked" else "Not liked")
+                    }
                     SeekBar(now, progress, onSeek, Modifier.padding(top = 8.dp))
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                         Pebble(Res.drawable.ic_shuffle, "Shuffle", { onShuffle(!now.shuffle) }, on = now.shuffle)
@@ -134,7 +141,7 @@ fun FullPlayer(
                         Pebble(Res.drawable.ic_next, "Next", onNext, size = 52.dp)
                         RepeatControl(now.repeat, onRepeat)
                     }
-                    RadioControl(radio, onRadio, onSave)
+                    RadioControl(radio, onRadio)
                     radioMessage?.let { Text(it, Modifier.fillMaxWidth().padding(top = 4.dp), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, style = look.small) }
                 }
             }
@@ -145,9 +152,9 @@ fun FullPlayer(
                         Pebble(Res.drawable.ic_down, "Close the player", onClose)
                         Text(now.queueName, Modifier.weight(1f).padding(horizontal = 8.dp), color = look.muted, textAlign = TextAlign.Center,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        // Only a song from the web can be liked; otherwise a space as wide, so the name is in the middle
-                        if (liked != null) {
-                            Pebble(Res.drawable.ic_heart, "Like", onLike, on = liked, state = if (liked) "Liked" else "Not liked")
+                        // What is playing kept in Playlists; otherwise a space as wide, so the name is in the middle
+                        if (saved != null) {
+                            SaveControl(saved, onSave)
                         } else {
                             Spacer(Modifier.width(48.dp))
                         }
@@ -173,17 +180,14 @@ fun FullPlayer(
     }
 }
 
-/** Radio for a song, Save for the radio playing: words, in the middle under the controls. */
+/** Radio for a song: a word, in the middle under the controls. */
 @Composable
-private fun RadioControl(radio: RadioState?, onRadio: () -> Unit, onSave: () -> Unit) {
+private fun RadioControl(radio: RadioState?, onRadio: () -> Unit) {
     if (radio == null) return
     Box(Modifier.fillMaxWidth().padding(top = 4.dp), Alignment.Center) {
         when (radio) {
             RadioState.RADIO -> PaperButton("Radio", onRadio)
             RadioState.STARTING -> PaperButton("Starting radio", {}, enabled = false)
-            RadioState.SAVE -> PaperButton("Save", onSave)
-            RadioState.SAVING -> PaperButton("Saving", {}, enabled = false)
-            RadioState.SAVED -> Text("Saved", Modifier.padding(vertical = 12.dp), color = LocalPaper.current.muted, style = LocalPaper.current.ui)
         }
     }
 }

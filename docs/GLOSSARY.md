@@ -86,7 +86,7 @@ There are no **collections** or albums: homepix uses real folders only (virtual 
 | **phone songs** | The music already on the phone, on the Songs page: all of it, or only that in the chosen folders |
 | **music folders** | The page (☰ → Music folders) where the phone's folders to play from are chosen |
 | **web source** | A platform whose playlists HomePlay can play and whose songs it can search (`WebSource`); YouTube is the only one |
-| **radio** | A song's Mix played after it, from the full player's Radio; Save keeps it in Playlists |
+| **radio** | A song's Mix played after it, from the full player's Radio; the save icon keeps it in Playlists |
 | **liked songs** | Songs kept with the full player's heart, newest first; the first row of Playlists, played as a playlist |
 | **Mix** | YouTube's playlist of songs like one song, which never ends; HomePlay reads it a page at a time |
 | **queue** | What the player is playing, in order: a playlist, or the phone songs as they were listed when one was tapped |

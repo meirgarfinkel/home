@@ -39,8 +39,6 @@ class PlaylistsModel(private val store: PlaylistStore, private val viewModelScop
         private set
     var open by mutableStateOf<OpenPlaylist?>(null)
         private set
-    var adding by mutableStateOf(false)
-        private set
     var message by mutableStateOf<String?>(null)
         private set
 
@@ -61,9 +59,19 @@ class PlaylistsModel(private val store: PlaylistStore, private val viewModelScop
     /** Loaded and waiting for the player, which is only connected while the app is on screen. */
     var toPlay by mutableStateOf<OpenPlaylist?>(null)
 
-    /** A playlist link is added; anything else is searched for. */
-    fun submit(text: String, onAdded: () -> Unit) {
-        if (WebSources.playlistLink(text) != null) add(text, onAdded) else search(text.trim())
+    /** A playlist link opens and plays, not yet saved; anything else is searched for. */
+    fun submit(text: String) {
+        val words = text.trim()
+        if (words.isEmpty()) return
+        val link = WebSources.playlistLink(words)
+        when {
+            link != null -> {
+                clearSearch()
+                loadAndPlay(saved.firstOrNull { it.link == link } ?: SavedPlaylist(link, "Playlist"))
+            }
+            words.contains("://") -> message = "That isn't a playlist link"
+            else -> search(words)
+        }
     }
 
     private fun search(words: String) {
@@ -115,30 +123,12 @@ class PlaylistsModel(private val store: PlaylistStore, private val viewModelScop
         found = null
     }
 
-    fun add(text: String, onAdded: () -> Unit) {
-        if (adding) return
-        val link = WebSources.playlistLink(text)
-        message =
-            when {
-                link == null -> "That isn't a playlist link"
-                saved.any { it.link == link } -> "That playlist is already saved"
-                else -> null
-            }
-        if (link == null || message != null) return
-        adding = true
-        viewModelScope.launch {
-            try {
-                val name = source(link).playlistName(link)
-                change(saved + SavedPlaylist(link, name))
-                onAdded()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                message = explain(e, link)
-            } finally {
-                adding = false
-            }
-        }
+    fun isSaved(link: String?) = saved.any { it.link == link }
+
+    /** Kept in Playlists under the [name] it plays by, or taken off again. */
+    fun toggleSave(link: String, name: String) {
+        if (!saveable(link)) return
+        change(if (isSaved(link)) saved.filter { it.link != link } else saved + SavedPlaylist(link, name))
     }
 
     fun remove(playlist: SavedPlaylist) = change(saved - playlist)
@@ -200,10 +190,12 @@ class PlaylistsModel(private val store: PlaylistStore, private val viewModelScop
         loading =
             viewModelScope.launch {
                 try {
-                    val read = source(playlist.link).playlist(playlist.link).songs
-                    val songs = if (WebSources.endless(playlist.link)) nextSongs(emptyList(), read) else read
+                    val read = source(playlist.link).playlist(playlist.link)
+                    val songs = if (WebSources.endless(playlist.link)) nextSongs(emptyList(), read.songs) else read.songs
+                    // A saved one keeps the name it was saved by; one opened from a link takes the platform's
+                    val named = if (isSaved(playlist.link) || read.name.isBlank()) playlist else playlist.copy(name = read.name)
                     val loaded =
-                        OpenPlaylist(playlist, songs, if (songs.isEmpty()) "This playlist is empty" else null, endless = WebSources.endless(playlist.link))
+                        OpenPlaylist(named, songs, if (songs.isEmpty()) "This playlist is empty" else null, endless = WebSources.endless(playlist.link))
                     open = loaded
                     if (songs.isNotEmpty()) toPlay = loaded
                 } catch (e: CancellationException) {

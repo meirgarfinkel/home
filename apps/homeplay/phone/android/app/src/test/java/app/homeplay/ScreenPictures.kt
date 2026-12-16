@@ -100,19 +100,20 @@ class ScreenPictures {
     }
 
     @Composable
-    private fun Playlists(message: String? = null) = PlaylistsScreen(lists, "Morning mix", false, message, null, { _, _ -> }, {}, {}, {}, {}, liked = 24)
+    private fun Playlists(message: String? = null) = PlaylistsScreen(lists, "Morning mix", message, null, {}, {}, {}, {}, {}, liked = 24)
 
     @Composable
     private fun Phone(access: Access = Access.ALLOWED) =
         PhoneSongsScreen(access, songs, songs, songs, "", SongOrder.TITLE, "3", false, {}, {}, {}, {}, {}, {})
 
     @Composable
-    private fun Full(radio: RadioState? = RadioState.RADIO) =
-        FullPlayer(now(), Progress(70_000, 200_000), songs.drop(1).mapIndexed { i, s -> i + 1 to s }, {}, {}, {}, {}, {}, {}, {}, {}, radio = radio)
+    private fun Full(radio: RadioState? = RadioState.RADIO, saved: Boolean? = null) =
+        FullPlayer(now(), Progress(70_000, 200_000), songs.drop(1).mapIndexed { i, s -> i + 1 to s }, {}, {}, {}, {}, {}, {}, {}, {},
+            radio = radio, saved = saved, liked = true)
 
     @Composable
     private fun Search() =
-        PlaylistsScreen(lists, null, false, null, Found("morning", songs.take(5)), { _, _ -> }, {}, {}, {}, {})
+        PlaylistsScreen(lists, null, null, Found("morning", songs.take(5)), {}, {}, {}, {}, {})
 
     @Test fun playlists() = draw("playlists") { Home(true) { Playlists() } }
 
@@ -122,7 +123,7 @@ class ScreenPictures {
 
     @Test fun asking() = draw("asking") { Home(false) { Phone(Access.ASK) } }
 
-    @Test fun playlist() = draw("playlist") { PlaylistScreen(OpenPlaylist(lists[0], songs), 0, true, {}, {}, {}, {}) }
+    @Test fun playlist() = draw("playlist") { PlaylistScreen(OpenPlaylist(lists[0], songs), 0, true, {}, {}, {}, {}, saved = true) }
 
     @Composable
     private fun Folders() {
@@ -139,7 +140,7 @@ class ScreenPictures {
 
     @Test fun full() = draw("full") { Full() }
 
-    @Test fun radio() = draw("radio") { Full(RadioState.SAVE) }
+    @Test fun radio() = draw("radio") { Full(null, saved = false) }
 
     @Test fun search() = draw("search") { Home(true) { Search() } }
 

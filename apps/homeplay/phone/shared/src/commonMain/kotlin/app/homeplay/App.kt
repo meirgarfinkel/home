@@ -159,6 +159,8 @@ fun HomePlayApp(playback: Playback, playlists: PlaylistsModel, phone: PhonePages
                             onShuffle = playback::shuffle,
                             onSong = { playback.play(open.saved.link, open.saved.name, open.songs.orEmpty(), it) },
                             onMore = playlists::more,
+                            saved = if (saveable(open.saved.link)) playlists.isSaved(open.saved.link) else null,
+                            onSave = { playlists.toggleSave(open.saved.link, open.saved.name) },
                         )
                     }
                     tab == Tab.SONGS && phone != null -> phone.Songs(playback, onFolders = { folders = true })
@@ -166,7 +168,6 @@ fun HomePlayApp(playback: Playback, playlists: PlaylistsModel, phone: PhonePages
                         PlaylistsScreen(
                             saved = playlists.saved,
                             nowQueue = now?.queue,
-                            adding = playlists.adding,
                             message = playlists.message,
                             found = playlists.found,
                             onSubmit = playlists::submit,
@@ -198,10 +199,11 @@ fun HomePlayApp(playback: Playback, playlists: PlaylistsModel, phone: PhonePages
                             onShuffle = playback::shuffle,
                             onRepeat = { playback.repeat(nextRepeat(it.repeat)) },
                             onSong = playback::jump,
-                            radio = radioState(it, playlists.saved, playlists.startingRadio, playlists.adding),
-                            radioMessage = playlists.radioMessage ?: playlists.message.takeIf { _ -> WebSources.endless(it.queue) },
+                            radio = radioState(it, playlists.startingRadio),
+                            radioMessage = playlists.radioMessage,
                             onRadio = { playlists.radio(it.song) },
-                            onSave = { it.queue?.let { link -> playlists.add(link) {} } },
+                            saved = if (saveable(it.queue)) playlists.isSaved(it.queue) else null,
+                            onSave = { it.queue?.let { link -> playlists.toggleSave(link, it.queueName) } },
                             liked = if (likeable(it.song)) playlists.isLiked(it.song) else null,
                             onLike = { playlists.like(it.song) },
                         )

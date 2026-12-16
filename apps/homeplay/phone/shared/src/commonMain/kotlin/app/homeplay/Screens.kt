@@ -4,6 +4,8 @@ package app.homeplay
 import app.home.paper.resources.ic_arrow_left
 import app.homeplay.resources.ic_down
 import app.homeplay.resources.ic_launcher_foreground
+import app.homeplay.resources.ic_list_plus
+import app.homeplay.resources.ic_list_check
 import app.homeplay.resources.ic_menu
 import app.home.paper.resources.ic_search
 import app.homeplay.resources.ic_shuffle
@@ -80,10 +82,9 @@ import app.home.paper.paperSheet
 fun PlaylistsScreen(
     saved: List<SavedPlaylist>,
     nowQueue: String?,
-    adding: Boolean,
     message: String?,
     found: Found?,
-    onSubmit: (text: String, onAdded: () -> Unit) -> Unit,
+    onSubmit: (text: String) -> Unit,
     onClearSearch: () -> Unit,
     onFound: (Song) -> Unit,
     onOpen: (SavedPlaylist) -> Unit,
@@ -94,25 +95,29 @@ fun PlaylistsScreen(
     val look = LocalPaper.current
     var text by rememberSaveable { mutableStateOf("") }
     var removing by remember { mutableStateOf<SavedPlaylist?>(null) }
-    val link = text.isBlank() || WebSources.playlistLink(text) != null
-    // A link is cleared once it is added; words stay, above what they found
-    val submit = { if (!adding && text.isNotBlank()) onSubmit(text) { if (link) text = "" } }
-    Column(modifier.fillMaxSize()) {
-        Row(Modifier.padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            PaperField(
-                text,
-                { text = it },
-                "Paste a playlist link or search for a song",
-                Modifier.weight(1f),
-                onClear = {
-                    text = ""
-                    onClearSearch()
-                },
-                keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = if (link) ImeAction.Done else ImeAction.Search),
-                actions = KeyboardActions { submit() },
-            )
-            PaperButton(if (adding) "Adding" else if (link) "Add" else "Search", submit, primary = true, enabled = !adding && text.isNotBlank())
+    val submit = {
+        // A link opens its playlist, and is cleared; words stay, above what they found
+        if (WebSources.playlistLink(text) != null) {
+            onSubmit(text)
+            text = ""
+        } else if (text.isNotBlank()) {
+            onSubmit(text)
         }
+    }
+    Column(modifier.fillMaxSize()) {
+        PaperField(
+            text,
+            { text = it },
+            "Search songs, or paste a playlist link",
+            Modifier.padding(16.dp, 12.dp).fillMaxWidth(),
+            icon = PaperRes.drawable.ic_search,
+            onClear = {
+                text = ""
+                onClearSearch()
+            },
+            keyboard = KeyboardOptions(imeAction = ImeAction.Search),
+            actions = KeyboardActions { submit() },
+        )
         if (message != null) Problem(message)
         if (found != null) {
             FoundSongs(found, onFound)
@@ -186,10 +191,13 @@ fun PlaylistScreen(
     onShuffle: (Boolean) -> Unit,
     onSong: (Int) -> Unit,
     onMore: () -> Unit,
+    saved: Boolean? = null,
+    onSave: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
         PageHeading(open.saved.name, "Back to playlists", onBack) {
+            if (saved != null) SaveControl(saved, onSave)
             Pebble(Res.drawable.ic_shuffle, "Shuffle", { onShuffle(!shuffle) }, on = shuffle)
         }
         when {
@@ -203,6 +211,17 @@ fun PlaylistScreen(
         }
     }
 }
+
+/** Keeps what is open or playing in Playlists, or takes it off; [saved] shows in the icon itself. */
+@Composable
+fun SaveControl(saved: Boolean, onSave: () -> Unit) =
+    Pebble(
+        if (saved) Res.drawable.ic_list_check else Res.drawable.ic_list_plus,
+        "Save to Playlists",
+        onSave,
+        on = saved,
+        state = if (saved) "Saved" else "Not saved",
+    )
 
 /** The app's own bar: its icon, the pages (when there is a Songs page: [songs] isn't null), and the menu. */
 @Composable
