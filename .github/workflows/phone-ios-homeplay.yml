@@ -54,7 +54,9 @@ jobs:
           xcrun simctl boot "$sim"
           xcrun simctl bootstatus "$sim"
           xcrun simctl install "$sim" build/Build/Products/Release-iphonesimulator/HomePlay.app
-          xcrun simctl launch "$sim" app.homeplay
+          # What the app prints (a Kotlin crash says why here) goes to screens/app.log
+          mkdir -p screens
+          xcrun simctl launch --console-pty "$sim" app.homeplay > screens/app.log 2>&1 &
           sleep 20
           mkdir -p screens
           xcrun simctl io "$sim" screenshot screens/playlists.png
@@ -62,7 +64,11 @@ jobs:
           sleep 4
           xcrun simctl io "$sim" screenshot screens/playlists-night.png
           # Still running after all that: it didn't crash on the way up
-          xcrun simctl spawn "$sim" launchctl list | grep -q UIKitApplication:app.homeplay
+          xcrun simctl spawn "$sim" launchctl list | grep -q UIKitApplication:app.homeplay || {
+            tail -80 screens/app.log
+            for f in ~/Library/Logs/DiagnosticReports/HomePlay*; do [ -f "$f" ] && head -120 "$f" && cp "$f" screens/; done
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
