@@ -40,7 +40,8 @@ class PlaybackService : MediaSessionService() {
             ResolvingDataSource.Factory(DefaultDataSource.Factory(this, http)) { spec ->
                 val address = spec.uri.toString()
                 val web = WebSources.of(address) ?: return@Factory spec
-                val direct = spec.withUri(Uri.parse(web.audioLink(address)))
+                val audio = web.audio(address)
+                val direct = spec.withUri(Uri.parse(audio.url)).withAdditionalHeaders(audio.headers)
                 // The player asks for a range only when starting mid-song, and YouTube is too slow without one
                 val fromStart = spec.position == 0L && spec.length == C.LENGTH_UNSET.toLong()
                 if (fromStart) direct.withAdditionalHeaders(mapOf("Range" to "bytes=0-")) else direct

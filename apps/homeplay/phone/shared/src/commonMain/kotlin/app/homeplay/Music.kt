@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package app.homeplay
+
+import com.metrolist.innertubex.InnerTube
+import com.metrolist.innertubex.cipher.PlayerConfigRepository
+import com.metrolist.innertubex.cipher.RemotePlayerConfigStore
+import com.metrolist.innertubex.cipher.YouTubeCipherService
+import com.metrolist.innertubex.extraction.AudioQuality
+import com.metrolist.innertubex.extraction.ContentHints
+import com.metrolist.innertubex.extraction.InnerTubeExtractor
+import com.metrolist.innertubex.extraction.YtConfigParserImpl
+import com.metrolist.innertubex.pages.PageContinuation
+import com.metrolist.innertubex.pages.SearchFilter
+import com.metrolist.innertubex.pages.SongItem
+import com.metrolist.innertubex.pages.moreItems
+import com.metrolist.innertubex.pages.playlistPage
+import com.metrolist.innertubex.pages.searchPage
+import com.metrolist.innertubex.pages.watchQueue
+import io.ktor.client.HttpClient
+
+/** A song's audio: where it is, the headers to ask with, and until when the address works. */
+data class Audio(val url: String, val headers: Map<String, String>, val expiresAtMs: Long?, val lengthBytes: Long?)
+
+/** HomePlay's song from YouTube Music's. */
+fun songOf(item: SongItem) =
+    Song(YouTubeLinks.songAddress(item.id), item.title, item.artists.joinToString(", ") { it.name }, item.album?.name.orEmpty(), cover = item.thumbnail)
+
+/**
+ * YouTube Music, read by InnerTubeX (GPL-3.0): HomePlay's songs in and out, none of the library's types. Every call
+ * uses the network and may throw; the caller owns [http].
+ */
+class Music(http: HttpClient) {
+    private val tube = InnerTube(httpClient = http)
+    private val extractor by lazy {
+        val configs = RemotePlayerConfigStore(httpClient = tube.httpClient, repository = PlayerConfigRepository.disabled())
+        val cipher = YouTubeCipherService(tube.httpClient, configs)
+        InnerTubeExtractor(YtConfigParserImpl(tube.httpClient, tube, configs, cipherService = cipher), cipher, tube)
+    }
+
+    /** Songs only, as YouTube Music's own search finds them. */
+    suspend fun search(words: String): List<Song> = tube.searchPage(words, SearchFilter.SONGS).items.filterIsInstance<SongItem>().map(::songOf)
+
+    /** An ordinary playlist with all its songs; an endless one (a Mix) with its first page, named after its first song. */
+    suspend fun playlist(link: String): Playlist {
+        val id = YouTubeLinks.listId(link) ?: throw IllegalArgumentException("Not a playlist: $link")
+        if (YouTubeLinks.endless(link)) {
+            val songs = tube.watchQueue(playlistId = id).items.items.map(::songOf)
+            return Playlist(songs.firstOrNull()?.let { "${it.title} radio" } ?: "Radio", songs)
+        }
+        val page = tube.playlistPage(id) ?: throw IllegalStateException("No such playlist")
+        val songs = page.items.items.filterIsInstance<SongItem>().map(::songOf).toMutableList()
+        var next: PageContinuation? = page.items.continuation
+        while (next != null) {
+            val more = tube.moreItems(next)
+            songs += more.items.filterIsInstance<SongItem>().map(::songOf)
+            next = more.continuation
+        }
+        return Playlist(page.playlist.title, songs)
+    }
+
+    /** The first page of [after]'s own radio, so that a radio drifts from song to song. */
+    suspend fun more(after: Song): List<Song> {
+        val video = YouTubeLinks.videoId(after.address) ?: return emptyList()
+        return tube.watchQueue(videoId = video, playlistId = "RDAMVM$video").items.items.map(::songOf)
+    }
+
+    /** The song's best audio, without video. */
+    suspend fun audio(songAddress: String): Audio {
+        val video = YouTubeLinks.videoId(songAddress) ?: throw IllegalArgumentException("Not a song: $songAddress")
+        val stream = extractor.extract(video, ContentHints(wantVideo = false), audioQuality = AudioQuality.HIGH)
+        if (stream == null || stream.audioUrl.isBlank()) throw IllegalStateException("No playable audio for this song")
+        return Audio(stream.audioUrl, stream.headers, stream.expiresAt?.toEpochMilliseconds(), stream.contentLengthBytes)
+    }
+}
+
+/** The phone's own way to the web, for [Music]. */
+expect fun webClient(): HttpClient

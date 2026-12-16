@@ -1,118 +1,61 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.homeplay
 
-import org.schabi.newpipe.extractor.MediaFormat
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.Page
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.playlist.PlaylistInfo
-import org.schabi.newpipe.extractor.search.SearchInfo
-import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
-import org.schabi.newpipe.extractor.stream.DeliveryMethod
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
-private val LINK = Regex("""https?://(?:music\.|www\.|m\.)?youtube\.com/\S*[?&]list=([A-Za-z0-9_-]+)""")
-private val COVER = Regex("""(https://i\.ytimg\.com/vi/[A-Za-z0-9_-]+/).*""")
-private val VIDEO = Regex("""https?://(?:(?:[a-z]+\.)?youtube\.com/watch\?(?:\S*&)?v=|youtu\.be/)([A-Za-z0-9_-]{11})\b.*""")
-private val ADDRESS = Regex("""https?://(?:[a-z]+\.)?(?:youtube\.com|youtu\.be)/.*""")
+const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
 
-/** Playlists and audio links from YouTube and YouTube Music, read by the NewPipe project's extractor. */
+/** YouTube Music on this phone: the shared reader ([Music], over InnerTubeX), called off the main thread. */
 object YouTube : WebSource {
     override val name = "YouTube"
 
-    private const val LINK_LIFETIME_MS = 3 * 60 * 60 * 1000L // YouTube's links last about 6 hours
+    private const val LINK_LIFETIME_MS = 3 * 60 * 60 * 1000L // used when YouTube doesn't say; its links last ~6 hours
+    private const val MARGIN_MS = 10 * 60 * 1000L
 
-    private class Link(val url: String, val expires: Long)
+    private val music by lazy { Music(webClient()) }
+    private val links = ConcurrentHashMap<String, Audio>()
 
-    private val links = ConcurrentHashMap<String, Link>()
+    override fun has(address: String) = YouTubeLinks.has(address)
 
-    init {
-        NewPipe.init(HttpDownloader())
-    }
+    override fun playlistLink(text: String) = YouTubeLinks.playlistLink(text)
 
-    override fun has(address: String) = ADDRESS.matches(address)
+    override fun endless(link: String) = YouTubeLinks.endless(link)
 
-    override fun playlistLink(text: String): String? {
-        val id = LINK.find(text)?.groupValues?.get(1) ?: return null
-        if (id.startsWith("RDMM")) return null // one's own mix, which only one's account can read
-        return "https://music.youtube.com/playlist?list=$id"
-    }
+    override fun radioLink(songUrl: String) = YouTubeLinks.radioLink(songUrl)
 
-    private fun listId(link: String) = LINK.find(link)?.groupValues?.get(1)
+    override fun largeCover(cover: String) = YouTubeLinks.largeCover(cover)
 
-    /** Mixes never end; RDCLAK ones are ordinary YouTube Music playlists. */
-    override fun endless(link: String) = listId(link)?.let { it.startsWith("RD") && !it.startsWith("RDCLAK") } == true
+    override fun playlistName(link: String) = reading { music.playlist(link).name }
 
-    /** The song's YouTube Music radio. */
-    override fun radioLink(songUrl: String) = VIDEO.matchEntire(songUrl)?.let { "https://music.youtube.com/playlist?list=RDAMVM${it.groupValues[1]}" }
+    override fun playlist(link: String) = reading { music.playlist(link) }
 
-    /** Playlists list covers only 188 pixels high. */
-    override fun largeCover(cover: String) = COVER.matchEntire(cover)?.let { "${it.groupValues[1]}maxresdefault.jpg" }
+    override fun more(link: String, after: Song) = reading { music.more(after) }
 
-    override fun playlistName(link: String): String = PlaylistInfo.getInfo(ServiceList.YouTube, link).name
-
-    override fun playlist(link: String): Playlist {
-        val info = PlaylistInfo.getInfo(ServiceList.YouTube, link)
-        val items = info.relatedItems.toMutableList()
-        if (endless(link)) return Playlist(info.name, items.map(::song)) // only its first page
-        var next: Page? = info.nextPage
-        while (Page.isValid(next)) {
-            val more = PlaylistInfo.getMoreItems(ServiceList.YouTube, link, next)
-            items += more.items
-            next = more.nextPage
-        }
-        return Playlist(info.name, items.map(::song))
-    }
-
-    /** The first page of [after]'s own radio: a Mix leans on one artist, so the radio drifts from song to song. */
-    override fun more(link: String, after: Song): List<Song> {
-        val radio = radioLink(after.address) ?: return emptyList()
-        return reading { PlaylistInfo.getInfo(ServiceList.YouTube, radio).relatedItems.map(::song) }
-    }
-
-    override fun search(words: String): List<Song> =
-        reading {
-            val query = ServiceList.YouTube.searchQHFactory.fromQuery(words, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")
-            SearchInfo.getInfo(ServiceList.YouTube, query).relatedItems.filterIsInstance<StreamInfoItem>().map(::song)
-        }
-
-    /** The callers only handle IOException. */
-    private fun <T> reading(read: () -> T): T =
-        try {
-            read()
-        } catch (e: IOException) {
-            throw e
-        } catch (e: Exception) {
-            throw IOException("YouTube: ${e.message}", e)
-        }
-
-    private fun song(item: StreamInfoItem) =
-        Song(item.url, item.name, item.uploaderName.orEmpty(), cover = item.thumbnails.maxByOrNull { it.width }?.url)
+    override fun search(words: String) = reading { music.search(words) }
 
     /** Reused until it is about to expire. */
-    override fun audioLink(songUrl: String): String {
-        links[songUrl]?.let { if (it.expires > System.currentTimeMillis()) return it.url }
-        val info =
-            try {
-                StreamInfo.getInfo(ServiceList.YouTube, songUrl)
-            } catch (e: IOException) {
-                throw e
-            } catch (e: Exception) {
-                throw IOException("Can't get the audio: ${e.message}", e) // the player only handles IOException
-            }
-        val direct = info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
-        val best =
-            direct.filter { it.format == MediaFormat.M4A }.maxByOrNull { it.averageBitrate }
-                ?: direct.maxByOrNull { it.averageBitrate }
-                ?: throw IOException("No playable audio for this song")
-        links[songUrl] = Link(best.content, System.currentTimeMillis() + LINK_LIFETIME_MS)
-        return best.content
+    override fun audio(songUrl: String): Audio {
+        val now = System.currentTimeMillis()
+        links[songUrl]?.let { if ((it.expiresAtMs ?: 0) - MARGIN_MS > now) return it }
+        val audio = reading { music.audio(songUrl) }
+        val kept = audio.copy(expiresAtMs = audio.expiresAtMs ?: (now + LINK_LIFETIME_MS))
+        links[songUrl] = kept
+        return kept
     }
 
     override fun forget(songUrl: String) {
         links.remove(songUrl)
     }
+
+    /** The callers only handle IOException. */
+    private fun <T> reading(read: suspend () -> T): T =
+        try {
+            runBlocking { read() }
+        } catch (e: IOException) {
+            throw e
+        } catch (e: Exception) {
+            throw IOException("YouTube: ${e.message}", e)
+        }
 }

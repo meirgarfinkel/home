@@ -22,8 +22,8 @@ interface WebSource {
     /** All its songs. Uses the network. */
     fun playlist(link: String): Playlist
 
-    /** A direct link to a song's audio, which may expire. Uses the network. */
-    fun audioLink(songUrl: String): String
+    /** A song's audio: a direct link, which may expire, and the headers to ask with. Uses the network. */
+    fun audio(songUrl: String): Audio
 
     /** Where a larger picture than this cover may be (there may be none), or null if the cover isn't this platform's. */
     fun largeCover(cover: String): String? = null

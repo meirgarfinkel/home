@@ -13,6 +13,12 @@ kotlin {
     jvmToolchain(17)
 
     sourceSets {
+        commonMain.dependencies {
+            api("com.github.MetrolistGroup.innertubex:innertubex:v0.14.0") // YouTube Music (GPL-3.0)
+        }
+        androidMain.dependencies { implementation("io.ktor:ktor-client-okhttp:3.6.2") }
+        val desktopMain by getting { dependencies { implementation("io.ktor:ktor-client-okhttp:3.6.2") } }
+        iosMain.dependencies { implementation("io.ktor:ktor-client-darwin:3.6.2") }
         val desktopTest by getting {
             dependencies { implementation("junit:junit:4.13.2") }
         }
@@ -21,6 +27,6 @@ kotlin {
 
 android {
     namespace = "app.homeplay.shared"
-    compileSdk = 35
+    compileSdk = 37
     defaultConfig { minSdk = 30 }
 }
