@@ -1353,7 +1353,10 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - A SideStore source for HomePlay's iPhone releases (`apps/homeplay/phone/ios/sidestore-source.json`, read from main;
   `sidestore_source.py` adds a release); the next iPhone version is 0.2. The owner: "Approved": merged (PR #55).
 
+- With 0.2 installed the songs play (the owner: "the music is playing great"); nothing in 0.2 changed playback, so the
+  stop was likely YouTube's for a while. The owner: "Release": released `homeplay-ios-0.2` (the IPA built from the
+  same code as main) and added it to the SideStore source.
+
 **Next step**
-- The owner installs the newest `HomePlay.ipa` (with the "Why:" line) through SideStore's +, adds the source
-  (SideStore → Sources → +), and sends the "Why:" line when songs stop; fix that cause, then release
-  `homeplay-ios-0.2` (with the owner's OK) and add it to the source. Then the lock screen's controls and the screen off.
+- On the owner's iPhone: the lock screen's controls and playing with the screen off. If songs stop again, the
+  "Why:" line under "Stopped" names the cause.

@@ -18,6 +18,16 @@
       "category": "entertainment",
       "versions": [
         {
+          "version": "0.2",
+          "buildVersion": "2",
+          "date": "2026-12-17",
+          "localizedDescription": "Right song lengths on iPhone, and the full player says why when songs stop.",
+          "downloadURL": "https://github.com/meirgarfinkel/home/releases/download/homeplay-ios-0.2/HomePlay.ipa",
+          "size": 12965132,
+          "sha256": "025327e6d71548ec894b5c5f4629ea680139f179ca3cf009f325e59e2c65b852",
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "0.1",
           "buildVersion": "1",
           "date": "2026-12-16",
