@@ -18,6 +18,16 @@
       "category": "entertainment",
       "versions": [
         {
+          "version": "0.4",
+          "buildVersion": "4",
+          "date": "2026-12-17",
+          "localizedDescription": "Edit a saved playlist: the pencil beside it renames it and moves it to another place in the list.",
+          "downloadURL": "https://github.com/meirgarfinkel/home/releases/download/homeplay-ios-0.4/HomePlay.ipa",
+          "size": 12986259,
+          "sha256": "c704c19925f11cf6a21c989baaa0c305484ca3954983412bb595e8de7a0d0ba5",
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "0.3",
           "buildVersion": "3",
           "date": "2026-12-17",
