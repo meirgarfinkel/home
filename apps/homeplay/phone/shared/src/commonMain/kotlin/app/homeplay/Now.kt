@@ -32,9 +32,9 @@ fun heard(positionMs: Long, playerLengthMs: Long, knownLengthMs: Long?): Progres
     return Progress(if (length > 0) positionMs.coerceAtMost(length) else positionMs, length)
 }
 
-/** Played past the song's own length (whole seconds, so a second after it): its sound is over. */
+/** Played to the song's own length: its sound is over, so the next song starts at once. */
 fun pastEnd(positionMs: Long, knownLengthMs: Long?) =
-    knownLengthMs != null && knownLengthMs > 0 && positionMs >= knownLengthMs + 1000
+    knownLengthMs != null && knownLengthMs > 0 && positionMs >= knownLengthMs
 
 /** The iPhone player's failure in a line: the web's answer (`HTTP 403`) or the player's code, and what it said. */
 fun playerProblem(error: String?, status: Long?, comment: String?): String =

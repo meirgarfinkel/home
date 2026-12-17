@@ -34,8 +34,8 @@ targets:
       path: HomePlay/Info.plist
       properties:
         CFBundleDisplayName: HomePlay
-        CFBundleShortVersionString: "0.2"
-        CFBundleVersion: "2"
+        CFBundleShortVersionString: "0.3"
+        CFBundleVersion: "3"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [audio]
