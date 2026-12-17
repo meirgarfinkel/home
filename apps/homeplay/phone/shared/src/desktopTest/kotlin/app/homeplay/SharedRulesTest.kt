@@ -90,9 +90,9 @@ class SharedRulesTest {
         assertEquals(Progress(220_000, 220_000), heard(225_000, 440_000, 220_000))
     }
 
-    @Test fun `a song with a known length ends a second after it`() {
-        assertFalse(pastEnd(220_500, 220_000))
-        assertTrue(pastEnd(221_000, 220_000))
+    @Test fun `a song with a known length ends right at it`() {
+        assertFalse(pastEnd(219_999, 220_000))
+        assertTrue(pastEnd(220_000, 220_000))
         assertFalse(pastEnd(500_000, null))
     }
 
