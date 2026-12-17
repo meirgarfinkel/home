@@ -1357,6 +1357,14 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   stop was likely YouTube's for a while. The owner: "Release": released `homeplay-ios-0.2` (the IPA built from the
   same code as main) and added it to the SideStore source.
 
+- The extra second of silence after each song on the iPhone (the owner: "Remove the extra second after a song"): a
+  song now ends right at its length (PR #57); released `homeplay-ios-0.3` (the owner: "And release").
+- HomePix for iPhone through SideStore (the owner: "Give me the ipa and source for homepix as well"): its version set
+  (0.2; it was Xcode's 1.0), one source script for both apps (`apps/phone-shell/sidestore_source.py`), its own source
+  (PR #58); released `homepix-ios-0.2` and sent the owner its IPA. The owner merged #57 and #58 without their PR iPhone
+  builds; main's builds made both releases' IPAs. The owner asked whether HomePix should move to HomePlay's shared
+  base: not now (its Go core and web page are already shared; only thin native parts differ).
+
 **Next step**
 - On the owner's iPhone: the lock screen's controls and playing with the screen off. If songs stop again, the
   "Why:" line under "Stopped" names the cause.
