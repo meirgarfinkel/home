@@ -4,7 +4,7 @@ A very clean, minimal music player for Android (ADR 0037; design `docs/superpowe
 
 | | What | State |
 |---|---|---|
-| PLAY-1 | Save web playlists by link (YouTube and YouTube Music, public or unlisted); open, play, remove | built |
+| PLAY-1 | Save web playlists by link (YouTube and YouTube Music, public or unlisted); open, play, remove; rename and move (one dialog: a name, a place in the list by arrows or a typed number) | built |
 | PLAY-2 | A playlist's songs read fresh on every open, all of them, the current one marked | built |
 | PLAY-3 | The songs on the phone: listed, searched by title, artist or album, sorted by any of them | built |
 | PLAY-4 | Music goes on with the screen off or another app open; pauses for calls and unplugged earbuds | built |

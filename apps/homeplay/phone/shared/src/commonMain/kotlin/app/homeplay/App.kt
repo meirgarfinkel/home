@@ -175,6 +175,7 @@ fun HomePlayApp(playback: Playback, playlists: PlaylistsModel, phone: PhonePages
                             onFound = { playback.play(it.address, it.title, listOf(it), 0) },
                             onOpen = openPlaylist,
                             onRemove = { playlists.remove(it) },
+                            onEdit = playlists::edit,
                             liked = playlists.liked.size,
                         )
                 }

@@ -3,6 +3,8 @@ package app.homeplay
 
 import app.home.paper.resources.ic_arrow_left
 import app.homeplay.resources.ic_down
+import app.homeplay.resources.ic_pencil
+import app.homeplay.resources.ic_up
 import app.homeplay.resources.ic_launcher_foreground
 import app.homeplay.resources.ic_list_plus
 import app.homeplay.resources.ic_list_check
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -69,6 +72,8 @@ import androidx.compose.ui.unit.dp
 import app.home.paper.LocalPaper
 import app.home.paper.PaperButton
 import app.home.paper.PaperDialog
+import app.home.paper.PaperDialogCard
+import androidx.compose.ui.window.Dialog
 import app.home.paper.PaperField
 import app.home.paper.PaperMenu
 import app.home.paper.PaperMenuAction
@@ -89,12 +94,14 @@ fun PlaylistsScreen(
     onFound: (Song) -> Unit,
     onOpen: (SavedPlaylist) -> Unit,
     onRemove: (SavedPlaylist) -> Unit,
+    onEdit: (SavedPlaylist, name: String, place: Int) -> Unit,
     liked: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     val look = LocalPaper.current
     var text by rememberSaveable { mutableStateOf("") }
     var removing by remember { mutableStateOf<SavedPlaylist?>(null) }
+    var editing by remember { mutableStateOf<SavedPlaylist?>(null) }
     val submit = {
         // A link opens its playlist, and is cleared; words stay, above what they found
         if (WebSources.playlistLink(text) != null) {
@@ -147,6 +154,7 @@ fun PlaylistsScreen(
                         color = if (playlist.link == nowQueue) look.accentText else look.ink,
                         style = look.body,
                     )
+                    Pebble(Res.drawable.ic_pencil, "Edit ${playlist.name}", { editing = playlist }, size = 32.dp)
                     Pebble(PaperRes.drawable.ic_x, "Remove ${playlist.name}", { removing = playlist }, size = 32.dp)
                 }
             }
@@ -163,6 +171,56 @@ fun PlaylistsScreen(
             },
             onDismiss = { removing = null },
         )
+    }
+    editing?.let { playlist ->
+        EditPlaylist(playlist, saved.indexOf(playlist) + 1, saved.size, onSave = { name, place ->
+            onEdit(playlist, name, place)
+            editing = null
+        }, onDismiss = { editing = null })
+    }
+}
+
+/** A saved playlist's name and its place in the list (1 is the top, under Liked songs), changed together. */
+@Composable
+private fun EditPlaylist(playlist: SavedPlaylist, place: Int, count: Int, onSave: (name: String, place: Int) -> Unit, onDismiss: () -> Unit) =
+    Dialog(onDismissRequest = onDismiss) { EditPlaylistCard(playlist, place, count, onSave, onDismiss) }
+
+/** [EditPlaylist]'s card, on its own (the tests' Robolectric never settles with a text field in a dialog's window). */
+@Composable
+fun EditPlaylistCard(playlist: SavedPlaylist, place: Int, count: Int, onSave: (name: String, place: Int) -> Unit, onDismiss: () -> Unit) {
+    val look = LocalPaper.current
+    var name by remember { mutableStateOf(playlist.name) }
+    var typed by remember { mutableStateOf(place.toString()) }
+    val chosen = (typed.toIntOrNull() ?: place).coerceIn(1, count)
+    val save = { onSave(name, chosen) }
+    PaperDialogCard("Edit playlist", "Save", save, onDismiss) {
+        Text("Name", Modifier.padding(top = 16.dp, bottom = 6.dp), color = look.muted, style = look.small)
+        PaperField(
+            name,
+            { name = it },
+            "Name",
+            Modifier.fillMaxWidth(),
+            onClear = { name = "" },
+            keyboard = KeyboardOptions(imeAction = if (count > 1) ImeAction.Next else ImeAction.Done),
+            actions = KeyboardActions(onDone = { save() }),
+        )
+        if (count > 1) {
+            Text("Place in the list", Modifier.padding(top = 16.dp, bottom = 6.dp), color = look.muted, style = look.small)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Pebble(Res.drawable.ic_up, "Move up", { typed = (chosen - 1).coerceAtLeast(1).toString() }, enabled = chosen > 1)
+                PaperField(
+                    typed,
+                    { typed = it.filter(Char::isDigit).take(4) },
+                    "Place",
+                    Modifier.width(76.dp),
+                    keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    actions = KeyboardActions(onDone = { save() }),
+                )
+                Pebble(Res.drawable.ic_down, "Move down", { typed = (chosen + 1).coerceAtMost(count).toString() }, enabled = chosen < count)
+                Text("of $count", color = look.muted, style = look.body)
+            }
+        }
+        Spacer(Modifier.padding(bottom = 20.dp))
     }
 }
 

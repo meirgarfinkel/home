@@ -396,19 +396,29 @@ private fun Track(part: Float, height: Dp, modifier: Modifier) {
 
 /** A question with its two answers, over the page. */
 @Composable
-fun PaperDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun PaperDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) =
+    PaperDialog(title, confirm, onConfirm, onDismiss) {
+        Text(text, Modifier.padding(top = 6.dp, bottom = 20.dp), color = LocalPaper.current.muted, style = LocalPaper.current.body)
+    }
+
+/** A dialog over the page: its [title], its [content] (fields, words), then Cancel and [confirm]. */
+@Composable
+fun PaperDialog(title: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    Dialog(onDismissRequest = onDismiss) { PaperDialogCard(title, confirm, onConfirm, onDismiss, content) }
+
+/** A [PaperDialog]'s card, for a dialog that brings its own window. */
+@Composable
+fun PaperDialogCard(title: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val look = LocalPaper.current
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            // (the padding is room for the shadow: the dialog's window ends where this does)
-            Modifier.padding(16.dp).widthIn(max = 440.dp).fillMaxWidth().paper(look, look.dialogRadius, look.dialog, look.dialogShadow).padding(20.dp),
-        ) {
-            Text(title, Modifier.semantics { heading() }, color = look.ink, style = look.title)
-            Text(text, Modifier.padding(top = 6.dp, bottom = 20.dp), color = look.muted, style = look.body)
-            Row(Modifier.align(Alignment.End), Arrangement.spacedBy(10.dp)) {
-                PaperButton("Cancel", onDismiss, onDialog = true)
-                PaperButton(confirm, onConfirm, primary = true, onDialog = true)
-            }
+    Column(
+        // (the padding is room for the shadow: the dialog's window ends where this does)
+        Modifier.padding(16.dp).widthIn(max = 440.dp).fillMaxWidth().paper(look, look.dialogRadius, look.dialog, look.dialogShadow).padding(20.dp),
+    ) {
+        Text(title, Modifier.semantics { heading() }, color = look.ink, style = look.title)
+        content()
+        Row(Modifier.align(Alignment.End), Arrangement.spacedBy(10.dp)) {
+            PaperButton("Cancel", onDismiss, onDialog = true)
+            PaperButton(confirm, onConfirm, primary = true, onDialog = true)
         }
     }
 }
