@@ -9,7 +9,8 @@ isn't open to other apps).
 
 ## Install (any Mac, or Windows)
 
-GitHub builds the app on every change (`.github/workflows/phone-ios-homeplay.yml`): an unsigned `HomePlay.ipa`.
+GitHub builds the app on every change to its code, once on a pull request and again on main (docs and the SideStore
+source don't count; `.github/workflows/phone-ios-homeplay.yml`): an unsigned `HomePlay.ipa`.
 Releases named `homeplay-ios-*` carry it.
 
 1. Install Sideloadly (<https://sideloadly.io>); on a Mac, Control-click it → Open the first time.

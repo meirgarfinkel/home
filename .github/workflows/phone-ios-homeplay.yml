@@ -5,12 +5,16 @@
 name: phone-ios-homeplay
 on:
   push:
+    branches: [main]
     paths:
       - "apps/homeplay/phone/**"
       - "apps/phone-shell/paper/**"
       - "packages/design/tokens/**"
       - "packages/design/android/**"
       - ".github/workflows/phone-ios-homeplay.yml"
+      - "!**/*.md"
+      - "!**/sidestore-source.json"
+      - "!**/sidestore_source.py"
   pull_request:
     paths:
       - "apps/homeplay/phone/**"
@@ -18,6 +22,9 @@ on:
       - "packages/design/tokens/**"
       - "packages/design/android/**"
       - ".github/workflows/phone-ios-homeplay.yml"
+      - "!**/*.md"
+      - "!**/sidestore-source.json"
+      - "!**/sidestore_source.py"
   workflow_dispatch:
 
 jobs:

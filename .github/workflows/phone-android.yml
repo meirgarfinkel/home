@@ -4,6 +4,7 @@
 name: phone-android
 on:
   push:
+    branches: [main]
     paths:
       - "apps/homepix/phone/**"
       - "apps/homedocs/phone/**"
@@ -13,6 +14,9 @@ on:
       - "packages/design/tokens/**"
       - "packages/design/android/**"
       - ".github/workflows/phone-android.yml"
+      - "!**/*.md"
+      - "!**/sidestore-source.json"
+      - "!**/sidestore_source.py"
   pull_request:
     paths:
       - "apps/homepix/phone/**"
@@ -23,6 +27,9 @@ on:
       - "packages/design/tokens/**"
       - "packages/design/android/**"
       - ".github/workflows/phone-android.yml"
+      - "!**/*.md"
+      - "!**/sidestore-source.json"
+      - "!**/sidestore_source.py"
 
 jobs:
   android:

@@ -9,7 +9,8 @@ It's installed from Xcode on a Mac with a free Apple ID: only on your own iPhone
 
 ## Install without Xcode (any Mac, or Windows)
 
-GitHub builds the app on every change to `apps/homepix/phone/` (`.github/workflows/phone-ios.yml`: the core, the
+GitHub builds the app on every change to `apps/homepix/phone/`, once on a pull request and again on main (docs and the
+SideStore source don't count; `.github/workflows/phone-ios.yml`: the core, the
 unit tests on a simulator, an unsigned `HomePix.ipa`). Releases named `homepix-ios-*` carry it.
 
 1. Install Sideloadly (<https://sideloadly.io>); on a Mac, Control-click it → Open the first time.

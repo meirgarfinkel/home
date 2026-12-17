@@ -4,6 +4,7 @@
 name: homepix
 on:
   push:
+    branches: [main]
     paths:
       - "apps/homepix/**"
       - "packages/**"
@@ -12,6 +13,9 @@ on:
       - "pnpm-lock.yaml"
       - "package.json"
       - ".github/workflows/homepix.yml"
+      - "!**/*.md"
+      - "!**/sidestore-source.json"
+      - "!**/sidestore_source.py"
   pull_request:
     paths:
       - "apps/homepix/**"
@@ -21,6 +25,9 @@ on:
       - "pnpm-lock.yaml"
       - "package.json"
       - ".github/workflows/homepix.yml"
+      - "!**/*.md"
+      - "!**/sidestore-source.json"
+      - "!**/sidestore_source.py"
 
 jobs:
   tailnet:

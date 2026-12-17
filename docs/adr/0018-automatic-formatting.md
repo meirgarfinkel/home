@@ -18,7 +18,7 @@ the TypeScript, CSS and JSON had no formatter; Go has gofmt.
 - **Go: gofmt.**
 - **Automatic:** a git pre-commit hook (`.githooks/pre-commit`, switched on by `pnpm install`) formats and
   fixes the files being committed and adds them back. `pnpm format` does the whole repo; `pnpm lint` checks
-  it, and CI runs `pnpm lint` on every push (`format.yml`), so nothing unformatted is merged.
+  it, and CI runs `pnpm lint` on every pull request and push to main (`format.yml`), so nothing unformatted is merged.
 
 Rejected: Prettier plus ESLint (two tools, slower, more configuration) and the `pre-commit` framework (another
 tool to install, where a short hook script does the job).
