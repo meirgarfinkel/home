@@ -27,6 +27,8 @@ targets:
       path: HomePix/Info.plist
       properties:
         CFBundleDisplayName: HomePix
+        CFBundleShortVersionString: "0.2"
+        CFBundleVersion: "2"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

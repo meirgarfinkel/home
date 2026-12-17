@@ -18,6 +18,19 @@ unit tests on a simulator, an unsigned `HomePix.ipa`). Releases named `homepix-i
    Security → Developer Mode → on.
 4. A free Apple ID's signature lasts 7 days: install the same file again before then (sign-in and pairing stay).
 
+## Updates through SideStore
+
+With SideStore on the iPhone (see HomePlay's iPhone README for setting it up), add this source once, in SideStore →
+Sources → +:
+
+    https://raw.githubusercontent.com/meirgarfinkel/home/main/apps/homepix/phone/ios/sidestore-source.json
+
+HomePix is then in SideStore's Browse; each new `homepix-ios-<version>` release shows as an update in My Apps, and
+SideStore re-signs it with the 7 days' refresh. A release adds itself to the source with
+`python3 apps/phone-shell/sidestore_source.py homepix HomePix.ipa "What changed"` (the release's own .ipa; the version
+comes from it, so raise `CFBundleShortVersionString` and `CFBundleVersion` in `project.yml` first), committed to main
+with the release.
+
 ## Build and install with Xcode (a Mac new enough for current Xcode)
 
 One-time:

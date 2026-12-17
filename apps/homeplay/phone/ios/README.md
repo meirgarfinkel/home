@@ -32,7 +32,7 @@ With SideStore on the iPhone (installed with iloader, signed in), add this sourc
 
 HomePlay is then in SideStore's Browse; each new `homeplay-ios-<version>` release shows as an update in My Apps, and
 SideStore re-signs it with the 7 days' refresh. A release adds itself to the source with
-`python3 apps/homeplay/phone/ios/sidestore_source.py HomePlay.ipa "What changed"` (the release's own .ipa; the
+`python3 apps/phone-shell/sidestore_source.py homeplay HomePlay.ipa "What changed"` (the release's own .ipa; the
 version comes from it, so raise `CFBundleShortVersionString` and `CFBundleVersion` in `project.yml` first), committed
 to main with the release.
 
