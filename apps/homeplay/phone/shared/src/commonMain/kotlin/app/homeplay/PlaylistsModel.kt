@@ -133,6 +133,14 @@ class PlaylistsModel(private val store: PlaylistStore, private val viewModelScop
 
     fun remove(playlist: SavedPlaylist) = change(saved - playlist)
 
+    /** Renamed (a blank [name] keeps the old one) and put at [place]: 1 is the top, past either end the nearest end. */
+    fun edit(playlist: SavedPlaylist, name: String, place: Int) {
+        if (playlist !in saved) return
+        val edited = playlist.copy(name = name.trim().ifEmpty { playlist.name })
+        val others = saved - playlist
+        change(others.toMutableList().apply { add((place - 1).coerceIn(0, others.size), edited) })
+    }
+
     fun isLiked(song: Song) = liked.any { it.address == song.address }
 
     /** Liked, or no longer. */

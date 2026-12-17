@@ -113,6 +113,6 @@ design system as native Android controls. Song search, a song's radio and saved 
 `docs/superpowers/specs/2026-12-16-homeplay-radio-design.md`): merged (PR #53), checked on the owner's phone, released (`homeplay-android-0.3`). HomePlay on iPhone
 (2026-12-16, ADR 0039, design `docs/superpowers/specs/2026-12-16-homeplay-iphone-design.md`): one Kotlin
 Multiplatform code base for both phones, YouTube Music through InnerTubeX, with Liked songs: merged (PR #54),
-released (`homeplay-android-0.4`, `homeplay-ios-0.1`, `homeplay-ios-0.2`, `homeplay-ios-0.3`), Android checked on the owner's phone; on the owner's iPhone
+released (`homeplay-android-0.4`, `homeplay-ios-0.1`, `homeplay-ios-0.2`, `homeplay-ios-0.3`; renaming and moving a saved playlist in `homeplay-android-0.5`, `homeplay-ios-0.4`, PR #62), Android checked on the owner's phone; on the owner's iPhone
 through SideStore, song lengths fixed, the reason songs stop shown and a SideStore source for updates (PR #55); songs
 play; the lock screen's controls and the screen off are next. Later, if wanted: other platforms, music from a computer over Tailscale.

@@ -1377,6 +1377,12 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   more, when only one person's name starts so) is now that person (`search/words.py`, the search spec); the line
   above the results keeps the months' margin on a phone. The owner: "yes" to merge.
 
+- HomePlay: each saved playlist's pencil opens "Edit playlist": its name, and its place in the list (arrows, or a
+  typed number, "of N"; 1 is under Liked songs), saved together (the owner: "make sure it is very easy to use and
+  clean"). The shared paper's dialog takes any content (`PaperDialogCard`); Robolectric never settles with a text
+  field in a dialog's window, so the tests use the card on its own. The owner: "It works, publish": merged (PR #62),
+  released `homeplay-android-0.5` and `homeplay-ios-0.4` (in the SideStore source).
+
 **Next step**
 - On the owner's iPhone: HomePlay's lock screen controls and playing with the screen off. If songs stop again, the
   "Why:" line under "Stopped" names the cause.

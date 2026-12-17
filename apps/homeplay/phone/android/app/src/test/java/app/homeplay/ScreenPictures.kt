@@ -9,10 +9,13 @@ import android.graphics.Paint
 import android.graphics.Shader
 import android.net.Uri
 import android.view.View
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -99,8 +102,18 @@ class ScreenPictures {
         }
     }
 
+    // (the dialog's card over the page, as the dialog shows it: Robolectric never settles with a text field in a dialog)
     @Composable
-    private fun Playlists(message: String? = null) = PlaylistsScreen(lists, "Morning mix", message, null, {}, {}, {}, {}, {}, liked = 24)
+    private fun Editing() =
+        Box {
+            Home(true) { Playlists() }
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)), Alignment.Center) {
+                EditPlaylistCard(lists[1], 2, lists.size, { _, _ -> }, {})
+            }
+        }
+
+    @Composable
+    private fun Playlists(message: String? = null) = PlaylistsScreen(lists, "Morning mix", message, null, {}, {}, {}, {}, {}, { _, _, _ -> }, liked = 24)
 
     @Composable
     private fun Phone(access: Access = Access.ALLOWED) =
@@ -113,7 +126,7 @@ class ScreenPictures {
 
     @Composable
     private fun Search() =
-        PlaylistsScreen(lists, null, null, Found("morning", songs.take(5)), {}, {}, {}, {}, {})
+        PlaylistsScreen(lists, null, null, Found("morning", songs.take(5)), {}, {}, {}, {}, {}, { _, _, _ -> })
 
     @Test fun playlists() = draw("playlists") { Home(true) { Playlists() } }
 
@@ -148,6 +161,8 @@ class ScreenPictures {
 
     @Test fun remove() = draw("remove", { compose.onNodeWithContentDescription("Remove Focus").performClick() }) { Playlists() }
 
+    @Test fun edit() = draw("edit") { Editing() }
+
     @Test @Config(qualifiers = "+night") fun playlistsAtNight() = draw("playlists") { Home(true) { Playlists() } }
 
     @Test @Config(qualifiers = "+night") fun songsAtNight() = draw("songs") { Home(false) { Phone() } }
@@ -156,6 +171,9 @@ class ScreenPictures {
 
     @Test @Config(qualifiers = "+night") fun removeAtNight() =
         draw("remove", { compose.onNodeWithContentDescription("Remove Focus").performClick() }) { Playlists() }
+
+    @Test @Config(qualifiers = "+night") fun editAtNight() =
+        draw("edit") { Editing() }
 
     @Test @Config(qualifiers = "w891dp-h411dp-land") fun fullOnItsSide() = draw("full-side") { Full() }
 }

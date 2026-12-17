@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.media3.common.Player
@@ -45,6 +47,7 @@ class ScreensTest {
     @get:Rule val compose = createComposeRule()
 
     private val quiet = SavedPlaylist("link-1", "Quiet")
+    private val morning = SavedPlaylist("link-2", "Morning")
     private val first = Song("https://www.youtube.com/watch?v=1", "First", "Ann Lee")
     private val songs = listOf(first, Song("2", "Second", "Sam Porter"), Song("3", "Third", ""))
     private val events = mutableListOf<String>()
@@ -78,7 +81,7 @@ class ScreensTest {
         compose.setContent {
             PaperTheme {
                 PlaylistsScreen(
-                    saved = listOf(quiet),
+                    saved = listOf(quiet, morning),
                     liked = liked,
                     nowQueue = null,
                     message = message,
@@ -88,6 +91,7 @@ class ScreensTest {
                     onFound = { events += "found ${it.title}" },
                     onOpen = { events += "open ${it.name}" },
                     onRemove = { events += "remove ${it.name}" },
+                    onEdit = { p, name, place -> events += "edit ${p.name} to $name at $place" },
                 )
             }
         }
@@ -114,6 +118,42 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Remove Quiet").performClick()
         compose.onNodeWithText("Remove").performClick()
         assertEquals(listOf("submit https://music.youtube.com/playlist?list=PLx", "open Quiet", "remove Quiet"), events)
+    }
+
+    @Test fun `each saved playlist has its edit button`() {
+        playlistsScreen()
+        compose.onNodeWithContentDescription("Edit Quiet").assertExists()
+        compose.onNodeWithContentDescription("Edit Morning").assertExists()
+    }
+
+    private fun editCard(playlist: SavedPlaylist, place: Int, count: Int) =
+        compose.setContent {
+            PaperTheme { EditPlaylistCard(playlist, place, count, { name, at -> events += "edit to $name at $at" }, { events += "cancel" }) }
+        }
+
+    @Test fun `a playlist is renamed and moved up by its arrow`() {
+        editCard(morning, 2, 2)
+        compose.onNodeWithText("of 2").assertExists()
+        compose.onNodeWithContentDescription("Move down").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Name").performTextReplacement("Mornings")
+        compose.onNodeWithContentDescription("Move up").performClick()
+        compose.onNodeWithContentDescription("Move up").assertIsNotEnabled()
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("edit to Mornings at 1"), events)
+    }
+
+    @Test fun `a typed place past the end is the end, and Cancel changes nothing`() {
+        editCard(quiet, 1, 3)
+        compose.onNodeWithContentDescription("Place").performTextReplacement("9")
+        compose.onNodeWithContentDescription("Move down").assertIsNotEnabled()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(listOf("edit to Quiet at 3", "cancel"), events)
+    }
+
+    @Test fun `the only playlist has no place to change`() {
+        editCard(quiet, 1, 1)
+        compose.onNodeWithText("Place in the list").assertDoesNotExist()
     }
 
     @Test fun `words search for songs`() {
