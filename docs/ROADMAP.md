@@ -51,7 +51,8 @@ built on top.
   `docs/superpowers/specs/2026-12-03-homepix-phone-app-design.md`, ADR 0022), is built on stacked branches:
   pairing and Share on the computer, the Go core, the Android app and the iPhone app's code, merged (PR #19)
   after the owner's checks on Android. The signed APK is released (homepix-android-0.3); the iPhone app
-  is built on GitHub's Macs and installed with Sideloadly (PR #22, `homepix-ios-0.1`), checked by the owner.
+  is built on GitHub's Macs and installed with Sideloadly (PR #22, `homepix-ios-0.1`), checked by the owner;
+  from `homepix-ios-0.2` also through SideStore, with its own source (PR #58).
 - Search (PIX-2.4, PIX-7.1; spec `docs/superpowers/specs/2026-12-04-homepix-search-design.md`, ADR 0023): people,
   the taken date and description in one box, with the old homepix's people, faces and readings brought in;
   merged (PR #23) after the owner's check on the phone ("Works great").
@@ -112,6 +113,6 @@ design system as native Android controls. Song search, a song's radio and saved 
 `docs/superpowers/specs/2026-12-16-homeplay-radio-design.md`): merged (PR #53), checked on the owner's phone, released (`homeplay-android-0.3`). HomePlay on iPhone
 (2026-12-16, ADR 0039, design `docs/superpowers/specs/2026-12-16-homeplay-iphone-design.md`): one Kotlin
 Multiplatform code base for both phones, YouTube Music through InnerTubeX, with Liked songs: merged (PR #54),
-released (`homeplay-android-0.4`, `homeplay-ios-0.1`, `homeplay-ios-0.2`), Android checked on the owner's phone; on the owner's iPhone
+released (`homeplay-android-0.4`, `homeplay-ios-0.1`, `homeplay-ios-0.2`, `homeplay-ios-0.3`), Android checked on the owner's phone; on the owner's iPhone
 through SideStore, song lengths fixed, the reason songs stop shown and a SideStore source for updates (PR #55); songs
 play; the lock screen's controls and the screen off are next. Later, if wanted: other platforms, music from a computer over Tailscale.

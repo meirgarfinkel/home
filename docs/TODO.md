@@ -15,9 +15,10 @@ Updated 2026-12-16.
   song's own length from YouTube Music), installed through SideStore (signed in after #1790's anisette settings).
   Songs once stopped ("YouTube isn't sending the songs"): the full player now says why; with 0.2 installed they play
   ("the music is playing great"); if it comes back, the "Why:" line names the cause. Released `homeplay-ios-0.2` and
-  added it to the SideStore source (`apps/homeplay/phone/ios/sidestore-source.json`, read from main). SideStore signs
+  `homeplay-ios-0.3` (the next song right at a song's end, no second of silence; PR #57), added to the SideStore source (`apps/homeplay/phone/ios/sidestore-source.json`, read from main). SideStore signs
   in on the owner's iPhone with #1790's anisette settings; LocalDevVPN isn't in Israel's App Store, WireGuard with
-  SideStore.conf and EMProxy on reaches the device. Next: the lock screen's controls and the screen off. The old Android
+  SideStore.conf and EMProxy on reaches the device. HomePix for iPhone has its own source too (`homepix-ios-0.2`, its
+  version now set in `project.yml`; one script for both, `apps/phone-shell/sidestore_source.py`; PR #58). Next: the lock screen's controls and the screen off. The old Android
   app is in `~/dev/homeplay-old`. Known: InnerTubeX's range-chunked streams aren't handled (none seen yet); the iPhone
   app has no Updates page; with shuffle on, songs added to a radio may repeat heard songs (Android). Playing YouTube
   this way breaks YouTube's terms (the owner was told).

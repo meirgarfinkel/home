@@ -1,0 +1,34 @@
+{
+  "name": "HomePix",
+  "identifier": "app.homepix.source",
+  "sourceURL": "https://raw.githubusercontent.com/meirgarfinkel/home/main/apps/homepix/phone/ios/sidestore-source.json",
+  "subtitle": "HomePix's iPhone app",
+  "description": "Each release of HomePix for iPhone, so SideStore can install and update it.",
+  "iconURL": "https://raw.githubusercontent.com/meirgarfinkel/home/main/apps/homepix/phone/ios/HomePix/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+  "website": "https://github.com/meirgarfinkel/home",
+  "apps": [
+    {
+      "name": "HomePix",
+      "bundleIdentifier": "app.homepix",
+      "developerName": "HomePix",
+      "subtitle": "Your photos, sent to HomePix on your computer",
+      "localizedDescription": "HomePix's iPhone app pairs with HomePix on your own computer, sends it your photos and videos, and shows your library from it.",
+      "iconURL": "https://raw.githubusercontent.com/meirgarfinkel/home/main/apps/homepix/phone/ios/HomePix/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+      "tintColor": "#AD552B",
+      "category": "photo-video",
+      "versions": [
+        {
+          "version": "0.2",
+          "buildVersion": "2",
+          "date": "2026-12-17",
+          "localizedDescription": "Everything since 0.1: Rotate, Organize library, Share size, multi-select, the app's own updates, following a renamed computer.",
+          "downloadURL": "https://github.com/meirgarfinkel/home/releases/download/homepix-ios-0.2/HomePix.ipa",
+          "size": 9863063,
+          "sha256": "f55fc95accb14c6352ca304c0252c8dc26694b9bbeb7645f402b80580f9ef598",
+          "minOSVersion": "16.0"
+        }
+      ]
+    }
+  ],
+  "news": []
+}

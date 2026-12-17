@@ -18,6 +18,16 @@
       "category": "entertainment",
       "versions": [
         {
+          "version": "0.3",
+          "buildVersion": "3",
+          "date": "2026-12-17",
+          "localizedDescription": "The next song starts right at a song's end, without a second of silence.",
+          "downloadURL": "https://github.com/meirgarfinkel/home/releases/download/homeplay-ios-0.3/HomePlay.ipa",
+          "size": 12965100,
+          "sha256": "d9795c87265355a0ba0f8316d2df5ae7b9f0532be5d6820c5b99819132a3e08d",
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "0.2",
           "buildVersion": "2",
           "date": "2026-12-17",

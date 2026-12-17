@@ -16,8 +16,9 @@ the phone app, merged (PR #19) and checked on Android; its APK released (homepix
 drifting, never from a skipped song) and saved Mixes, merged (PR #53) and checked on the owner's phone; released
 (homeplay-android-0.3). HomePlay on iPhone (ADR 0039): one Kotlin Multiplatform code base for both phones, with Liked songs,
 merged (PR #54), released (homeplay-android-0.4, homeplay-ios-0.1); on the owner's iPhone through SideStore, with the
-song lengths fixed, the reason songs stop shown, and a SideStore source for updates (PR #55); released (homeplay-ios-0.2)
-and in the source; the lock screen's controls are next.
+song lengths fixed, the reason songs stop shown, and a SideStore source for updates (PR #55); released (homeplay-ios-0.2,
+homeplay-ios-0.3: the next song right at a song's end) and in the source; HomePix's iPhone app through SideStore too
+(homepix-ios-0.2, its own source; PR #58); the lock screen's controls are next.
 
 ## Read at the start of every session, in this order
 
