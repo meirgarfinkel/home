@@ -2,7 +2,10 @@
 # Every file is formatted and lint-clean: Biome (TypeScript, CSS, JSON), ruff (Python), gofmt (Go). The
 # pre-commit hook does the formatting; this makes sure nothing unformatted is merged (ADR 0018).
 name: format
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 jobs:
   format:

@@ -3,6 +3,7 @@
 name: homeview
 on:
   push:
+    branches: [main]
     paths:
       - "apps/homeview/server/**"
       - "apps/homeview/web/**"
@@ -12,6 +13,9 @@ on:
       - "uv.lock"
       - "pnpm-lock.yaml"
       - ".github/workflows/homeview.yml"
+      - "!**/*.md"
+      - "!**/sidestore-source.json"
+      - "!**/sidestore_source.py"
   pull_request:
     paths:
       - "apps/homeview/server/**"
@@ -22,6 +26,9 @@ on:
       - "uv.lock"
       - "pnpm-lock.yaml"
       - ".github/workflows/homeview.yml"
+      - "!**/*.md"
+      - "!**/sidestore-source.json"
+      - "!**/sidestore_source.py"
 
 jobs:
   python:

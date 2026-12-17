@@ -4,9 +4,10 @@
 name: design
 on:
   push:
-    paths: ["packages/**", "pnpm-lock.yaml", "package.json", ".github/workflows/design.yml"]
+    branches: [main]
+    paths: ["packages/**", "pnpm-lock.yaml", "package.json", ".github/workflows/design.yml", "!**/*.md"]
   pull_request:
-    paths: ["packages/**", "pnpm-lock.yaml", "package.json", ".github/workflows/design.yml"]
+    paths: ["packages/**", "pnpm-lock.yaml", "package.json", ".github/workflows/design.yml", "!**/*.md"]
 jobs:
   design:
     runs-on: ubuntu-24.04

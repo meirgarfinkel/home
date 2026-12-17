@@ -9,10 +9,16 @@ on:
     paths:
       - "apps/homepix/phone/**"
       - ".github/workflows/phone-ios.yml"
+      - "!**/*.md"
+      - "!**/sidestore-source.json"
+      - "!**/sidestore_source.py"
   pull_request:
     paths:
       - "apps/homepix/phone/**"
       - ".github/workflows/phone-ios.yml"
+      - "!**/*.md"
+      - "!**/sidestore-source.json"
+      - "!**/sidestore_source.py"
   workflow_dispatch:
 
 jobs:
