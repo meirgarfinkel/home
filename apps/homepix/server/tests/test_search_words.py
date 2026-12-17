@@ -32,6 +32,14 @@ def test_a_shared_first_name_asks_which():
     assert r.which == [Which("meir", ["Meir Cohen", "Meir Garfinkel"])]
 
 
+def test_the_start_of_a_longer_name_is_that_person():
+    names = [*NAMES, "Ann Marie Lee", "Sam Porter"]
+    r = read("ann marie at the beach", names, TODAY)
+    assert (r.people, r.words) == (["Ann Marie Lee"], "beach")
+    assert read("ann marie lee", names, TODAY).people == ["Ann Marie Lee"]
+    assert read("ann lee", names, TODAY).people == ["Ann Lee"]  # a whole name before another's start
+
+
 def test_one_letter_off_is_forgiven_in_names_of_five_letters_or_more():
     assert read("rachell porter", NAMES, TODAY).people == ["Rachel Porter"]
     r = read("an lee", NAMES, TODAY)

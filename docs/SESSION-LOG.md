@@ -1368,3 +1368,15 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - On the owner's iPhone: the lock screen's controls and playing with the screen off. If songs stop again, the
   "Why:" line under "Stopped" names the cause.
+
+## 2026-12-17 — HomePix search: the start of a longer name
+
+**Done**
+- On the owner's phone, a search for a person's first two names found far fewer photos than the person has: only
+  the first name was read as the person, the second as a description. The start of a longer name (two words or
+  more, when only one person's name starts so) is now that person (`search/words.py`, the search spec); the line
+  above the results keeps the months' margin on a phone. The owner: "yes" to merge.
+
+**Next step**
+- On the owner's iPhone: HomePlay's lock screen controls and playing with the screen off. If songs stop again, the
+  "Why:" line under "Stopped" names the cause.
