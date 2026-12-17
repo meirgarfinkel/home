@@ -201,6 +201,14 @@ def _people(tokens: list[str], names: list[str]) -> tuple[list[str], list[Which]
             ),
             None,
         )
+        if hit is None:
+            # the start of a longer name ("ann marie" for Ann Marie Lee), longest first, when only one name starts so
+            for k in range(max((len(ws) for _, ws in split), default=0) - 1, 1, -1):
+                typed = tokens[i : i + k]
+                starts = {n for n, ws in split if len(ws) > k and len(typed) == k and all(map(_word_is, typed, ws))}
+                if len(starts) == 1:
+                    hit = (starts.pop(), k)
+                    break
         if hit is None and tokens[i] not in FILLER and tokens[i] != "|":
             # a one-word name typed whole, else a first name alone: exactly (one letter off would turn ordinary
             # words into people: "sand" into Sandy)

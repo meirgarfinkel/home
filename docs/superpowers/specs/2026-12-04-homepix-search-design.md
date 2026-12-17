@@ -78,6 +78,7 @@ The search is split into parts, then the parts are joined back with "and" in the
 
 **People**
 - A person's full name, any case: "meir garfinkel".
+- The start of a longer name, two words or more, when only one person's name starts so: "ann marie" for Ann Marie Lee.
 - A first name alone, when only one person has it; shared by two or more: "Which ...?".
 - One wrong, missing or extra letter is forgiven in a name of 5 letters or more ("Rachell").
 - "and", "&", "," and "with" between names join them: all must be in the photo.

@@ -54,3 +54,12 @@
   align-items: center;
   gap: var(--ds-space-5);
 }
+
+/* On a phone the page goes edge to edge (app.css); the lines above the results keep the months' margin. */
+@media (pointer: coarse) {
+  .hp-search-line,
+  .hp-search-note,
+  .hp-search-which {
+    padding-inline: var(--ds-space-5);
+  }
+}
