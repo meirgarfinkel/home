@@ -26,7 +26,9 @@ Sources → +:
 
     https://raw.githubusercontent.com/meirgarfinkel/home/main/apps/homepix/phone/ios/sidestore-source.json
 
-HomePix is then in SideStore's Browse; each new `homepix-ios-<version>` release shows as an update in My Apps, and
+Install HomePix from there (Browse, or the source's page), not from an .ipa file: SideStore offers updates only to
+an app it installed from a source, and one installed from a file stays at its version (it is then installed once
+more from the source, and keeps its data). HomePix is then in SideStore's Browse; each new `homepix-ios-<version>` release shows as an update in My Apps, and
 SideStore re-signs it with the 7 days' refresh. A release adds itself to the source with
 `python3 apps/phone-shell/sidestore_source.py homepix HomePix.ipa "What changed"` (the release's own .ipa; the version
 comes from it, so raise `CFBundleShortVersionString` and `CFBundleVersion` in `project.yml` first), committed to main
