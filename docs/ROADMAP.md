@@ -69,6 +69,9 @@ built on top.
   Windows installer (Inno Setup, per person), released from a tag `<app>-<version>`, with the update check offered
   in the tray: merged (PR #34). An Apple-chip Mac disk image for each app (ADR 0031): merged (PR #35). Still to
   try by hand: Windows 10 and 11, a real Mac, and a real update between two releases.
+- A computer with no screen and Linux ARM (ADR 0040): HomePix on a Raspberry Pi over SSH, set up through an SSH
+  tunnel, folders typed, Auto start as a systemd service, an ARM AppImage and .deb: merged (PR #65), released
+  (`homepix-0.3.0`). Still to try: a real Pi (a friend's).
 - Updates on each app's Settings page (ADR 0032): merged (PR #36). The portable copy (PIX-1.5, ADR 0033): each
   library folder keeps `.homepix/portable.db`, so another computer or a reinstall picks up what HomePix knows:
   merged (PR #37).
