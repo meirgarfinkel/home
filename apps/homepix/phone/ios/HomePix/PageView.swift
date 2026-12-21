@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The library: the HomePix page itself, in a web view on the core's way in. The page's Share and ☰ → Sending from
-// this phone call the app (window.HomePixApp, put in before the page loads).
+// The library: the HomePix page itself, in a web view on the core's way in. The page's Share (shareSized; shareMany
+// for the timeline's selection) and ☰ → Sending from this phone call the app (window.HomePixApp, put in before the
+// page loads), as Android's app does.
 import Homepixcore
 import SwiftUI
 import UIKit
@@ -17,7 +18,9 @@ struct PageView: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         let bridge = """
         window.HomePixApp = {
-          share: function (id) { window.webkit.messageHandlers.share.postMessage(String(id)); },
+          share: function (id) { window.webkit.messageHandlers.share.postMessage({ ids: [String(id)], smaller: false }); },
+          shareSized: function (id, smaller) { window.webkit.messageHandlers.share.postMessage({ ids: [String(id)], smaller: !!smaller }); },
+          shareMany: function (idsJson, smaller) { window.webkit.messageHandlers.share.postMessage({ many: String(idsJson), smaller: !!smaller }); },
           settings: function () { window.webkit.messageHandlers.settings.postMessage(""); }
         };
         """
@@ -45,22 +48,37 @@ struct PageView: UIViewRepresentable {
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             if message.name == "settings" { return onSettings() }
-            guard message.name == "share", let id = message.body as? String else { return }
+            guard message.name == "share", let body = message.body as? [String: Any] else { return }
+            let smaller = body["smaller"] as? Bool ?? false
+            let many = body["many"] as? String, id = (body["ids"] as? [String])?.first
             let core = core
             DispatchQueue.global(qos: .userInitiated).async {
-                let result = Result { try throwing { core.fetch(id, error: $0) } }
+                // One: the original, or (smaller) a 2,048 px JPEG, as Settings → Sharing from this phone says.
+                // Several (the page sends at most 100): each the same way, in one share sheet.
+                let result: Result<[String], Error> = Result {
+                    if let many {
+                        return try Self.paths(try throwing { core.fetchMany(many, smaller: smaller, error: $0) })
+                    }
+                    guard let id else { return [] }
+                    return try Self.paths("[" + (try throwing { core.fetchSized(id, smaller: smaller, error: $0) }) + "]")
+                }
                 DispatchQueue.main.async { Self.present(result, from: message.webView) }
             }
         }
 
-        private static func present(_ result: Result<String, Error>, from web: WKWebView?) {
+        /// The files the core fetched: its JSON [{path, type}].
+        private static func paths(_ json: String) throws -> [String] {
+            let got = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]] ?? []
+            return got.compactMap { $0["path"] as? String }
+        }
+
+        private static func present(_ result: Result<[String], Error>, from web: WKWebView?) {
             guard let top = web?.window?.rootViewController.map(topmost) else { return }
             switch result {
-            case .success(let json):
-                guard let data = json.data(using: .utf8),
-                      let got = try? JSONSerialization.jsonObject(with: data) as? [String: String],
-                      let path = got["path"] else { return }
-                let share = UIActivityViewController(activityItems: [URL(fileURLWithPath: path)], applicationActivities: nil)
+            case .success(let paths):
+                guard !paths.isEmpty else { return }
+                let files = paths.map { URL(fileURLWithPath: $0) }
+                let share = UIActivityViewController(activityItems: files, applicationActivities: nil)
                 share.popoverPresentationController?.sourceView = web
                 top.present(share, animated: true)
             case .failure(let error):
