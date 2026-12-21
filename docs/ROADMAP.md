@@ -72,6 +72,9 @@ built on top.
 - A computer with no screen and Linux ARM (ADR 0040): HomePix on a Raspberry Pi over SSH, set up through an SSH
   tunnel, folders typed, Auto start as a systemd service, an ARM AppImage and .deb: merged (PR #65), released
   (`homepix-0.3.0`). Still to try: a real Pi (a friend's).
+- The setup (design `docs/superpowers/specs/2026-12-21-first-run-setup-design.md`): a fresh install of HomePix,
+  HomeDocs or HomeView opens into Auto start, Tailscale, then the app's own step: merged (PR #66), released
+  (`homepix-0.4.0`, `homedocs-0.3.0`, `homeview-0.3.0`).
 - Updates on each app's Settings page (ADR 0032): merged (PR #36). The portable copy (PIX-1.5, ADR 0033): each
   library folder keeps `.homepix/portable.db`, so another computer or a reinstall picks up what HomePix knows:
   merged (PR #37).

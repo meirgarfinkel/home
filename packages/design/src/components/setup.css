@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The setup (Setup.tsx): one card in the page's middle, a step at a time. */
+.ds-setup {
+  padding: var(--ds-space-8) var(--ds-space-6);
+}
+
+.ds-setup__card h1 {
+  margin: 0;
+}
+
+.ds-setup__card p {
+  margin: 0;
+}
+
+.ds-setup__head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--ds-space-5);
+  align-items: center;
+}
+
+.ds-setup__head img {
+  grid-row: 1 / span 2;
+}
+
+.ds-setup__app {
+  font-weight: 600;
+}
+
+.ds-setup__address {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ds-setup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-5);
+}
+
+.ds-muted {
+  color: var(--ds-color-muted);
+}

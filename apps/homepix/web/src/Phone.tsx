@@ -2,69 +2,27 @@
 // Use on your phone: sign homepix into Tailscale, then two QR codes: get the HomePix app, and pair it (the app
 // scans a one-time code; the phone app design, 2026-12-03). The code is made fresh each time its QR loads, so
 // it's reloaded before it runs out and after a phone pairs. Below them, the address for a browser.
-import { Button, ProgressLine, WithoutApp } from "@home/design";
+import { TailscaleSignIn, usePhone, WithoutApp } from "@home/design";
 import { useEffect, useRef, useState } from "react";
-import { getPaired, getPhone, type PhoneState } from "./api.ts";
+import { getPaired, getPhone } from "./api.ts";
 
 const POLL_MS = 2000;
 const NEW_CODE_MS = 9 * 60_000; // (a code is good for 10 minutes)
 
 export function Phone() {
-  const [phone, setPhone] = useState<PhoneState | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    const load = () =>
-      getPhone()
-        .then((p) => live && setPhone(p))
-        .catch(() => {});
-    load();
-    const timer = setInterval(load, POLL_MS);
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, []);
-
+  const phone = usePhone(getPhone, POLL_MS);
   return (
     <div className="hp-phone ds-column">
-      <section className="ds-card">{phone && <PhoneStep phone={phone} />}</section>
+      <section className="ds-card">
+        {phone && (
+          <TailscaleSignIn app="HomePix" phone={phone}>
+            <Pairing />
+            {phone.address && <WithoutApp address={phone.address} />}
+          </TailscaleSignIn>
+        )}
+      </section>
     </div>
   );
-}
-
-function PhoneStep({ phone }: { phone: PhoneState }) {
-  switch (phone.state) {
-    case "needs-login":
-      return (
-        <>
-          <p>
-            HomePix joins your Tailscale network so your phone can reach it from anywhere, and nobody else can. Sign in
-            with your Tailscale account. If you don't have one, signing in with Google, Apple, Microsoft or GitHub makes
-            one.
-          </p>
-          <Button variant="primary" onPress={() => window.open(phone.signInUrl ?? "", "_blank", "noopener")}>
-            Sign in with Tailscale
-          </Button>
-        </>
-      );
-    case "ready":
-      return (
-        <>
-          <Pairing />
-          {phone.address && <WithoutApp address={phone.address} />}
-        </>
-      );
-    case "error":
-      return (
-        <>
-          <p>{phone.message}</p>
-          <p className="hp-muted">HomePix still works on this computer.</p>
-        </>
-      );
-    default:
-      return <ProgressLine label="Connecting to Tailscale…" />;
-  }
 }
 
 function Pairing() {

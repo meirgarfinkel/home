@@ -2,10 +2,10 @@
 // HomeView's page, laid out as HomePix's and HomeDocs': the bar on top (the logo, which goes home, the camera's
 // name, and the ☰ menu), the page under it. The viewer is home; Settings and (on the computer) Use on your phone
 // are in the menu. Each page has its own address, so a phone's back button goes back a page.
-import { Bar, buzz, Menu, Pebble } from "@home/design";
+import { Bar, buzz, Setup as FirstSetup, getSetup, Menu, Pebble } from "@home/design";
 import { Menu as MenuIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { type Camera, getMe, getSettings, type Me, removeCamera } from "./api.ts";
+import { type Camera, getMe, getPhone, getSettings, type Me, removeCamera, setStartWithComputer } from "./api.ts";
 import { Phone } from "./Phone.tsx";
 import { Settings } from "./Settings.tsx";
 import { Setup } from "./Setup.tsx";
@@ -44,6 +44,7 @@ function usePage(): [Page, (next: Page, replace?: boolean) => void] {
 export function App() {
   const [cameras, setCameras] = useState<Camera[] | null>(null);
   const [me, setMe] = useState<Me | null>(null);
+  const [setupDone, setSetupDone] = useState<boolean | null>(null);
   const [replacing, setReplacing] = useState<string | null>(null);
   const [page, go] = usePage();
 
@@ -60,10 +61,37 @@ export function App() {
     getMe()
       .then(setMe)
       .catch(() => setMe({ kind: "owner" }));
+    // (if it can't be asked, the app shows: the setup never stands in the way)
+    getSetup()
+      .then((s) => setSetupDone(s.finished))
+      .catch(() => setSetupDone(true));
   }, [load]);
 
-  if (!cameras || !me) return null;
+  if (!cameras || !me || setupDone === null) return null;
   const owner = me.kind === "owner";
+  if (owner && !setupDone) {
+    // A fresh install's setup (home_core.setup): Auto start, Tailscale, then the camera.
+    return (
+      <FirstSetup
+        app="HomeView"
+        icon="/homeview-icon.svg"
+        setAutoStart={setStartWithComputer}
+        getPhone={getPhone}
+        lastTitle="Your camera"
+        onFinished={() => setSetupDone(true)}
+      >
+        {(finish) => (
+          <Setup
+            first
+            onDone={async () => {
+              await load();
+              await finish();
+            }}
+          />
+        )}
+      </FirstSetup>
+    );
+  }
   const camera = cameras[0];
 
   async function setUp() {

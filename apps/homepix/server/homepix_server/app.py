@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from starlette.types import ASGIApp
 
-from home_core import autostart, folders, update_api
+from home_core import autostart, folders, setup, update_api
 from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, require_owner, visitor_view
 from home_core.helper import phone_view
@@ -130,6 +130,7 @@ def create_app(
     codes = phones.Codes()
     _who_and_phone(api, ctx, codes)
     _auto_start(api)
+    setup.register(api, setup.SetupFlag(ctx.places.data_dir, lambda: bool(index.libraries())))
     _timeline(api, index, indexer, thumbs_dir)
     _libraries(api, index, indexer, pick)
     _items(api, index)

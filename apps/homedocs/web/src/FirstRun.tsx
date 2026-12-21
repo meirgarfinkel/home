@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The first run: which folders hold your documents (or add them later), the models download (with progress),
-// then reading begins.
+// The first run, the setup's last step (packages/design's Setup): which folders hold your documents (or add them
+// later), the models download (with progress), then reading begins.
 import { Button, ProgressLine } from "@home/design";
 import { useEffect, useState } from "react";
 import { firstRunDone, getModels, type ModelsState, pickFolder, startModels } from "./api.ts";
@@ -61,20 +61,20 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
 
   if (step === "reading") {
     return (
-      <main className="hd-first-run">
-        <h1>Reading your documents</h1>
+      <div className="hd-first-run">
+        <h2>Reading your documents</h2>
         <p>You can ask questions as soon as the first one is read.</p>
         <Button variant="primary" onPress={onDone}>
           Start asking
         </Button>
-      </main>
+      </div>
     );
   }
   if (step === "models") {
     const percent = models && models.total > 0 ? (models.done / models.total) * 100 : 0;
     return (
-      <main className="hd-first-run">
-        <h1>Getting the models</h1>
+      <div className="hd-first-run">
+        <h2>Getting the models</h2>
         <p>These are downloaded once, about {models ? Math.round(models.total / 1e6) : "…"} MB. Keep this page open.</p>
         <ProgressLine label="Downloading the models" value={percent} />
         {models?.state === "error" && (
@@ -86,13 +86,12 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
           </>
         )}
         {error && <p role="alert">{error}</p>}
-      </main>
+      </div>
     );
   }
   return (
-    <main className="hd-first-run">
-      <img src="/homedocs-icon.svg" alt="" width={72} height={72} />
-      <h1>Which folders hold your documents?</h1>
+    <div className="hd-first-run">
+      <h2>Which folders hold your documents?</h2>
       <p>HomeDocs reads them to answer your questions. It never changes them.</p>
       {folders.length > 0 && (
         <ul className="hd-chosen">
@@ -106,6 +105,6 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
       <Button variant="primary" onPress={continueFromFolders}>
         {folders.length ? "Continue" : "Skip for now"}
       </Button>
-    </main>
+    </div>
   );
 }

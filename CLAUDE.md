@@ -21,7 +21,9 @@ homeplay-ios-0.3: the next song right at a song's end) and in the source; HomePi
 (homepix-ios-0.2, its own source; PR #58); renaming and moving a saved playlist (PR #62; homeplay-android-0.5,
 homeplay-ios-0.4); the lock screen's controls are next. HomePix on a computer with no screen (a Raspberry Pi over SSH)
 and Linux ARM downloads, folders typed where no folder window shows (ADR 0040): merged (PR #65), released
-(homepix-0.3.0); a friend's Pi is the first to try it.
+(homepix-0.3.0); a friend's Pi is the first to try it. The setup, a fresh install's first screens shared by the
+three computer apps (Auto start, Tailscale, the app's own step): merged (PR #66), released (homepix-0.4.0,
+homedocs-0.3.0, homeview-0.3.0).
 
 ## Read at the start of every session, in this order
 

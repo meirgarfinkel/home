@@ -14,6 +14,7 @@ const SECTIONS = [
   "bar",
   "menu",
   "dialog",
+  "setup",
   "layers",
 ];
 

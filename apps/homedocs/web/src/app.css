@@ -52,7 +52,7 @@
 .hd-main h1,
 .hd-main h2,
 .hd-main p,
-.hd-first-run h1,
+.hd-first-run h2,
 .hd-first-run p {
   margin: 0;
 }
@@ -344,16 +344,10 @@ body:has(.hd-dock) {
   justify-items: start;
 }
 
-/* the first run: one step at a time, in the middle of the screen */
+/* the first run, inside the setup's card: one step at a time */
 .hd-first-run {
-  max-width: 32rem;
-  margin: 0 auto;
-  padding: var(--ds-space-9) var(--ds-space-7);
-  min-height: 100dvh;
-  box-sizing: border-box;
   display: grid;
-  gap: var(--ds-space-7);
-  align-content: center;
+  gap: var(--ds-space-6);
   justify-items: start;
 }
 

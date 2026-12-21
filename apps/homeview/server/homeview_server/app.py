@@ -12,6 +12,8 @@ from home_core import update_api
 from home_core.gatekeeper import Gatekeeper
 from home_core.launch import LaunchContext
 from home_core.pages import serve_page
+from home_core.setup import SetupFlag
+from home_core.setup import register as register_first_setup
 
 from . import routes, setup_routes
 from .cameras import Holds
@@ -42,6 +44,7 @@ def create_app(
     routes.register(api, ctx, settings, go2rtc, holds, changed)
     setup_routes.register(api, w)
     update_api.register(api, ctx.updates, "HomeView")
+    register_first_setup(api, SetupFlag(ctx.places.data_dir, lambda: bool(settings.cameras)))
     serve_page(api, web_dir, "HomeView")  # after the API's routes
     threading.Thread(target=changed, name="go2rtc-start", daemon=True).start()
     return Gatekeeper(api, secret=ctx.secret, port=lambda: ctx.port, tailnet_host=ctx.tailnet_host)
