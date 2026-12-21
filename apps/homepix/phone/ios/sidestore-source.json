@@ -18,6 +18,16 @@
       "category": "photo-video",
       "versions": [
         {
+          "version": "0.3",
+          "buildVersion": "3",
+          "date": "2026-12-21",
+          "localizedDescription": "Share for a selection of several photos, at Settings' size.",
+          "downloadURL": "https://github.com/meirgarfinkel/home/releases/download/homepix-ios-0.3/HomePix.ipa",
+          "size": 9875366,
+          "sha256": "f74c2b76d448df7c47e3e88a16069cf4dc8d48defe1c73822725a7dc27ac7ffc",
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "0.2",
           "buildVersion": "2",
           "date": "2026-12-17",
