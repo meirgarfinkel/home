@@ -1430,3 +1430,17 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The friend installs HomePix 0.4.0 on the Pi (README steps) and goes through the setup; their first index's time
   and memory say whether the 8-bit search model is worth adding.
+
+## 2026-12-21 — HomePix for iPhone: Share for a selection
+
+**Done**
+- The owner: no Share in the selection bar on iPhone, though Android has it. The iPhone app's bridge had only
+  `share`, so the page (`canShareMany`) left it out. `PageView.swift` now has `shareSized` and `shareMany` (one share
+  sheet, Settings' size), as Android's; HomePix for iPhone 0.3. The owner: "Approved"; merged (PR #67), released
+  `homepix-ios-0.3` and added to its SideStore source.
+- Checked: CI's iPhone build and unit tests (no Swift compiler here).
+
+**Next step**
+- The owner updates HomePix on the iPhone from SideStore and shares a selection.
+- The friend installs HomePix 0.4.0 on the Pi (README steps) and goes through the setup; their first index's time
+  and memory say whether the 8-bit search model is worth adding.

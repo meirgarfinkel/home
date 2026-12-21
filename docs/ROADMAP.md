@@ -52,7 +52,8 @@ built on top.
   pairing and Share on the computer, the Go core, the Android app and the iPhone app's code, merged (PR #19)
   after the owner's checks on Android. The signed APK is released (homepix-android-0.3); the iPhone app
   is built on GitHub's Macs and installed with Sideloadly (PR #22, `homepix-ios-0.1`), checked by the owner;
-  from `homepix-ios-0.2` also through SideStore, with its own source (PR #58).
+  from `homepix-ios-0.2` also through SideStore, with its own source (PR #58); Share for a selection of several
+  photos, at Settings' size, in `homepix-ios-0.3` (PR #67).
 - Search (PIX-2.4, PIX-7.1; spec `docs/superpowers/specs/2026-12-04-homepix-search-design.md`, ADR 0023): people,
   the taken date and description in one box, with the old homepix's people, faces and readings brought in;
   merged (PR #23) after the owner's check on the phone ("Works great").
