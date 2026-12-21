@@ -33,10 +33,11 @@ undone.
 **Computer**
 
 <p>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.2.0/HomePix-0.2.0-x86_64.AppImage"><img src="docs/readme/buttons/linux-appimage.svg" width="200" alt="Download HomePix for Linux (AppImage)"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.2.0/homepix_0.2.0_amd64.deb"><img src="docs/readme/buttons/linux-deb.svg" width="200" alt="Download HomePix for Linux (.deb)"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.2.0/HomePix-0.2.0-Setup.exe"><img src="docs/readme/buttons/windows.svg" width="200" alt="Download HomePix for Windows"></a>
-  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.2.0/HomePix-0.2.0-arm64.dmg"><img src="docs/readme/buttons/mac.svg" width="200" alt="Download HomePix for Mac"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.3.0/HomePix-0.3.0-x86_64.AppImage"><img src="docs/readme/buttons/linux-appimage.svg" width="200" alt="Download HomePix for Linux (AppImage)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.3.0/homepix_0.3.0_amd64.deb"><img src="docs/readme/buttons/linux-deb.svg" width="200" alt="Download HomePix for Linux (.deb)"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.3.0/HomePix-0.3.0-Setup.exe"><img src="docs/readme/buttons/windows.svg" width="200" alt="Download HomePix for Windows"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.3.0/HomePix-0.3.0-arm64.dmg"><img src="docs/readme/buttons/mac.svg" width="200" alt="Download HomePix for Mac"></a>
+  <a href="https://github.com/meirgarfinkel/home/releases/download/homepix-0.3.0/homepix_0.3.0_arm64.deb"><img src="docs/readme/buttons/linux-arm.svg" width="200" alt="Download HomePix for Linux on ARM, such as a Raspberry Pi (.deb)"></a>
 </p>
 
 **Phone**
@@ -148,11 +149,48 @@ a `SHA256SUMS` file to check them against.
 |---|---|---|
 | **Linux** (any distribution) | `<App>-<version>-x86_64.AppImage` | Make it executable (`chmod +x`, or Properties → Allow executing), then open it. |
 | **Linux** (Debian, Ubuntu, Mint) | `<app>_<version>_amd64.deb` | `sudo apt install ./<app>_<version>_amd64.deb`, then open it from the app menu. |
+| **Linux on ARM** (HomePix only: a Raspberry Pi 4 or 5 with a 64-bit system, an ARM server) | `homepix_<version>_arm64.deb` or `HomePix-<version>-aarch64.AppImage` | As above. With no screen, see [HomePix on a Raspberry Pi](#homepix-on-a-raspberry-pi). |
 | **Windows** | `<App>-<version>-Setup.exe` | Run it; it installs for you alone, with no administrator needed. If SmartScreen warns about an unknown publisher: *More info* → *Run anyway*. |
 | **Mac** with an Apple chip (M1 and later) | `<App>-<version>-arm64.dmg` | Open it and drag the app to Applications. The first time, macOS blocks it: System Settings → Privacy & Security → *Open Anyway*. The app lives in the menu bar, not the Dock. |
 
 To check a download on Linux or a Mac: `sha256sum -c SHA256SUMS --ignore-missing` (on a Mac,
 `shasum -a 256 -c SHA256SUMS.mac --ignore-missing`).
+
+### HomePix on a Raspberry Pi
+
+A Raspberry Pi 4 or 5 (4 GB or more) with an SSD makes a quiet home for the photos. It needs a **64-bit**
+Raspberry Pi OS (Lite is enough: HomePix needs no screen). Everything below is done from your own computer, over SSH.
+
+1. **Install it.** On the Pi:
+
+   ```bash
+   wget https://github.com/meirgarfinkel/home/releases/download/homepix-0.3.0/homepix_0.3.0_arm64.deb
+   sudo apt install ./homepix_0.3.0_arm64.deb
+   ```
+
+2. **Start it, reached from your computer.** Connect with a tunnel to HomePix's port, and start it there:
+
+   ```bash
+   ssh -L 47250:localhost:47250 <you>@<the Pi>
+   homepix
+   ```
+
+   It says `HomePix is running at http://localhost:47250/`. Open that address in your own computer's browser: through
+   the tunnel, HomePix treats your browser as the Pi's own, so every setting works.
+
+3. **Set it up.** In **Settings**:
+   - **Add folder**: with no screen there's no folder window, so type the folder's path on the Pi (for example
+     `/mnt/ssd/Photos`). HomePix starts reading it; the first look through a large library takes a few hours on a Pi.
+   - **Auto start**: on. HomePix then starts with the Pi, before anyone logs in, and keeps running after you
+     disconnect.
+   - **Use on your phone**: sign HomePix in to Tailscale (the link is on that page) and pair the phone app, as on any
+     computer. From then on the phone and your other devices reach it over Tailscale, with no tunnel.
+
+4. **Finish.** Stop the `homepix` you started by hand (Ctrl+C), then start the service Auto start made:
+   `systemctl --user start homepix`. After that, a restart of the Pi brings HomePix back by itself.
+
+To come back to the settings later, open the same tunnel (`ssh -L 47250:localhost:47250 <you>@<the Pi>`) and
+`http://localhost:47250`. When an update is ready, **Settings → Updates** shows the command to type on the Pi.
 
 ## On your phone
 

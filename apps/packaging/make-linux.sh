@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Packs an app's Linux bundle (from build-in-container.sh) into an AppImage and a .deb (the installers spec).
 # Usage: make-linux.sh APP VERSION [APPIMAGETOOL]
-# Output: dist/APP/NAME-VERSION-x86_64.AppImage and dist/APP/APP_VERSION_amd64.deb
+# Output, for this computer's processor (app.sh): dist/APP/NAME-VERSION-MACHINE.AppImage,
+# dist/APP/APP_VERSION_DEB_ARCH.deb and their SHA-256 list (SUMS)
 set -euo pipefail
 source "$(dirname "$0")/app.sh" "$1"
 version="${2:?usage: make-linux.sh APP VERSION [appimagetool]}"
@@ -34,7 +35,7 @@ HERE="\$(dirname "\$(readlink -f "\$0")")"
 exec "\$HERE/usr/lib/$APP/$APP" "\$@"
 RUN
 chmod +x "$appdir/AppRun"
-ARCH=x86_64 "$tool" --appimage-extract-and-run "$appdir" "$OUT/$NAME-$version-x86_64.AppImage"
+ARCH="$MACHINE" "$tool" --appimage-extract-and-run "$appdir" "$OUT/$NAME-$version-$MACHINE.AppImage"
 
 # --- .deb: the bundle in /opt/APP, a command and a menu entry ---
 deb="$work/deb"
@@ -48,12 +49,12 @@ Package: $APP
 Version: $version
 Section: $SECTION
 Priority: optional
-Architecture: amd64
+Architecture: $DEB_ARCH
 Maintainer: $NAME <noreply@example.invalid>
-Depends: libc6 (>= 2.34)
+Depends: libc6 (>= 2.34)${DEB_DEPENDS:+, $DEB_DEPENDS}
 Description: $COMMENT
  $NAME runs on your computer, opens in your browser, and is reached from your other devices over Tailscale.
 CTRL
-dpkg-deb --root-owner-group --build "$deb" "$OUT/${APP}_${version}_amd64.deb"
-(cd "$OUT" && sha256sum "$NAME-$version-x86_64.AppImage" "${APP}_${version}_amd64.deb" > SHA256SUMS)
-echo "wrote $OUT/$NAME-$version-x86_64.AppImage, $OUT/${APP}_${version}_amd64.deb and SHA256SUMS"
+dpkg-deb --root-owner-group --build "$deb" "$OUT/${APP}_${version}_$DEB_ARCH.deb"
+(cd "$OUT" && sha256sum "$NAME-$version-$MACHINE.AppImage" "${APP}_${version}_$DEB_ARCH.deb" > "$SUMS")
+echo "wrote $OUT/$NAME-$version-$MACHINE.AppImage, $OUT/${APP}_${version}_$DEB_ARCH.deb and $SUMS"

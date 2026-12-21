@@ -171,3 +171,38 @@ test("a phone has no Auto start", async () => {
   expect(screen.queryByRole("heading", { name: "Auto start" })).toBeNull();
   expect(calls(fetchMock, "/api/start-with-computer")).toHaveLength(0);
 });
+
+test("with no folder window (a computer with no screen), Add folder asks for the folder's path", async () => {
+  const onChanged = vi.fn();
+  const fetchMock = mockApi({
+    "/api/libraries": [pictures],
+    "/api/libraries/pick": (init?: RequestInit) => {
+      const typed = init?.body ? (JSON.parse(String(init.body)) as { path: string }).path : null;
+      if (typed === null)
+        return { result: "unavailable", message: "This computer has no screen to show a folder window on." };
+      if (typed === "Photos")
+        return { result: "not-a-folder", message: "Type the folder's whole path, starting with /." };
+      return { result: "added", label: "Photos" };
+    },
+  });
+  render(<Settings me={owner} onChanged={onChanged} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Add folder" }));
+  const dialog = await screen.findByRole("dialog", { name: "Add folder" });
+  expect(
+    within(dialog).getByText(
+      "This computer has no screen to show a folder window on. Type the folder's path on it instead.",
+    ),
+  ).toBeInTheDocument();
+  const field = within(dialog).getByRole("textbox", { name: "Folder" });
+  await userEvent.type(field, "Photos");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Choose" }));
+  expect(await within(dialog).findByText("Type the folder's whole path, starting with /.")).toBeInTheDocument();
+  await userEvent.clear(field);
+  await userEvent.type(field, "/mnt/ssd/Photos{Enter}");
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const sent = calls(fetchMock, "/api/libraries/pick").map(
+    ([, init]) => (init as RequestInit | undefined)?.body ?? null,
+  );
+  expect(sent).toEqual([null, JSON.stringify({ path: "Photos" }), JSON.stringify({ path: "/mnt/ssd/Photos" })]);
+  expect(onChanged).toHaveBeenCalled();
+});

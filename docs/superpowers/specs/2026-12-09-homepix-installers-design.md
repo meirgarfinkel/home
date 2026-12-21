@@ -21,7 +21,8 @@ path is checked. Updates are checked against SHA-256 before anything is offered 
   distributions too. Ubuntu 22.04 is glibc 2.35, so it is too new: the first bundle needs 2.35 (checked by
   reading its symbol versions). The build moves to `quay.io/pypa/manylinux_2_34` (glibc 2.34) and is checked again.
 - **Release naming:** GitHub release `homepix-<version>` with assets `HomePix-<version>-x86_64.AppImage`,
-  `homepix_<version>_amd64.deb` and `SHA256SUMS`. (The Android release is `homepix-android-<version>`; it stays.)
+  `homepix_<version>_amd64.deb` and `SHA256SUMS`, and for Linux on ARM (ADR 0040) `HomePix-<version>-aarch64.AppImage`,
+  `homepix_<version>_arm64.deb` and `SHA256SUMS.arm64`. (The Android release is `homepix-android-<version>`; it stays.)
 - **Built in CI**, not on the owner's computer: a workflow on tag `homepix-<version>` builds, tests the bundle
   starts and answers at `localhost`, and attaches the files and `SHA256SUMS`.
 - **Updates (a later slice):** the tray checks the latest release once a day, downloads the file for this

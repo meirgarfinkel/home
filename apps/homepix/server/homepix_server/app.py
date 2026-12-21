@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from starlette.types import ASGIApp
 
-from home_core import autostart, update_api
+from home_core import autostart, folders, update_api
 from home_core.folders import PickerUnavailable, pick_folder
 from home_core.gatekeeper import Gatekeeper, require_owner, visitor_view
 from home_core.helper import phone_view
@@ -31,6 +31,7 @@ from .duplicates import api as dups_api
 from .duplicates.find import Finder as DupFinder
 from .duplicates.reader import DupReader
 from .importer import Importer
+from .imports_api import Typed, not_chosen
 from .indexer import Indexer
 from .media import exiftool
 from .people import api as people_api
@@ -254,13 +255,12 @@ def _timeline(api: FastAPI, index: Index, indexer: Indexer, thumbs_dir: Path) ->
 
 def _libraries(api: FastAPI, index: Index, indexer: Indexer, pick: Picker) -> None:
     @api.post("/api/libraries/pick")
-    def add_library(request: Request) -> dict:
+    def add_library(request: Request, body: Typed | None = None) -> dict:
         owner_only(request)
-        chosen = pick("Add a folder to HomePix")  # blocks while the window is open (FastAPI runs this in a thread)
-        if isinstance(chosen, PickerUnavailable):
-            return {"result": "unavailable", "message": chosen.reason}
-        if chosen is None:
-            return {"result": "cancelled"}
+        # blocks while the window is open (FastAPI runs this in a thread); a typed path where none can be shown
+        chosen = folders.choose(pick, "Add a folder to HomePix", body.path if body else None)
+        if (answer := not_chosen(chosen)) is not None:
+            return answer
         added = indexer.add_folder(chosen)
         return {"result": added.result, "label": added.label}
 
@@ -293,15 +293,13 @@ def _libraries(api: FastAPI, index: Index, indexer: Indexer, pick: Picker) -> No
         return {"ok": True}
 
     @api.post("/api/libraries/{library_id}/leave-out")
-    def leave_out(request: Request, library_id: int) -> dict:
-        """Leave out a folder inside this library folder (chosen in the computer's folder window)."""
+    def leave_out(request: Request, library_id: int, body: Typed | None = None) -> dict:
+        """Leave out a folder inside this library folder (chosen in the computer's folder window, or typed)."""
         owner_only(request)
         lib = known_library(library_id)
-        chosen = pick("Leave out a folder")
-        if isinstance(chosen, PickerUnavailable):
-            return {"result": "unavailable", "message": chosen.reason}
-        if chosen is None:
-            return {"result": "cancelled"}
+        chosen = folders.choose(pick, "Leave out a folder", body.path if body else None)
+        if (answer := not_chosen(chosen)) is not None:
+            return answer
         rel_dir = _inside_library(lib, chosen)
         if rel_dir is None:
             return {"result": "outside", "label": chosen.name}

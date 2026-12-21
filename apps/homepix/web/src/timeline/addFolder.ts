@@ -12,6 +12,7 @@ export function addFolderMessage(r: PickResult): string | null {
     case "hidden":
       return "HomePix doesn't add hidden folders (names starting with a dot).";
     case "unavailable":
+    case "not-a-folder":
       return r.message;
     default:
       return null;

@@ -5,8 +5,9 @@ list, and only then offers "Update to <Name> <version>" in the tray. Nothing ins
 
 Choosing it: an AppImage is replaced where it lies and started again; on Windows the installer runs silently and
 starts the app again; a .deb opens in the system's software installer (it needs the owner's password); on a Mac
-the app is copied out of the new disk image over the old one and started again. An app run from source has no
-version and checks nothing.
+the app is copied out of the new disk image over the old one and started again. A .deb on a computer with no
+screen can't open an installer: its page says the command to type. Linux files are per processor (x86_64,
+aarch64). An app run from source has no version and checks nothing.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import hashlib
 import json
 import logging
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -24,6 +26,8 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+
+from .desktop import headless
 
 log = logging.getLogger("home_core.update")
 
@@ -62,17 +66,32 @@ def version_key(version: str) -> tuple[int, ...] | None:
     return tuple(int(p) for p in version.split(".")) if re.fullmatch(r"\d+(\.\d+){1,3}", version) else None
 
 
-def asset_name(app: str, name: str, version: str, kind: str) -> str:
+def machine() -> str:
+    """This computer's processor as Linux names it: x86_64, or aarch64 (a Raspberry Pi, an ARM server)."""
+    found = platform.machine().lower()
+    return "aarch64" if found in ("aarch64", "arm64") else found
+
+
+def _arm(machine_name: str) -> bool:
+    return machine_name in ("aarch64", "arm64")
+
+
+def asset_name(app: str, name: str, version: str, kind: str, machine_name: str = "x86_64") -> str:
+    """The release's file for how this copy was installed, on this processor (Linux: x86_64 or aarch64)."""
+    arm = _arm(machine_name)
     return {
-        "appimage": f"{name}-{version}-x86_64.AppImage",
-        "deb": f"{app}_{version}_amd64.deb",
+        "appimage": f"{name}-{version}-{'aarch64' if arm else 'x86_64'}.AppImage",
+        "deb": f"{app}_{version}_{'arm64' if arm else 'amd64'}.deb",
         "windows": f"{name}-{version}-Setup.exe",
         "mac": f"{name}-{version}-arm64.dmg",
     }[kind]
 
 
-def sums_name(kind: str) -> str:
-    return {"windows": "SHA256SUMS.windows", "mac": "SHA256SUMS.mac"}.get(kind, "SHA256SUMS")
+def sums_name(kind: str, machine_name: str = "x86_64") -> str:
+    """The SHA-256 list for that file: each build uploads its own to the one release."""
+    if kind in ("windows", "mac"):
+        return f"SHA256SUMS.{kind}"
+    return "SHA256SUMS.arm64" if _arm(machine_name) else "SHA256SUMS"
 
 
 def mac_bundle(executable: str | None = None) -> Path | None:
@@ -135,8 +154,10 @@ class Updater:
         folder: Path,
         on_change: Callable[[], None] = lambda: None,
         get=_get,
+        machine_name: str | None = None,
     ) -> None:
         self.app, self.name, self.version, self.kind, self.folder = app, name, version, kind, folder
+        self.machine = machine_name or machine()
         self.on_change = on_change
         self._get = get
         self.offer: Offer | None = None
@@ -172,7 +193,8 @@ class Updater:
         if self.offer and self.offer.version == version:
             return self.offer
         assets = {a["name"]: a["browser_download_url"] for a in release.get("assets", [])}
-        file, sums = asset_name(self.app, self.name, version, self.kind), sums_name(self.kind)
+        file = asset_name(self.app, self.name, version, self.kind, self.machine)
+        sums = sums_name(self.kind, self.machine)
         if file not in assets or sums not in assets:
             return None  # (not built for this system yet)
         with self._get(assets[sums]) as resp:
@@ -206,6 +228,13 @@ class Updater:
         return f"Update to {self.name} {self.offer.version}" if self.offer else ""
 
     @property
+    def by_hand(self) -> str | None:
+        """A .deb on a computer with no screen has no software installer to open: the command to type instead."""
+        if self.kind == "deb" and self.offer is not None and headless():
+            return f"sudo apt install {self.offer.path}"
+        return None
+
+    @property
     def quits(self) -> bool:
         """Whether choosing the update closes the app (it starts again updated): yes but for a .deb."""
         return self.kind in ("appimage", "windows", "mac")
@@ -225,7 +254,7 @@ class Updater:
             bundle = mac_bundle()
             if bundle is not None:
                 apply_mac(offer.path, bundle, self.name)
-        elif self.kind == "deb":
+        elif self.kind == "deb" and not headless():
             subprocess.Popen(["xdg-open", str(offer.path)], start_new_session=True)  # noqa: S603, S607
 
 

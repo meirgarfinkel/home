@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The apps' Linux downloads (the installers spec): on a tag <app>-<version> (homepix-0.2.0, homedocs-0.1.0, homeview-0.1.0), the
 # app's bundle is built in a glibc 2.34 container (manylinux_2_34), packed into an AppImage and a .deb, started and
-# checked at localhost, and the files with SHA256SUMS go on the GitHub release. (The phone apps' tags,
+# checked at localhost, and the files with SHA256SUMS go on the GitHub release. An app marked "arm64" in apps.json
+# (HomePix: a Raspberry Pi, an ARM server) is built the same way on an ARM runner too, with SHA256SUMS.arm64. (The phone apps' tags,
 # <app>-android-…, don't start with a digit after the dash, so they don't come here.)
 name: release-linux
 on:
@@ -23,19 +24,29 @@ jobs:
   plan:
     runs-on: ubuntu-24.04
     outputs:
-      apps: ${{ steps.apps.outputs.apps }}
+      builds: ${{ steps.apps.outputs.builds }}
     steps:
+      - uses: actions/checkout@v4
       - id: apps
         run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then echo "apps=[\"${GITHUB_REF_NAME%%-*}\"]" >> "$GITHUB_OUTPUT"
-          else echo 'apps=["homepix","homedocs","homeview"]' >> "$GITHUB_OUTPUT"; fi
+          if [ "$GITHUB_REF_TYPE" = tag ]; then apps="${GITHUB_REF_NAME%%-*}"; else apps="homepix homedocs homeview"; fi
+          python3 - $apps >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          known = json.load(open("apps/packaging/apps.json"))
+          builds = []
+          for app in sys.argv[1:]:
+              builds.append({"app": app, "runner": "ubuntu-24.04"})
+              if known[app].get("arm64") == "yes":
+                  builds.append({"app": app, "runner": "ubuntu-24.04-arm"})
+          print("builds=" + json.dumps(builds))
+          PY
   linux:
     needs: plan
     strategy:
       fail-fast: false
       matrix:
-        app: ${{ fromJSON(needs.plan.outputs.apps) }}
-    runs-on: ubuntu-24.04
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -66,7 +77,7 @@ jobs:
       - name: Pack AppImage and .deb
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq dpkg-dev binutils
-          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          curl -fsSL -o appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$(uname -m).AppImage"
           chmod +x appimagetool
           apps/packaging/make-linux.sh "$APP" "$VERSION" "$PWD/appimagetool"
       - name: Start the bundle and check localhost
@@ -82,6 +93,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --latest=false
-          gh release upload "$GITHUB_REF_NAME" --clobber apps/packaging/dist/$APP/*.AppImage apps/packaging/dist/$APP/*.deb apps/packaging/dist/$APP/SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" --clobber apps/packaging/dist/$APP/*.AppImage apps/packaging/dist/$APP/*.deb apps/packaging/dist/$APP/SHA256SUMS*
         env:
           GH_TOKEN: ${{ github.token }}

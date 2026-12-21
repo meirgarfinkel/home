@@ -1,9 +1,17 @@
 # TODO
 
-Updated 2026-12-16.
+Updated 2026-12-21.
 
 ## Now
 
+- HomePix on a computer with no screen and on Linux ARM (a friend's Raspberry Pi 4 over SSH; ADR 0040; the owner:
+  "Build a", then "Publish with a release and update the readme with new setup for pi"): merged (PR #65), released
+  `homepix-0.3.0` with `homepix_0.3.0_arm64.deb` and `HomePix-0.3.0-aarch64.AppImage`; the README's "HomePix on a
+  Raspberry Pi" has the steps. No tray or browser without a display, Auto start as a systemd user service with
+  linger, folders typed where no folder window shows ("Type the path"), a headless .deb's update shown as the
+  command to type, the .deb depending on ExifTool. Next: the friend tries it (install, tunnel, typed folder, Auto
+  start, the first index's time and memory). Known: a `$` in a service's command path isn't quoted the systemd
+  way (`$$`); linger may be refused on some systems (then it starts at login).
 - HomePlay on iPhone and Android from one code base (ADR 0039): merged (PR #54), released (`homeplay-android-0.4`,
   `homeplay-ios-0.1`; the owner: "Merge and publish"). The shared module (rules, YouTube Music through InnerTubeX,
   playlists, every screen), the paper in Compose Multiplatform, the iPhone app (`apps/homeplay/phone/ios`, built by

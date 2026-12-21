@@ -267,3 +267,13 @@ def test_a_problem_leaves_no_new_folder_behind(built, monkeypatch):
                                                             goesInto=None, intoLibrary=999))  # fmt: skip
     assert "problem" in r.json()
     assert not (tmp / "home" / "HomePix imports" / "Scans").exists()
+
+
+def test_choosing_a_folder_by_its_typed_path(built):
+    tmp, *_ = built
+    (tmp / "Inbox").mkdir(exist_ok=True)
+    with client(built, pick=lambda t: pytest.fail("no window when a path is typed")) as c:
+        got = c.post("/api/imports/pick-from", headers=LOCAL, json={"path": str(tmp / "Inbox")}).json()
+        assert got == {"result": "chosen", "path": str(tmp / "Inbox")}
+        got = c.post("/api/imports/pick-into", headers=LOCAL, json={"path": "Inbox"}).json()
+        assert got == {"result": "not-a-folder", "message": "Type the folder's whole path, starting with /."}

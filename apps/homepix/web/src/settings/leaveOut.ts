@@ -10,6 +10,7 @@ export function leaveOutMessage(r: LeaveOutResult, library: string): string | nu
     case "outside":
       return `Choose a folder inside ${library}.`;
     case "unavailable":
+    case "not-a-folder":
       return r.message;
     default:
       return null;

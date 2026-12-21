@@ -82,3 +82,23 @@ def test_a_mac_gives_the_folder_without_its_last_slash_and_cancel_is_none():
 def test_a_mac_uses_its_own_folder_window(monkeypatch):
     monkeypatch.setattr(folders.sys, "platform", "darwin")
     assert folders.default_backends() == [folders.mac]
+
+
+def test_a_typed_folder_is_an_existing_folder_by_its_full_path(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / "Photos").mkdir()
+    (tmp_path / "a.txt").write_text("x")
+    assert (
+        folders.choose(lambda t: pytest.fail("no window"), "Add", f"  {tmp_path / 'Photos'}/ ") == tmp_path / "Photos"
+    )
+    assert folders.choose(lambda t: None, "Add", "~/Photos") == tmp_path / "Photos"
+    assert folders.choose(lambda t: None, "Add", "Photos") == folders.NotAFolder(
+        "Type the folder's whole path, starting with /."
+    )
+    assert folders.choose(lambda t: None, "Add", str(tmp_path / "Nope")) == folders.NotAFolder(
+        f"There's no folder {tmp_path / 'Nope'} on this computer."
+    )
+    assert folders.choose(lambda t: None, "Add", str(tmp_path / "a.txt")) == folders.NotAFolder(
+        f"There's no folder {tmp_path / 'a.txt'} on this computer."
+    )
+    assert folders.choose(lambda t: tmp_path, "Add", None) == tmp_path  # (nothing typed: the window)

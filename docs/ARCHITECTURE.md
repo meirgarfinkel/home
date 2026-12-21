@@ -39,7 +39,10 @@ flowchart LR
   running one); the server on 127.0.0.1 at the app's port (homepix 47250, another free port if that's taken);
   the helper started with a random per-run secret; the browser opened, except at login (Start with this
   computer waits quietly in the tray; the autostart entry adds `--at-login`, never typed by people); the tray
-  icon (Open, Use on your phone, Auto start, Quit).
+  icon (Open, Use on your phone, Auto start, Quit). On a Linux computer with no screen (no `DISPLAY` or
+  `WAYLAND_DISPLAY`: a Raspberry Pi over SSH; ADR 0040) there's no tray or browser: it prints its address and the
+  SSH tunnel that reaches it (the tunnel's browser is the computer's own to the gatekeeper), Auto start is a
+  systemd user service started at boot, and a folder is chosen by typing its path, since no folder window can show.
 
 ## Network and auth
 

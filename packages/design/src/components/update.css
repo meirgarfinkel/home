@@ -14,3 +14,10 @@
 .ds-update__said {
   color: var(--ds-color-muted);
 }
+
+.ds-update__command {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+  user-select: all;
+}

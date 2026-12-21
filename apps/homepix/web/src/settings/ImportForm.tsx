@@ -21,6 +21,7 @@ import {
   type Suggestions,
   saveImport,
 } from "../api.ts";
+import { useTypedFolder } from "./TypedFolder.tsx";
 
 type Props = { editing: ImportInfo | null; onClose: () => void; onSaved: () => void };
 type From = { kind: "current" } | { kind: "new" } | { kind: "path"; path: string };
@@ -65,11 +66,22 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
     if (next.kind === "path") setEmptyAfter(!ideas?.found.some((f) => f.path === next.path));
   };
 
-  const choose = async (pick: () => Promise<ChooseResult>, done: (p: string) => void) => {
+  const typed = useTypedFolder(); // (no folder window here: the path is typed)
+  const choose = async (pick: (path?: string) => Promise<ChooseResult>, done: (p: string) => void) => {
     try {
       const r = await pick();
       if (r.result === "chosen") done(r.path);
-      else if (r.result === "unavailable") setSaid(r.message);
+      else if (r.result === "unavailable")
+        typed.ask({
+          title: "Choose a folder",
+          reason: r.message,
+          send: async (path) => {
+            const again = await pick(path);
+            if (again.result === "not-a-folder") return again.message;
+            if (again.result === "chosen") done(again.path);
+            return null;
+          },
+        });
     } catch {
       setSaid("HomePix couldn't open the folder window.");
     }
@@ -148,76 +160,129 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
     );
 
   return (
-    <Dialog
-      title={editing ? "Change import automation" : "New import automation"}
-      isOpen
-      onOpenChange={(open) => !open && onClose()}
-      actions={
-        confirm ? (
-          <>
-            <Button onPress={() => setConfirm(null)}>Cancel</Button>
-            <Button variant="primary" onPress={() => save(true)}>
-              Continue
-            </Button>
-          </>
-        ) : (
-          <>
-            {editing && <Button onPress={remove}>Remove import</Button>}
-            <Button onPress={onClose}>Cancel</Button>
-            <Button variant="primary" onPress={() => save(false)}>
-              {editing ? "Save changes" : "Start importing"}
-            </Button>
-          </>
-        )
-      }
-    >
-      <div className="hp-form">
-        {phone && <p className="hp-muted">Photos sent from {phone.name}</p>}
-        <TextField label="1. Name" value={name} onChange={setName} />
+    <>
+      <Dialog
+        title={editing ? "Change import automation" : "New import automation"}
+        isOpen
+        onOpenChange={(open) => !open && onClose()}
+        actions={
+          confirm ? (
+            <>
+              <Button onPress={() => setConfirm(null)}>Cancel</Button>
+              <Button variant="primary" onPress={() => save(true)}>
+                Continue
+              </Button>
+            </>
+          ) : (
+            <>
+              {editing && <Button onPress={remove}>Remove import</Button>}
+              <Button onPress={onClose}>Cancel</Button>
+              <Button variant="primary" onPress={() => save(false)}>
+                {editing ? "Save changes" : "Start importing"}
+              </Button>
+            </>
+          )
+        }
+      >
+        <div className="hp-form">
+          {phone && <p className="hp-muted">Photos sent from {phone.name}</p>}
+          <TextField label="1. Name" value={name} onChange={setName} />
 
-        {!phone && (
+          {!phone && (
+            <fieldset className="hp-form-step">
+              <legend className="hp-form-label">2. Which folder do new photos arrive in?</legend>
+              {editing && (
+                <Choice
+                  group="from"
+                  checked={same(from, { kind: "current" })}
+                  onChange={() => pickFrom({ kind: "current" })}
+                >
+                  {editing.comesFrom ?? `${editing.comesFromLabel} (not connected)`}
+                </Choice>
+              )}
+              {ideas?.found.map((f) => (
+                <Choice
+                  group="from"
+                  key={f.path}
+                  checked={same(from, { kind: "path", path: f.path })}
+                  onChange={() => pickFrom({ kind: "path", path: f.path })}
+                >
+                  {f.label} <span className="hp-muted">{f.path}</span>
+                </Choice>
+              ))}
+              {ideas && !ideas.found.length && !editing && (
+                <Choice group="from" checked={same(from, { kind: "new" })} onChange={() => pickFrom({ kind: "new" })}>
+                  A new folder: {ideas.newFolderIn}/{shownName}
+                </Choice>
+              )}
+              {chosenFrom && (
+                <Choice
+                  group="from"
+                  checked={same(from, { kind: "path", path: chosenFrom })}
+                  onChange={() => pickFrom({ kind: "path", path: chosenFrom })}
+                >
+                  {chosenFrom}
+                </Choice>
+              )}
+              <span>
+                <Button
+                  onPress={() =>
+                    choose(chooseFrom, (p) => {
+                      setChosenFrom(p);
+                      pickFrom({ kind: "path", path: p });
+                      if (!name.trim()) setName(lastPart(p));
+                    })
+                  }
+                >
+                  Choose another folder…
+                </Button>
+              </span>
+            </fieldset>
+          )}
+
           <fieldset className="hp-form-step">
-            <legend className="hp-form-label">2. Which folder do new photos arrive in?</legend>
+            <legend className="hp-form-label">{step(3)} Where should they go?</legend>
+            {libs.length > 1 && (
+              <div className="hp-form-libraries">
+                {libs.map((l) => (
+                  <Choice group="library" key={l.id} checked={library === l.id} onChange={() => setLibrary(l.id)}>
+                    {l.label}
+                  </Choice>
+                ))}
+              </div>
+            )}
             {editing && (
               <Choice
-                group="from"
-                checked={same(from, { kind: "current" })}
-                onChange={() => pickFrom({ kind: "current" })}
+                group="into"
+                checked={same(into, { kind: "current" })}
+                onChange={() => setInto({ kind: "current" })}
               >
-                {editing.comesFrom ?? `${editing.comesFromLabel} (not connected)`}
+                {editing.goesInto}
+                {editing.tidy ? ", renamed by date into year folders" : ""}
               </Choice>
             )}
-            {ideas?.found.map((f) => (
+            <Choice group="into" checked={same(into, { kind: "named" })} onChange={() => setInto({ kind: "named" })}>
+              Into a new folder: {lib}/{shownName}
+            </Choice>
+            <Choice group="into" checked={same(into, { kind: "years" })} onChange={() => setInto({ kind: "years" })}>
+              Renamed by date, into year folders: {lib}/{year}/…
+            </Choice>
+            {chosenInto && (
               <Choice
-                group="from"
-                key={f.path}
-                checked={same(from, { kind: "path", path: f.path })}
-                onChange={() => pickFrom({ kind: "path", path: f.path })}
+                group="into"
+                checked={same(into, { kind: "path", path: chosenInto })}
+                onChange={() => setInto({ kind: "path", path: chosenInto })}
               >
-                {f.label} <span className="hp-muted">{f.path}</span>
-              </Choice>
-            ))}
-            {ideas && !ideas.found.length && !editing && (
-              <Choice group="from" checked={same(from, { kind: "new" })} onChange={() => pickFrom({ kind: "new" })}>
-                A new folder: {ideas.newFolderIn}/{shownName}
-              </Choice>
-            )}
-            {chosenFrom && (
-              <Choice
-                group="from"
-                checked={same(from, { kind: "path", path: chosenFrom })}
-                onChange={() => pickFrom({ kind: "path", path: chosenFrom })}
-              >
-                {chosenFrom}
+                {chosenInto}
               </Choice>
             )}
             <span>
               <Button
+                isDisabled={into.kind === "years"} // (renamed by date: the year folders are made for it)
                 onPress={() =>
-                  choose(chooseFrom, (p) => {
-                    setChosenFrom(p);
-                    pickFrom({ kind: "path", path: p });
-                    if (!name.trim()) setName(lastPart(p));
+                  choose(chooseInto, (p) => {
+                    setChosenInto(p);
+                    setInto({ kind: "path", path: p });
                   })
                 }
               >
@@ -225,79 +290,29 @@ export function ImportForm({ editing, onClose, onSaved }: Props) {
               </Button>
             </span>
           </fieldset>
-        )}
 
-        <fieldset className="hp-form-step">
-          <legend className="hp-form-label">{step(3)} Where should they go?</legend>
-          {libs.length > 1 && (
-            <div className="hp-form-libraries">
-              {libs.map((l) => (
-                <Choice group="library" key={l.id} checked={library === l.id} onChange={() => setLibrary(l.id)}>
-                  {l.label}
-                </Choice>
-              ))}
+          {!phone && (
+            <div className="hp-form-option">
+              <Switch isSelected={emptyAfter} onChange={setEmptyAfter}>
+                Move photos instead of copying them
+              </Switch>
+              <p className="hp-form-warning">
+                <span aria-hidden="true">⚠</span>{" "}
+                <span>Not for iCloud or other syncing folders: it deletes them there too.</span>
+              </p>
             </div>
           )}
-          {editing && (
-            <Choice
-              group="into"
-              checked={same(into, { kind: "current" })}
-              onChange={() => setInto({ kind: "current" })}
-            >
-              {editing.goesInto}
-              {editing.tidy ? ", renamed by date into year folders" : ""}
-            </Choice>
-          )}
-          <Choice group="into" checked={same(into, { kind: "named" })} onChange={() => setInto({ kind: "named" })}>
-            Into a new folder: {lib}/{shownName}
-          </Choice>
-          <Choice group="into" checked={same(into, { kind: "years" })} onChange={() => setInto({ kind: "years" })}>
-            Renamed by date, into year folders: {lib}/{year}/…
-          </Choice>
-          {chosenInto && (
-            <Choice
-              group="into"
-              checked={same(into, { kind: "path", path: chosenInto })}
-              onChange={() => setInto({ kind: "path", path: chosenInto })}
-            >
-              {chosenInto}
-            </Choice>
-          )}
-          <span>
-            <Button
-              isDisabled={into.kind === "years"} // (renamed by date: the year folders are made for it)
-              onPress={() =>
-                choose(chooseInto, (p) => {
-                  setChosenInto(p);
-                  setInto({ kind: "path", path: p });
-                })
-              }
-            >
-              Choose another folder…
-            </Button>
-          </span>
-        </fieldset>
-
-        {!phone && (
           <div className="hp-form-option">
-            <Switch isSelected={emptyAfter} onChange={setEmptyAfter}>
-              Move photos instead of copying them
+            <Switch isSelected={askFirst} onChange={setAskFirst}>
+              Let me choose which photos to import each time
             </Switch>
-            <p className="hp-form-warning">
-              <span aria-hidden="true">⚠</span>{" "}
-              <span>Not for iCloud or other syncing folders: it deletes them there too.</span>
-            </p>
           </div>
-        )}
-        <div className="hp-form-option">
-          <Switch isSelected={askFirst} onChange={setAskFirst}>
-            Let me choose which photos to import each time
-          </Switch>
+          {said && <p className="hp-form-said">{said}</p>}
+          {confirm && <p className="hp-form-said">{confirm}</p>}
         </div>
-        {said && <p className="hp-form-said">{said}</p>}
-        {confirm && <p className="hp-form-said">{confirm}</p>}
-      </div>
-    </Dialog>
+      </Dialog>
+      {typed.dialog}
+    </>
   );
 }
 

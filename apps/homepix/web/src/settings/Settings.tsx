@@ -9,9 +9,11 @@ import {
   bringBack,
   getAutoStart,
   getLibraries,
+  type LeaveOutResult,
   type LibraryFolder,
   leaveOut,
   type Me,
+  type PickResult,
   pickFolder,
   removeLibrary,
   setAutoStart,
@@ -21,6 +23,7 @@ import { photos } from "../timeline/format.ts";
 import { canShare, type ShareSize, setShareSize, shareSize } from "../viewer/share.ts";
 import { Imports } from "./Imports.tsx";
 import { leaveOutMessage } from "./leaveOut.ts";
+import { useTypedFolder } from "./TypedFolder.tsx";
 import "./settings.css";
 
 type Props = { me: Me; onChanged: () => void }; // onChanged: the timeline has something new to show
@@ -71,22 +74,49 @@ export function Settings({ me, onChanged }: Props) {
   };
 
   const [said, setSaid] = useState<{ title: string; text: string } | null>(null);
+  const typed = useTypedFolder(); // (no folder window here: the path is typed)
+  const added = (r: PickResult) => {
+    if (r.result === "added") changed();
+    const text = addFolderMessage(r);
+    if (text) setSaid({ title: "Add folder", text });
+  };
   const addFolder = async () => {
     try {
       const r = await pickFolder();
-      if (r.result === "added") changed();
-      const text = addFolderMessage(r);
-      if (text) setSaid({ title: "Add folder", text });
+      if (r.result !== "unavailable") return added(r);
+      typed.ask({
+        title: "Add folder",
+        reason: r.message,
+        send: async (path) => {
+          const again = await pickFolder(path);
+          if (again.result === "not-a-folder") return again.message;
+          added(again);
+          return null;
+        },
+      });
     } catch {
       setSaid({ title: "Add folder", text: "HomePix couldn't open the folder window." });
     }
   };
+  const leftOut = (r: LeaveOutResult, folder: LibraryFolder) => {
+    if (r.result === "left-out") changed();
+    const text = leaveOutMessage(r, folder.label);
+    if (text) setSaid({ title: "Leave out a folder", text });
+  };
   const leaveOutIn = async (folder: LibraryFolder) => {
     try {
       const r = await leaveOut(folder.id);
-      if (r.result === "left-out") changed();
-      const text = leaveOutMessage(r, folder.label);
-      if (text) setSaid({ title: "Leave out a folder", text });
+      if (r.result !== "unavailable") return leftOut(r, folder);
+      typed.ask({
+        title: "Leave out a folder",
+        reason: r.message,
+        send: async (path) => {
+          const again = await leaveOut(folder.id, path);
+          if (again.result === "not-a-folder") return again.message;
+          leftOut(again, folder);
+          return null;
+        },
+      });
     } catch {
       setSaid({ title: "Leave out a folder", text: "HomePix couldn't open the folder window." });
     }
@@ -191,6 +221,7 @@ export function Settings({ me, onChanged }: Props) {
           )}
         </Dialog>
       </section>
+      {typed.dialog}
     </div>
   );
 }

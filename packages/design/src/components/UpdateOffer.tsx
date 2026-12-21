@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // An installed app's version and update, for its Settings page on the computer (the tray offers the same).
 // The server checks daily and downloads a newer version before it's offered; Check now looks at once. A copy run
-// from source says so, and its Check now tells the newest release. After an update that restarts the app, the page reloads once the new version answers.
+// from source says so, and its Check now tells the newest release. A .deb on a computer with no screen (a Raspberry Pi
+// reached over SSH) can't open an installer: the page shows the command to type there instead. After an update that restarts the app, the page reloads once the new version answers.
 import { useEffect, useState } from "react";
 import { getJson, sendJson } from "../http.ts";
 import { Button } from "./Button.tsx";
@@ -13,6 +14,7 @@ type Status = {
   offer: string | null;
   restarts: boolean;
   latest?: string | null; // (run from source: the newest release, once checked)
+  by_hand?: string | null; // (a .deb on a computer with no screen: the command that updates it)
 };
 
 const RELOAD_EVERY_MS = 2000;
@@ -95,9 +97,16 @@ export function UpdateOffer({ app }: { app: string }) {
       <h2>Updates</h2>
       <div className="ds-update">
         <p className="ds-update__version">{`${app} ${status.version}`}</p>
-        {status.offer && !updatingFrom && <p>{`${app} ${status.offer} is ready.`}</p>}
+        {status.offer && !updatingFrom && !status.by_hand && <p>{`${app} ${status.offer} is ready.`}</p>}
+        {status.offer && status.by_hand && (
+          <>
+            <p>{`${app} ${status.offer} is ready. To update, type this on the computer ${app} runs on:`}</p>
+            <code className="ds-update__command">{status.by_hand}</code>
+          </>
+        )}
         {said && <p className="ds-update__said">{said}</p>}
         {!updatingFrom &&
+          !status.by_hand &&
           (status.offer ? (
             <Button variant="primary" onPress={update} isDisabled={busy}>
               {status.restarts ? "Update and restart" : "Open the installer"}
