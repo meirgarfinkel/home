@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // homeview's API, as the pages use it.
-import { getJson, sendJson } from "@home/design";
+import { getJson, type PhoneState, sendJson } from "@home/design";
 
 export type Camera = {
   id: string;
@@ -16,12 +16,7 @@ export type Status = { first_run_done: boolean; tailnet_url: string | null };
 export type Me =
   | { kind: "owner" }
   | { kind: "tailnet"; login: string | null; name: string | null; device: string | null };
-export type PhoneState = {
-  state: "off" | "starting" | "needs-login" | "ready" | "error";
-  signInUrl: string | null;
-  address: string | null;
-  message: string | null;
-};
+export type { PhoneState } from "@home/design";
 export type Direction = "up" | "down" | "left" | "right";
 export type Found = { host: string; name: string; model?: string; port?: number };
 export type Saved = { camera: Camera };

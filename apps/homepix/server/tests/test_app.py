@@ -201,3 +201,12 @@ def test_the_page_sees_the_version_and_an_update_is_chosen_only_here(tmp_path):
     }
     here = {**OWNER, "Origin": f"http://localhost:{PORT}"}
     assert c.post("/api/update", headers=here).status_code == 409  # (run from source: nothing to update)
+
+
+def test_a_fresh_install_shows_the_setup(tmp_path):
+    assert client(tmp_path).get("/api/setup", headers=OWNER).json() == {"finished": False}
+
+
+def test_an_install_with_a_folder_is_already_set_up(tmp_path):
+    Index(tmp_path / "data" / "index.db").add_library("drive-1", "Pictures", "Pictures")
+    assert client(tmp_path).get("/api/setup", headers=OWNER).json() == {"finished": True}

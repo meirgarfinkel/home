@@ -1407,3 +1407,25 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - The friend tries 0.3.0 on the Pi by the README's steps; their first index's time and memory say whether the
   8-bit search model is worth adding.
+
+## 2026-12-21 — The setup: a fresh install's first screens, shared by the computer apps
+
+**Done**
+- The owner asked for a multi-step setup on first install; "Shared, and yes"; the order is theirs ("auto start and
+  tailscale sign in should be first and then add folder, ... Let's keep that for last"); approach A ("Ok a"); then
+  "yes, build it and put it on the vm". Spec `docs/superpowers/specs/2026-12-21-first-run-setup-design.md`, plan
+  `docs/superpowers/plans/2026-12-21-first-run-setup.md`, built on branch `first-run-setup`, uncommitted.
+- `home_core.setup` (the finished flag in `setup.json`, decided once from the app's "already set up" check; `GET
+  /api/setup`, `POST /api/setup/finish` for the computer only); the design package's `Setup` and
+  `TailscaleSignIn` (+ `usePhone`), on the style page; each app shows the setup to the owner until finished
+  (HomePix's new Your photos step; HomeDocs' first run and HomeView's camera setup inside it); the three Use on
+  your phone pages share the sign-in. If `/api/setup` can't be asked, the app shows.
+- A stand-in Pi for testing: `~/.cache/homepix-dev/pi-vm/pi-vm.sh` (QEMU, Debian 13 arm64, 4 cores, 4 GB, SSH on
+  port 2222, user pi / raspberry). The branch's HomePix goes on it from source (`test-copy/install.sh`), not as a
+  release.
+- Checked: Python 1063 passed; design 198, HomePix 325, HomeDocs 20, HomeView 16 (Vitest); HomePix, HomeDocs,
+  HomeView e2e and the design's screenshots pass; ruff and Biome clean.
+
+**Next step**
+- The owner walks through the setup on the stand-in Pi (close the dev HomePix first: the tunnel needs port
+  47250); on their approval, commit, PR, merge, and release HomePix 0.3.1 (and the other two apps' next versions).

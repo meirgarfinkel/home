@@ -227,6 +227,8 @@ Each is built once in `packages/design` and shown in every state, day and night,
 | Checkbox | for lists and settings (not the grid's selection mark); always pressed in, filled with `accent.fill` when checked |
 | Slider | for zoom and the like |
 | Progress line | the one-line status with a thin bar |
+| Setup | a fresh install's first screens, one card, a step at a time ("Step 1 of 3"): Auto start (the switch, already on), Tailscale (the shared sign-in; Later skips it), then the app's own step, which finishes it; Back on every step but the first |
+| Tailscale sign-in | why, and Sign in with Tailscale; Connecting; what went wrong; once on the tailnet, the page's own part (Use on your phone's QR codes, the setup's address) |
 
 ## On Android (native screens)
 

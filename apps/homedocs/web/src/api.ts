@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // homedocs' API, as the pages use it.
-import { getJson, sendJson, uploadFile } from "@home/design";
+import { getJson, type PhoneState, sendJson, uploadFile } from "@home/design";
 
 export type Settings = {
   folders: string[];
@@ -71,12 +71,7 @@ export type Me =
   | { kind: "owner" }
   | { kind: "tailnet"; login: string | null; name: string | null; device: string | null };
 
-export type PhoneState = {
-  state: "off" | "starting" | "needs-login" | "ready" | "error";
-  signInUrl: string | null;
-  address: string | null;
-  message: string | null;
-};
+export type { PhoneState } from "@home/design";
 
 export type PickResult = Settings &
   ({ result: "added" | "left-out" | "cancelled" } | { result: "unavailable"; message: string });

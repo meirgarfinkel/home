@@ -2,12 +2,12 @@
 // HomeDocs' page, laid out as HomePix's: the bar on top (the logo, which goes home, and the ☰ menu), the page
 // under it. Ask is home; Add documents, Settings (the library at its top) and (on the computer) Use on your phone are in the
 // menu. Each page has its own address, so a phone's back button goes back a page.
-import { Bar, buzz, Menu, Pebble } from "@home/design";
+import { Bar, buzz, getSetup, Menu, Pebble, Setup } from "@home/design";
 import { Menu as MenuIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Add } from "./Add.tsx";
 import { Ask } from "./Ask.tsx";
-import { getMe, getStatus, type Me, type Status } from "./api.ts";
+import { getMe, getPhone, getStatus, type Me, type Status, setStartWithComputer } from "./api.ts";
 import { FirstRun } from "./FirstRun.tsx";
 import { Phone } from "./Phone.tsx";
 import { Settings } from "./Settings.tsx";
@@ -49,6 +49,7 @@ function usePage(): [Page, (next: Page) => void] {
 export function App() {
   const [status, setStatus] = useState<Status | null>(null);
   const [me, setMe] = useState<Me | null>(null);
+  const [setupDone, setSetupDone] = useState<boolean | null>(null);
   const [page, go] = usePage();
 
   useEffect(() => {
@@ -58,12 +59,31 @@ export function App() {
     getMe()
       .then(setMe)
       .catch(() => setMe({ kind: "owner" }));
+    // (if it can't be asked, the app shows: the setup never stands in the way)
+    getSetup()
+      .then((s) => setSetupDone(s.finished))
+      .catch(() => setSetupDone(true));
   }, []);
 
-  if (!status || !me) return null;
+  if (!status || !me || setupDone === null) return null;
   const owner = me.kind === "owner";
-  if (!status.first_run_done && owner) {
-    return <FirstRun onDone={() => setStatus({ ...status, first_run_done: true })} />;
+  if (owner && !setupDone) {
+    // A fresh install's setup (home_core.setup): Auto start, Tailscale, then the first run.
+    return (
+      <Setup
+        app="HomeDocs"
+        icon="/homedocs-icon.svg"
+        setAutoStart={setStartWithComputer}
+        getPhone={getPhone}
+        lastTitle="Your documents"
+        onFinished={() => {
+          setStatus({ ...status, first_run_done: true });
+          setSetupDone(true);
+        }}
+      >
+        {(finish) => <FirstRun onDone={() => void finish()} />}
+      </Setup>
+    );
   }
 
   const places = [

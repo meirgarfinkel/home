@@ -2,50 +2,15 @@
 // Use on your phone (on the computer only), as HomePix's: HomeDocs signs into Tailscale once (built in, nothing to
 // install, ADR 0017); then two QR codes: get the HomeDocs app, and connect it (the app scans the computer's
 // address; its own Tailscale is built in too).
-import { Button, ProgressLine, WithoutApp } from "@home/design";
-import { useEffect, useState } from "react";
-import { getPhone, type PhoneState } from "./api.ts";
-
-const POLL_MS = 2000;
+import { TailscaleSignIn, usePhone, WithoutApp } from "@home/design";
+import { getPhone } from "./api.ts";
 
 export function Phone() {
-  const [phone, setPhone] = useState<PhoneState | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    const load = () =>
-      getPhone()
-        .then((p) => live && setPhone(p))
-        .catch(() => {});
-    load();
-    const timer = setInterval(load, POLL_MS);
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, []);
-
-  return <section className="ds-card">{phone && <PhoneStep phone={phone} />}</section>;
-}
-
-function PhoneStep({ phone }: { phone: PhoneState }) {
-  switch (phone.state) {
-    case "needs-login":
-      return (
-        <>
-          <p>
-            HomeDocs joins your Tailscale network so your phone can reach it from anywhere, and nobody else can. Sign in
-            with your Tailscale account. If you don't have one, signing in with Google, Apple, Microsoft or GitHub makes
-            one.
-          </p>
-          <Button variant="primary" onPress={() => window.open(phone.signInUrl ?? "", "_blank", "noopener")}>
-            Sign in with Tailscale
-          </Button>
-        </>
-      );
-    case "ready":
-      return (
-        <>
+  const phone = usePhone(getPhone);
+  return (
+    <section className="ds-card">
+      {phone && (
+        <TailscaleSignIn app="HomeDocs" phone={phone}>
           <ol className="hd-steps">
             <li>
               <h2>1. Get the HomeDocs app</h2>
@@ -59,16 +24,8 @@ function PhoneStep({ phone }: { phone: PhoneState }) {
             </li>
           </ol>
           {phone.address && <WithoutApp address={phone.address} />}
-        </>
-      );
-    case "error":
-      return (
-        <>
-          <p>{phone.message}</p>
-          <p className="hd-muted">HomeDocs still works on this computer.</p>
-        </>
-      );
-    default:
-      return <ProgressLine label="Connecting to Tailscale…" />;
-  }
+        </TailscaleSignIn>
+      )}
+    </section>
+  );
 }

@@ -232,3 +232,19 @@ def test_another_brand_by_stream_address(app):
         assert r.status_code == 400
     finally:
         f.close()
+
+
+def test_a_fresh_install_shows_the_setup(app):
+    assert app.get("/api/setup", headers=OWNER).json() == {"finished": False}
+    assert app.post("/api/setup/finish", headers=AWAY).status_code == 403
+    assert app.post("/api/setup/finish", headers=OWNER).json() == {"finished": True}
+
+
+def test_an_install_with_a_camera_is_already_set_up(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME_DATA_DIR", str(tmp_path / "data"))
+    settings = Settings.load(Places("homeview").data_dir / "settings.json")
+    settings.add(Camera(id="cam-1", name="Porch", kind="rtsp", host="192.168.1.9", username="admin", password="pw",
+                        rtsp_url="rtsp://192.168.1.9:554/live", ptz=False))  # fmt: skip
+    from home_core.setup import SetupFlag
+
+    assert SetupFlag(Places("homeview").data_dir, lambda: bool(settings.cameras)).finished is True

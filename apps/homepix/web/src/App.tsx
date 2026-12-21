@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // HomePix's page: the timeline (phase 3), Settings, and on the computer itself, Use on your phone.
-import { Bar } from "@home/design";
+import { Bar, getSetup, Setup } from "@home/design";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type DupCopy,
@@ -10,10 +10,12 @@ import {
   getItem,
   getMe,
   getPersonPhotos,
+  getPhone,
   type LastChange,
   lastChange,
   type Me,
   redoChange,
+  setAutoStart,
   undoChange,
 } from "./api.ts";
 import { DeclutterPage } from "./declutter/DeclutterPage.tsx";
@@ -30,6 +32,7 @@ import { SearchPage } from "./search/SearchPage.tsx";
 import { useGroups } from "./search/useGroups.ts";
 import { useSearch } from "./search/useSearch.ts";
 import { Settings } from "./settings/Settings.tsx";
+import { YourPhotos } from "./setup/YourPhotos.tsx";
 import { AppMenu } from "./timeline/AppMenu.tsx";
 import { OrganizeDialog } from "./timeline/OrganizeDialog.tsx";
 import { SelectionBar } from "./timeline/SelectionBar.tsx";
@@ -62,6 +65,29 @@ function usePath(): [string, URLSearchParams, (path: string, state?: unknown) =>
 }
 
 export function App() {
+  // A fresh install opens into the setup, on the computer only, until it's finished (home_core.setup). If either
+  // can't be asked, the app shows: the setup never stands in the way.
+  const [setup, setSetup] = useState<"asking" | "show" | "done">("asking");
+  useEffect(() => {
+    Promise.all([getMe(), getSetup()])
+      .then(([me, s]) => setSetup(me.kind === "owner" && !s.finished ? "show" : "done"))
+      .catch(() => setSetup("done"));
+  }, []);
+  if (setup === "asking") return null;
+  if (setup === "show") {
+    return (
+      <Setup
+        app="HomePix"
+        icon={logo}
+        setAutoStart={setAutoStart}
+        getPhone={getPhone}
+        lastTitle="Your photos"
+        onFinished={() => setSetup("done")}
+      >
+        {(finish) => <YourPhotos finish={finish} />}
+      </Setup>
+    );
+  }
   return (
     <SelectionProvider>
       <Page />

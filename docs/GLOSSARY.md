@@ -14,6 +14,7 @@ meaning there unless noted.
 | **tailnet** | A Tailscale network; the only way to reach an app from another device (its own computer uses `localhost`) |
 | **design system** | `packages/design`: tokens, textures, components |
 | **paper controls** | The design system's controls as native Android ones (`apps/phone-shell/android`), drawn from the same tokens |
+| **setup** | A fresh install's first screens on its computer, before the app: Auto start, Tailscale, then the app's own step (HomePix's folders, HomeDocs' first run, HomeView's camera); shown until finished, never to a tailnet visitor |
 | **token** | One named design value (a colour, a shadow, a press depth, a spring) in the JSON source |
 
 ## homepix

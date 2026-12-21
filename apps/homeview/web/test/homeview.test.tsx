@@ -216,3 +216,33 @@ test("a new camera: the steps follow the job, and the Wi-Fi is chosen from the c
   await userEvent.click(screen.getByRole("button", { name: "Send it to the camera" }));
   expect(answer).toHaveBeenLastCalledWith({ type: "wifi", ssid: "Lee Home", passphrase: "pw123456", name: "" });
 });
+
+test("a fresh install opens into the setup, with the camera as its last step", async () => {
+  vi.spyOn(api, "getSettings").mockResolvedValue(settings([]));
+  vi.spyOn(api, "getMe").mockResolvedValue({ kind: "owner" });
+  vi.spyOn(api, "getPhone").mockResolvedValue({
+    state: "error",
+    signInUrl: null,
+    address: null,
+    message: "No Tailscale.",
+  });
+  vi.spyOn(api, "setStartWithComputer").mockResolvedValue(settings([]));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ finished: false }))));
+  render(<App />);
+  expect(await screen.findByText("Step 1 of 3")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  expect(await screen.findByText("Step 3 of 3")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Set up your camera" })).toBeInTheDocument();
+  vi.unstubAllGlobals();
+});
+
+test("a phone never sees the setup", async () => {
+  vi.spyOn(api, "getSettings").mockResolvedValue(settings([]));
+  vi.spyOn(api, "getMe").mockResolvedValue({ kind: "tailnet", login: null, name: null, device: null });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ finished: false }))));
+  render(<App />);
+  expect(await screen.findByText(/Set one up on the computer HomeView runs on/)).toBeInTheDocument();
+  expect(screen.queryByText("Step 1 of 3")).toBeNull();
+  vi.unstubAllGlobals();
+});

@@ -13,6 +13,7 @@ import {
   ProgressLine,
   SearchField,
   SegmentedControl,
+  Setup,
   Slider,
   Switch,
   TextField,
@@ -262,6 +263,21 @@ export function StylePage() {
           >
             They're renamed by date and moved into year folders. Undo puts them back.
           </Dialog>
+        </Specimen>
+      </Section>
+
+      <Section name="Setup">
+        <Specimen state="step 1: Auto start">
+          <Setup
+            app="HomePix"
+            icon="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Crect width=%2748%27 height=%2748%27 rx=%2712%27 fill=%27%23888%27/%3E%3C/svg%3E"
+            setAutoStart={() => Promise.resolve()}
+            getPhone={() => new Promise(() => {})}
+            lastTitle="Your photos"
+            onFinished={() => {}}
+          >
+            {() => null}
+          </Setup>
         </Specimen>
       </Section>
 

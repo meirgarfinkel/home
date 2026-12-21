@@ -216,3 +216,10 @@ def test_a_missing_or_unplugged_document_isnt_sent(client, tmp_path):
     for n in (999, _file_row(client, gone), _file_row(client, unplugged, offline=1)):
         r = client.get(f"/api/file/{n}", headers=OWNER)
         assert r.status_code == 404 and r.json()["detail"] == "This document isn't here now."
+
+
+def test_a_fresh_install_shows_the_setup(client):
+    assert client.get("/api/setup", headers=OWNER).json() == {"finished": False}
+    assert client.post("/api/setup/finish", headers=AWAY).status_code == 403
+    assert client.post("/api/setup/finish", headers=OWNER).json() == {"finished": True}
+    assert client.get("/api/setup", headers=AWAY).json() == {"finished": True}

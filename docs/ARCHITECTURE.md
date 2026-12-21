@@ -108,7 +108,9 @@ about 0.18 s after the tap and the sharp image about 0.1 s later.
 ## Shared code
 
 - `packages/core` (Python): the app's folders, the request gatekeeper (who is asking, from where), running
-  and watching the Tailscale helper, one copy only, auto start, the tray, start-up. Background
+  and watching the Tailscale helper, one copy only, auto start, the tray, start-up, and the setup's finished flag
+  (`home_core.setup`: `setup.json` in the app's data folder; `GET /api/setup`, `POST /api/setup/finish`, the
+  computer only; an install already set up when it's first read counts as finished). Background
   jobs and thumbnails come in phase 3 with homepix's first real job.
 - `packages/tailnet` (Go): the Tailscale helper (ADR 0017).
 - `packages/design`: tokens, textures, components (see DESIGN-SYSTEM.md).

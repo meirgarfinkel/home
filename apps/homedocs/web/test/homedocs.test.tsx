@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { App } from "../src/App.tsx";
 import { Ask } from "../src/Ask.tsx";
 import * as api from "../src/api.ts";
 import { FirstRun } from "../src/FirstRun.tsx";
@@ -82,4 +83,18 @@ test("the first run: a folder is chosen in the computer's window, the models com
   await waitFor(() => expect(screen.getByText("Reading your documents")).toBeInTheDocument(), { timeout: 3000 });
   expect(pick).toHaveBeenCalled();
   expect(done).toHaveBeenCalled();
+});
+
+test("a fresh install opens into the setup on the computer, and a phone never sees it", async () => {
+  vi.spyOn(api, "getStatus").mockResolvedValue({ first_run_done: false, tailnet_url: null });
+  const me = vi.spyOn(api, "getMe").mockResolvedValue({ kind: "owner" });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ finished: false }))));
+  const { unmount } = render(<App />);
+  expect(await screen.findByText("Step 1 of 3")).toBeVisible();
+  unmount();
+  me.mockResolvedValue({ kind: "tailnet", login: null, name: null, device: null });
+  render(<App />);
+  expect(await screen.findByRole("toolbar", { name: "HomeDocs" })).toBeInTheDocument();
+  expect(screen.queryByText("Step 1 of 3")).toBeNull();
+  vi.unstubAllGlobals();
 });
