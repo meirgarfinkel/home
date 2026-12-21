@@ -50,7 +50,14 @@ def client(updates, owner=True):
 
 def test_a_copy_run_from_source_has_no_version_and_no_updates():
     body = client(None).get("/api/update").json()
-    assert body == {"version": None, "can_update": False, "offer": None, "restarts": False, "latest": None}
+    assert body == {
+        "version": None,
+        "can_update": False,
+        "offer": None,
+        "restarts": False,
+        "latest": None,
+        "by_hand": None,
+    }
 
 
 def test_check_now_from_source_says_the_newest_release():
@@ -70,6 +77,7 @@ def test_an_installed_copy_shows_its_version_and_the_offer_once_one_is_ready():
         "offer": None,
         "restarts": True,
         "latest": None,
+        "by_hand": None,
     }
     assert c.post("/api/update/check").json()["offer"] == "1.2.0"
     assert c.get("/api/update").json()["offer"] == "1.2.0"
@@ -123,3 +131,14 @@ def test_only_the_computer_itself_can_check_or_update():
     assert phone.post("/api/update/check").status_code == 403
     assert phone.post("/api/update").status_code == 403
     assert updater.applied == 0
+
+
+def test_a_deb_without_a_screen_shows_the_command_to_update_it(tmp_path, monkeypatch):
+    from home_core import update
+
+    monkeypatch.setattr(update, "headless", lambda: True)
+    u = update.Updater("homepix", "HomePix", "0.1.0", "deb", tmp_path)
+    u.offer = update.Offer("0.2.0", tmp_path / "homepix_0.2.0_arm64.deb")
+    status = update_api.Updates(u, "0.1.0").status()
+    assert status["by_hand"] == f"sudo apt install {tmp_path / 'homepix_0.2.0_arm64.deb'}"
+    assert status["restarts"] is False

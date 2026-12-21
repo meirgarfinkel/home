@@ -12,7 +12,9 @@
     "comment": "Photos and videos on your own computer, opened in your browser",
     "categories": "Graphics;Photography;",
     "section": "graphics",
-    "windows_id": "8F4C2B1E-6A3D-4E7B-9C21-4A0F5D7E1B02"
+    "windows_id": "8F4C2B1E-6A3D-4E7B-9C21-4A0F5D7E1B02",
+    "deb_depends": "libimage-exiftool-perl",
+    "arm64": "yes"
   },
   "homedocs": {
     "name": "HomeDocs",

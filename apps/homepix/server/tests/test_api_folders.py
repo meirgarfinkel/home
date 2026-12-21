@@ -118,3 +118,12 @@ def test_bring_back_from_anywhere(built):
     assert r.status_code == 200
     assert index.count(lib_id) == before
     assert c.post(f"/api/libraries/{lib_id}/bring-back", headers=AWAY, json={"path": "nope"}).status_code == 404
+
+
+def test_leave_out_takes_a_typed_path(built):
+    tmp, lib, info, index, indexer = built
+    year = first_year(lib)
+    headers = OWNER | {"Origin": f"http://localhost:{PORT}"}
+    c = client(built, pick=lambda title: pytest.fail("no window when a path is typed"))
+    got = c.post(f"/api/libraries/{pictures_id(index)}/leave-out", headers=headers, json={"path": str(lib / year)})
+    assert got.json() == {"result": "left-out", "label": year}

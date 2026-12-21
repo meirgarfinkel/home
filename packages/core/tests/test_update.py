@@ -146,3 +146,41 @@ def test_a_copy_run_from_source_learns_the_newest_release():
     get = lambda url, timeout=30: io.BytesIO(json.dumps(releases).encode())  # noqa: E731
     assert update.newest_release("homepix", get) == "0.2.0"
     assert update.newest_release("homedocs", get) is None
+
+
+def test_each_linux_file_is_for_its_machine():
+    assert update.asset_name("homepix", "HomePix", "0.2.0", "appimage", "x86_64") == "HomePix-0.2.0-x86_64.AppImage"
+    assert update.asset_name("homepix", "HomePix", "0.2.0", "appimage", "aarch64") == "HomePix-0.2.0-aarch64.AppImage"
+    assert update.asset_name("homepix", "HomePix", "0.2.0", "deb", "x86_64") == "homepix_0.2.0_amd64.deb"
+    assert update.asset_name("homepix", "HomePix", "0.2.0", "deb", "aarch64") == "homepix_0.2.0_arm64.deb"
+    assert update.asset_name("homepix", "HomePix", "0.2.0", "mac", "arm64") == "HomePix-0.2.0-arm64.dmg"
+    assert update.sums_name("appimage", "x86_64") == "SHA256SUMS"
+    assert update.sums_name("deb", "aarch64") == "SHA256SUMS.arm64"
+    assert update.sums_name("mac", "arm64") == "SHA256SUMS.mac"
+
+
+def test_an_arm_computer_takes_the_arm_file_and_its_own_sha256_list(tmp_path):
+    releases = [release("homepix-0.2.0", ["HomePix-0.2.0-x86_64.AppImage", "SHA256SUMS",
+                                          "HomePix-0.2.0-aarch64.AppImage", "SHA256SUMS.arm64"])]  # fmt: skip
+    get = fake_get(releases=releases)
+    sums = f"{GOOD}  HomePix-0.2.0-aarch64.AppImage\n"
+    real = get
+
+    def arm_get(url, timeout=30):
+        return io.BytesIO(sums.encode()) if url.endswith("SHA256SUMS.arm64") else real(url, timeout)
+
+    u = update.Updater("homepix", "HomePix", "0.1.0", "appimage", tmp_path / "u", get=arm_get, machine_name="aarch64")
+    assert u.check().path.name == "HomePix-0.2.0-aarch64.AppImage"
+
+
+def test_a_deb_without_a_screen_is_updated_by_hand(tmp_path, monkeypatch):
+    opened = []
+    monkeypatch.setattr(update.subprocess, "Popen", lambda args, **kw: opened.append(args))
+    monkeypatch.setattr(update, "headless", lambda: True)
+    u = update.Updater("homepix", "HomePix", "0.1.0", "deb", tmp_path / "u")
+    u.offer = update.Offer("0.2.0", tmp_path / "u" / "homepix_0.2.0_arm64.deb")
+    assert u.by_hand == f"sudo apt install {tmp_path / 'u' / 'homepix_0.2.0_arm64.deb'}"
+    u.apply()
+    assert opened == []
+    monkeypatch.setattr(update, "headless", lambda: False)
+    assert u.by_hand is None

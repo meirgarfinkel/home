@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
+from home_core import folders
 from home_core.folders import PickerUnavailable
 from home_core.gatekeeper import require_owner
 
@@ -84,14 +85,27 @@ def shown(d: Deps, row: ImportRow) -> dict:
     }  # fmt: skip
 
 
-def choose(d: Deps, request: Request, title: str) -> dict:
-    _owner_only(request)
-    chosen = d.pick(title)
+class Typed(BaseModel):
+    """A folder's path typed on the page, where the computer can't show a folder window (no screen)."""
+
+    path: str | None = None
+
+
+def not_chosen(chosen) -> dict | None:
+    """The page's answer when no folder came of it: no window, a typed path that isn't a folder, or cancelled."""
     if isinstance(chosen, PickerUnavailable):
         return {"result": "unavailable", "message": chosen.reason}
+    if isinstance(chosen, folders.NotAFolder):
+        return {"result": "not-a-folder", "message": chosen.reason}
     if chosen is None:
         return {"result": "cancelled"}
-    return {"result": "chosen", "path": str(chosen)}
+    return None
+
+
+def choose(d: Deps, request: Request, title: str, typed: Typed | None = None) -> dict:
+    _owner_only(request)
+    chosen = folders.choose(d.pick, title, typed.path if typed else None)
+    return not_chosen(chosen) or {"result": "chosen", "path": str(chosen)}
 
 
 def _row(d: Deps, body: ImportSettings, before: ImportRow | None) -> ImportRow | str:
@@ -280,12 +294,12 @@ def register(api: FastAPI, d: Deps) -> None:
         return [shown(d, r) for r in d.index.imports()]
 
     @api.post("/api/imports/pick-from")
-    def pick_from(request: Request) -> dict:
-        return choose(d, request, "Choose the folder new photos arrive in")
+    def pick_from(request: Request, body: Typed | None = None) -> dict:
+        return choose(d, request, "Choose the folder new photos arrive in", body)
 
     @api.post("/api/imports/pick-into")
-    def pick_into(request: Request) -> dict:
-        return choose(d, request, "Choose where in your library they go")
+    def pick_into(request: Request, body: Typed | None = None) -> dict:
+        return choose(d, request, "Choose where in your library they go", body)
 
     @api.post("/api/imports")
     def new_import(request: Request, body: ImportSettings) -> dict:

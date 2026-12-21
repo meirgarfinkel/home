@@ -2,9 +2,11 @@
 import json
 import socket
 import sys
+import threading
 import urllib.request
 from pathlib import Path
 
+import pytest
 from PIL import Image
 from starlette.applications import Starlette
 from starlette.responses import JSONResponse
@@ -140,3 +142,52 @@ def test_people_see_the_apps_display_name(tmp_path, monkeypatch):
     monkeypatch.setattr(launch.tray, "run", fake_tray)
     launch.run_app("homepix", 0, make, Image.new("RGBA", (16, 16)), display_name="HomePix")
     assert seen == {"title": "HomePix", "first": "Open HomePix", "helper_name": "HomePix"}
+
+
+def test_headless_is_linux_without_a_display(monkeypatch):
+    from home_core import desktop
+
+    monkeypatch.setattr(desktop.sys, "platform", "linux")
+    assert not desktop.headless()
+    monkeypatch.delenv("DISPLAY")
+    assert desktop.headless()
+    monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
+    assert not desktop.headless()
+    monkeypatch.delenv("WAYLAND_DISPLAY")
+    monkeypatch.setattr(desktop.sys, "platform", "darwin")
+    assert not desktop.headless()
+
+
+def test_without_a_screen_it_runs_with_no_tray_or_browser_until_stopped(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("HOME_HELPER_COMMAND", json.dumps([sys.executable, FAKE, "wait"]))
+    monkeypatch.setattr(launch, "headless", lambda: True)
+    opened = []
+    monkeypatch.setattr(launch.webbrowser, "open", opened.append)
+    monkeypatch.setattr(launch.tray, "run", lambda *a, **k: pytest.fail("no tray without a screen"))
+    seen = {}
+
+    def make(ctx):
+        seen["ctx"] = ctx
+        # the update closing the app is how this run ends (a signal does the same)
+        threading.Timer(0.3, lambda: ctx.updates.stop_app()).start()
+        return Starlette(routes=[Route("/api/health", lambda r: JSONResponse({"app": "homepix"}))])
+
+    launch.run_app("homepix", 0, make, Image.new("RGBA", (16, 16)), display_name="HomePix")
+    port = seen["ctx"].port
+    out = capsys.readouterr().out
+    assert opened == []
+    assert f"HomePix is running at http://localhost:{port}/" in out
+    assert f"ssh -L {port}:localhost:{port}" in out
+    assert not seen["ctx"].places.instance_file.exists()
+
+
+def test_without_a_screen_a_second_start_says_where_the_first_is(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(launch, "headless", lambda: True)
+    opened = []
+    monkeypatch.setattr(launch.webbrowser, "open", opened.append)
+    monkeypatch.setattr(launch, "claim", lambda places, app, port: launch.Running("http://localhost:47250/"))
+    launch.run_app("homepix", 47250, lambda ctx: None, Image.new("RGBA", (16, 16)), display_name="HomePix")
+    assert opened == []
+    assert "HomePix is already running at http://localhost:47250/" in capsys.readouterr().out

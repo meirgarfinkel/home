@@ -64,3 +64,41 @@ def test_a_mac_runs_python_itself_when_run_from_source(tmp_path, monkeypatch):
     autostart.set("homepix", ["/usr/local/bin/python3", "-m", "homepix_server", "--at-login"], True)
     plist = plistlib.loads((tmp_path / "Library" / "LaunchAgents" / "home.homepix.plist").read_bytes())
     assert plist["ProgramArguments"] == ["/usr/local/bin/python3", "-m", "homepix_server", "--at-login"]
+
+
+@linux_only
+def test_without_a_screen_auto_start_is_a_systemd_user_service_started_at_boot(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("DISPLAY")
+    ran = []
+    monkeypatch.setattr(autostart.subprocess, "run", lambda cmd, **kw: ran.append(cmd))
+    assert not autostart.enabled("homepix")
+    autostart.set("homepix", ["/opt/homepix/homepix", "--at-login"], True)
+    unit = tmp_path / "systemd" / "user" / "homepix.service"
+    text = unit.read_text()
+    assert "ExecStart=/opt/homepix/homepix --at-login" in text
+    assert "Restart=always" in text
+    assert "WantedBy=default.target" in text
+    assert not (tmp_path / "autostart" / "homepix.desktop").exists()
+    assert ["systemctl", "--user", "daemon-reload"] in ran
+    assert ["systemctl", "--user", "enable", "homepix.service"] in ran
+    assert ["loginctl", "enable-linger"] in ran
+    assert autostart.enabled("homepix")
+    ran.clear()
+    autostart.set("homepix", ["/opt/homepix/homepix", "--at-login"], False)
+    assert ["systemctl", "--user", "disable", "homepix.service"] in ran
+    assert not unit.exists()
+    assert not autostart.enabled("homepix")
+
+
+@linux_only
+def test_a_missing_systemctl_doesnt_stop_auto_start(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("DISPLAY")
+
+    def missing(cmd, **kw):
+        raise FileNotFoundError(cmd[0])
+
+    monkeypatch.setattr(autostart.subprocess, "run", missing)
+    autostart.set("homepix", ["/opt/homepix/homepix"], True)
+    assert autostart.enabled("homepix")

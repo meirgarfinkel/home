@@ -124,3 +124,16 @@ def test_libraries_are_listed_with_their_counts(built):
     assert client(built).get("/api/libraries", headers=OWNER).json() == [
         {"id": 1, "label": "Pictures", "path": str(lib), "online": True, "count": info.items, "leftOut": []}
     ]
+
+
+def test_without_a_folder_window_a_typed_path_adds_the_folder(built):
+    tmp, *_ = built
+    (tmp / "More").mkdir()
+    c = client(built, pick=lambda t: pytest.fail("no window when a path is typed"))
+    here = OWNER | {"Origin": f"http://localhost:{PORT}"}
+    assert c.post("/api/libraries/pick", headers=here, json={"path": str(tmp / "More")}).json() == {
+        "result": "added",
+        "label": "More",
+    }
+    got = c.post("/api/libraries/pick", headers=here, json={"path": str(tmp / "Nope")}).json()
+    assert got == {"result": "not-a-folder", "message": f"There's no folder {tmp / 'Nope'} on this computer."}

@@ -18,6 +18,7 @@ FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial,
 BUTTONS = {
     "linux-appimage": ("linux", "AppImage · any distribution", "Linux"),
     "linux-deb": ("debian", ".deb · Debian, Ubuntu", "Linux"),
+    "linux-arm": ("debian", ".deb · Raspberry Pi", "Linux ARM"),
     "windows": ("windows", "Installer", "Windows"),
     "mac": ("apple", "Apple chip", "Mac"),
     "android": ("android", "APK", "Android"),

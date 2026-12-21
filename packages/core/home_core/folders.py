@@ -4,7 +4,9 @@
 Linux: the desktop portal (the standard picker of whatever desktop is running), then zenity, then kdialog.
 Windows: the system folder dialog. A Mac: the Finder's folder window (osascript). Each way is a function taking
 the window's title and returning the chosen folder, None when cancelled, or raising Unavailable when it can't be
-shown here.
+shown here. A computer with no screen (desktop.headless) shows none.
+
+Where no window can be shown, the page asks for the folder's path instead (`choose` with what was typed).
 """
 
 import secrets
@@ -16,6 +18,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from .desktop import headless
+
 
 class Unavailable(Exception):
     """This way of showing a folder window doesn't work on this computer."""
@@ -26,10 +30,32 @@ class PickerUnavailable:
     reason: str
 
 
+@dataclass(frozen=True)
+class NotAFolder:
+    """A typed path that isn't a folder on this computer; the reason, to show beside it."""
+
+    reason: str
+
+
 Backend = Callable[[str], Path | None]
+Picker = Callable[[str], "Path | None | PickerUnavailable"]
+
+
+def choose(pick: Picker, title: str, typed: str | None) -> Path | None | PickerUnavailable | NotAFolder:
+    """The folder typed on the page if there is one (no window could be shown), else the folder window's."""
+    if typed is None:
+        return pick(title)
+    path = Path(typed.strip()).expanduser()
+    if not path.is_absolute():
+        return NotAFolder("Type the folder's whole path, starting with /.")
+    if not path.is_dir():
+        return NotAFolder(f"There's no folder {path} on this computer.")
+    return path
 
 
 def pick_folder(title: str, backends: Sequence[Backend] | None = None) -> Path | None | PickerUnavailable:
+    if backends is None and headless():
+        return PickerUnavailable("This computer has no screen to show a folder window on.")
     for backend in backends if backends is not None else default_backends():
         try:
             return backend(title)

@@ -3,7 +3,7 @@
 # Builds an app's bundle inside a manylinux_2_34 container (glibc 2.34, the floor in the installers spec), so the
 # bundle runs on older Linux systems too. Usage: build-in-container.sh APP VERSION. The host builds the web page
 # and the helper first (they're glibc-independent); the Python step (PyInstaller, the native libraries) runs in
-# the container. Output: apps/packaging/dist/APP/APP/.
+# the container, the one for this computer's processor (x86_64 or aarch64). Output: apps/packaging/dist/APP/APP/.
 set -euo pipefail
 source "$(dirname "$0")/app.sh" "$1"
 version="${2:?usage: build-in-container.sh APP VERSION}"
@@ -15,7 +15,7 @@ mkdir -p "$PACK/build" "$PACK/dist"
 podman run --rm \
   -v "$REPO:/src:ro" \
   -v "$PACK/build:/work-build" -v "$PACK/dist:/work-dist" \
-  quay.io/pypa/manylinux_2_34_x86_64 bash -c "
+  "quay.io/pypa/manylinux_2_34_$MACHINE" bash -c "
 set -euo pipefail
 yum install -y -q binutils >/dev/null 2>&1 || yum install -y binutils
 curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null 2>&1

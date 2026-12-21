@@ -78,3 +78,20 @@ test("a package update opens the computer's installer instead", async () => {
     await screen.findByText("Your computer's installer opened. Restart HomeDocs once it's done."),
   ).toBeInTheDocument();
 });
+
+test("a .deb on a computer with no screen shows the command to update it, with no installer button", async () => {
+  serve({
+    ...current,
+    offer: "1.2.0",
+    restarts: false,
+    by_hand: "sudo apt install /home/ann/.local/share/homepix/updates/homepix_1.2.0_arm64.deb",
+  } as Status);
+  render(<UpdateOffer app="HomePix" />);
+  expect(
+    await screen.findByText("HomePix 1.2.0 is ready. To update, type this on the computer HomePix runs on:"),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("sudo apt install /home/ann/.local/share/homepix/updates/homepix_1.2.0_arm64.deb"),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Open the installer" })).not.toBeInTheDocument();
+});

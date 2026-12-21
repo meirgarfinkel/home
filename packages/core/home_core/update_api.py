@@ -40,6 +40,7 @@ class Updates:
             "offer": u.offer.version if u is not None and u.offer is not None else None,
             "restarts": bool(u is not None and u.quits),
             "latest": self.latest,
+            "by_hand": getattr(u, "by_hand", None) if u is not None else None,
         }
 
     def check(self) -> dict:

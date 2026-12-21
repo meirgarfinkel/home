@@ -44,13 +44,19 @@ export type MonthItems = {
 export type PickResult =
   | { result: "added" | "already" | "overlaps" | "hidden"; label: string }
   | { result: "cancelled" }
-  | { result: "unavailable"; message: string };
+  | { result: "unavailable" | "not-a-folder"; message: string };
 
 export const getTimeline = () => get<TimelineData>("/api/timeline");
 export const getMonth = (month: string) => get<MonthItems>(`/api/timeline/${month}`);
 
-export async function pickFolder(): Promise<PickResult> {
-  const response = await fetch("/api/libraries/pick", { method: "POST" });
+/** A path, typed where the computer can't show its folder window, is checked by the server instead. */
+const typedBody = (path?: string): RequestInit =>
+  path === undefined
+    ? { method: "POST" }
+    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path }) };
+
+export async function pickFolder(path?: string): Promise<PickResult> {
+  const response = await fetch("/api/libraries/pick", typedBody(path));
   if (!response.ok) throw new Error(`pick: ${response.status}`);
   return (await response.json()) as PickResult;
 }
@@ -112,11 +118,11 @@ export type LibraryFolder = {
 export type LeaveOutResult =
   | { result: "left-out" | "already" | "outside"; label: string }
   | { result: "cancelled" }
-  | { result: "unavailable"; message: string };
+  | { result: "unavailable" | "not-a-folder"; message: string };
 export const getLibraries = () => get<LibraryFolder[]>("/api/libraries");
 export const removeLibrary = (id: number) => post(`/api/libraries/${id}/remove`);
-export async function leaveOut(id: number): Promise<LeaveOutResult> {
-  const response = await fetch(`/api/libraries/${id}/leave-out`, { method: "POST" });
+export async function leaveOut(id: number, path?: string): Promise<LeaveOutResult> {
+  const response = await fetch(`/api/libraries/${id}/leave-out`, typedBody(path));
   if (!response.ok) throw new Error(`leave out: ${response.status}`);
   return (await response.json()) as LeaveOutResult;
 }
@@ -176,7 +182,7 @@ export type SaveResult = { ok: true; id: number } | { problem: string } | { conf
 export type ChooseResult =
   | { result: "chosen"; path: string }
   | { result: "cancelled" }
-  | { result: "unavailable"; message: string };
+  | { result: "unavailable" | "not-a-folder"; message: string };
 export type ReviewFile = { path: string; goesTo: string; kind: "photo" | "video" };
 
 const send = <T>(path: string, method: string, body?: unknown) => sendJson<T>(method, path, body);
@@ -188,8 +194,10 @@ export type Suggestions = {
   libraries: { id: number; label: string; path: string | null }[];
 };
 export const getSuggestions = () => get<Suggestions>("/api/imports/suggest");
-export const chooseFrom = () => send<ChooseResult>("/api/imports/pick-from", "POST");
-export const chooseInto = () => send<ChooseResult>("/api/imports/pick-into", "POST");
+export const chooseFrom = (path?: string) =>
+  send<ChooseResult>("/api/imports/pick-from", "POST", path === undefined ? undefined : { path });
+export const chooseInto = (path?: string) =>
+  send<ChooseResult>("/api/imports/pick-into", "POST", path === undefined ? undefined : { path });
 export const saveImport = (id: number | null, s: ImportSettings) =>
   id === null ? send<SaveResult>("/api/imports", "POST", s) : send<SaveResult>(`/api/imports/${id}`, "PUT", s);
 export const pauseImport = (id: number, paused: boolean) => send(`/api/imports/${id}/pause`, "POST", { paused });

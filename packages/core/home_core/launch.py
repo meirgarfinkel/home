@@ -5,11 +5,16 @@
 
 Started at login (Auto start), an app waits quietly in the tray instead of opening the browser.
 The autostart entry marks that with `--at-login`; it's written only there, never something people type.
+
+On a computer with no screen (desktop.headless) there's no tray and no browser: the app says where it is and how to
+reach it from another computer (an SSH tunnel, which makes that computer's browser this one's), and runs until
+it's stopped (a signal, or an update that restarts it).
 """
 
 import json
 import os
 import secrets
+import signal
 import sys
 import threading
 import time
@@ -24,6 +29,7 @@ from PIL.Image import Image
 from starlette.types import ASGIApp
 
 from . import autostart, tray, update
+from .desktop import headless
 from .helper import Helper, find_helper
 from .instance import Running, claim
 from .places import Places
@@ -54,8 +60,12 @@ def run_app(
     shown = display_name or app_name
     places = Places(app_name)
     claimed = claim(places, app_name, preferred_port)
+    no_screen = headless()
     if isinstance(claimed, Running):
-        webbrowser.open(claimed.url)
+        if no_screen:
+            print(f"{shown} is already running at {claimed.url}", flush=True)
+        else:
+            webbrowser.open(claimed.url)
         return
 
     port = claimed.port
@@ -78,6 +88,9 @@ def run_app(
         _wait_until_started(server)
         helper.start()
         home = f"http://localhost:{port}/"
+        if no_screen:
+            _run_headless(shown, port, updates, updater)
+            return
         if not at_login:
             webbrowser.open(home)
         command = start_command(module or f"{app_name}_server")
@@ -115,6 +128,24 @@ def run_app(
         server.should_exit = True
         thread.join(timeout=10)
         claimed.release()
+
+
+def _run_headless(shown: str, port: int, updates: Updates, updater: update.Updater | None) -> None:
+    """No tray: say where the app is, then wait for a signal (systemd's stop, Ctrl+C) or the update's close."""
+    print(
+        f"{shown} is running at http://localhost:{port}/\n"
+        f"From another computer: ssh -L {port}:localhost:{port} <this computer>, then open that address there.",
+        flush=True,
+    )
+    done = threading.Event()
+    updates.stop_app = done.set
+    if threading.current_thread() is threading.main_thread():
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, lambda *_: done.set())
+    if updater:
+        updater.start()
+    while not done.wait(1):
+        pass
 
 
 def _make_helper(app_name: str, shown: str, places: Places, port: int, secret: str) -> Helper:

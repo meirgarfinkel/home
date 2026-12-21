@@ -1386,3 +1386,24 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 **Next step**
 - On the owner's iPhone: HomePlay's lock screen controls and playing with the screen off. If songs stop again, the
   "Why:" line under "Stopped" names the cause.
+
+## 2026-12-21 — HomePix on a Raspberry Pi (no screen, Linux ARM)
+
+**Done**
+- The owner asked whether a friend's Pi 4 (4 GB, 1 TB SSD, used over SSH) can run HomePix: not with the x86-only
+  downloads. Of three ways (no screen over an SSH tunnel; a tailnet login as the owner; Docker) the owner said
+  "Build a". Separate lighter models were looked at and not taken: the models are already phone-class (ADR 0040).
+  Spec `docs/superpowers/specs/2026-12-21-homepix-on-a-pi-design.md`, plan `docs/superpowers/plans/2026-12-21-homepix-on-a-pi.md`.
+- Built: `home_core.desktop.headless`; no tray or browser without a display (prints the address and the SSH
+  line); Auto start as a systemd user service with linger; per-processor update files and a headless .deb's
+  command on the page; packaging by `uname -m` and an ARM job in `release-linux.yml` (HomePix only); the .deb
+  depends on ExifTool. Found before releasing: Add folder opens a folder window on the computer, impossible with
+  no screen; the owner chose "Type the path": a dialog asks for it (Add folder, Leave out, an import's folders),
+  the server checks it (`home_core.folders.choose`).
+- The owner: "Publish with a release and update the readme with new setup for pi": the README's "HomePix on a
+  Raspberry Pi" (install, tunnel, Settings, Auto start), a Linux ARM button, HomePix's buttons on 0.3.0; merged
+  (PR #65), tagged `homepix-0.3.0`.
+
+**Next step**
+- The friend tries 0.3.0 on the Pi by the README's steps; their first index's time and memory say whether the
+  8-bit search model is worth adding.
