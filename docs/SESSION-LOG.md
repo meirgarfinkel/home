@@ -1414,7 +1414,8 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner asked for a multi-step setup on first install; "Shared, and yes"; the order is theirs ("auto start and
   tailscale sign in should be first and then add folder, ... Let's keep that for last"); approach A ("Ok a"); then
   "yes, build it and put it on the vm". Spec `docs/superpowers/specs/2026-12-21-first-run-setup-design.md`, plan
-  `docs/superpowers/plans/2026-12-21-first-run-setup.md`, built on branch `first-run-setup`, uncommitted.
+  `docs/superpowers/plans/2026-12-21-first-run-setup.md`, built on branch `first-run-setup`; the owner: "approve"; merged (PR #66), released
+  `homepix-0.4.0`, `homedocs-0.3.0`, `homeview-0.3.0`.
 - `home_core.setup` (the finished flag in `setup.json`, decided once from the app's "already set up" check; `GET
   /api/setup`, `POST /api/setup/finish` for the computer only); the design package's `Setup` and
   `TailscaleSignIn` (+ `usePhone`), on the style page; each app shows the setup to the owner until finished
@@ -1427,5 +1428,5 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
   HomeView e2e and the design's screenshots pass; ruff and Biome clean.
 
 **Next step**
-- The owner walks through the setup on the stand-in Pi (close the dev HomePix first: the tunnel needs port
-  47250); on their approval, commit, PR, merge, and release HomePix 0.3.1 (and the other two apps' next versions).
+- The friend installs HomePix 0.4.0 on the Pi (README steps) and goes through the setup; their first index's time
+  and memory say whether the 8-bit search model is worth adding.

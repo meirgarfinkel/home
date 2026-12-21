@@ -1,6 +1,6 @@
 # The setup: a first-run walk-through shared by the computer apps
 
-Status: built (2026-12-21) on branch `first-run-setup`, plan `docs/superpowers/plans/2026-12-21-first-run-setup.md`; waiting for the owner's check on the stand-in Pi.
+Status: merged (PR #66, 2026-12-21), plan `docs/superpowers/plans/2026-12-21-first-run-setup.md`; released in homepix-0.4.0, homedocs-0.3.0, homeview-0.3.0.
 
 ## Intent
 

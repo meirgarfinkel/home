@@ -4,14 +4,10 @@ Updated 2026-12-21.
 
 ## Now
 
-- The setup (a fresh install's first screens, shared by HomePix, HomeDocs and HomeView; the owner: "Shared, and
-  yes", approach "Ok a", then "yes, build it and put it on the vm"): built on `first-run-setup`, uncommitted
-  (spec `docs/superpowers/specs/2026-12-21-first-run-setup-design.md`, plan
-  `docs/superpowers/plans/2026-12-21-first-run-setup.md`). Auto start → Tailscale (Later skips) → the app's own step
-  (HomePix's Your photos, HomeDocs' first run, HomeView's camera); `home_core.setup`'s flag; the shared Tailscale
-  sign-in on every Use on your phone page. Next: the owner walks through it on the stand-in Pi
-  (`~/.cache/homepix-dev/pi-vm/pi-vm.sh`, an emulated ARM Debian 13; this branch's HomePix from source in
-  `~/homepix-test`), then approval, PR, and a release.
+- The setup (a fresh install's first screens, shared by HomePix, HomeDocs and HomeView): merged (PR #66), released
+  (`homepix-0.4.0`, `homedocs-0.3.0`, `homeview-0.3.0`). A stand-in Pi for trying things:
+  `~/.cache/homepix-dev/pi-vm/pi-vm.sh` (emulated ARM Debian 13; `reset` for a fresh one). Next: the friend's Pi
+  gets 0.4.0 and its setup.
 - HomePix on a computer with no screen and on Linux ARM (a friend's Raspberry Pi 4 over SSH; ADR 0040; the owner:
   "Build a", then "Publish with a release and update the readme with new setup for pi"): merged (PR #65), released
   `homepix-0.3.0` with `homepix_0.3.0_arm64.deb` and `HomePix-0.3.0-aarch64.AppImage`; the README's "HomePix on a
