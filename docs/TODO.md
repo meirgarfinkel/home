@@ -33,7 +33,11 @@ Updated 2026-12-21.
   version now set in `project.yml`; one script for both, `apps/phone-shell/sidestore_source.py`; PR #58). Next: the lock screen's controls and the screen off. The old Android
   app is in `~/dev/homeplay-old`. Known: InnerTubeX's range-chunked streams aren't handled (none seen yet); the iPhone
   app has no Updates page; with shuffle on, songs added to a radio may repeat heard songs (Android). Playing YouTube
-  this way breaks YouTube's terms (the owner was told).
+  this way breaks YouTube's terms (the owner was told). Every song stopped (MalformedURLException) once YouTube gave a
+  phone set to Hebrew a `sabr://` address; InnerTubeX allows SABR and HLS unless told not, so only plain audio is asked
+  for now (PR #69, released `homeplay-android-0.6`). Next: release HomePlay 0.5 for iPhone (CI's .ipa, then its
+  SideStore source). The shared module's own tests (`:shared:desktopTest`) aren't run by `./gradlew test` or CI, and
+  need Java 21 (InnerTubeX is built for it), as does the live YouTube check (`-Plive`, which also calls Android's Log).
 - Approved (2026-12-16), merged (PR #51):
   - The phone apps update themselves (ADR 0038). HomePlay has ☰ → Updates; in HomePix, HomeDocs and HomeView, the
     page's Settings shows Updates (the app's version, Check now and Update).

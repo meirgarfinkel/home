@@ -1444,3 +1444,20 @@ Newest last. Each entry: what was done, what was decided, what's unfinished, and
 - The owner updates HomePix on the iPhone from SideStore and shares a selection.
 - The friend installs HomePix 0.4.0 on the Pi (README steps) and goes through the setup; their first index's time
   and memory say whether the 8-bit search model is worth adding.
+
+## 2026-12-31 — HomePlay: songs play again (no sabr:// addresses)
+
+**Done**
+- The owner: every YouTube song stopped on Android ("ERROR_CODE_IO_NETWORK_CONNECTION_FAILED:
+  java.net.MalformedURLException"), on Wi-Fi and mobile data. Reproduced on the computer with the phone's language
+  (Hebrew, `iw-IL`): InnerTubeX gave `sabr://<id>` (YouTube's own streaming), which it allows unless told not to.
+  `Music.audio` now asks for plain audio only (`songAudio`: no SABR, no HLS). HomePlay 0.6 (Android), 0.5 (iPhone).
+  The owner: "Release so I can update from the app"; merged (PR #69), released `homeplay-android-0.6`.
+- Checked: the new test, the shared module's tests (Java 21), Android tests, lint and build; real YouTube with Hebrew
+  and English settings, every song's audio downloads.
+
+**Next step**
+- The owner updates HomePlay from ☰ → Updates and plays a YouTube song.
+- Release HomePlay 0.5 for iPhone (CI's .ipa, `homeplay-ios-0.5`, then its SideStore source).
+- The owner updates HomePix on the iPhone from SideStore and shares a selection.
+- The friend installs HomePix 0.4.0 on the Pi (README steps) and goes through the setup.
