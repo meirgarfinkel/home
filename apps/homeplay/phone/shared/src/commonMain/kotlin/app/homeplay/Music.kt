@@ -83,7 +83,7 @@ class Music(http: HttpClient) {
     /** The song's best audio, without video. */
     suspend fun audio(songAddress: String): Audio {
         val video = YouTubeLinks.videoId(songAddress) ?: throw IllegalArgumentException("Not a song: $songAddress")
-        val stream = extractor.extract(video, ContentHints(wantVideo = false), audioQuality = phoneAudio)
+        val stream = extractor.extract(video, songAudio, audioQuality = phoneAudio)
         if (stream == null || stream.audioUrl.isBlank()) throw IllegalStateException("No playable audio for this song")
         return Audio(
             stream.audioUrl,
@@ -94,6 +94,19 @@ class Music(http: HttpClient) {
         )
     }
 }
+
+/**
+ * What a song's audio may be: a link to one file the player reads in ranges. YouTube's own streaming (SABR, a `sabr://`
+ * address) and HLS are left out: InnerTubeX allows both unless told not to, and the phones' players read neither.
+ */
+val songAudio =
+    ContentHints(wantVideo = false).withStreamCapabilities(
+        allowHls = false,
+        allowSabr = false,
+        allowBoundedRange = true,
+        allowProgressive = true,
+        allowWebmVideo = false,
+    )
 
 /** The audio the phone can play: Android any (the best is Opus), the iPhone only AAC in MP4. */
 expect val phoneAudio: AudioQuality

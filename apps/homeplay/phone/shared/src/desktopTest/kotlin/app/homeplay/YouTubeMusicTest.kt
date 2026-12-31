@@ -62,4 +62,11 @@ class YouTubeMusicTest {
         assertEquals(YouTubeLocale("TW", "zh-Hant-TW"), plainLocale(YouTubeLocale("TW", "zh-Hant-TW")))
         assertEquals(YouTubeLocale("US", "en"), plainLocale(YouTubeLocale("", "en-x-private")))
     }
+
+    @Test fun `only audio a phone's player reads as one file is asked for, never YouTube's own streaming (SABR) or HLS`() {
+        assertFalse(songAudio.allowSabr)
+        assertFalse(songAudio.allowHls)
+        assertFalse(songAudio.wantVideo)
+        assertTrue(songAudio.allowBoundedRange)
+    }
 }
