@@ -70,8 +70,9 @@ jobs:
           xcrun simctl ui "$sim" appearance dark
           sleep 4
           xcrun simctl io "$sim" screenshot screens/playlists-night.png
-          # Still running after all that: it didn't crash on the way up
-          xcrun simctl spawn "$sim" launchctl list | grep -q UIKitApplication:app.homeplay || {
+          # Still running after all that: it didn't crash on the way up (grep reads the whole list: with -q it stops at the
+          # match, and the list's broken pipe fails the step)
+          xcrun simctl spawn "$sim" launchctl list | grep UIKitApplication:app.homeplay > /dev/null || {
             tail -80 screens/app.log
             for f in ~/Library/Logs/DiagnosticReports/HomePlay*; do [ -f "$f" ] && head -120 "$f" && cp "$f" screens/; done
             exit 1
